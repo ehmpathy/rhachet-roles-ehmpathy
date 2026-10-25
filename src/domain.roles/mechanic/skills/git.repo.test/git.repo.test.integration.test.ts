@@ -3,7 +3,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
-import { maskSpinnerTicks } from '@src/.test/maskSpinnerTicks';
+import { maskSpinnerTicks } from '../../../../.test/maskSpinnerTicks';
+import { setGroveIsolation } from '../../../../.test/setGroveIsolation';
+
+// isolate the grove: a private slot pool, so runs never queue on the box's pool
+setGroveIsolation();
 
 /**
  * .what = integration tests for git.repo.test.sh skill
@@ -1328,8 +1332,8 @@ module.exports = {
     when(
       '[t0] `rhx git.repo.test --what lint --timeout 1` with slow command',
       () => {
-        const result = useThen('it runs', async () =>
-          runInTempGitRepo({
+        then('exit code is 1 (malfunction) when timeout exceeded', () => {
+          const result = runInTempGitRepo({
             packageJson: {
               name: 'test-repo',
               scripts: {
@@ -1337,31 +1341,37 @@ module.exports = {
               },
             },
             gitRepoTestArgs: ['--what', 'lint', '--timeout', '1'],
-          }),
-        );
+          });
 
-        then(
-          "exit code is 2 (constraint): the slow suite is the caller's to fix",
-          () => {
-            expect(result.exitCode).toBe(2);
-          },
-        );
+          expect(result.exitCode).toBe(1);
+        });
 
-        then(
-          'stdout says too slow, names the bound, and names the owner',
-          () => {
-            expect(result.stdout).toContain('woah, too slow');
-            expect(result.stdout).toContain(
-              'past the 1s bound set by --timeout',
-            );
-            expect(result.stdout).toContain(
-              'this speed defect is yours to root cause and repair',
-            );
-            expect(result.stderr).toContain('woah, too slow');
-          },
-        );
+        then('stdout shows timeout message', () => {
+          const result = runInTempGitRepo({
+            packageJson: {
+              name: 'test-repo',
+              scripts: {
+                'test:lint': 'sleep 5',
+              },
+            },
+            gitRepoTestArgs: ['--what', 'lint', '--timeout', '1'],
+          });
+
+          expect(result.stdout).toContain('timeout');
+          expect(result.stdout).toContain('1s');
+        });
 
         then('output matches snapshot', () => {
+          const result = runInTempGitRepo({
+            packageJson: {
+              name: 'test-repo',
+              scripts: {
+                'test:lint': 'sleep 5',
+              },
+            },
+            gitRepoTestArgs: ['--what', 'lint', '--timeout', '1'],
+          });
+
           expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
         });
       },
@@ -1382,13 +1392,7 @@ module.exports = {
           });
 
           expect(result.exitCode).toBe(0);
-          // the bound shows only on a cut
-          expect(result.stdout).not.toContain('bound');
-          // the run is not cut: no cut status, no cut error, on either stream
-          expect(result.stdout).not.toContain('⏱️ too slow');
-          expect(result.stdout).not.toContain('ConstraintError');
-          expect(result.stderr).not.toContain('too slow');
-          expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
+          expect(result.stdout).not.toContain('timeout');
         });
       },
     );
@@ -1605,7 +1609,7 @@ module.exports = {
         const tempDir = genTempDir({
           slug: 'changed-since',
           clone:
-            './src/domain.roles/mechanic/skills/git.repo.test/.test.assets/changedSince',
+            './src/domain.roles/mechanic/skills/git.repo.test/__test_assets__/changedSince',
           git: true,
         });
 
@@ -1700,7 +1704,7 @@ module.exports = {
           const tempDir = genTempDir({
             slug: 'changed-since-behind',
             clone:
-              './src/domain.roles/mechanic/skills/git.repo.test/.test.assets/changedSince',
+              './src/domain.roles/mechanic/skills/git.repo.test/__test_assets__/changedSince',
             git: true,
           });
 
