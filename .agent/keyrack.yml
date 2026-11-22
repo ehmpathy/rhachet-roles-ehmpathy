@@ -6,7 +6,6 @@ env.prep:
   - EHMPATHY_SEATURTLE_GITHUB_TOKEN
 env.test:
   - OPENROUTER_API_KEY
-  - EHMPATHY_SEATURTLE_GITHUB_TOKEN
 extends:
   - .agent/repo=bhrain/role=driver/keyrack.yml
   - .agent/repo=bhrain/role=reviewer/keyrack.yml
