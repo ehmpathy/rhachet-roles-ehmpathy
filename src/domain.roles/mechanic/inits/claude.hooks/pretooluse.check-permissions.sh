@@ -93,7 +93,14 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   HEAD_STDIN_READ=1
 
   # the absorbed checks, in the order the manifest ran them before the merge
-  FAST_ABSORBED_HOOKS=(forbid-test-background forbid-sedreplace-special-chars forbid-suspicious-shell-syntax forbid-stderr-redirect)
+  # .note = full file names: getMechanicRole.hooks-reachable reads them from this code to prove
+  #         each absorbed check ships beside this hook, with the libs it sources
+  FAST_ABSORBED_HOOKS=(
+    pretooluse.forbid-test-background.sh
+    pretooluse.forbid-sedreplace-special-chars.sh
+    pretooluse.forbid-suspicious-shell-syntax.sh
+    pretooluse.forbid-stderr-redirect.sh
+  )
 
   # may the head judge this call? only the gate modes (HARDNUDGE, SOFTNUDGE) with valid flags;
   # LOOKUP, --help, and a bad flag go to the body alone, as before
@@ -310,7 +317,7 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
       exit 2
     }
     ABSORBED_CHAIN_HOOKS=()
-    for name in "${FAST_ABSORBED_HOOKS[@]}"; do ABSORBED_CHAIN_HOOKS+=("$FAST_HOOK_DIR/pretooluse.$name.sh"); done
+    for name in "${FAST_ABSORBED_HOOKS[@]}"; do ABSORBED_CHAIN_HOOKS+=("$FAST_HOOK_DIR/$name"); done
     ABSORBED_CHAIN_SELF="$FAST_HOOK_SELF"
     ABSORBED_CHAIN_STDIN="$STDIN_INPUT"
     ABSORBED_CHAIN_LABEL=check-permissions
