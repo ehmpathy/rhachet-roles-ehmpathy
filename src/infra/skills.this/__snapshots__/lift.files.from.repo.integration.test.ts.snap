@@ -1,0 +1,299 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`lift.files.from.repo.sh given: [case1] a peer repo whose spec names three files and a twin when: [t0] the lift runs in plan mode then: exit 0; every file and the twin are listed; the readme is named as not lifted; naught is written 1`] = `
+"🐢 heres the wave...
+
+🐚 lift.files.from.repo (plan)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   ├─ files: 4 (incl. 1 .min twin)
+   │  ├─ + briefs/rule.require.wave-check.md
+   │  ├─ + briefs/rule.forbid.rip-current.md
+   │  ├─ + skills/surf.sh
+   │  └─ + briefs/rule.require.wave-check.md.min
+   └─ plan only; rerun with --mode apply
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case1] a peer repo whose spec names three files and a twin when: [t1] the lift applies, then verifies then: apply exits 0; each file lands byte for byte; the skill keeps its exec bit 1`] = `
+"🐢 shell yeah
+
+🐚 lift.files.from.repo (apply)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   └─ summary
+      ├─ written: 4 (incl. 1 .min twin)
+      └─ matched by sha256: 4 of 4
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case1] a peer repo whose spec names three files and a twin when: [t1] the lift applies, then verifies then: verify exits 0 and writes naught 1`] = `
+"🐢 shell yeah
+
+🐚 lift.files.from.repo (verify)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   └─ summary
+      └─ matched by sha256: 4 of 4
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case1] a peer repo whose spec names three files and a twin when: [t2] a --wout names a .md whose .md.min twin rides with it then: exit 0; the .md and its twin both stay out; the rest land 1`] = `
+"🐢 shell yeah
+
+🐚 lift.files.from.repo (apply)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   └─ summary
+      ├─ written: 2 (incl. 0 .min twins)
+      ├─ matched by sha256: 2 of 2
+      └─ skipped: 2 (--wout briefs/rule.require.wave-check.md briefs/rule.require.wave-check.md.min)
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case2] a lifted copy that drifted from the source when: [t0] the lift verifies, then shows the diff then: diff exits 0 with a unified diff, source then target 1`] = `
+"🐢 heres the wave...
+
+🐚 lift.files.from.repo (diff)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   └─ drifted: 1 of 4
+
+--- source: briefs/rule.forbid.rip-current.md @ <sha>
++++ target: roles/mechanic/briefs/rule.forbid.rip-current.md
+@@ -1,3 +1,3 @@
+ # rule.forbid.rip-current
+ 
+-never paddle into a rip
++never paddle into a big rip
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case2] a lifted copy that drifted from the source when: [t0] the lift verifies, then shows the diff then: verify exits 2; the drift block names the file, each hash on its own line, the diff read, and the one-file fix, on both streams 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: 1 file drifted from the source at <sha>
+   ├─ briefs/rule.forbid.rip-current.md
+   │  ├─ source: cfff9d0b…ea9e
+   │  └─ target: b47193d0…e284
+   └─ matched: 3 of 4
+
+🥥 did you know?
+   ├─ 1. read each drift first; one may be a deviation you meant (then --wout it):
+   │     rhx lift.files.from.repo --from fake-org/reef-mods --ref <sha> --spec '.agent/repo=.mods/role=mechanic/boot.yml' --into roles/mechanic --mode diff
+   └─ 2. a drift you did not mean? re-copy one file at a time, from the first:
+         rhx lift.files.from.repo --from fake-org/reef-mods --ref <sha> --spec '.agent/repo=.mods/role=mechanic/boot.yml' --into roles/mechanic --only 'briefs/rule.forbid.rip-current.md' --mode apply
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case2] a lifted copy that drifted from the source when: [t1] the drift hint is followed: --only the drifted file, then verify then: exit 0; the one file is re-copied, the other left as is 1`] = `
+"🐢 shell yeah
+
+🐚 lift.files.from.repo (apply)
+   ├─ from: fake-org/reef-mods @ <sha.full>
+   │  ├─ clone: ~/git/fake-org/reef-mods
+   │  └─ pinned: <sha> (verify with --ref <sha>)
+   ├─ spec: .agent/repo=.mods/role=mechanic/boot.yml (3 entries)
+   │  ├─ not lifted, under not: 1 item
+   │  └─ not lifted, outside briefs/ and skills/: readme.md
+   ├─ into: roles/mechanic
+   └─ summary
+      ├─ written: 1 (incl. 0 .min twins)
+      └─ matched by sha256: 1 of 1
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case2] a lifted copy that drifted from the source when: [t2] a lifted file is deleted, then verified then: exit 2; the drift block names the file and reads its target as absent 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: 1 file drifted from the source at <sha>
+   ├─ briefs/rule.forbid.rip-current.md
+   │  ├─ source: cfff9d0b…ea9e
+   │  └─ target: absent
+   └─ matched: 3 of 4
+
+🥥 did you know?
+   ├─ 1. read each drift first; one may be a deviation you meant (then --wout it):
+   │     rhx lift.files.from.repo --from fake-org/reef-mods --ref <sha> --spec '.agent/repo=.mods/role=mechanic/boot.yml' --into roles/mechanic --mode diff
+   └─ 2. a drift you did not mean? re-copy one file at a time, from the first:
+         rhx lift.files.from.repo --from fake-org/reef-mods --ref <sha> --spec '.agent/repo=.mods/role=mechanic/boot.yml' --into roles/mechanic --only 'briefs/rule.forbid.rip-current.md' --mode apply
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t0] no local clone then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: no local clone of fake-org/absent-mods
+   └─ looked in: <home>/git/fake-org/absent-mods
+
+🥥 did you know?
+   ├─ see which clones are local: rhx git.repo.get repos --repos 'fake-org/*'
+   └─ a clone is a human's act; ask your human to clone it under ~/git/fake-org/, then rerun
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t1] a ref absent in the clone then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: ref not found in the clone
+   ├─ ref: v9.9.9
+   └─ clone: <home>/git/fake-org/reef-mods
+
+🥥 did you know?
+   ├─ the lift reads the local clone and never fetches; a ref pushed since the last fetch is absent here
+   └─ ask your human to fetch the clone, or name a ref it already has
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t2] a spec absent at the ref then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: spec not found at the ref
+   ├─ spec: absent/boot.yml
+   └─ ref: <sha.full> (<sha>)
+
+🥥 did you know?
+   ├─ list the files at that ref to find the spec path
+   └─ rhx git.repo.get files --in fake-org/reef-mods --ref <sha.full>
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t3] a spec that names no briefs/ or skills/ entry then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: the spec names no briefs/ or skills/ entries
+   ├─ spec: .agent/repo=.mods/role=mechanic/briefs/rule.forbid.rip-current.md
+   └─ ref: <sha.full> (<sha>)
+
+🥥 did you know?
+   ├─ --spec takes a boot.yml whose briefs: or skills: list the files to lift
+   └─ rhx git.repo.get lines --in fake-org/reef-mods --ref <sha.full> --paths .agent/repo=.mods/role=mechanic/briefs/rule.forbid.rip-current.md
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t4] an entry absent at the ref then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: 1 spec entry absent at the ref; no file written
+   ├─ ref: <sha.full> (<sha>)
+   ├─ absent: briefs/absent.md
+   └─ searched under: <home>/git/fake-org/reef-mods/.agent/repo=.mods/role=broken
+
+🥥 did you know?
+   ├─ the branch may have moved: rhx git.repo.get files --in fake-org/reef-mods --ref <sha.full> --paths '.agent/repo=.mods/role=broken/**'
+   └─ or drop the entry from the lift: --wout 'briefs/absent.md'
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t5] a --wout that names no entry then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --wout names no entry of the spec
+   ├─ wout: skills/typo.sh
+   └─ an entry is relative to the spec dir, e.g. skills/x/x.sh
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t6] an --only that names no entry then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --only names no entry of the spec
+   ├─ only: skills/typo.sh
+   └─ an entry is relative to the spec dir, e.g. skills/x/x.sh
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t7] an unknown mode then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --mode must be plan, apply, verify, or diff
+   └─ got: yolo
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t8] an absent --spec then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --spec is required
+   └─ usage: rhx lift.files.from.repo --from <org/repo> --ref <ref> --spec <boot.yml> --into <dir> [--mode plan|apply|verify|diff]
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t9] an unknown arg then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: unknown arg --wave
+   └─ see: rhx lift.files.from.repo --help
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t10] an absent --from then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --from is required
+   └─ usage: rhx lift.files.from.repo --from <org/repo> --ref <ref> --spec <boot.yml> --into <dir> [--mode plan|apply|verify|diff]
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t11] an absent --ref then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --ref is required
+   └─ usage: rhx lift.files.from.repo --from <org/repo> --ref <ref> --spec <boot.yml> --into <dir> [--mode plan|apply|verify|diff]
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t12] an absent --into then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --into is required
+   └─ usage: rhx lift.files.from.repo --from <org/repo> --ref <ref> --spec <boot.yml> --into <dir> [--mode plan|apply|verify|diff]
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case3] the refusals when: [t13] an --into outside this repo then: exit 2; a ConstraintError names the cause on both streams; naught is written 1`] = `
+"✋ ConstraintError: --into lies outside this repo
+   └─ path: /
+"
+`;
+
+exports[`lift.files.from.repo.sh given: [case4] the contract surface when: [t0] --help is asked for then: exit 0; the header names each mode and the exit codes 1`] = `
+"######################################################################
+# .what = lift the files a peer repo's boot.yml names into this repo,
+#         byte for byte, and prove each copy by sha256
+#
+# .why  = a role mod written downstream graduates upstream word for
+#         word; a copy from rendered output is lossy, and a peer clone
+#         is out of reach of ad hoc reads. this is the one paved path
+#
+# usage:
+#   lift.files.from.repo.sh --from ahbode/rhachet-briefs-ahbode \\
+#     --ref origin/beav/feat-x --spec '.agent/repo=.mods/role=mechanic/boot.yml' \\
+#     --into src/domain.roles/mechanic                       # plan (default)
+#   … --mode apply                                          # write every file
+#   … --ref <sha> --mode verify                             # re-check, write naught
+#   … --ref <sha> --mode diff                               # show each drift, write naught
+#   … --wout 'skills/x/x.test.sh'                           # leave an entry out (repeatable)
+#   … --only 'briefs/x.md.min' --mode apply                 # re-copy one file
+#
+# guarantee:
+#   - reads the peer clone at ~/git/<org>/<repo>; never writes it
+#   - --ref resolves to one commit sha, printed; every file is read at it
+#   - each spec entry is relative to the spec's dir and lands at the same
+#     path under --into; a \`.md.min\` beside a \`.md\` entry rides with it
+#   - a spec with no briefs/ or skills/ entry, or a --wout that names none → exit 2;
+#     each list item outside briefs/ and skills/ is named in the output, never lifted
+#   - a list item under a \`not:\` key is no entry: counted in the output, never lifted
+#   - a --wout on a \`.md\` drops its \`.md.min\` twin too
+#   - apply checks every entry first: one absent at the ref → exit 2, no file written
+#   - each copy keeps the source's exec bit; each pair is checked by sha256
+#   - verify writes naught; any drift → exit 2 with the one-file fix
+#   - diff writes naught; a unified diff per drifted file, source then
+#     target, exit 0 (a read, never a verdict: verify is the gate)
+#   - exit 0 = done, 1 = malfunction, 2 = bad input or drift
+######################################################################
+"
+`;

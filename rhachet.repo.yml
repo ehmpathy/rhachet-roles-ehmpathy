@@ -6,7 +6,7 @@ roles:
     briefs:
       dirs: dist/domain.roles/architect/briefs
     skills:
-      dirs: []
+      dirs: dist/domain.roles/architect/skills
     boot: dist/domain.roles/architect/boot.yml
   - slug: ergonomist
     readme: dist/domain.roles/ergonomist/readme.md

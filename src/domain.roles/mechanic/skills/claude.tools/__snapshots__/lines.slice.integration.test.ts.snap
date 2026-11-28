@@ -1,0 +1,97 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`lines.slice.sh given: [case1] a doc of five lines when: [t0] two ranges are sliced to stdout then: exit 0; the lines print in range order 1`] = `
+"wave 2
+wave 3
+wave 5
+"
+`;
+
+exports[`lines.slice.sh given: [case1] a doc of five lines when: [t1] a range to the end is written into a file then: exit 0; the file has the lines; stdout names the slice 1`] = `
+"🐢 sliced 2 lines of doc.md (4-$) → out/part.md (upsert)
+"
+`;
+
+exports[`lines.slice.sh given: [case1] a doc of five lines when: [t2] a range is appended onto a prior file then: exit 0; the prior content stays ahead of the slice 1`] = `
+"🐢 sliced 1 lines of doc.md (1-1) → out.md (append)
+"
+`;
+
+exports[`lines.slice.sh given: [case1] a doc of five lines when: [t3] the last line has no newline, and two ranges reach it then: exit 0; the last line counts and stays apart from the next range 1`] = `
+"wave 3
+wave 1
+wave 2
+"
+`;
+
+exports[`lines.slice.sh given: [case2] bad input when: [t0] a range passes the end of the file then: exit 2; the refusal shows on stdout and stderr 1`] = `
+"✋ ConstraintError: range '4-9' passes the end (5 lines)
+"
+`;
+
+exports[`lines.slice.sh given: [case2] bad input when: [t1] --from names a file outside the repo then: exit 2; the refusal names the bound 1`] = `
+"✋ ConstraintError: --from is outside the repo
+"
+`;
+
+exports[`lines.slice.sh given: [case2] bad input when: [t2] an unknown arg is passed then: exit 2; the refusal shows on stdout and stderr 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;
+
+exports[`lines.slice.sh given: [case2] bad input when: [t3] --into names a directory, the repo root then: exit 2; the refusal asks for a file, on both streams 1`] = `
+"✋ ConstraintError: --into names a directory; name a file: .
+"
+`;
+
+exports[`lines.slice.sh given: [case3] the contract surface when: [t0] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = copy chosen line ranges of one file into another file
+#
+# .why  = a large doc restructure moves whole sections between files;
+#         a by-hand Edit of a 150-line block costs tokens and risks drift.
+#         this slices exact line ranges, in the order given.
+#
+# usage:
+#   rhx lines.slice --from doc.md --ranges '1-90,120-140'               # print to stdout
+#   rhx lines.slice --from doc.md --ranges '1-90' --into out.md         # write (upsert)
+#   rhx lines.slice --from doc.md --ranges '91-99' --into out.md --idem append
+#
+# guarantee:
+#   - --from and --into must sit inside the git repo; --into never in .meter/ or .branch/.bind/
+#   - ranges are 1-based, inclusive, comma separated; 'N-$' = to end (a last line with no newline counts)
+#   - a range past the end of file → exit 2, no write
+#   - --into is written only after every range reads clean
+######################################################################
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t0] --ranges is absent then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: --from and --ranges are required
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t1] --from names no file then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: no file at --from tide.md
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t2] --idem is neither upsert nor append then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: --idem must be upsert or append
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t3] the run sits outside a git repo then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: run lines.slice inside a git repo
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t4] a range runs backward then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: bad range '3-2'
+"
+`;
+
+exports[`lines.slice.sh given: [case4] each guard that remains, one input per refusal when: [t5] --into names a file outside the repo then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: --into is outside the repo
+"
+`;

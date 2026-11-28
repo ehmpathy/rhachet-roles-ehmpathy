@@ -1,0 +1,84 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`lifted mods (acceptance) given: [case2] a crew renames a term across notes with sedreplace.batch when: [t0] the plan, then the apply, run through rhachet then: the plan leaves the file as is; the apply lands the pair via the real sedreplace 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=mechanic/skill=sedreplace.batch
+
+🐢 sedreplace.batch (apply)
+   ├─ glob: notes/*.md
+   ├─ [1] surf board → wave board
+   └─ 1 pair(s)
+"
+`;
+
+exports[`lifted mods (acceptance) given: [case3] a crew moves a note with mvsafe.batch when: [t0] the apply runs through rhachet then: exit 0; the note sits at its new path, none at the old 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=mechanic/skill=mvsafe.batch
+
+🐢 mvsafe.batch (apply)
+   ├─ pairs: 1
+   └─ moved 1 file(s)
+"
+`;
+
+exports[`lifted mods (acceptance) given: [case4] a crew slices lines and lists names when: [t0] lines.slice writes two lines into a new file then: exit 0; the new file has exactly the two lines asked for 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=mechanic/skill=lines.slice
+
+🐢 sliced 2 lines of notes/tide.md (1-2) → notes/ebb.md (upsert)
+"
+`;
+
+exports[`lifted mods (acceptance) given: [case4] a crew slices lines and lists names when: [t1] names.list reads a blueprint then: exit 0; each operation is listed with its count 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=mechanic/skill=names.list
+
+1	op	cronCheckLessonMargin
+1	op	cronDriveCostGuard
+5	op	getOneLessonCost
+3	op	getOneLessonCostDetected
+5	op	getOneLessonCostExpected
+2	op	getOneLessonPriceDetected
+2	op	getOneLessonPriceExpected
+"
+`;
+
+exports[`lifted mods (acceptance) given: [case5] a crew lints a blueprint with the architect lint when: [t0] the lint reads the defect blueprint then: exit 2; the built lint and its node reader flag the defect 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=architect/skill=domain.operations.lint
+
+🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ plans/blueprint.bad.md
+   ├─ ops seen: 6; facts rows: 2; chain edges: 3; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     1
+   │  ├─ ⛔ twin-shape      1
+   │  ├─ ⛔ qualifier-lead  1
+   │  ├─ ⛔ pipe-through    1
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ orphan-twin (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ no twin \`getOneExpectedLessonCost\`: draw it, or declare why the set is open here (\`domain.operations.lint: keep getOneDetectedLessonCost — <reason>\`)
+   ├─ ⛔ twin-shape (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneLessonPriceExpected
+   │  │  └─ inputs differ from its twin \`getOneLessonPriceDetected\`: \`\`{ of: { instructor }, at }\`\` vs \`\`{ of: { instructor }, on: { lesson } }\`\`
+   ├─ ⛔ qualifier-lead (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ \`Detected\` sits before the noun: a qualifier trails its noun, and one up front hides which side the op serves
+   ├─ ⛔ pipe-through (1)  [rule.forbid.public-steps-of-a-fact]
+   │  ├─ getOneLessonCostSampleRange
+   │  │  └─ every chain edge (3) passes it straight to \`getOneDetectedLessonCost\`: a step of a fact. fold it, or keep it and name the reader that reads it for itself
+   └─ result: 4 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+4 blockers
+0 nitpicks
+"
+`;
+
+exports[`lifted mods (acceptance) given: [case6] a crew hands sedreplace.batch a malformed pairs file when: [t0] the apply runs through rhachet then: exit 2; the refusal names the bad line on both streams; no file changes 1`] = `
+"🪨 run solid skill repo=ehmpathy/role=mechanic/skill=sedreplace.batch
+
+✋ ConstraintError: no tab in line: surf board wave board
+"
+`;

@@ -22,10 +22,15 @@ output_success "$WHAT" "$LOG_PATH"
 ### failure: both stdout and stderr
 
 ```bash
-output_failure "$WHAT" "$LOG_PATH" | tee /dev/stderr
+# echo each line to each stream
+emit_to_both_streams() { local line; while IFS= read -r line; do echo "$line"; echo "$line" >&2; done; }
+
+output_failure "$WHAT" "$LOG_PATH" | emit_to_both_streams
 ```
 
-the `tee /dev/stderr` pattern sends output to both streams.
+never `| tee /dev/stderr`: a node caller (spawnSync, so jest and rhachet) hands stderr as a pipe tee cannot open, so tee fails, and under `set -e` exit 2 becomes exit 1. `>&2` writes to the fd it inherits, so it never fails.
+
+a skill that sources `git.commit/output.sh` calls its arg form instead: `emit_both "$block"`.
 
 ## .examples
 
@@ -40,7 +45,7 @@ fi
 
 # failure case - both streams
 if [[ "$HAS_ERRORS" == "true" ]]; then
-  output_failure "$WHAT" "$REL_STDOUT_LOG" "$REL_STDERR_LOG" | tee /dev/stderr
+  output_failure "$WHAT" "$REL_STDOUT_LOG" "$REL_STDERR_LOG" | emit_to_both_streams
   exit 2
 fi
 
@@ -50,7 +55,7 @@ if [[ -z "$REQUIRED_ARG" ]]; then
     print_turtle_header "bummer dude..."
     print_tree_start "skill-name"
     echo "   └─ error: --required-arg is required"
-  } | tee /dev/stderr
+  } | emit_to_both_streams
   exit 2
 fi
 ```

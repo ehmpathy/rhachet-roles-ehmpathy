@@ -1,0 +1,62 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`names.list.sh given: [case1] a blueprint with two operations and two objects when: [t0] all names are listed then: a one-word proper noun is not an object 1`] = `
+"2	op	getOneLessonCost
+1	op	setLessonPrice
+2	object	LessonPrice
+1	object	SurfLesson
+"
+`;
+
+exports[`names.list.sh given: [case1] a blueprint with two operations and two objects when: [t1] only operations are asked for then: exit 0; operations only 1`] = `
+"2	op	getOneLessonCost
+1	op	setLessonPrice
+"
+`;
+
+exports[`names.list.sh given: [case2] bad input when: [t0] --kind names no known kind then: exit 2; the refusal lists the valid kinds on stdout and stderr 1`] = `
+"✋ ConstraintError: --kind must be ops, objects, or all
+"
+`;
+
+exports[`names.list.sh given: [case2] bad input when: [t1] --from names an absent file then: exit 2; the refusal names the file 1`] = `
+"✋ ConstraintError: file not found: absent.md
+"
+`;
+
+exports[`names.list.sh given: [case2] bad input when: [t2] an unknown arg is passed then: exit 2; the refusal points to --help on both streams 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;
+
+exports[`names.list.sh given: [case2] bad input when: [t3] --from is absent then: exit 2; the refusal names the required flag on both streams 1`] = `
+"✋ ConstraintError: --from is required
+"
+`;
+
+exports[`names.list.sh given: [case3] the contract surface when: [t0] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = list every operation and object name in a file, with counts
+#
+# .why  = rule.always.audit-every-name-on-the-first-name-defect asks for
+#         the full set of names before any rename. a by-eye read of a
+#         2,000-line blueprint misses names; this lists them all.
+#
+# usage:
+#   rhx names.list --from path/to/blueprint.md
+#   rhx names.list --from path/to/blueprint.md --kind ops
+#   rhx names.list --from path/to/blueprint.md --kind objects
+#
+# args:
+#   --from   the file to scan (required)
+#   --kind   ops | objects | all (default: all)
+#            ops     = camelCase names that lead with a verb
+#                      (get/set/gen/del/as/is/sync/...)
+#            objects = PascalCase names of two or more words
+#
+# guarantee:
+#   - read-only; prints "<count>\\t<kind>\\t<name>", sorted by name
+#   - exit 0 = listed, 2 = bad input
+######################################################################
+"
+`;
