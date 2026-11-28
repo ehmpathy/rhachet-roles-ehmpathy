@@ -18,18 +18,19 @@ exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-num
 "
 `;
 
-exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.1] the crew runs commit with no --upstream then: it is refused as a constraint, exit 2, on both streams 1`] = `
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.1] the crew names an --upstream in a third party org then: it is refused as a constraint, exit 2, on both streams: we tag only our own orgs 1`] = `
 "
 🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
 
 🐢 bummer dude...
 
 🐚 git.package.patch set
-   └─ ✋ ConstraintError: --upstream is required
+   ├─ ✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs
+   └─ given: https://github.com/jonschlinkert/is-number/issues/42
 
 🥥 did you know?
-   ├─ add --upstream '<issue-url>' — an issue or pr url where the real fix is queued
-   └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream '<issue-url>' --mode apply
+   ├─ this package is a third party: drop --upstream, and the note records none
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --mode apply
 "
 `;
 
@@ -145,7 +146,7 @@ exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-num
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -197,7 +198,7 @@ exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-num
 
 🥥 did you know?
    ├─ run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 

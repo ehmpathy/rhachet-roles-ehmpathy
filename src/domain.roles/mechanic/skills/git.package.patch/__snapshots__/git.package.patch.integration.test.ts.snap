@@ -70,7 +70,53 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ rerun this same set with --mode apply to seal it
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why the\\ reef\\'s\\ fix --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why the\\ reef\\'s\\ fix --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t3.2] set (seal) runs with an --upstream in a third party org then: its fix drops --upstream, since a third party owes none 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ ✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs
+   └─ given: https://github.com/jonschlinkert/is-number/issues/42
+
+🥥 did you know?
+   ├─ this package is a third party: drop --upstream, and the note records none
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t3.3] set (seal) runs in plan mode with no --upstream, for a third party then: it previews the seal, and its hint names no upstream 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ edit dir: node_modules/.pnpm_patches/is-number@7.0.0
+   ├─ prior patch: none
+   ├─ would write patch: patches/is-number@7.0.0.patch
+   ├─ would write note: patches/is-number@7.0.0.patch.note.md
+   ├─ would record: patchedDependencies[is-number@7.0.0]
+   ├─ would reinstall: pnpm patch-commit runs an install; pnpm-lock.yaml changes
+   ├─ would keep upgrade-safe: pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true
+   └─ mode: plan (naught changed)
+
+🥥 did you know?
+   ├─ rerun this same set with --mode apply to seal it
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t3.4] set (seal) runs while gh cannot read the token org memberships then: it is refused with the scope fix, exit 2, and writes naught 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ ✋ ConstraintError: could not read the orgs the git token is a member of; the upstream rule needs them
+   └─ gh: HTTP 403: Resource not accessible by integration
+
+🥥 did you know?
+   ├─ check the token gh uses, and that it may read org memberships, then rerun this set
+   └─ gh auth refresh --scopes read:org
 "
 `;
 
@@ -90,7 +136,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ rerun this same set with --mode apply to seal it
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -100,7 +146,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 - who: <who>
 - when: <date>
 - why: reef fix: treat a numeric string with whitespace as not a number
-- upstream: https://github.com/jonschlinkert/is-number/issues/42
+- upstream: https://github.com/ehmpathy/reef/issues/42
 - patch: patches/is-number@7.0.0.patch
 
 retire this patch once the upstream fix ships: first drop its patchedDependencies
@@ -120,7 +166,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -161,7 +207,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ put the why on one line
-   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -174,7 +220,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ replace it with the real reason the patch is needed
-   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -186,18 +232,18 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ add --why '<why this patch is needed>', or pipe it via --why @stdin
-   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
-exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t7] set (seal) runs with --upstream absent then: it is refused with ConstraintError, exit 2 1`] = `
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t7] set (seal) runs with --upstream absent, for a package of ours then: it is refused with ConstraintError, exit 2 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch set
    └─ ✋ ConstraintError: --upstream is required
 
 🥥 did you know?
-   ├─ add --upstream '<issue-url>' — an issue or pr url where the real fix is queued
+   ├─ add --upstream '<issue-url>' — an issue or pr url in jonschlinkert, where the real fix is queued
    └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream '<issue-url>' --mode apply
 "
 `;
@@ -312,7 +358,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ drop -g; this verb patches the current tree only (flags: --package, --why, --upstream, --edit-dir, --mode)
-   └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -461,7 +507,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ edit the files in node_modules/.pnpm_patches/is-number@7.0.0, then rerun this set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'a motive no edit backs' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'a motive no edit backs' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -496,7 +542,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ rerun this same set with --mode apply to seal it
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'a re-seal preview' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'a re-seal preview' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -632,6 +678,28 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 "
 `;
 
+exports[`git.package.patch.sh given: [case1b] a pnpm repo with is-number, a third party, sealed with no upstream when: [t0] set (seal) runs in apply mode with --why alone then: the note records no upstream, and why: the org is not ours 1`] = `
+"🐢 shell yeah!
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ patch: patches/is-number@7.0.0.patch (written)
+   ├─ entry: patchedDependencies[is-number@7.0.0] in pnpm-workspace.yaml
+   ├─ note: patches/is-number@7.0.0.patch.note.md
+   │  ├─ who: test-fns <test-fns@test.local>
+   │  ├─ when: <date>
+   │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
+   │  └─ upstream: none — jonschlinkert is not one of our orgs; we tag only our own
+   ├─ edit dir: removed
+   ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
+   └─ changed, stage all of these
+      ├─ patches/is-number@7.0.0.patch
+      ├─ patches/is-number@7.0.0.patch.note.md
+      ├─ pnpm-workspace.yaml
+      └─ pnpm-lock.yaml
+"
+`;
+
 exports[`git.package.patch.sh given: [case2] a pnpm repo with two installed versions of is-number when: [t0] set (open) names a bare package then: it is refused and lists the installed versions 1`] = `
 "🐢 bummer dude...
 
@@ -711,7 +779,7 @@ exports[`git.package.patch.sh given: [case2] a pnpm repo with two installed vers
 
 🥥 did you know?
    ├─ edit the files in node_modules/.pnpm_patches/is-number@6.0.0, then rerun this set
-   └─ rhx git.package.patch set --package is-number@6.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@6.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -726,7 +794,7 @@ exports[`git.package.patch.sh given: [case2] a pnpm repo with two installed vers
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -800,7 +868,7 @@ exports[`git.package.patch.sh given: [case2] a pnpm repo with two installed vers
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: the reef's fix (see #580) for [1] wave
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -841,7 +909,7 @@ exports[`git.package.patch.sh given: [case2b] a pnpm repo with one installed ver
 
 🥥 did you know?
    ├─ rerun this same set with --mode apply to seal it
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --edit-dir reef-seal --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --edit-dir reef-seal --mode apply
 "
 `;
 
@@ -999,7 +1067,7 @@ exports[`git.package.patch.sh given: [case4] the dispatcher when: [t4] a subcomm
    ├─ flags
    │  ├─ --package    (required) the dependency, bare or @<version>
    │  ├─ --why        (seal) why the patch exists; @stdin reads it from a pipe
-   │  ├─ --upstream   (seal) the http(s) link where the upstream fix is queued
+   │  ├─ --upstream   (seal) the http(s) link where the upstream fix is queued; only in an org the git token is a member of, so a third-party package takes none
    │  ├─ --edit-dir   (optional) an in-tree dir; default node_modules/.pnpm_patches/<name>@<version>
    │  └─ --mode       (optional) plan (default) or apply
    └─ examples
@@ -1123,7 +1191,7 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
 
 🥥 did you know?
    ├─ fix the cause, then rerun this set to write it
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -1162,7 +1230,7 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1194,7 +1262,7 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1215,7 +1283,7 @@ exports[`git.package.patch.sh given: [case7] a pnpm repo whose seal install fail
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -1229,7 +1297,7 @@ exports[`git.package.patch.sh given: [case7b] a pnpm repo whose .npmrc sets lock
 
 🥥 did you know?
    ├─ fix the cause, then rerun this same set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -1244,7 +1312,7 @@ exports[`git.package.patch.sh given: [case7b] a pnpm repo whose .npmrc sets lock
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1263,7 +1331,7 @@ exports[`git.package.patch.sh given: [case7c] a sealed patch whose manifest or l
 
 🥥 did you know?
    ├─ run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -1275,7 +1343,7 @@ exports[`git.package.patch.sh given: [case7c] a sealed patch whose manifest or l
 
 🥥 did you know?
    ├─ restore the patchedDependencies entry "is-number@7.0.0": "patches/is-number@7.0.0.patch" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then run pnpm install, then rerun this same set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/ehmpathy/reef/issues/42 --mode apply
 "
 `;
 
@@ -1301,7 +1369,7 @@ exports[`git.package.patch.sh given: [case8] a pnpm repo whose package.json alre
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1408,7 +1476,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/ehmpathy/reef/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1427,7 +1495,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
    │  ├─ patch: patches/is-number@6.0.0.patch
    │  ├─ entry: pnpm-workspace.yaml
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  ├─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  ├─ upstream: https://github.com/ehmpathy/reef/issues/42
    │  └─ who: test-fns <test-fns@test.local>, <date>
    └─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
 "
@@ -1443,7 +1511,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
    │  ├─ patch: patches/is-number@6.0.0.patch
    │  ├─ entry: pnpm-workspace.yaml
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  ├─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  ├─ upstream: https://github.com/ehmpathy/reef/issues/42
    │  ├─ who: test-fns <test-fns@test.local>, <date>
    │  └─ repair
    │     ├─ rhx git.package.patch set --package is-number@7.0.0 --mode apply   # then redo the edits and seal
@@ -1461,7 +1529,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
    │  ├─ patch: patches/is-number@6.0.0.patch
    │  ├─ entry: pnpm-workspace.yaml
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  ├─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  ├─ upstream: https://github.com/ehmpathy/reef/issues/42
    │  ├─ who: test-fns <test-fns@test.local>, <date>
    │  └─ repair
    │     ├─ rhx git.package.patch set --package is-number@7.0.0 --mode apply   # then redo the edits and seal

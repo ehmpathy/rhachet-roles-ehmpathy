@@ -21,9 +21,37 @@ import {
  */
 describe('git.package.patch.sh', () => {
   const scriptPath = path.join(__dirname, 'git.package.patch.sh');
-  const UPSTREAM = 'https://github.com/jonschlinkert/is-number/issues/42';
+  // is-number is a third party (jonschlinkert); its upstream is a tracker issue in our own org
+  const UPSTREAM = 'https://github.com/ehmpathy/reef/issues/42';
+  const UPSTREAM_THIRD_PARTY =
+    'https://github.com/jonschlinkert/is-number/issues/42';
   const WHY =
     'reef fix: treat a numeric string with whitespace as not a number';
+
+  /**
+   * .what = put a gh on the suite's PATH that answers the token's org memberships
+   * .mock = gh api user/memberships/orgs
+   * .why = the ci token is an actions installation token, which cannot read a user's
+   *        org memberships, so a real call would refuse every seal; the orgs are
+   *        named per case via REEF_GH_ORGS (default: ehmpathy), and REEF_GH_FAIL
+   *        makes the call fail as gh does when the token lacks the scope
+   * .real = any seal run by a crew whose gh is logged in; the parse of gh's own
+   *         --jq output is the only part the fake skips
+   */
+  const setFakeGhMemberOrgs = (input: { binDir: string }): void => {
+    const ghPath = path.join(input.binDir, 'gh');
+    fs.writeFileSync(
+      ghPath,
+      [
+        '#!/usr/bin/env bash',
+        '[[ "$*" == "api --method GET user/memberships/orgs "* ]] || { echo "fake gh: unexpected call: $*" >&2; exit 1; }',
+        '[[ -z "${REEF_GH_FAIL:-}" ]] || { echo "HTTP 403: Resource not accessible by integration" >&2; exit 1; }',
+        'printf "%s\\n" ${REEF_GH_ORGS:-ehmpathy}',
+        '',
+      ].join('\n'),
+    );
+    fs.chmodSync(ghPath, 0o755);
+  };
 
   /**
    * .what = install this repo's pinned pnpm into a temp tools dir
@@ -55,7 +83,9 @@ describe('git.package.patch.sh', () => {
         stderr: install.stderr ?? null,
         hint: 'check that the npm registry is reachable from this host',
       });
-    return path.join(toolsDir, 'node_modules', '.bin');
+    const binDir = path.join(toolsDir, 'node_modules', '.bin');
+    setFakeGhMemberOrgs({ binDir });
+    return binDir;
   };
   const tools = useBeforeAll(async () => ({ binDir: genPnpmToolsBinDir() }));
 
@@ -373,6 +403,110 @@ describe('git.package.patch.sh', () => {
       },
     );
 
+    when(
+      '[t3.2] set (seal) runs with an --upstream in a third party org',
+      () => {
+        const result = useThen('it is refused, exit 2', async () =>
+          runSkill({
+            cwd: scene.dir,
+            args: [
+              'set',
+              '--package',
+              'is-number',
+              '--why',
+              WHY,
+              '--upstream',
+              UPSTREAM_THIRD_PARTY,
+              '--mode',
+              'apply',
+            ],
+          }),
+        );
+
+        then('it names the org and the rule, and writes naught', () => {
+          expect(result.exitCode).toEqual(2);
+          expect(result.stdout).toContain(
+            '✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs',
+          );
+          expect(result.stderr).toContain('we tag only our own orgs');
+          expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
+          expect(
+            fs.existsSync(path.join(scene.dir, EDIT_DIR_REL, 'package.json')),
+          ).toEqual(true);
+        });
+
+        then('its fix drops --upstream, since a third party owes none', () => {
+          expect(result.stdout).toContain(
+            'this package is a third party: drop --upstream, and the note records none',
+          );
+          expect(result.stdout).toContain(
+            `rhx git.package.patch set --package is-number@7.0.0 --why '${WHY}' --mode apply`,
+          );
+          expectStableSnapshot({ result, dir: scene.dir });
+        });
+      },
+    );
+
+    when(
+      '[t3.3] set (seal) runs in plan mode with no --upstream, for a third party',
+      () => {
+        then('it previews the seal, and its hint names no upstream', () => {
+          const result = runSkill({
+            cwd: scene.dir,
+            args: ['set', '--package', 'is-number', '--why', WHY],
+          });
+          expect(result.exitCode).toEqual(0);
+          expect(result.stdout).toContain(`would write patch: ${PATCH_REL}`);
+          expect(result.stdout).toContain(
+            `rhx git.package.patch set --package is-number@7.0.0 --why '${WHY}' --mode apply`,
+          );
+          expect(result.stdout).not.toContain('--upstream');
+          expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
+          expectStableSnapshot({ result, dir: scene.dir });
+        });
+      },
+    );
+
+    when(
+      '[t3.4] set (seal) runs while gh cannot read the token org memberships',
+      () => {
+        then(
+          'it is refused with the scope fix, exit 2, and writes naught',
+          () => {
+            const result = runSkill({
+              cwd: scene.dir,
+              args: [
+                'set',
+                '--package',
+                'is-number',
+                '--why',
+                WHY,
+                '--upstream',
+                UPSTREAM,
+                '--mode',
+                'apply',
+              ],
+              env: { REEF_GH_FAIL: '1' },
+            });
+            expect(result.exitCode).toEqual(2);
+            expect(result.stdout).toContain(
+              '✋ ConstraintError: could not read the orgs the git token is a member of',
+            );
+            expect(result.stdout).toContain(
+              'gh auth refresh --scopes read:org',
+            );
+            expect(result.stdout).toContain(
+              'gh: HTTP 403: Resource not accessible by integration',
+            );
+            expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(
+              false,
+            );
+            expectStableSnapshot({ result, dir: scene.dir });
+          },
+        );
+      },
+    );
+
     when('[t4] set (seal) runs in apply mode', () => {
       const result = useBeforeAll(async () =>
         runSkill({
@@ -614,26 +748,31 @@ describe('git.package.patch.sh', () => {
       });
     });
 
-    when('[t7] set (seal) runs with --upstream absent', () => {
-      then('it is refused with ConstraintError, exit 2', () => {
-        const result = runSkill({
-          cwd: scene.dir,
-          args: ['set', '--package', 'is-number', '--why', WHY],
+    when(
+      '[t7] set (seal) runs with --upstream absent, for a package of ours',
+      () => {
+        then('it is refused with ConstraintError, exit 2', () => {
+          // the token is a member of is-number's org here, so is-number is ours and owes an upstream
+          const result = runSkill({
+            cwd: scene.dir,
+            args: ['set', '--package', 'is-number', '--why', WHY],
+            env: { REEF_GH_ORGS: 'ehmpathy jonschlinkert' },
+          });
+          expect(result.exitCode).toEqual(2);
+          expect(result.stdout).toContain(
+            '✋ ConstraintError: --upstream is required',
+          );
+          // the hint keeps the why the crew gave; only the absent upstream is a placeholder
+          expect(result.stdout).toContain(
+            `--why '${WHY}' --upstream '<issue-url>' --mode apply`,
+          );
+          expect(result.stdout).toContain("add --upstream '<issue-url>'");
+          expect(
+            asStableOutput({ stdout: result.stdout, dir: scene.dir }),
+          ).toMatchSnapshot();
         });
-        expect(result.exitCode).toEqual(2);
-        expect(result.stdout).toContain(
-          '✋ ConstraintError: --upstream is required',
-        );
-        // the hint keeps the why the crew gave; only the absent upstream is a placeholder
-        expect(result.stdout).toContain(
-          `--why '${WHY}' --upstream '<issue-url>' --mode apply`,
-        );
-        expect(result.stdout).toContain("add --upstream '<issue-url>'");
-        expect(
-          asStableOutput({ stdout: result.stdout, dir: scene.dir }),
-        ).toMatchSnapshot();
-      });
-    });
+      },
+    );
 
     when('[t8] set (seal) runs with an --upstream that is not a link', () => {
       then('it is refused with ConstraintError, exit 2', () => {
@@ -1462,6 +1601,90 @@ describe('git.package.patch.sh', () => {
       },
     );
   });
+
+  given(
+    '[case1b] a pnpm repo with is-number, a third party, sealed with no upstream',
+    () => {
+      const scene = useBeforeAll(async () => {
+        const dir = genPnpmRepo({
+          slug: 'git-package-patch-third-party',
+          dependencies: { 'is-number': '7.0.0' },
+        });
+        const opened = runSkill({
+          cwd: dir,
+          args: ['set', '--package', 'is-number', '--mode', 'apply'],
+        });
+        if (opened.exitCode !== 0)
+          throw new MalfunctionError('fixture edit dir did not open', {
+            stdout: opened.stdout,
+          });
+        editIsNumber({ dir });
+        return { dir };
+      });
+
+      when('[t0] set (seal) runs in apply mode with --why alone', () => {
+        const result = useBeforeAll(async () =>
+          runSkill({
+            cwd: scene.dir,
+            args: [
+              'set',
+              '--package',
+              'is-number',
+              '--why',
+              WHY,
+              '--mode',
+              'apply',
+            ],
+          }),
+        );
+
+        then('it seals the patch, exit 0', () => {
+          expect(result.exitCode).toEqual(0);
+          const patch = fs.readFileSync(
+            path.join(scene.dir, PATCH_REL),
+            'utf-8',
+          );
+          expect(patch).toContain('reef patch: local fix');
+        });
+
+        then(
+          'the note records no upstream, and why: the org is not ours',
+          () => {
+            const note = fs.readFileSync(
+              path.join(scene.dir, NOTE_REL),
+              'utf-8',
+            );
+            expect(note).toContain(
+              '- upstream: none — jonschlinkert is not one of our orgs; we tag only our own',
+            );
+            expect(result.stdout).toContain(
+              'upstream: none — jonschlinkert is not one of our orgs; we tag only our own',
+            );
+            expectStableSnapshot({ result, dir: scene.dir });
+          },
+        );
+      });
+
+      when('[t1] set (seal) reruns with the same why', () => {
+        then('it is a no-op', () => {
+          const result = runSkill({
+            cwd: scene.dir,
+            args: [
+              'set',
+              '--package',
+              'is-number',
+              '--why',
+              WHY,
+              '--mode',
+              'apply',
+            ],
+          });
+          expect(result.exitCode).toEqual(0);
+          expect(result.stdout).toContain('already sealed with this note');
+        });
+      });
+    },
+  );
 
   given('[case2] a pnpm repo with two installed versions of is-number', () => {
     const scene = useBeforeAll(async () => ({

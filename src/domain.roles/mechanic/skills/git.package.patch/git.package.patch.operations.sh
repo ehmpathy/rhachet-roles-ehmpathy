@@ -123,6 +123,110 @@ is_upstream_link() {
 }
 
 ######################################################################
+# .what = the github org (owner) of an upstream link, lowercase, or naught
+# .why  = an upstream is tagged only in an org the git token is a member
+#         of; a link off github names no such org
+######################################################################
+as_github_org_of_link() {
+  [[ "$1" =~ ^https?://(www\.)?github\.com/([A-Za-z0-9-]+)(/|$) ]] || return 0
+  echo "${BASH_REMATCH[2],,}"
+}
+
+######################################################################
+# .what = the github org (owner) of a package.json repository value,
+#         lowercase, or naught
+# .why  = a package whose own repo sits in one of our orgs owes an
+#         upstream there; a third party's repo is never tagged
+# .note = covers the npm forms: owner/repo, github:owner/repo, and the
+#         https, git+https, git, ssh, and git@ urls to github.com
+######################################################################
+as_github_org_of_repository() {
+  local value="$1"
+  if [[ "$value" =~ ^(github:)?([A-Za-z0-9-]+)/[A-Za-z0-9._-]+$ ]]; then
+    echo "${BASH_REMATCH[2],,}"
+    return 0
+  fi
+  [[ "$value" =~ github\.com[:/]([A-Za-z0-9-]+)/ ]] || return 0
+  echo "${BASH_REMATCH[1],,}"
+}
+
+######################################################################
+# .what = print the repository value of an installed package@version, or naught
+# .note = the repository field is a string or an object with a url
+# .note = a malformed package.json prints jq's cause and returns 2
+######################################################################
+get_package_repository() {
+  local root="$1" name="$2" version="$3" pkg_json
+  for pkg_json in "$root/node_modules/$name/package.json" \
+    "$root"/node_modules/.pnpm/*/node_modules/"$name"/package.json; do
+    [[ -f "$pkg_json" ]] || continue
+    jq -r --arg name "$name" --arg version "$version" '
+      select(.name == $name and .version == $version)
+      | .repository | if type == "object" then .url else . end // empty
+    ' "$pkg_json" | head -n 1 || return 2
+    return 0
+  done
+}
+
+######################################################################
+# .what = print the orgs the git token is an active member of, one per
+#         line, lowercase
+# .why  = "ours" is decided by the token's own memberships, never a list
+#         a crew could widen by hand
+# .note = gh's own error prints and returns 2, never an empty list
+######################################################################
+get_all_member_orgs() {
+  local out
+  out=$(gh api --method GET user/memberships/orgs --paginate \
+    --jq '.[] | select(.state == "active") | .organization.login' 2>&1) || { echo "$out"; return 2; }
+  echo "${out,,}"
+}
+
+######################################################################
+# .what = decide whether an org is in a newline list of orgs
+######################################################################
+is_org_listed() {
+  local org="$1" orgs="$2" each
+  [[ -n "$org" ]] || return 1
+  while IFS= read -r each; do
+    [[ "$each" == "$org" ]] && return 0
+  done <<<"$orgs"
+  return 1
+}
+
+######################################################################
+# .what = the fix line for an upstream outside our orgs
+# .why  = our own package owes an issue in its org; a third party owes none
+######################################################################
+as_upstream_org_fix() {
+  local package_org="$1" member_orgs="$2"
+  if is_org_listed "$package_org" "$member_orgs"; then
+    echo "queue the fix in $package_org, then name that issue or pr as --upstream"
+    return 0
+  fi
+  echo "this package is a third party: drop --upstream, and the note records none"
+}
+
+######################################################################
+# .what = the upstream a fix hint carries after an upstream outside our orgs
+######################################################################
+as_upstream_hint_for() {
+  local package_org="$1" member_orgs="$2"
+  is_org_listed "$package_org" "$member_orgs" && return 0
+  echo "@none"
+}
+
+######################################################################
+# .what = the note's upstream line for a third-party patch with no upstream
+# .why  = the note still says why no upstream is named: we tag only our own orgs
+######################################################################
+as_upstream_none() {
+  local org="$1"
+  [[ -n "$org" ]] && { echo "none — $org is not one of our orgs; we tag only our own"; return 0; }
+  echo "none — its repo names no github org of ours; we tag only our own"
+}
+
+######################################################################
 # .what = decide whether text has the shape of a package version
 # .why  = an edit dir's package.json is untrusted text; its version is
 #         checked before it may enter a refusal or a paste-ready hint
@@ -165,6 +269,7 @@ as_shell_arg() {
 # .what = the commit command a crew runs after begin, ready to paste
 # .note = why and upstream are optional: given, the hint carries the crew's own values, so a
 #         rerun is one paste; absent, it shows the placeholders
+# .note = an upstream of @none drops the flag: a third-party patch names no upstream
 ######################################################################
 as_seal_cmd() {
   local spec="$1"
@@ -175,7 +280,8 @@ as_seal_cmd() {
   local upstream_arg="'<issue-url>'"
   [[ -n "$why" ]] && why_arg=$(as_shell_arg "$why")
   [[ -n "$upstream" ]] && upstream_arg=$(as_shell_arg "$upstream")
-  local cmd="rhx git.package.patch set --package $(as_shell_arg "$spec") --why $why_arg --upstream $upstream_arg"
+  local cmd="rhx git.package.patch set --package $(as_shell_arg "$spec") --why $why_arg"
+  [[ "$upstream" == "@none" ]] || cmd="$cmd --upstream $upstream_arg"
   [[ -n "$edit_dir_arg" ]] && cmd="$cmd --edit-dir $(as_shell_arg "$edit_dir_arg")"
   echo "$cmd"
 }

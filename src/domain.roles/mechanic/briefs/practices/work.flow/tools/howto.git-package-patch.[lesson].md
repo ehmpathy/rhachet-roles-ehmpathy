@@ -11,7 +11,7 @@ fresh; the verb is pre-approved.
 
 | subcommand | does |
 |---|---|
-| `set` | open an edit dir; with `--why` + `--upstream`, seal it into a patch + note |
+| `set` | open an edit dir; with `--why` (+ `--upstream` for our own packages), seal it into a patch + note |
 | `get` | each patch: apply state, entry, why, upstream, who, and the repair if stale |
 | `del --package <name>[@<version>]` | retire a patch: its entry, file, and note; reinstall the pristine copy |
 
@@ -19,15 +19,19 @@ fresh; the verb is pre-approved.
 
 1. **set, to open** — no `--why`: open an edit dir for the dependency, inside the tree
 2. **edit** — change the files under the edit dir it names
-3. **set, to seal** — with `--why` + `--upstream`: seal the edits into
+3. **set, to seal** — with `--why` (+ `--upstream`, for our own packages): seal the edits into
    `patches/<name>@<version>.patch` + its note
 
 ```bash
 rhx git.package.patch set --package is-number --mode apply
 # edit the files under node_modules/.pnpm_patches/is-number@7.0.0/
+# is-number is a third party: no --upstream; the note records none, and why
 echo 'treat a numeric string with whitespace as not a number' \
-  | rhx git.package.patch set --package is-number --why @stdin \
-      --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+  | rhx git.package.patch set --package is-number --why @stdin --mode apply
+
+# rhachet is ours: its upstream is an issue in its own org
+rhx git.package.patch set --package rhachet --why '<why>' \
+  --upstream https://github.com/ehmpathy/rhachet/issues/580 --mode apply
 ```
 
 then stage every file the seal lists: the patch, the note, the manifest entry, the lockfile.
@@ -35,8 +39,11 @@ then stage every file the seal lists: the patch, the note, the manifest entry, t
 ## .the rules it holds
 
 - plan first: each phase previews by default; `--mode apply` acts
-- `--why` and `--upstream` (an issue link) are both required to seal; pipe a long why via
-  `--why @stdin`
+- `--why` is required to seal; pipe a long why via `--why @stdin`
+- tag only our own orgs: an `--upstream` must be a github link in an org the git token is a member
+  of (`gh api user/memberships/orgs`). a package whose repo sits in one owes an `--upstream` there;
+  a third-party package owes none, and an upstream in a third party's org is refused, so we never
+  pollute a tracker that is not ours
 - the edit dir stays inside the tree, never the live install, the patches dir, or the shared store
 - several installed versions: name one, `--package <name>@<version>`
 - a rerun is safe: the same seal over a sealed patch is a no-op; a lost manifest or lockfile record

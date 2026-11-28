@@ -15,7 +15,9 @@ import { genTestDir } from './.test/invokeHook';
  */
 
 const REPO_ROOT = path.join(__dirname, '..');
-const UPSTREAM = 'https://github.com/jonschlinkert/is-number/issues/42';
+// is-number is a third party (jonschlinkert); its upstream is a tracker issue in our own org
+const UPSTREAM = 'https://github.com/ehmpathy/reef/issues/42';
+const UPSTREAM_THIRD_PARTY = 'https://github.com/jonschlinkert/is-number/issues/42';
 const WHY = 'reef fix: treat a numeric string with whitespace as not a number';
 const EDIT_DIR_REL = 'node_modules/.pnpm_patches/is-number@7.0.0';
 const PATCH_REL = 'patches/is-number@7.0.0.patch';
@@ -103,6 +105,33 @@ const genSealRepo = async (input: {
 };
 
 /**
+ * .what = a bin dir whose gh answers the token's org memberships with ehmpathy alone
+ * .mock = gh api user/memberships/orgs
+ * .why = the ci token is an actions installation token, which cannot read a user's org
+ *        memberships, so a real call would refuse every seal that names an upstream
+ * .real = any seal run by a crew whose gh is logged in
+ */
+const getFakeGhBinDir = (() => {
+  const memo: { dir: string | null } = { dir: null };
+  return (): string => {
+    if (memo.dir) return memo.dir;
+    const dir = genTempDir({ slug: 'gpp-acceptance-fake-gh' });
+    fs.writeFileSync(
+      path.join(dir, 'gh'),
+      [
+        '#!/usr/bin/env bash',
+        '[[ "$*" == "api --method GET user/memberships/orgs "* ]] || { echo "fake gh: unexpected call: $*" >&2; exit 1; }',
+        'echo ehmpathy',
+        '',
+      ].join('\n'),
+    );
+    fs.chmodSync(path.join(dir, 'gh'), 0o755);
+    memo.dir = dir;
+    return dir;
+  };
+})();
+
+/**
  * .what = run the verb the way a crew does: through rhachet, by skill name
  */
 const runViaRhachet = (input: {
@@ -119,9 +148,9 @@ const runViaRhachet = (input: {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: {
         ...process.env,
-        PATH: input.pnpmBinDir
-          ? `${input.pnpmBinDir}${path.delimiter}${process.env.PATH ?? ''}`
-          : process.env.PATH,
+        PATH: [input.pnpmBinDir, getFakeGhBinDir(), process.env.PATH ?? '']
+          .filter((each) => !!each)
+          .join(path.delimiter),
       },
       timeout: 300_000,
     },
@@ -196,18 +225,29 @@ describe('git.package.patch (acceptance)', () => {
       });
     });
 
-    when('[t1.1] the crew runs commit with no --upstream', () => {
+    when('[t1.1] the crew names an --upstream in a third party org', () => {
       const res = useBeforeAll(async () =>
         runViaRhachet({
           dir: repo.dir,
-          args: ['set', '--package', 'is-number', '--why', WHY],
+          args: [
+            'set',
+            '--package',
+            'is-number',
+            '--why',
+            WHY,
+            '--upstream',
+            UPSTREAM_THIRD_PARTY,
+          ],
         }),
       );
 
-      then('it is refused as a constraint, exit 2, on both streams', () => {
+      then('it is refused as a constraint, exit 2, on both streams: we tag only our own orgs', () => {
         expect(res.code).toBe(2);
-        expect(res.stdout).toContain('✋ ConstraintError: --upstream is required');
-        expect(res.stderr).toContain('✋ ConstraintError: --upstream is required');
+        expect(res.stdout).toContain(
+          '✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs',
+        );
+        expect(res.stderr).toContain('we tag only our own orgs');
+        expect(res.stdout).toContain('drop --upstream');
         expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
       });
     });
