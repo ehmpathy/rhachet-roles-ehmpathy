@@ -49,7 +49,7 @@ exports[`pnpm.patch.sh given: [case2] misuse when: [t5] commit runs and pnpm ins
 "ERR_PNPM_FETCH registry unreachable
 💥 MalfunctionError: pnpm install failed; the patch is written and registered, not yet applied
    ├─ file: patches/surfwax@1.0.0.patch
-   └─ fix the install error above, then rerun: pnpm install
+   └─ fix the install error above, then rerun: pnpm install --no-frozen-lockfile
 "
 `;
 

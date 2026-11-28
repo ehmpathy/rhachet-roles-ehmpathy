@@ -121,11 +121,11 @@ node -e '
   fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
 ' "$REPO_ROOT/package.json" "$PKG" "$PATCH_REL"
 
-# apply it to node_modules
-if ! (cd "$REPO_ROOT" && pnpm install); then
+# apply it to node_modules; the new patch changes patchedDependencies, so the lockfile must update (a frozen install, the default under CI=true, refuses that)
+if ! (cd "$REPO_ROOT" && pnpm install --no-frozen-lockfile); then
   echo "💥 MalfunctionError: pnpm install failed; the patch is written and registered, not yet applied" | emit_to_both_streams
   echo "   ├─ file: $PATCH_REL" | emit_to_both_streams
-  echo "   └─ fix the install error above, then rerun: pnpm install" | emit_to_both_streams
+  echo "   └─ fix the install error above, then rerun: pnpm install --no-frozen-lockfile" | emit_to_both_streams
   exit 1
 fi
 rm -rf "$BASE"
