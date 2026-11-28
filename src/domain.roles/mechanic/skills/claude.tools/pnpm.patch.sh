@@ -22,6 +22,10 @@
 ######################################################################
 set -euo pipefail
 
+# the shared claude.tools lib: emit_to_both_streams, one home for a refusal on both streams
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SKILL_DIR/output.sh"
+
 VERB=""
 PKG=""
 while [[ $# -gt 0 ]]; do
@@ -30,19 +34,22 @@ while [[ $# -gt 0 ]]; do
     --skill|--role|--repo) shift 2 ;;
     --help|-h) sed -n '2,22p' "$0"; exit 0 ;;
     begin|commit) VERB="$1"; shift ;;
-    *) echo "✋ ConstraintError: unknown arg $1" >&2; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown arg $1 (see --help)" | emit_to_both_streams; exit 2 ;;
   esac
 done
 
 # reject absent input
 if [[ -z "$VERB" || -z "$PKG" || "$PKG" != *@* ]]; then
-  echo "✋ ConstraintError: need a verb (begin|commit) and --pkg <name@version>" >&2
-  echo "   └─ e.g. rhx pnpm.patch begin --pkg rhachet@1.54.1" >&2
+  echo "✋ ConstraintError: need a verb (begin|commit) and --pkg <name@version>" | emit_to_both_streams
+  echo "   └─ e.g. rhx pnpm.patch begin --pkg rhachet@1.54.1" | emit_to_both_streams
   exit 2
 fi
 
-# derive names and dirs
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+# derive names and dirs; outside a git repo there is no root to patch under
+if ! REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+  echo "✋ ConstraintError: run pnpm.patch inside a git repo; the patch dir sits under its root" | emit_to_both_streams
+  exit 2
+fi
 NAME="${PKG%@*}"
 VERSION="${PKG##*@}"
 SLUG="$(printf '%s' "$PKG" | tr '/@' '++')"
@@ -51,16 +58,16 @@ BASE="$REPO_ROOT/.temp/pnpm.patch/$SLUG"
 # begin: copy the installed package twice, pristine and edit
 if [[ "$VERB" == "begin" ]]; then
   if [[ -d "$BASE" ]]; then
-    echo "✋ ConstraintError: a patch is already open at ${BASE#"$REPO_ROOT"/}" >&2
-    echo "   └─ commit it: rhx pnpm.patch commit --pkg $PKG" >&2
+    echo "✋ ConstraintError: a patch is already open at ${BASE#"$REPO_ROOT"/}" | emit_to_both_streams
+    echo "   └─ commit it: rhx pnpm.patch commit --pkg $PKG" | emit_to_both_streams
     exit 2
   fi
   # copy the dir node_modules/<name> points at, so a prior patch rides into the edit
   SOURCE="$(realpath "$REPO_ROOT/node_modules/$NAME" || true)"
   STORE_NAME="$(printf '%s' "$NAME" | tr '/' '+')"
   if [[ -z "$SOURCE" || "$SOURCE" != *"/${STORE_NAME}@${VERSION}"* ]]; then
-    echo "✋ ConstraintError: node_modules/$NAME does not point at $PKG" >&2
-    echo "   └─ see what is: pnpm why $NAME" >&2
+    echo "✋ ConstraintError: node_modules/$NAME does not point at $PKG" | emit_to_both_streams
+    echo "   └─ see what is: pnpm why $NAME" | emit_to_both_streams
     exit 2
   fi
   mkdir -p "$BASE"
@@ -75,7 +82,7 @@ if [[ "$VERB" == "begin" ]]; then
     (cd "$BASE/orig" \
       && GIT_CEILING_DIRECTORIES="$BASE" git apply -R "$PATCH_PRIOR" \
       && GIT_CEILING_DIRECTORIES="$BASE" git apply --check "$PATCH_PRIOR") || {
-      echo "💥 MalfunctionError: could not reverse $PATCH_PRIOR onto the pristine copy" >&2
+      echo "💥 MalfunctionError: could not reverse $PATCH_PRIOR onto the pristine copy" | emit_to_both_streams
       exit 1
     }
   fi
@@ -88,8 +95,8 @@ fi
 
 # commit: refuse with no open patch
 if [[ ! -d "$BASE/edit" ]]; then
-  echo "✋ ConstraintError: no open patch at ${BASE#"$REPO_ROOT"/}" >&2
-  echo "   └─ open one: rhx pnpm.patch begin --pkg $PKG" >&2
+  echo "✋ ConstraintError: no open patch at ${BASE#"$REPO_ROOT"/}" | emit_to_both_streams
+  echo "   └─ open one: rhx pnpm.patch begin --pkg $PKG" | emit_to_both_streams
   exit 2
 fi
 
@@ -97,7 +104,7 @@ fi
 DIFF="$(cd "$BASE" && git diff --no-index --no-color --src-prefix=a/ --dst-prefix=b/ orig edit || true)"
 DIFF="$(printf '%s\n' "$DIFF" | sed -e 's#a/orig/#a/#g' -e 's#b/edit/#b/#g')"
 if [[ -z "${DIFF//[$'\n ']/}" ]]; then
-  echo "✋ ConstraintError: the edit dir has no change" >&2
+  echo "✋ ConstraintError: the edit dir has no change" | emit_to_both_streams
   exit 2
 fi
 
@@ -115,7 +122,12 @@ node -e '
 ' "$REPO_ROOT/package.json" "$PKG" "$PATCH_REL"
 
 # apply it to node_modules
-(cd "$REPO_ROOT" && pnpm install) || exit 1
+if ! (cd "$REPO_ROOT" && pnpm install); then
+  echo "💥 MalfunctionError: pnpm install failed; the patch is written and registered, not yet applied" | emit_to_both_streams
+  echo "   ├─ file: $PATCH_REL" | emit_to_both_streams
+  echo "   └─ fix the install error above, then rerun: pnpm install" | emit_to_both_streams
+  exit 1
+fi
 rm -rf "$BASE"
 echo "🐢 patch committed"
 echo "   ├─ pkg: $PKG"

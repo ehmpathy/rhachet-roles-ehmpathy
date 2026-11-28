@@ -24,6 +24,10 @@
 ######################################################################
 set -euo pipefail
 
+# the shared claude.tools lib: emit_to_both_streams, one home for a refusal on both streams
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SKILL_DIR/output.sh"
+
 FROM=""
 KIND="all"
 while [[ $# -gt 0 ]]; do
@@ -32,14 +36,14 @@ while [[ $# -gt 0 ]]; do
     --kind) KIND="$2"; shift 2 ;;
     --skill|--repo|--role) shift 2 ;;
     -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown arg $1" >&2; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown arg $1 (see --help)" | emit_to_both_streams; exit 2 ;;
   esac
 done
 
 # reject absent or bad args
-[[ -z "$FROM" ]] && { echo "✋ ConstraintError: --from is required" >&2; exit 2; }
-[[ -f "$FROM" ]] || { echo "✋ ConstraintError: file not found: $FROM" >&2; exit 2; }
-[[ "$KIND" =~ ^(ops|objects|all)$ ]] || { echo "✋ ConstraintError: --kind must be ops, objects, or all" >&2; exit 2; }
+[[ -z "$FROM" ]] && { echo "✋ ConstraintError: --from is required" | emit_to_both_streams; exit 2; }
+[[ -f "$FROM" ]] || { echo "✋ ConstraintError: file not found: $FROM" | emit_to_both_streams; exit 2; }
+[[ "$KIND" =~ ^(ops|objects|all)$ ]] || { echo "✋ ConstraintError: --kind must be ops, objects, or all" | emit_to_both_streams; exit 2; }
 
 VERBS='get|set|gen|del|as|is|sync|req|cron|exec|enqueue|dispatch|emit|compute|propagate|upsert|findsert'
 

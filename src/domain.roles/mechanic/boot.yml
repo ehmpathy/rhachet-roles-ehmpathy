@@ -74,9 +74,29 @@ always:
       - briefs/practices/lang.terms/define.exec-vs-apply.md
       - briefs/practices/lang.terms/define.prodcode-testcode.terms=prodcode_vs_testcode.md
 
+      # the index of every practice read on demand (each listed brief sits under not, below)
+      - briefs/practices/.readme.md
+
     # term-ban examples: read on demand, each path computable from its rule's see-also
     not:
       - briefs/practices/lang.terms/rule.forbid.term=*.example=*
+
+      # practices read on demand: each listed in briefs/practices/.readme.md (ref, above);
+      # a demo beside its rule as <rule>.demo=*
+      - briefs/practices/code.prod/evolvable.procedures/rule.require.purpose-named-inputs.md
+      - briefs/practices/code.prod/pitofsuccess.errors/rule.forbid.action-on-failed-reads.md
+      - briefs/practices/work.flow/diagnose/rule.always.cure-the-premise-not-the-instance.md
+      - briefs/practices/work.flow/rule.always.search-verdicts-before-a-proposal.md
+      - briefs/practices/work.flow/rule.forbid.answers-beyond-the-question.md
+      - briefs/practices/work.flow/rule.forbid.generic-defaults-over-house-law.md
+      - briefs/practices/work.flow/rule.forbid.generic-defaults-over-house-law.demo=*
+      - briefs/practices/work.flow/rule.forbid.questions-the-territory-answers.md
+      - briefs/practices/work.flow/rule.require.distillate-in-prose-before-artifacts-on-a-correction.md
+      - briefs/practices/work.flow/rule.require.distillate-in-prose-before-artifacts-on-a-correction.demo=*
+      - briefs/practices/work.flow/rule.require.frame-questions-from-purpose.md
+      - briefs/practices/work.flow/rule.require.trust-but-verify.demo=*
+      - briefs/practices/work.flow/rule.require.vet-the-fix-against-the-reason.md
+      - briefs/practices/work.flow/rule.require.vet-the-fix-against-the-reason.demo=*
 
   skills:
     say:
@@ -158,7 +178,23 @@ always:
       # permissions: what the nudge has recorded
       - skills/permissions.nudges.sh
 
+      # claude tools — batch twins of the safe tools; a line slicer and a name lister for long files
+      - skills/claude.tools/lines.slice.sh
+      - skills/claude.tools/names.list.sh
+      - skills/claude.tools/mvsafe.batch.sh
+      - skills/claude.tools/sedreplace.batch.sh
+
+      # package patches — a rare, deliberate act
+      - skills/claude.tools/pnpm.patch.sh
+
+      # git commit — wait for the global commit switch to open
+      - skills/git.commit/git.commit.uses.await.sh
+
     not:
+      # test files and their snapshots: the build drops them; no consumer boots them
+      - skills/**/*.test.ts
+      - skills/**/__snapshots__/**
+
       # the cutover + meter sub-files: the dispatchers in ref name each subcommand
       # (`help`); operations + output are sourced libraries no human calls
       - skills/git.branch.cutover/git.branch.cutover.abort.sh

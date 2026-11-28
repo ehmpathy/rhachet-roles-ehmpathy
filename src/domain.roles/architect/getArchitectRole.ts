@@ -2,8 +2,8 @@ import { Role } from 'rhachet';
 
 /**
  * .what = the architect role definition
- * .why = defines briefs for the architect; it declares no hooks, since
- *        rhachet repo introspect refuses a role that boots its own role
+ * .why = defines briefs and skills for the architect; it declares no hooks,
+ *        since rhachet repo introspect refuses a role that boots its own role
  */
 export const ROLE_ARCHITECT: Role = Role.build({
   slug: 'architect',
@@ -13,7 +13,7 @@ export const ROLE_ARCHITECT: Role = Role.build({
   boot: { uri: `${__dirname}/boot.yml` },
   traits: [],
   skills: {
-    dirs: [],
+    dirs: [{ uri: `${__dirname}/skills` }],
     refs: [],
   },
   briefs: {
