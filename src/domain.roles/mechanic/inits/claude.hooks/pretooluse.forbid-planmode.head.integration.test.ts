@@ -115,14 +115,14 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
           tool_name: 'EnterPlanMode',
           tool_input: {},
         });
-        const runIn = (head: 'on' | 'off') =>
+        const runIn = (run: { head: 'on' | 'off' }) =>
           spawnSync(bash, [HOOK], {
             input: stdin,
             encoding: 'utf-8',
-            env: { PATH: emptyBin, MECHANIC_HOOK_FAST_HEAD: head },
+            env: { PATH: emptyBin, MECHANIC_HOOK_FAST_HEAD: run.head },
           });
-        const prior = runIn('off');
-        const head = runIn('on');
+        const prior = runIn({ head: 'off' });
+        const head = runIn({ head: 'on' });
         return {
           prior: { code: prior.status, stderr: prior.stderr },
           head: { code: head.status, stderr: head.stderr },

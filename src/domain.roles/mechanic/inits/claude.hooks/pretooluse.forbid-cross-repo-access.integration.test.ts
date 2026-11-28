@@ -2222,7 +2222,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
   //        must pass even when its args spell a peer path, or the hook would
   //        refuse its own redirect. any shell operator beside it could smuggle
   //        a raw read in, so a call with one still scans
-  given('[case28] a Bash command that is one bare git.repo.get call', () => {
+  given('[case29] a Bash command that is one bare git.repo.get call', () => {
     const peerPath = '$HOME/git/testorg/peer-repo/src/index.ts';
     const CASES_ADMITTED = [
       {
@@ -2312,12 +2312,14 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
 
   // the fast head judges a clean call with no fork; genTempDir hands back a
   // symlinked root, which the head doubts, so these cases use the physical one
-  given('[case29] the fast head, under a root with no symlink in it', () => {
+  given('[case30] the fast head, under a root with no symlink in it', () => {
     // .what = stub bins that log each call, then run the real tool
     // .why  = a count of the tools a run reached, with no strace on the host
-    const genToolLog = (dir: string): { binDir: string; logPath: string } => {
-      const binDir = path.join(dir, '.stubbin');
-      const logPath = path.join(dir, '.stubbin.log');
+    const genToolLog = (input: {
+      dir: string;
+    }): { binDir: string; logPath: string } => {
+      const binDir = path.join(input.dir, '.stubbin');
+      const logPath = path.join(input.dir, '.stubbin.log');
       fs.mkdirSync(binDir, { recursive: true });
       for (const tool of ['cat', 'jq', 'git', 'realpath', 'grep', 'sed']) {
         const real = spawnSync('bash', ['-c', `command -v ${tool}`], {
@@ -2342,7 +2344,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       binDir: string;
       logPath: string;
     }) => {
-      const runOnce = (head: 'on' | 'off') => {
+      const runOnce = (run: { head: 'on' | 'off' }) => {
         fs.rmSync(input.logPath, { force: true });
         const result = spawnSync('bash', [scriptPath], {
           cwd: input.cwd,
@@ -2357,7 +2359,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
             HOME: input.homeDir,
             GIT_REPO_ROOT: input.gitRoot,
             PATH: `${input.binDir}:${process.env.PATH ?? ''}`,
-            MECHANIC_HOOK_FAST_HEAD: head,
+            MECHANIC_HOOK_FAST_HEAD: run.head,
           },
         });
         const tools = fs.existsSync(input.logPath)
@@ -2370,7 +2372,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
           tools,
         };
       };
-      return { on: runOnce('on'), off: runOnce('off') };
+      return { on: runOnce({ head: 'on' }), off: runOnce({ head: 'off' }) };
     };
 
     const genScene = () => {
@@ -2378,7 +2380,9 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       const gitRoot = fs.realpathSync(scene.gitRoot);
       const repoSelf = path.join(gitRoot, 'testorg/self-repo');
       const repoPeer = path.join(gitRoot, 'testorg/peer-repo');
-      const stubs = genToolLog(path.dirname(fs.realpathSync(scene.homeDir)));
+      const stubs = genToolLog({
+        dir: path.dirname(fs.realpathSync(scene.homeDir)),
+      });
       return {
         ...scene,
         ...stubs,
@@ -2389,49 +2393,58 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       };
     };
 
-    const CLEAN = (s: { repoSelf: string; gitRoot: string }) => [
+    const CLEAN = (input: { scene: { repoSelf: string; gitRoot: string } }) => [
       // a `.` of the root is an ERE wildcard: a path it matches by wildcard alone
       // is no literal path under the root, so both read it as outside
       {
         toolName: 'Bash',
         toolInput: {
-          command: `cat ${s.gitRoot.replace('.', 'X')}/testorg/peer-repo/a.ts`,
+          command: `cat ${input.scene.gitRoot.replace('.', 'X')}/testorg/peer-repo/a.ts`,
         },
       },
       {
         toolName: 'Read',
-        toolInput: { file_path: `${s.repoSelf}/src/index.ts` },
+        toolInput: { file_path: `${input.scene.repoSelf}/src/index.ts` },
       },
       { toolName: 'Read', toolInput: { file_path: 'src/index.ts' } },
       {
         toolName: 'Write',
-        toolInput: { file_path: `${s.repoSelf}/src/new.ts`, content: 'x' },
+        toolInput: {
+          file_path: `${input.scene.repoSelf}/src/new.ts`,
+          content: 'x',
+        },
       },
       { toolName: 'Glob', toolInput: { pattern: 'src/**/*.ts' } },
-      { toolName: 'Grep', toolInput: { pattern: 'hello', path: s.repoSelf } },
+      {
+        toolName: 'Grep',
+        toolInput: { pattern: 'hello', path: input.scene.repoSelf },
+      },
       {
         toolName: 'Bash',
         toolInput: { command: 'rhx git.repo.test --what types' },
       },
       {
         toolName: 'Bash',
-        toolInput: { command: `cat ${s.repoSelf}/src/index.ts` },
+        toolInput: { command: `cat ${input.scene.repoSelf}/src/index.ts` },
       },
       { toolName: 'WebFetch', toolInput: { url: 'https://example.com' } },
     ];
-    const BLOCKED = (s: { repoPeer: string }) => [
+    const BLOCKED = (input: { scene: { repoPeer: string } }) => [
       {
         toolName: 'Read',
-        toolInput: { file_path: `${s.repoPeer}/src/index.ts` },
+        toolInput: { file_path: `${input.scene.repoPeer}/src/index.ts` },
       },
       {
         toolName: 'Read',
         toolInput: { file_path: '../peer-repo/src/index.ts' },
       },
-      { toolName: 'Glob', toolInput: { pattern: `${s.repoPeer}/**/*.ts` } },
+      {
+        toolName: 'Glob',
+        toolInput: { pattern: `${input.scene.repoPeer}/**/*.ts` },
+      },
       {
         toolName: 'Bash',
-        toolInput: { command: `cat ${s.repoPeer}/src/index.ts` },
+        toolInput: { command: `cat ${input.scene.repoPeer}/src/index.ts` },
       },
     ];
 
@@ -2439,7 +2452,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       then('it exits 0, silent, and reaches no tool', () => {
         const scene = genScene();
         try {
-          for (const payload of CLEAN(scene)) {
+          for (const payload of CLEAN({ scene })) {
             const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
             expect({ payload, ...both.on }).toEqual({
               payload,
@@ -2459,7 +2472,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       then('the verdict and every byte match the body alone', () => {
         const scene = genScene();
         try {
-          for (const payload of [...CLEAN(scene), ...BLOCKED(scene)]) {
+          for (const payload of [...CLEAN({ scene }), ...BLOCKED({ scene })]) {
             const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
             expect({ payload, ...both.on, tools: null }).toEqual({
               payload,
@@ -2474,7 +2487,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       then('a blocked call still blocks, through the body', () => {
         const scene = genScene();
         try {
-          for (const payload of BLOCKED(scene)) {
+          for (const payload of BLOCKED({ scene })) {
             const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
             expect({ payload, exitCode: both.on.exitCode }).toEqual({
               payload,

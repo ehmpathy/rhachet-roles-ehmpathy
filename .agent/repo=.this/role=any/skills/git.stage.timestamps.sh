@@ -44,6 +44,14 @@ HOOK=".husky/check.timestamps.sh"
 # load the pattern definitions from the hook, one source of truth
 eval "$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTERN)=' "$HOOK")"
 
+# halt if the hook's definitions moved: an empty pattern would scan clean while the hook still refuses
+[[ -n "${TIMESTAMP_PATTERN:-}" && -n "${DURATION_PATTERN:-}" ]] || {
+  MOVED="💥 MalfunctionError: $HOOK no longer declares TIMESTAMP_PATTERN and DURATION_PATTERN at line start; fix the read above to match the hook"
+  printf '%s\n' "$MOVED"
+  printf '%s\n' "$MOVED" >&2
+  exit 1
+}
+
 # scan each staged blob
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | tee /dev/stderr; exit 2; }
 
