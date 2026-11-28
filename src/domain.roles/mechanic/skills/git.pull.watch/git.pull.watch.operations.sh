@@ -289,13 +289,32 @@ as_watch_real_dir() {
 ######################################################################
 
 # .what = the current unix epoch, in seconds
+# .note = a builtin where bash has one (5.0+), so a tick starts no `date`
 get_watch_epoch_now() {
+  if [[ -n "${EPOCHSECONDS:-}" ]]; then
+    echo "$EPOCHSECONDS"
+    return 0
+  fi
   date +%s
 }
 
 # .what = the current instant as an iso timestamp, utc
+# .note = a builtin where bash has one (4.2+); macos bash 3.2 starts `date`
 get_watch_iso_now() {
+  if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2) )); then
+    TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T\n' -1
+    return 0
+  fi
   date -u +%Y-%m-%dT%H:%M:%SZ
+}
+
+# .what = the text of a file, or empty where it is absent; end newlines cut, as `$(cat)` cuts them
+# .why  = a builtin read, so a tick that checks a mark starts no `cat`
+get_watch_file_text() {
+  local text=""
+  [[ -f "$1" ]] || return 0
+  IFS= read -r -d '' text <"$1" 2>/dev/null || true
+  printf '%s' "${text%"${text##*[!$'\n']}"}"
 }
 
 # .what = run a command, killed after n seconds; exit 124 on the bound, as gnu timeout
@@ -613,17 +632,19 @@ get_watch_record_count_servable_of_clone() {
 # .note = empty input never lands: a producer that failed (a jq fault) leaves
 #         the prior file whole rather than wipe it; returns 1
 # .note = a fault stops at its first step, and says one line: which step, which path
+# .note = the dir, the read, and the temp write are builtins; only the mv starts a process
 set_watch_file_atomic() {
-  local path="$1" dir tmp
-  dir="$(dirname "$path")"
-  mkdir -p "$dir" 2>/dev/null || { echo "set_watch_file_atomic: could not make dir $dir" >&2; return 1; }
-  tmp="$path.tmp.$$.$RANDOM"
-  cat 2>/dev/null >"$tmp" || { rm -f "$tmp"; echo "set_watch_file_atomic: could not write $tmp" >&2; return 1; }
-  if [[ ! -s "$tmp" ]]; then
-    rm -f "$tmp"
+  local path="$1" dir tmp content=""
+  dir="${path%/*}"
+  [[ "$dir" != "$path" ]] || dir="."
+  [[ -d "$dir" ]] || mkdir -p "$dir" 2>/dev/null || { echo "set_watch_file_atomic: could not make dir $dir" >&2; return 1; }
+  IFS= read -r -d '' content || true
+  if [[ -z "$content" ]]; then
     echo "set_watch_file_atomic: empty input refused for $path" >&2
     return 1
   fi
+  tmp="$path.tmp.$$.$RANDOM"
+  { printf '%s' "$content" >"$tmp"; } 2>/dev/null || { rm -f "$tmp"; echo "set_watch_file_atomic: could not write $tmp" >&2; return 1; }
   mv "$tmp" "$path"
 }
 
@@ -1103,7 +1124,7 @@ as_watch_pr_state_print() {
 # .what = is this pr due for a read? a pr with no cadence yet is always due
 is_watch_pr_due() {
   local next
-  next="$(cat "$(as_watch_pr_cadence_dir "$1" "$2" "$3")/poll.next" 2>/dev/null || echo "")"
+  next="$(get_watch_file_text "$(as_watch_pr_cadence_dir "$1" "$2" "$3")/poll.next")"
   [[ "$next" =~ ^[0-9]+$ ]] || return 0
   [[ "$next" -le "$(get_watch_epoch_now)" ]]
 }
@@ -1111,7 +1132,7 @@ is_watch_pr_due() {
 # .what = has this pr gone with no change past the idle ttl?
 is_watch_pr_idle() {
   local changed
-  changed="$(cat "$(as_watch_pr_cadence_dir "$1" "$2" "$3")/poll.changed" 2>/dev/null || echo "")"
+  changed="$(get_watch_file_text "$(as_watch_pr_cadence_dir "$1" "$2" "$3")/poll.changed")"
   [[ "$changed" =~ ^[0-9]+$ ]] || return 1
   [[ $(( $(get_watch_epoch_now) - changed )) -ge $WATCH_IDLE_TTL_SECONDS ]]
 }

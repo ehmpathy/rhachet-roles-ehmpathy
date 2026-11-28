@@ -427,6 +427,8 @@ export const genWatchTestScene = (input: {
       GIT_PULL_WATCH_UNREACHABLE_NOTE_SECONDS: '4',
       // every tick reads every pr, unless a case asks for the quiet-pr gap
       GIT_PULL_WATCH_POLL_MAX_SECONDS: '1',
+      // every tick probes for dead clones, unless a case asks for the probe rest
+      GIT_PULL_WATCH_CLONE_PROBE_SECONDS: '0',
       ...input.env,
       FAKE_WATCH_STATE: statePath,
       FAKE_WATCH_SAY_LOG: sayLog,

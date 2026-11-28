@@ -1034,6 +1034,28 @@ set_watch_records_stolen() {
 # the tick
 ######################################################################
 
+# .what = how long the dead-clone probe rests, in seconds
+# .why  = the probe starts a node `rhachet clone list` per repo root, and a clone's
+#         life changes in minutes, not each tick; an idle tick starts none of them
+WATCH_CLONE_PROBE_SECONDS="${GIT_PULL_WATCH_CLONE_PROBE_SECONDS:-300}"
+WATCH_CLONE_PROBED_AT=0
+WATCH_CLONE_PROBED_RECORDS=""
+
+# .what = the dead-clone probe, once per rest; at once when the set of watch records moved
+# .note = a new watch is a new record, so its clone is probed at its first tick
+set_watch_dead_clones_probed_if_due() {
+  local records now
+  records="$(get_all_watch_records "$KEY_DIR")"
+  now="$(get_watch_epoch_now)"
+  if [[ "$records" == "$WATCH_CLONE_PROBED_RECORDS" ]] \
+    && [[ $(( now - WATCH_CLONE_PROBED_AT )) -lt $WATCH_CLONE_PROBE_SECONDS ]]; then
+    return 0
+  fi
+  del_watch_records_of_dead_clones
+  WATCH_CLONE_PROBED_AT="$(get_watch_epoch_now)"
+  WATCH_CLONE_PROBED_RECORDS="$(get_all_watch_records "$KEY_DIR")"
+}
+
 # .what = one tick: heartbeat, clone probe, token, one read per pr, alerts, outbox
 # .why  = the whole of the daemon's work; the loop below only paces it
 run_watch_tick() {
@@ -1041,7 +1063,7 @@ run_watch_tick() {
   [[ $(( $(get_watch_epoch_now) - WATCH_LOG_CAPPED_AT )) -ge 86400 ]] && set_watch_log_capped
   set_watch_records_stolen
   exit_watch_daemon_if_idle
-  del_watch_records_of_dead_clones
+  set_watch_dead_clones_probed_if_due
   exit_watch_daemon_if_idle
 
   # a rate limit holds every read until it lifts; held alerts still go out
@@ -1177,14 +1199,32 @@ run_watch_tick() {
   set_watch_outbox_drained
 }
 
-# .note = the sleep runs in the background and is awaited, so a TERM lands at
-#         once rather than after the sleep ends
+# .what = the nap between ticks: a timed read of a fifo that no one writes
+# .why  = a builtin, so a tick starts no `sleep`; a TERM interrupts the read at once
+# .note = the fifo is opened once and unlinked; bash before 4.1 has no `{fd}`
+#         redirect, so there the sleep runs in the background and is awaited
+NAP_FD=""
+if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 1) )); then
+  NAP_FIFO="$KEY_DIR/daemon.nap.$$"
+  if mkfifo "$NAP_FIFO" 2>/dev/null; then
+    exec {NAP_FD}<>"$NAP_FIFO"
+    rm -f "$NAP_FIFO"
+  fi
+fi
+nap_watch_daemon() {
+  if [[ -n "$NAP_FD" ]]; then
+    read -r -t "$WATCH_TICK_SECONDS" -u "$NAP_FD" _ || true
+    return 0
+  fi
+  sleep "$WATCH_TICK_SECONDS" &
+  wait $! || true
+}
+
 # .note = daemon.ticks counts each tick done, so a reader can await whole ticks
 TICKS_DONE=0
 while true; do
   run_watch_tick
   TICKS_DONE=$((TICKS_DONE + 1))
   echo "$TICKS_DONE" | set_watch_file_atomic "$KEY_DIR/daemon.ticks"
-  sleep "$WATCH_TICK_SECONDS" &
-  wait $! || true
+  nap_watch_daemon
 done
