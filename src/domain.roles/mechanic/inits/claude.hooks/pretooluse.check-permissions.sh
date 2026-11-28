@@ -75,6 +75,12 @@
 # .note = MECHANIC_HOOK_FAST_HEAD=off skips the head: the body alone, as before
 #         the merge (the parity suites and the doubt path's own body run)
 ######################################################################
+
+# fail closed on a crash in the head, as the body's own trap does below (which replaces this one)
+# .why = claude code reads every exit but 2 as a permit; a head that crashed would open the gate
+trap '' PIPE
+trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then hook_crash="💥 MalfunctionError: check-permissions hook crashed (exit $hook_exit); the command stays blocked — retry once; if it recurs, report the defect to the ehmpathy mechanic role repo"; printf "%s\n" "$hook_crash" || true; printf "%s\n" "$hook_crash" >&2 || true; exit 2; fi' EXIT
+
 if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   FAST_HOOK_SELF="${BASH_SOURCE[0]}"
   FAST_HOOK_DIR="${FAST_HOOK_SELF%/*}"
