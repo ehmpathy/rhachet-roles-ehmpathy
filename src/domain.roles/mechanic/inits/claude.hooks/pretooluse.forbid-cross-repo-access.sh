@@ -82,8 +82,270 @@ print_coconut_hint() {
   done
 }
 
-# read JSON from stdin
-STDIN_INPUT=$(cat)
+# read JSON from stdin, with a builtin; end newlines cut, as `$(cat)` cuts them
+STDIN_INPUT=""
+IFS= read -r -d '' STDIN_INPUT || true
+STDIN_INPUT="${STDIN_INPUT%"${STDIN_INPUT##*[!$'\n']}"}"
+
+######################################################################
+# fast head — the clean path, in one process with zero forks
+#
+# .why  = the body below forks cat, jq (three times), realpath, git, and for
+#         Bash a grep and a sed, on every call it watches; nearly every call
+#         stays in its own repo. a clean call needs only its candidate paths
+#         and a proof that each lies outside the git root, or inside the
+#         current repo
+# .how  = string work over the compact payload. any doubt (an odd shape, a
+#         `\u` escape, a `..` or a symlink in a path, a git env seam, an odd
+#         git config) falls through to the body below, which judges the call
+#         as it always has, so every block and redirect is the body's own
+# .note = the head only ever says "clean" for a call the body permits; it
+#         never blocks by itself. one known deviation: text that is not json
+#         yet has the plain `{...}` shape with clean fields reads as clean,
+#         where the body permits it with a malfunction note. the harness
+#         never sends one
+######################################################################
+FAST_BS='\'
+FAST_FIELD=""
+FAST_GIT_ROOT=""
+FAST_CURRENT_REPO=""
+FAST_REPO_KNOWN=false
+FAST_CONFIG_PER_WORKTREE=0
+declare -A FAST_VERIFIED=()
+
+# .what = the string value of a key of the compact payload, decoded
+# .note = sets FAST_FIELD. nonzero when the key is absent or repeated, the
+#         value is not a string, or it has an escape but \\ \" \n \t \r \/
+fast_get_field() {
+  local key="$1" needle after rest raw="" seg
+  needle="\"$key\":\""
+  after="${STDIN_INPUT#*"$needle"}"
+  [[ "$after" != "$STDIN_INPUT" ]] || return 1
+  after="${after//"$FAST_BS$FAST_BS"/$'\x01'}"
+  [[ "$after" != *"$needle"* ]] || return 1
+  rest="$after"
+  while :; do
+    seg="${rest%%\"*}"
+    [[ "$seg" != "$rest" ]] || return 1
+    raw+="$seg"
+    rest="${rest:${#seg}+1}"
+    [[ "$seg" == *\\ ]] || break
+    raw+='"'
+  done
+  [[ "${rest:0:1}" == ',' || "${rest:0:1}" == '}' ]] || return 1
+  raw="${raw//"$FAST_BS\""/\"}"
+  raw="${raw//"${FAST_BS}n"/$'\n'}"
+  raw="${raw//"${FAST_BS}t"/$'\t'}"
+  raw="${raw//"${FAST_BS}r"/$'\r'}"
+  raw="${raw//"$FAST_BS/"//}"
+  [[ "$raw" != *"$FAST_BS"* ]] || return 1
+  raw="${raw//$'\x01'/$FAST_BS}"
+  FAST_FIELD="$raw"
+}
+
+# .what = a key the body reads with `// empty`: absent reads as empty
+fast_get_field_or_empty() {
+  FAST_FIELD=""
+  [[ "$STDIN_INPUT" == *"\"$1\""* ]] || return 0
+  fast_get_field "$1"
+}
+
+# .what = is this absolute path its own realpath: no empty, `.`, or `..`
+#         component, and no component a symlink? one end slash is dropped
+fast_is_plain_abs() {
+  local p="$1" rest prefix="" comp
+  [[ "$p" == /* && "$p" != *$'\n'* ]] || return 1
+  [[ ${#p} -gt 1 ]] && p="${p%/}"
+  rest="${p#/}"
+  [[ -n "$rest" ]] || return 0
+  while :; do
+    comp="${rest%%/*}"
+    case "$comp" in '' | . | ..) return 1 ;; esac
+    prefix+="/$comp"
+    if [[ -z "${FAST_VERIFIED[$prefix]:-}" ]]; then
+      [[ -L "$prefix" ]] && return 1
+      FAST_VERIFIED[$prefix]=1
+    fi
+    [[ "$rest" == */* ]] || break
+    rest="${rest#*/}"
+  done
+  return 0
+}
+
+# .what = does this git config text name no key that moves the toplevel?
+# .note = a key is read by its line, as git reads it (case-blind name, value
+#         after `=`): a `worktree` key or an include doubts, `bare` passes
+#         only as `false`; extensions.worktreeConfig sets
+#         FAST_CONFIG_PER_WORKTREE
+fast_config_is_plain() {
+  local nl=$'\n' bl=$'[ \t]*' text unbare
+  text="$nl${1,,}$nl"
+  [[ "$text" == *worktree* || "$text" == *bare* || "$text" == *include* ]] || return 0
+  local re_worktree="${nl}${bl}worktree${bl}(=|${nl})"
+  local re_include="${nl}${bl}\\[include"
+  local re_bare="${nl}${bl}bare${bl}(=|${nl})"
+  local re_per="${nl}${bl}worktreeconfig${bl}(=|${nl})"
+  local re_per_off="${nl}${bl}worktreeconfig${bl}=${bl}false${nl}"
+  [[ $text =~ $re_worktree ]] && return 1
+  [[ $text =~ $re_include ]] && return 1
+  unbare="${text//"${nl}"$'\t'"bare = false${nl}"/$nl}"
+  [[ $unbare =~ $re_bare ]] && return 1
+  if [[ $text =~ $re_per ]]; then
+    [[ $text =~ $re_per_off ]] || FAST_CONFIG_PER_WORKTREE=1
+  fi
+  return 0
+}
+
+# .what = does this git config file read plain? read with a builtin
+fast_config_file_is_plain() {
+  local body=""
+  IFS= read -r -d '' body < "$1" || [[ -n "$body" ]] || return 1
+  fast_config_is_plain "$body"
+}
+
+# .what = the current repo, as `git rev-parse --show-toplevel` finds it
+# .note = sets FAST_CURRENT_REPO ("" when no repo contains the cwd), once.
+#         nonzero on doubt. git stops its walk at a filesystem boundary and
+#         this walk does not, so a cwd on a mount below another mount's repo
+#         reads as inside it: the one gap, accepted, as no harness seat has it
+fast_find_current_repo() {
+  [[ "$FAST_REPO_KNOWN" == true ]] && return 0
+  [[ -z "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_CEILING_DIRECTORIES+x}${GIT_DISCOVERY_ACROSS_FILESYSTEM+x}${GIT_COMMON_DIR+x}" ]] || return 1
+  [[ "$PWD" == /?* && "$PWD" != */ ]] || return 1
+  fast_is_plain_abs "$PWD" || return 1
+  local d="$PWD" gitdir line common cfg
+  while :; do
+    if [[ -e "$d/.git" || -L "$d/.git" ]]; then
+      [[ -O "$d" && ! -L "$d/.git" ]] || return 1
+      if [[ -d "$d/.git" ]]; then
+        gitdir="$d/.git"
+      elif [[ -f "$d/.git" ]]; then
+        IFS= read -r line < "$d/.git" || return 1
+        [[ "$line" == "gitdir: /"* ]] || return 1
+        gitdir="${line#gitdir: }"
+        fast_is_plain_abs "$gitdir" || return 1
+        [[ -O "$gitdir" ]] || return 1
+      else
+        return 1
+      fi
+      [[ -f "$gitdir/HEAD" ]] || return 1
+
+      # a bare repo or a moved worktree reads in the config of the common dir
+      common="$gitdir"
+      if [[ -f "$gitdir/commondir" ]]; then
+        IFS= read -r line < "$gitdir/commondir" || return 1
+        if [[ "$line" != /* ]]; then
+          while [[ "$line" == ../* ]]; do
+            common="${common%/*}"
+            line="${line#../}"
+          done
+          [[ "$line" != .. ]] || { common="${common%/*}"; line=""; }
+          [[ -z "$line" ]] && line="$common" || line="$common/$line"
+        fi
+        common="$line"
+        fast_is_plain_abs "$common" || return 1
+      fi
+      cfg="$common/config"
+      if [[ -f "$cfg" ]]; then
+        fast_config_file_is_plain "$cfg" || return 1
+        if (( FAST_CONFIG_PER_WORKTREE == 1 )) && [[ -f "$gitdir/config.worktree" ]]; then
+          fast_config_file_is_plain "$gitdir/config.worktree" || return 1
+        fi
+      fi
+      FAST_CURRENT_REPO="$d"
+      FAST_REPO_KNOWN=true
+      return 0
+    fi
+    [[ "$d" == / ]] && break
+    d="${d%/*}"
+    [[ -n "$d" ]] || d="/"
+  done
+  FAST_CURRENT_REPO=""
+  FAST_REPO_KNOWN=true
+}
+
+# .what = is this candidate path proven not to be a cross-repo reach?
+fast_path_is_clean() {
+  local p="$1"
+  [[ -n "$p" ]] || return 0
+  case "$p" in
+    "~") p="$HOME" ;;
+    "~/"*) p="$HOME/${p#\~/}" ;;
+  esac
+  [[ "$p" == /* ]] || p="$PWD/$p"
+  fast_is_plain_abs "$p" || return 1
+  [[ ${#p} -gt 1 ]] && p="${p%/}"
+  [[ "$p" == "$FAST_GIT_ROOT/"* ]] || return 0
+  fast_find_current_repo || return 1
+  [[ -n "$FAST_CURRENT_REPO" && ( "$p" == "$FAST_CURRENT_REPO" || "$p" == "$FAST_CURRENT_REPO/"* ) ]]
+}
+
+# .what = the Bash candidates, as the body's extractor reads them: each match
+#         of the root as an ERE (so a `.` in it is a wildcard, as in grep),
+#         then `/` and a path; the forms the body rewrites or expands doubt
+# .note = a match a wildcard made is no literal path under the root, so it
+#         reads as outside the root, here and in the body alike
+fast_bash_is_clean() {
+  local cmd="$1" rest match
+  [[ "$cmd" != *"~/"* && "$cmd" != *HOME* && "$cmd" != *GIT_REPO_ROOT* ]] || return 1
+  # a root with an ERE special but `.` may not compile alike in bash and grep
+  [[ "$FAST_GIT_ROOT" != *[][\(\)\*+?{}\|^\$\\]* ]] || return 1
+  local re="(${FAST_GIT_ROOT})/[A-Za-z0-9._/-]+"
+  rest="$cmd"
+  while [[ "$rest" =~ $re ]]; do
+    match="${BASH_REMATCH[0]}"
+    fast_path_is_clean "$match" || return 1
+    rest="${rest#*"$match"}"
+  done
+  return 0
+}
+
+# .what = is this call proven clean?
+fast_call_is_clean() {
+  [[ "$STDIN_INPUT" == '{'*'}' && "$STDIN_INPUT" != *"${FAST_BS}u"* ]] || return 1
+  command -v jq >/dev/null || return 1
+  fast_get_field tool_name || return 1
+  local tool="$FAST_FIELD"
+  case "$tool" in
+    Read | Edit | Write | NotebookEdit | Grep | Glob | Bash) ;;
+    *) return 0 ;;
+  esac
+
+  # the root as the body reads it; one that needs canonicalization doubts
+  [[ -n "${HOME:-}" && "$HOME" == /* ]] || return 1
+  FAST_GIT_ROOT="${GIT_REPO_ROOT:-$HOME/git}"
+  [[ "$FAST_GIT_ROOT" == /?* && "$FAST_GIT_ROOT" != */ && -d "$FAST_GIT_ROOT" ]] || return 1
+  fast_is_plain_abs "$FAST_GIT_ROOT" || return 1
+
+  case "$tool" in
+    Read | Edit | Write)
+      fast_get_field_or_empty file_path || return 1
+      fast_path_is_clean "$FAST_FIELD"
+      ;;
+    NotebookEdit)
+      fast_get_field_or_empty notebook_path || return 1
+      fast_path_is_clean "$FAST_FIELD"
+      ;;
+    Grep | Glob)
+      [[ "$STDIN_INPUT" != *'"paths"'* ]] || return 1
+      fast_get_field_or_empty path || return 1
+      fast_path_is_clean "$FAST_FIELD" || return 1
+      [[ "$tool" == Glob ]] || return 0
+      fast_get_field_or_empty pattern || return 1
+      fast_path_is_clean "$FAST_FIELD"
+      ;;
+    Bash)
+      fast_get_field_or_empty command || return 1
+      fast_bash_is_clean "$FAST_FIELD"
+      ;;
+  esac
+}
+
+# .note = MECHANIC_HOOK_FAST_HEAD=off skips the head, so a parity suite can run
+#         the body alone on the same payload and compare the two byte for byte
+if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]] && fast_call_is_clean; then
+  exit 0
+fi
 
 # failfast: if no input, error (loud on both streams per skill-output-streams)
 if [[ -z "$STDIN_INPUT" ]]; then

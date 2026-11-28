@@ -2309,4 +2309,182 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       });
     });
   });
+
+  // the fast head judges a clean call with no fork; genTempDir hands back a
+  // symlinked root, which the head doubts, so these cases use the physical one
+  given('[case29] the fast head, under a root with no symlink in it', () => {
+    // .what = stub bins that log each call, then run the real tool
+    // .why  = a count of the tools a run reached, with no strace on the host
+    const genToolLog = (dir: string): { binDir: string; logPath: string } => {
+      const binDir = path.join(dir, '.stubbin');
+      const logPath = path.join(dir, '.stubbin.log');
+      fs.mkdirSync(binDir, { recursive: true });
+      for (const tool of ['cat', 'jq', 'git', 'realpath', 'grep', 'sed']) {
+        const real = spawnSync('bash', ['-c', `command -v ${tool}`], {
+          encoding: 'utf-8',
+        }).stdout.trim();
+        fs.writeFileSync(
+          path.join(binDir, tool),
+          `#!/bin/bash\necho "${tool}" >> "${logPath}"\nexec "${real}" "$@"\n`,
+          { mode: 0o755 },
+        );
+      }
+      return { binDir, logPath };
+    };
+
+    // .what = run one payload with the head on and with it off, under the stubs
+    const runBoth = (input: {
+      toolName: string;
+      toolInput: Record<string, unknown>;
+      cwd: string;
+      homeDir: string;
+      gitRoot: string;
+      binDir: string;
+      logPath: string;
+    }) => {
+      const runOnce = (head: 'on' | 'off') => {
+        fs.rmSync(input.logPath, { force: true });
+        const result = spawnSync('bash', [scriptPath], {
+          cwd: input.cwd,
+          encoding: 'utf-8',
+          input: JSON.stringify({
+            tool_name: input.toolName,
+            tool_input: input.toolInput,
+          }),
+          stdio: ['pipe', 'pipe', 'pipe'],
+          env: {
+            ...process.env,
+            HOME: input.homeDir,
+            GIT_REPO_ROOT: input.gitRoot,
+            PATH: `${input.binDir}:${process.env.PATH ?? ''}`,
+            MECHANIC_HOOK_FAST_HEAD: head,
+          },
+        });
+        const tools = fs.existsSync(input.logPath)
+          ? fs.readFileSync(input.logPath, 'utf-8').split('\n').filter(Boolean)
+          : [];
+        return {
+          exitCode: result.status ?? 1,
+          stdout: result.stdout ?? '',
+          stderr: result.stderr ?? '',
+          tools,
+        };
+      };
+      return { on: runOnce('on'), off: runOnce('off') };
+    };
+
+    const genScene = () => {
+      const scene = genTempRoot();
+      const gitRoot = fs.realpathSync(scene.gitRoot);
+      const repoSelf = path.join(gitRoot, 'testorg/self-repo');
+      const repoPeer = path.join(gitRoot, 'testorg/peer-repo');
+      const stubs = genToolLog(path.dirname(fs.realpathSync(scene.homeDir)));
+      return {
+        ...scene,
+        ...stubs,
+        gitRoot,
+        homeDir: fs.realpathSync(scene.homeDir),
+        repoSelf,
+        repoPeer,
+      };
+    };
+
+    const CLEAN = (s: { repoSelf: string; gitRoot: string }) => [
+      // a `.` of the root is an ERE wildcard: a path it matches by wildcard alone
+      // is no literal path under the root, so both read it as outside
+      {
+        toolName: 'Bash',
+        toolInput: {
+          command: `cat ${s.gitRoot.replace('.', 'X')}/testorg/peer-repo/a.ts`,
+        },
+      },
+      {
+        toolName: 'Read',
+        toolInput: { file_path: `${s.repoSelf}/src/index.ts` },
+      },
+      { toolName: 'Read', toolInput: { file_path: 'src/index.ts' } },
+      {
+        toolName: 'Write',
+        toolInput: { file_path: `${s.repoSelf}/src/new.ts`, content: 'x' },
+      },
+      { toolName: 'Glob', toolInput: { pattern: 'src/**/*.ts' } },
+      { toolName: 'Grep', toolInput: { pattern: 'hello', path: s.repoSelf } },
+      {
+        toolName: 'Bash',
+        toolInput: { command: 'rhx git.repo.test --what types' },
+      },
+      {
+        toolName: 'Bash',
+        toolInput: { command: `cat ${s.repoSelf}/src/index.ts` },
+      },
+      { toolName: 'WebFetch', toolInput: { url: 'https://example.com' } },
+    ];
+    const BLOCKED = (s: { repoPeer: string }) => [
+      {
+        toolName: 'Read',
+        toolInput: { file_path: `${s.repoPeer}/src/index.ts` },
+      },
+      {
+        toolName: 'Read',
+        toolInput: { file_path: '../peer-repo/src/index.ts' },
+      },
+      { toolName: 'Glob', toolInput: { pattern: `${s.repoPeer}/**/*.ts` } },
+      {
+        toolName: 'Bash',
+        toolInput: { command: `cat ${s.repoPeer}/src/index.ts` },
+      },
+    ];
+
+    when('[t0] a clean call in the current repo', () => {
+      then('it exits 0, silent, and reaches no tool', () => {
+        const scene = genScene();
+        try {
+          for (const payload of CLEAN(scene)) {
+            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
+            expect({ payload, ...both.on }).toEqual({
+              payload,
+              exitCode: 0,
+              stdout: '',
+              stderr: '',
+              tools: [],
+            });
+          }
+        } finally {
+          scene.cleanup();
+        }
+      });
+    });
+
+    when('[t1] each payload, with the head on and with it off', () => {
+      then('the verdict and every byte match the body alone', () => {
+        const scene = genScene();
+        try {
+          for (const payload of [...CLEAN(scene), ...BLOCKED(scene)]) {
+            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
+            expect({ payload, ...both.on, tools: null }).toEqual({
+              payload,
+              ...both.off,
+              tools: null,
+            });
+          }
+        } finally {
+          scene.cleanup();
+        }
+      });
+      then('a blocked call still blocks, through the body', () => {
+        const scene = genScene();
+        try {
+          for (const payload of BLOCKED(scene)) {
+            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
+            expect({ payload, exitCode: both.on.exitCode }).toEqual({
+              payload,
+              exitCode: 2,
+            });
+          }
+        } finally {
+          scene.cleanup();
+        }
+      });
+    });
+  });
 });
