@@ -44,47 +44,47 @@
 trap '' PIPE
 trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then hook_crash="💥 MalfunctionError: forbid-on-write hook crashed (exit $hook_exit); the write stays blocked — retry once; if it recurs, report the defect to the ehmpathy mechanic role repo"; printf "%s\n" "$hook_crash" || true; printf "%s\n" "$hook_crash" >&2 || true; exit 2; fi' EXIT
 
-FW_HOOK_SELF="${BASH_SOURCE[0]}"
-FW_HOOK_DIR="${FW_HOOK_SELF%/*}"
-[[ "$FW_HOOK_DIR" == "$FW_HOOK_SELF" ]] && FW_HOOK_DIR="."
-FW_BLOCKLIST_FILE="$FW_HOOK_DIR/terms.blocklist.jsonc"
-FW_ALLOWLIST_FILE="$FW_HOOK_DIR/terms.gerunds.allowlist.jsonc"
+FAST_HOOK_SELF="${BASH_SOURCE[0]}"
+FAST_HOOK_DIR="${FAST_HOOK_SELF%/*}"
+[[ "$FAST_HOOK_DIR" == "$FAST_HOOK_SELF" ]] && FAST_HOOK_DIR="."
+FAST_BLOCKLIST_FILE="$FAST_HOOK_DIR/terms.blocklist.jsonc"
+FAST_ALLOWLIST_FILE="$FAST_HOOK_DIR/terms.gerunds.allowlist.jsonc"
 
 # the payload, read with a builtin; end newlines cut, as `$(cat)` cuts them
-FW_STDIN=""
-IFS= read -r -d '' FW_STDIN || true
-FW_STDIN_RAW="$FW_STDIN"
-while [[ "$FW_STDIN" == *$'\n' ]]; do FW_STDIN="${FW_STDIN%$'\n'}"; done
+FAST_STDIN=""
+IFS= read -r -d '' FAST_STDIN || true
+FAST_STDIN_RAW="$FAST_STDIN"
+while [[ "$FAST_STDIN" == *$'\n' ]]; do FAST_STDIN="${FAST_STDIN%$'\n'}"; done
 
 # byte-wise matches for the proof; the chain runs under the caller's own locale
-FW_LC_SET="${LC_ALL+x}"
-FW_LC="${LC_ALL-}"
+FAST_LC_SET="${LC_ALL+x}"
+FAST_LC="${LC_ALL-}"
 LC_ALL=C
 
 ######################################################################
 # payload: a compact json object of flat pairs, one of which may be a flat object
 ######################################################################
 
-# read one json string at FW_REST: sets FW_STR (still escaped, with stand-in bytes) and advances
+# read one json string at FAST_REST: sets FAST_STR (still escaped, with stand-in bytes) and advances
 # .note = `%%"*` and a cut by length are each one pass; a `#*"` would rescan per char
-fw_read_string() {
-  [[ "${FW_REST:0:1}" == '"' ]] || return 1
-  FW_REST="${FW_REST:1}"
-  [[ "$FW_REST" == *'"'* ]] || return 1
-  FW_STR="${FW_REST%%\"*}"
-  FW_REST="${FW_REST:${#FW_STR}+1}"
+fast_read_string() {
+  [[ "${FAST_REST:0:1}" == '"' ]] || return 1
+  FAST_REST="${FAST_REST:1}"
+  [[ "$FAST_REST" == *'"'* ]] || return 1
+  FAST_STR="${FAST_REST%%\"*}"
+  FAST_REST="${FAST_REST:${#FAST_STR}+1}"
 }
 
-# read one scalar at FW_REST: true, false, null, or a number; advances
-fw_read_scalar() {
+# read one scalar at FAST_REST: true, false, null, or a number; advances
+fast_read_scalar() {
   local re='^(true|false|null|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?[0-9]+)?)'
-  [[ "${FW_REST:0:40}" =~ $re ]] || return 1
-  FW_REST="${FW_REST:${#BASH_REMATCH[1]}}"
+  [[ "${FAST_REST:0:40}" =~ $re ]] || return 1
+  FAST_REST="${FAST_REST:${#BASH_REMATCH[1]}}"
 }
 
-# decode one string read by fw_read_string, as `jq -r` decodes it: \n \t \/ and the two
+# decode one string read by fast_read_string, as `jq -r` decodes it: \n \t \/ and the two
 # stand-in bytes; any other escape (\u \r \b \f) is doubt
-fw_decode() {
+fast_decode() {
   local s="$1"
   s="${s//\\n/$'\n'}"
   s="${s//\\t/$'\t'}"
@@ -92,12 +92,12 @@ fw_decode() {
   [[ "$s" != *\\* ]] || return 1
   s="${s//$'\x01'/\\}"
   s="${s//$'\x02'/\"}"
-  FW_DECODED="$s"
+  FAST_DECODED="$s"
 }
 
-# parse the payload: sets FW_TOOL, FW_PATH, FW_TEXT_RAW (the scanned field, escaped), and
-# FW_TEXT_KIND (absent | string); nonzero on any other shape
-fw_parse_payload() {
+# parse the payload: sets FAST_TOOL, FAST_PATH, FAST_TEXT_RAW (the scanned field, escaped), and
+# FAST_TEXT_KIND (absent | string); nonzero on any other shape
+fast_parse_payload() {
   local p="$1" key depth=top seen=" " tool_raw="" path_raw="" content_raw="" new_raw=""
   local has_content=0 has_new=0 has_tool=0 has_input=0
   # raw control chars are invalid json; with none, the two stand-in bytes cannot collide
@@ -109,30 +109,30 @@ fw_parse_payload() {
   check="${check//\\u[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]/}"
   [[ "$check" != *\\* ]] || return 1
   [[ "${p:0:1}" == '{' ]] || return 1
-  FW_REST="${p:1}"
-  [[ "${FW_REST:0:1}" != '}' ]] || return 1
+  FAST_REST="${p:1}"
+  [[ "${FAST_REST:0:1}" != '}' ]] || return 1
   while :; do
-    fw_read_string || return 1
-    key="$FW_STR"
+    fast_read_string || return 1
+    key="$FAST_STR"
     [[ "$key" != *[\\$'\x01'$'\x02']* ]] || return 1
-    [[ "${FW_REST:0:1}" == ':' ]] || return 1
-    FW_REST="${FW_REST:1}"
+    [[ "${FAST_REST:0:1}" == ':' ]] || return 1
+    FAST_REST="${FAST_REST:1}"
     # a duplicate key: jq takes the last; doubt
     [[ "$seen" != *" $depth.$key "* ]] || return 1
     seen+="$depth.$key "
-    if [[ "${FW_REST:0:1}" == '"' ]]; then
-      fw_read_string || return 1
-      if [[ "$depth" == top && "$key" == tool_name ]]; then tool_raw="$FW_STR"; has_tool=1; fi
-      if [[ "$depth" == input && "$key" == file_path ]]; then path_raw="$FW_STR"; fi
-      if [[ "$depth" == input && "$key" == content ]]; then content_raw="$FW_STR"; has_content=1; fi
-      if [[ "$depth" == input && "$key" == new_string ]]; then new_raw="$FW_STR"; has_new=1; fi
-    elif [[ "${FW_REST:0:1}" == '{' && "$depth" == top ]]; then
+    if [[ "${FAST_REST:0:1}" == '"' ]]; then
+      fast_read_string || return 1
+      if [[ "$depth" == top && "$key" == tool_name ]]; then tool_raw="$FAST_STR"; has_tool=1; fi
+      if [[ "$depth" == input && "$key" == file_path ]]; then path_raw="$FAST_STR"; fi
+      if [[ "$depth" == input && "$key" == content ]]; then content_raw="$FAST_STR"; has_content=1; fi
+      if [[ "$depth" == input && "$key" == new_string ]]; then new_raw="$FAST_STR"; has_new=1; fi
+    elif [[ "${FAST_REST:0:1}" == '{' && "$depth" == top ]]; then
       [[ "$key" == tool_input ]] || return 1
       has_input=1
-      FW_REST="${FW_REST:1}"
+      FAST_REST="${FAST_REST:1}"
       depth=input
-      if [[ "${FW_REST:0:1}" == '}' ]]; then
-        FW_REST="${FW_REST:1}"
+      if [[ "${FAST_REST:0:1}" == '}' ]]; then
+        FAST_REST="${FAST_REST:1}"
         depth=top
       else
         continue
@@ -140,29 +140,29 @@ fw_parse_payload() {
     else
       # a scalar where a field this hook reads is owed is doubt
       [[ "$key" != tool_name && "$key" != tool_input && "$key" != file_path && "$key" != content && "$key" != new_string ]] || return 1
-      fw_read_scalar || return 1
+      fast_read_scalar || return 1
     fi
     # after a value: the next pair, or the close of its object
-    while [[ "${FW_REST:0:1}" == '}' ]]; do
-      FW_REST="${FW_REST:1}"
+    while [[ "${FAST_REST:0:1}" == '}' ]]; do
+      FAST_REST="${FAST_REST:1}"
       if [[ "$depth" == input ]]; then depth=top; continue; fi
-      [[ -z "$FW_REST" ]] || return 1
+      [[ -z "$FAST_REST" ]] || return 1
       depth=done
       break
     done
     [[ "$depth" == done ]] && break
-    [[ "${FW_REST:0:1}" == ',' ]] || return 1
-    FW_REST="${FW_REST:1}"
+    [[ "${FAST_REST:0:1}" == ',' ]] || return 1
+    FAST_REST="${FAST_REST:1}"
   done
   [[ "$has_tool" == 1 && "$has_input" == 1 ]] || return 1
-  fw_decode "$tool_raw" || return 1
-  FW_TOOL="$FW_DECODED"
-  fw_decode "$path_raw" || return 1
-  FW_PATH="$FW_DECODED"
-  FW_TEXT_KIND=absent
-  FW_TEXT_RAW=""
-  if [[ "$FW_TOOL" == Write && "$has_content" == 1 ]]; then FW_TEXT_KIND=string; FW_TEXT_RAW="$content_raw"; fi
-  if [[ "$FW_TOOL" == Edit && "$has_new" == 1 ]]; then FW_TEXT_KIND=string; FW_TEXT_RAW="$new_raw"; fi
+  fast_decode "$tool_raw" || return 1
+  FAST_TOOL="$FAST_DECODED"
+  fast_decode "$path_raw" || return 1
+  FAST_PATH="$FAST_DECODED"
+  FAST_TEXT_KIND=absent
+  FAST_TEXT_RAW=""
+  if [[ "$FAST_TOOL" == Write && "$has_content" == 1 ]]; then FAST_TEXT_KIND=string; FAST_TEXT_RAW="$content_raw"; fi
+  if [[ "$FAST_TOOL" == Edit && "$has_new" == 1 ]]; then FAST_TEXT_KIND=string; FAST_TEXT_RAW="$new_raw"; fi
   return 0
 }
 
@@ -170,12 +170,12 @@ fw_parse_payload() {
 # terms: the blocklist needles and the gerund allowlist, cached
 ######################################################################
 
-# the longest required literal of one blocklist branch: sets FW_NEEDLE; nonzero for a shape
+# the longest required literal of one blocklist branch: sets FAST_NEEDLE; nonzero for a shape
 # this proof does not read
 # .note = a branch is literal chars (letters, digits, `-`, `_`, space), each optionally `?`,
 #         and `(lit)` groups, optionally `?`. a required group joins its neighbors; an optional
 #         part ends a run, since a match need not contain it
-fw_set_needle() {
+fast_set_needle() {
   local b="$1" run="" best="" c lit
   local re_group='^\(([A-Za-z0-9_ -]+)\)(\??)(.*)$'
   while [[ -n "$b" ]]; do
@@ -204,18 +204,18 @@ fw_set_needle() {
   done
   [[ ${#run} -gt ${#best} ]] && best="$run"
   [[ -n "$best" ]] || return 1
-  FW_NEEDLE="$best"
+  FAST_NEEDLE="$best"
 }
 
-# read both jsonc files with jq, as the stock hooks read them: sets FW_TERMS_LINES
+# read both jsonc files with jq, as the stock hooks read them: sets FAST_TERMS_LINES
 # .note = forks: runs only on a cache miss
-fw_read_terms() {
+fast_read_terms() {
   local out alt branch word lines="" blocklist_mark=off allowlist_mark=ok
   local -a branches
-  if [[ -f "$FW_BLOCKLIST_FILE" ]]; then
+  if [[ -f "$FAST_BLOCKLIST_FILE" ]]; then
     blocklist_mark=ok
     # the stock blocklist hook's jq, lines 1 and 2: the whole-word and the segment alternation
-    if out=$(sed 's|^[[:space:]]*//.*$||' "$FW_BLOCKLIST_FILE" \
+    if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_BLOCKLIST_FILE" \
       | jq -r '(.terms // []) as $t
                | [([$t[] | select(.bound != "segment") | .term | strings] | join("|")),
                   ([$t[] | select(.bound == "segment") | .term | strings] | join("|")),
@@ -231,17 +231,17 @@ fw_read_terms() {
         [[ -n "$alt" ]] || continue
         IFS='|' read -ra branches <<< "$alt|"
         for branch in "${branches[@]}"; do
-          if ! fw_set_needle "$branch"; then blocklist_mark=doubt; break 2; fi
-          lines+="n:$FW_NEEDLE"$'\n'
+          if ! fast_set_needle "$branch"; then blocklist_mark=doubt; break 2; fi
+          lines+="n:$FAST_NEEDLE"$'\n'
         done
       done
     else
       blocklist_mark=doubt
     fi
   fi
-  if [[ -f "$FW_ALLOWLIST_FILE" ]]; then
+  if [[ -f "$FAST_ALLOWLIST_FILE" ]]; then
     # the stock gerunds hook's read: every string, each trimmed by `read`, letters only
-    if out=$(sed 's|^[[:space:]]*//.*$||' "$FW_ALLOWLIST_FILE" | jq -r '.. | strings' 2> /dev/null); then
+    if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_ALLOWLIST_FILE" | jq -r '.. | strings' 2> /dev/null); then
       while read -r word; do
         [[ "$word" =~ ^[a-zA-Z]+$ ]] || continue
         lines+="a:${word,,}"$'\n'
@@ -251,19 +251,19 @@ fw_read_terms() {
     fi
   fi
   [[ "$blocklist_mark" == doubt ]] && lines=""
-  FW_TERMS_LINES="b:$blocklist_mark"$'\n'"g:$allowlist_mark"$'\n'"$lines"
+  FAST_TERMS_LINES="b:$blocklist_mark"$'\n'"g:$allowlist_mark"$'\n'"$lines"
 }
 
 # the nearest .claude dir at or above $PWD, as get_claude_dir (_hardnudge.lib.sh) finds it:
-# sets FW_CLAUDE_DIR, nonzero when there is none
+# sets FAST_CLAUDE_DIR, nonzero when there is none
 # .note = sets a var rather than prints it, so the caller pays no `$( )` fork; the walk stops
 #         at "/", so "/.claude" is never consulted
-fw_set_claude_dir() {
+fast_set_claude_dir() {
   local dir="$PWD"
-  FW_CLAUDE_DIR=""
+  FAST_CLAUDE_DIR=""
   while [[ "$dir" != "/" ]]; do
     if [[ -d "$dir/.claude" ]]; then
-      FW_CLAUDE_DIR="$dir/.claude"
+      FAST_CLAUDE_DIR="$dir/.claude"
       return 0
     fi
     dir="${dir%/*}"
@@ -272,26 +272,26 @@ fw_set_claude_dir() {
   return 1
 }
 
-# load the term cache, else read and write it: sets FW_BLOCKLIST_MARK, FW_ALLOWLIST_MARK,
-# FW_NEEDLES, FW_ALLOWED
-declare -a FW_NEEDLES=()
-declare -A FW_ALLOWED=()
-fw_load_terms() {
+# load the term cache, else read and write it: sets FAST_BLOCKLIST_MARK, FAST_ALLOWLIST_MARK,
+# FAST_NEEDLES, FAST_ALLOWED
+declare -a FAST_NEEDLES=()
+declare -A FAST_ALLOWED=()
+fast_load_terms() {
   local sig="v1|" f dir cache marker line
   local -a lines=()
-  for f in "$FW_BLOCKLIST_FILE" "$FW_ALLOWLIST_FILE"; do
+  for f in "$FAST_BLOCKLIST_FILE" "$FAST_ALLOWLIST_FILE"; do
     if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
   done
   dir=""
-  fw_set_claude_dir && dir="${FW_CLAUDE_DIR%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
+  fast_set_claude_dir && dir="${FAST_CLAUDE_DIR%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
   cache=""
-  [[ -n "$dir" ]] && cache="$dir/terms.${FW_HOOK_DIR//\//%}.cache"
+  [[ -n "$dir" ]] && cache="$dir/terms.${FAST_HOOK_DIR//\//%}.cache"
 
   # a hit: the cache is newer than each extant jsonc, and names the same files
   local hit=0
   if [[ -n "$cache" && -f "$cache" ]]; then
     hit=1
-    for f in "$FW_BLOCKLIST_FILE" "$FW_ALLOWLIST_FILE"; do
+    for f in "$FAST_BLOCKLIST_FILE" "$FAST_ALLOWLIST_FILE"; do
       [[ -f "$f" && ! "$cache" -nt "$f" ]] && hit=0
     done
     if [[ "$hit" == 1 ]]; then
@@ -308,12 +308,12 @@ fw_load_terms() {
       marker="$cache.marker.$BASHPID"
       : > "$marker" 2> /dev/null || marker=""
     fi
-    fw_read_terms
-    mapfile -t lines <<< "$sig"$'\n'"${FW_TERMS_LINES%$'\n'}"
+    fast_read_terms
+    mapfile -t lines <<< "$sig"$'\n'"${FAST_TERMS_LINES%$'\n'}"
     if [[ -n "$marker" ]]; then
       local keep=1
       printf '%s\n' "${lines[@]}" > "$marker" 2> /dev/null || keep=0
-      for f in "$FW_BLOCKLIST_FILE" "$FW_ALLOWLIST_FILE"; do
+      for f in "$FAST_BLOCKLIST_FILE" "$FAST_ALLOWLIST_FILE"; do
         [[ -f "$f" && "$f" -nt "$marker" ]] && keep=0
       done
       if [[ "$keep" == 1 ]]; then
@@ -324,14 +324,14 @@ fw_load_terms() {
     fi
   fi
 
-  FW_BLOCKLIST_MARK=doubt
-  FW_ALLOWLIST_MARK=doubt
+  FAST_BLOCKLIST_MARK=doubt
+  FAST_ALLOWLIST_MARK=doubt
   for line in "${lines[@]:1}"; do
     case "$line" in
-      b:*) FW_BLOCKLIST_MARK="${line#b:}" ;;
-      g:*) FW_ALLOWLIST_MARK="${line#g:}" ;;
-      n:*) FW_NEEDLES+=("${line#n:}") ;;
-      a:*) FW_ALLOWED["${line#a:}"]=1 ;;
+      b:*) FAST_BLOCKLIST_MARK="${line#b:}" ;;
+      g:*) FAST_ALLOWLIST_MARK="${line#g:}" ;;
+      n:*) FAST_NEEDLES+=("${line#n:}") ;;
+      a:*) FAST_ALLOWED["${line#a:}"]=1 ;;
     esac
   done
 }
@@ -341,14 +341,14 @@ fw_load_terms() {
 ######################################################################
 
 # no blocklist term can match the text
-fw_is_blocklist_clear() {
+fast_is_blocklist_clear() {
   local text="$1" needle
-  [[ "$FW_BLOCKLIST_MARK" == off ]] && return 0
-  [[ "$FW_BLOCKLIST_MARK" == ok ]] || return 1
+  [[ "$FAST_BLOCKLIST_MARK" == off ]] && return 0
+  [[ "$FAST_BLOCKLIST_MARK" == ok ]] || return 1
   # a char whose case lands in ascii: K Kelvin (e2 84 aa), long s (c5 bf), dotted I (c4 b0), dotless i (c4 b1)
   [[ "$text" != *$'\xe2\x84\xaa'* && "$text" != *$'\xc5\xbf'* && "$text" != *$'\xc4\xb0'* && "$text" != *$'\xc4\xb1'* ]] || return 1
   shopt -s nocasematch
-  for needle in "${FW_NEEDLES[@]}"; do
+  for needle in "${FAST_NEEDLES[@]}"; do
     if [[ "$text" == *"$needle"* ]]; then
       shopt -u nocasematch
       return 1
@@ -361,10 +361,10 @@ fw_is_blocklist_clear() {
 # no gerund the allowlist misses: each camel piece that ends in lowercase "ing" is allowed
 # .note = the stock scan: sed splits lower→Upper, grep -o takes `\b[a-zA-Z]+ing\b`. ascii
 #         non-letters part the words here; a non-ascii byte stays in its word, and makes doubt
-fw_is_gerund_clear() {
+fast_is_gerund_clear() {
   local text="$1" word piece
   [[ "$text" == *ing* ]] || return 0
-  [[ "$FW_ALLOWLIST_MARK" == ok ]] || return 1
+  [[ "$FAST_ALLOWLIST_MARK" == ok ]] || return 1
   local -a words=()
   text="${text//[^A-Za-z$'\x80'-$'\xff']/ }"
   read -r -d '' -a words <<< "$text" || true
@@ -378,33 +378,33 @@ fw_is_gerund_clear() {
       word="${BASH_REMATCH[2]}"
       [[ -n "$piece" ]] || return 1
       [[ "$piece" == *ing ]] || continue
-      [[ -n "${FW_ALLOWED[${piece,,}]+x}" ]] || return 1
+      [[ -n "${FAST_ALLOWED[${piece,,}]+x}" ]] || return 1
     done
   done
   return 0
 }
 
 # is this write proven clean of all three absorbed checks?
-fw_is_write_clean() {
-  [[ -n "$FW_STDIN" ]] || return 1
-  fw_parse_payload "$FW_STDIN" || return 1
-  [[ "$FW_TOOL" == Write || "$FW_TOOL" == Edit ]] || return 1
+fast_is_write_clean() {
+  [[ -n "$FAST_STDIN" ]] || return 1
+  fast_parse_payload "$FAST_STDIN" || return 1
+  [[ "$FAST_TOOL" == Write || "$FAST_TOOL" == Edit ]] || return 1
   # forbid-tmp-writes
-  [[ "$FW_PATH" != /tmp && "$FW_PATH" != /tmp/* ]] || return 1
+  [[ "$FAST_PATH" != /tmp && "$FAST_PATH" != /tmp/* ]] || return 1
   # the two term scans exit 0 on an absent or empty text
-  [[ "$FW_TEXT_KIND" == string ]] || return 0
-  fw_decode "$FW_TEXT_RAW" || return 1
-  local text="$FW_DECODED"
+  [[ "$FAST_TEXT_KIND" == string ]] || return 0
+  fast_decode "$FAST_TEXT_RAW" || return 1
+  local text="$FAST_DECODED"
   while [[ "$text" == *$'\n' ]]; do text="${text%$'\n'}"; done
   [[ -n "$text" ]] || return 0
   # forbid-terms.gerunds and forbid-terms.blocklist
-  fw_load_terms
-  fw_is_gerund_clear "$text" || return 1
-  fw_is_blocklist_clear "$text" || return 1
+  fast_load_terms
+  fast_is_gerund_clear "$text" || return 1
+  fast_is_blocklist_clear "$text" || return 1
   return 0
 }
 
-if fw_is_write_clean; then
+if fast_is_write_clean; then
   exit 0
 fi
 
@@ -412,19 +412,19 @@ fi
 # the doubt path: the three checks, in the order the manifest ran them before the merge
 ######################################################################
 
-if [[ -n "$FW_LC_SET" ]]; then LC_ALL="$FW_LC"; else unset LC_ALL; fi
+if [[ -n "$FAST_LC_SET" ]]; then LC_ALL="$FAST_LC"; else unset LC_ALL; fi
 
 # shellcheck source=_absorbed.chain.lib.sh
-source "$FW_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
-  printf '%s\n' "💥 MalfunctionError: forbid-on-write could not load $FW_HOOK_DIR/_absorbed.chain.lib.sh; the write stays blocked — reinstall the mechanic role" >&2
+source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
+  printf '%s\n' "💥 MalfunctionError: forbid-on-write could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the write stays blocked — reinstall the mechanic role" >&2
   exit 2
 }
 ABSORBED_CHAIN_HOOKS=(
-  "$FW_HOOK_DIR/pretooluse.forbid-terms.gerunds.sh"
-  "$FW_HOOK_DIR/pretooluse.forbid-terms.blocklist.sh"
-  "$FW_HOOK_DIR/pretooluse.forbid-tmp-writes.sh"
+  "$FAST_HOOK_DIR/pretooluse.forbid-terms.gerunds.sh"
+  "$FAST_HOOK_DIR/pretooluse.forbid-terms.blocklist.sh"
+  "$FAST_HOOK_DIR/pretooluse.forbid-tmp-writes.sh"
 )
 ABSORBED_CHAIN_SELF=""
-ABSORBED_CHAIN_STDIN="$FW_STDIN_RAW"
+ABSORBED_CHAIN_STDIN="$FAST_STDIN_RAW"
 ABSORBED_CHAIN_LABEL=forbid-on-write
 run_absorbed_chain
