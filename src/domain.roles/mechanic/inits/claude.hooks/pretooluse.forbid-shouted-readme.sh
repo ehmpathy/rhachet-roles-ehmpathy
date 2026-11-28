@@ -30,6 +30,8 @@
 #   - allows node_modules/** and .git/** README.md (third-party, vendored)
 #   - allows all Bash (so a legacy README.md can be read + migrated away)
 #   - redirects to the lowercase readme.md in the same directory
+#   - a clean call costs one process and no fork (6 starts, 10 forks before;
+#     rhx measure.hook.starts on a Read)
 ######################################################################
 
 set -euo pipefail
@@ -49,8 +51,23 @@ emit_both() {
   echo "$1" >&2
 }
 
-# read JSON from stdin
-STDIN_INPUT=$(cat)
+# read JSON from stdin with a builtin; cut the end newlines, as $(cat) did
+STDIN_INPUT=""
+IFS= read -r -d '' STDIN_INPUT || true
+STDIN_INPUT="${STDIN_INPUT%"${STDIN_INPUT##*[!$'\n']}"}"
+
+# fast head: a call proven clean exits 0 here, with no fork
+# .why  = this gate runs on every Write, Edit, and Read, and nearly none names a README.md;
+#         the body below forks cat, jq three times, and basename to reach that same permit
+# .how  = proven clean = a compact object with no \u escape whose raw text has no README.md.
+#         no json escape but \u spells a letter, so a file_path whose basename decodes to
+#         README.md must carry that text raw. doubt of any kind runs the body, which judges as before
+# .note = two inputs the harness never sends read clean here where the body differs: a
+#         `{...}` text that is not json (the body permits it with a malfunction line), and a
+#         host with no jq (the body blocks every call); MECHANIC_HOOK_FAST_HEAD=off skips the head
+if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
+  [[ "$STDIN_INPUT" == '{'*'}' && "$STDIN_INPUT" != *'\u'* && "$STDIN_INPUT" != *README.md* ]] && exit 0
+fi
 
 # failfast: if no input, error (loud on both streams per skill-output-streams)
 if [[ -z "$STDIN_INPUT" ]]; then

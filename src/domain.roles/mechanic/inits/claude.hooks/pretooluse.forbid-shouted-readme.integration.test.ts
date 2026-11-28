@@ -431,7 +431,13 @@ describe('pretooluse.forbid-shouted-readme.sh', () => {
           tool_input: { file_path: 'readme.md', content: 'x' },
         }),
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, PATH: `${shimDir}:${process.env.PATH ?? ''}` },
+        // the body's extract arm is the subject: the fast head would permit this clean
+        // payload before jq runs, so the head is off (the parity suite judges the head)
+        env: {
+          ...process.env,
+          PATH: `${shimDir}:${process.env.PATH ?? ''}`,
+          MECHANIC_HOOK_FAST_HEAD: 'off',
+        },
       });
 
       then('it fails CLOSED (exit 2), and names the jq code', () => {

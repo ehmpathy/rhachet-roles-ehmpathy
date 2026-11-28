@@ -1,0 +1,101 @@
+import { spawnSync } from 'child_process';
+import * as path from 'path';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+
+import type { HookRun } from './__test_utils__/asDispatched';
+
+/**
+ * .what = parity of forbid-planmode with its fast head on and off
+ * .why  = the head names the EnterPlanMode block with no jq fork; a parity miss would admit
+ *         plan mode or block another tool. each payload runs with the head off (jq reads the
+ *         tool name, as before) and on; exit, stdout, and stderr must match byte for byte
+ * .note = the one input the head reads apart from jq is named in [case2], asserted as it is
+ */
+const HOOK = path.join(__dirname, 'pretooluse.forbid-planmode.sh');
+
+const CASES: { title: string; stdin: string }[] = [
+  {
+    title: 'an EnterPlanMode call',
+    stdin: JSON.stringify({
+      session_id: 's1',
+      hook_event_name: 'PreToolUse',
+      tool_name: 'EnterPlanMode',
+      tool_input: {},
+    }),
+  },
+  {
+    title: 'an EnterPlanMode call with the end newline claude code may add',
+    stdin: `${JSON.stringify({ tool_name: 'EnterPlanMode', tool_input: {} })}\n`,
+  },
+  {
+    title: 'an EnterPlanMode call in spaced json',
+    stdin: '{ "tool_name": "EnterPlanMode", "tool_input": {} }',
+  },
+  {
+    title: 'another tool',
+    stdin: JSON.stringify({
+      tool_name: 'Read',
+      tool_input: { file_path: 'x' },
+    }),
+  },
+  { title: 'invalid json', stdin: '{"tool_name":' },
+  { title: 'newlines alone', stdin: '\n\n' },
+  { title: 'empty stdin', stdin: '' },
+];
+
+describe('pretooluse.forbid-planmode.sh · fast head', () => {
+  const scene = useBeforeAll(async () => {
+    const tempDir = genTempDir({ slug: 'forbid-planmode-head' });
+    const runOne = (input: { stdin: string; head: 'on' | 'off' }): HookRun => {
+      const result = spawnSync('bash', [HOOK], {
+        cwd: tempDir,
+        input: input.stdin,
+        encoding: 'utf-8',
+        env: { ...process.env, MECHANIC_HOOK_FAST_HEAD: input.head },
+      });
+      return {
+        code: result.status ?? 1,
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+      };
+    };
+    return { runOne };
+  });
+
+  given('[case1] each payload, with the head off and on', () => {
+    CASES.map((thisCase, index) =>
+      when(`[t${index}] ${thisCase.title}`, () => {
+        const result = useBeforeAll(async () => ({
+          prior: scene.runOne({ stdin: thisCase.stdin, head: 'off' }),
+          head: scene.runOne({ stdin: thisCase.stdin, head: 'on' }),
+        }));
+        then('the head gives the prior verdict byte for byte', () => {
+          expect(result.head).toEqual(result.prior);
+        });
+      }),
+    );
+  });
+
+  given('[case2] the one input the head reads apart from jq', () => {
+    when(
+      '[t0] another tool whose tool_input nests the EnterPlanMode text',
+      () => {
+        const result = useBeforeAll(async () => {
+          const stdin =
+            '{"tool_name":"Read","tool_input":{"meta":{"tool_name":"EnterPlanMode"}}}';
+          return {
+            prior: scene.runOne({ stdin, head: 'off' }),
+            head: scene.runOne({ stdin, head: 'on' }),
+          };
+        });
+        then('jq reads the top-level tool name and permits it', () => {
+          expect(result.prior).toEqual({ code: 0, stdout: '', stderr: '' });
+        });
+        then('the head blocks it; the matcher never sends it', () => {
+          expect(result.head.code).toEqual(2);
+          expect(result.head.stderr).toContain('EnterPlanMode is forbidden');
+        });
+      },
+    );
+  });
+});
