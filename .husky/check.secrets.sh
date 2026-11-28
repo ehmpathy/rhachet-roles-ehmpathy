@@ -24,6 +24,11 @@ fireworks key|${EDGE}fw_[A-Za-z0-9]{20,}
 slack token|${EDGE}xox[abposr]-[A-Za-z0-9-]{10,}
 stripe secret key|${EDGE}(sk|rk)_live_[A-Za-z0-9]{16,}"
 
+# the line number of the first line of text ($2) that matches an extended regex ($1); empty if none
+as_first_line_number_of_match() {
+  printf '%s\n' "$2" | grep -nIE -e "$1" | head -n 1 | cut -d: -f1
+}
+
 # collect staged files (added/copied/modified); skip deletions
 # core.quotepath=off emits a non-ascii path raw, so `git show` below can read it
 staged=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM)
@@ -45,7 +50,7 @@ while IFS= read -r file; do
   # halt on the first shape found; print the line number only, so the key never echoes
   while IFS='|' read -r name regex; do
     [ -n "$name" ] || continue
-    line=$(printf '%s\n' "$content" | grep -nIE -e "$regex" | head -n 1 | cut -d: -f1)
+    line=$(as_first_line_number_of_match "$regex" "$content")
     if [ -n "$line" ]; then
       printf '✋ ConstraintError: a secret key shape is staged. remove it, and rotate the key if it ever left this machine\n' >&2
       printf '   ├─ shape: %s\n' "$name" >&2

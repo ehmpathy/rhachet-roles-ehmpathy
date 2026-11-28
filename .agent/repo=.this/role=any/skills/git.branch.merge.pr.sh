@@ -62,12 +62,22 @@ done
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
+# the paths a patch file changes, one per line (the path field of `git apply --numstat`)
+get_all_paths_of_patch() {
+  git apply --numstat "$1" | cut -f3
+}
+
+# the paths in both newline lists ($1, $2), one per line, sorted; blank lines dropped
+get_all_paths_in_both() {
+  comm -12 <(grep -v '^$' <<< "$1" | sort) <(grep -v '^$' <<< "$2" | sort)
+}
+
 # re-apply an aside patch a prior run left on disk
 if [[ "$RESTORE" == "true" ]]; then
   [[ "$PR" =~ ^[0-9]+$ ]] || { echo "✋ ConstraintError: --restore needs --pr <n>" | tee /dev/stderr; exit 2; }
   LEFT_PATCH="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.aside.patch"
   [[ -f "$LEFT_PATCH" ]] || { echo "🐢 no aside patch left for pr #$PR; naught to restore"; exit 0; }
-  mapfile -t LEFT_LIST < <(git apply --numstat "$LEFT_PATCH" | cut -f3)
+  mapfile -t LEFT_LIST < <(get_all_paths_of_patch "$LEFT_PATCH")
   git apply --3way "$LEFT_PATCH" > /dev/null
   git reset -q -- "${LEFT_LIST[@]}" || true
   rm -f "$LEFT_PATCH"
@@ -149,9 +159,10 @@ ASIDE_PATCH="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.aside.patch"
 ASIDE_LIST=()
 if [[ "$UNSTAGED" == "aside" ]]; then
   MERGE_BASE=$(git merge-base HEAD "origin/$HEAD_REF")
-  mapfile -t ASIDE_LIST < <(comm -12 \
-    <(git diff --name-only "$MERGE_BASE" "origin/$HEAD_REF" | sort) \
-    <(git diff --name-only HEAD | sort))
+  # the paths both the pr and a local edit touch
+  mapfile -t ASIDE_LIST < <(get_all_paths_in_both \
+    "$(git diff --name-only "$MERGE_BASE" "origin/$HEAD_REF")" \
+    "$(git diff --name-only HEAD)")
 fi
 if [[ ${#ASIDE_LIST[@]} -gt 0 ]]; then
   git diff --binary HEAD -- "${ASIDE_LIST[@]}" > "$ASIDE_PATCH"

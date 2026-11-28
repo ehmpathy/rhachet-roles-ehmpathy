@@ -19,6 +19,11 @@ TIMESTAMPS_LOCK_EXPECTED='afea02deb1cb378e08af49b86070c37cacd5b032'
 TIMESTAMPS_LOCK_HOOK="$(dirname -- "$0")/check.timestamps.sh"
 
 # halt with the revert instruction
+# the blob id of an index entry line ("<mode> <blob> <stage>\t<path>"); empty if none
+as_blob_of_index_entry() {
+  printf '%s\n' "$1" | awk '{ print $2 }'
+}
+
 timestamps_lock_halt() {
   printf '✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook, zero exceptions — remove all timestamps\n' >&2
   printf '   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak\n' >&2
@@ -47,5 +52,5 @@ TIMESTAMPS_LOCK_DISK=$(git hash-object -- "$TIMESTAMPS_LOCK_HOOK")
 # halt if the hook in the index differs (a staged edit, then a revert on disk, still commits the edit)
 # the index read stands alone, so a failed read halts rather than reads as "not staged"
 TIMESTAMPS_LOCK_STAGE=$(git ls-files -s -- "$TIMESTAMPS_LOCK_HOOK") || timestamps_lock_malfunction
-TIMESTAMPS_LOCK_INDEX=$(printf '%s\n' "$TIMESTAMPS_LOCK_STAGE" | awk '{ print $2 }')
+TIMESTAMPS_LOCK_INDEX=$(as_blob_of_index_entry "$TIMESTAMPS_LOCK_STAGE")
 [ -z "$TIMESTAMPS_LOCK_INDEX" ] || [ "$TIMESTAMPS_LOCK_INDEX" = "$TIMESTAMPS_LOCK_EXPECTED" ] || timestamps_lock_halt "$TIMESTAMPS_LOCK_INDEX" 'in the index'

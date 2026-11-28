@@ -35,6 +35,14 @@ refuse() {
   exit "$code"
 }
 
+# the programs a trace started, by base name: "<program>×<count> ...", most starts first, then by name
+# args: $1 = the strace -f output file
+get_program_counts_of_trace() {
+  local counts
+  counts=$(grep -oE 'execve\("[^"]+"' "$1" | sed -E 's|.*/||; s|"$||' | sort | uniq -c | LC_ALL=C sort -k1,1rn -k2,2 | awk '{ printf "%s×%s ", $2, $1 }' || true)
+  printf '%s' "${counts% }"
+}
+
 HOOK=""
 PID=""
 SECONDS_FOR=""
@@ -96,8 +104,7 @@ if [[ -z "$PID" ]]; then
 fi
 STARTS=$(grep -c 'execve(' "$TRACE" || true)
 FORKS=$(grep -cE '(clone3?|v?fork)\(' "$TRACE" || true)
-PROGRAMS=$(grep -oE 'execve\("[^"]+"' "$TRACE" | sed -E 's|.*/||; s|"$||' | sort | uniq -c | LC_ALL=C sort -k1,1rn -k2,2 | awk '{ printf "%s×%s ", $2, $1 }' || true)
-PROGRAMS="${PROGRAMS% }"
+PROGRAMS=$(get_program_counts_of_trace "$TRACE")
 
 echo "🐢 measured"
 echo ""

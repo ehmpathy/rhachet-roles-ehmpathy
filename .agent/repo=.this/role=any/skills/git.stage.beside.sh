@@ -26,6 +26,11 @@
 ######################################################################
 set -euo pipefail
 
+# the staged lines added and deleted of one file, as "<added>/<deleted>"
+get_staged_delta_of() {
+  git diff --cached --numstat -- "$1" | cut -f1,2 | tr '\t' '/'
+}
+
 VERB=""
 FILE=""
 BLOB=""
@@ -78,7 +83,7 @@ fi
 # end: stage the edit, then write the worktree as local copy + the edit
 [[ -f "$LOCAL_COPY" ]] || { echo "   └─ ✋ ConstraintError: no begin is open for $FILE" | tee /dev/stderr; exit 2; }
 git add -- "$FILE"
-echo "   ├─ staged: $(git diff --cached --numstat -- "$FILE" | cut -f1,2 | tr '\t' '/') lines (+/-)"
+echo "   ├─ staged: $(get_staged_delta_of "$FILE") lines (+/-)"
 BASE_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.base"
 EDIT_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.edit"
 git show "HEAD:$FILE" > "$BASE_COPY"
