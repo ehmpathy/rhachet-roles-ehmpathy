@@ -29,30 +29,8 @@ hook:
     why: reminds a compacted clone to verify inherited claims
 
   # tool gates, before the call
-  pretooluse.forbid-test-background:
-    on: onTool Bash
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-test-background.sh
-    timeout: 10
-    safety: true
-    why: a test run sent to the background reports green before it ends
-  pretooluse.forbid-sedreplace-special-chars:
-    on: onTool Bash
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-sedreplace-special-chars.sh
-    timeout: 10
-    safety: true
-    why: a sedreplace pattern with raw special chars rewrites files it was never aimed at
-  pretooluse.forbid-suspicious-shell-syntax:
-    on: onTool Bash
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-suspicious-shell-syntax.sh
-    timeout: 10
-    safety: true
-    why: shell syntax the permission parser misreads would pass the gate unread
-  pretooluse.forbid-stderr-redirect:
-    on: onTool Bash
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-stderr-redirect.sh
-    timeout: 10
-    safety: true
-    why: a merged stderr hides the failure a reader must see
+  # .note = forbid-test-background, forbid-sedreplace-special-chars, forbid-suspicious-shell-syntax,
+  #         and forbid-stderr-redirect run inside pretooluse.check-permissions, not on their own
   pretooluse.forbid-terms.gerunds:
     on: onTool Write|Edit
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-terms.gerunds.sh
@@ -70,7 +48,7 @@ hook:
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.check-permissions.sh
     timeout: 10
     safety: true
-    why: the permission gate of every Bash call
+    why: the permission gate of every Bash call, and the four Bash forbid checks it runs on doubt
   pretooluse.forbid-tmp-writes:
     on: onTool Write|Edit|Read|Bash
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-tmp-writes.sh

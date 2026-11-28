@@ -1,0 +1,330 @@
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+
+/**
+ * .what = parity of the merged check-permissions (fast head on) with the hooks it replaced
+ * .why  = the merge drops four registrations and adds a fast path; a parity miss would admit or
+ *         refuse wrongly on every Bash call. each payload runs through the prior set (the four
+ *         forbid checks and the body, each alone, merged as hooks.dispatch merges separate
+ *         rules) and through the merged hook, cold and warm; exit, stdout, and stderr must match
+ * .note = the oracle merge below is the dispatcher's documented rule (rhachet
+ *         bin/hooks.dispatch.sh header), written apart from the hook's own merge
+ */
+const HOOKS_DIR = __dirname;
+const HOOK = path.join(HOOKS_DIR, 'pretooluse.check-permissions.sh');
+const ABSORBED = [
+  'pretooluse.forbid-test-background.sh',
+  'pretooluse.forbid-sedreplace-special-chars.sh',
+  'pretooluse.forbid-suspicious-shell-syntax.sh',
+  'pretooluse.forbid-stderr-redirect.sh',
+].map((name) => path.join(HOOKS_DIR, name));
+
+// the allowlist of the fixture: prefixes and exact patterns, as a clone's settings contain them
+const ALLOW = [
+  'Bash(ls:*)',
+  'Bash(git status)',
+  'Bash(git log:*)',
+  'Bash(rhx:*)',
+  'Bash(echo:*)',
+  'Bash(cat:*)',
+  'Bash(npm run test:*)',
+  'Bash(MESSAGE=:*)',
+];
+
+interface HookRun {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+/**
+ * .what = the verdict hooks.dispatch gives for separate rules of one event
+ * .note = a block wins (every blocker's stderr, in order, then any crash's); else a json
+ *         decision is the whole stdout; else a crash (its stderr, its code); else every stdout
+ */
+const asDispatched = (runs: HookRun[]): HookRun => {
+  const blockers = runs.filter((run) => run.code === 2);
+  const crashed = runs.filter((run) => run.code !== 0 && run.code !== 2);
+  if (blockers.length)
+    return {
+      code: 2,
+      stdout: '',
+      stderr: [...blockers, ...crashed].map((run) => run.stderr).join(''),
+    };
+  const json = runs.find((run) => run.stdout.startsWith('{'));
+  if (json) return { code: 0, stdout: json.stdout, stderr: '' };
+  if (crashed.length)
+    return {
+      code: crashed[0]!.code,
+      stdout: '',
+      stderr: crashed.map((run) => run.stderr).join(''),
+    };
+  return {
+    code: 0,
+    stdout: runs.map((run) => run.stdout).join(''),
+    stderr: '',
+  };
+};
+
+// a payload of the shape claude code sends, with the extra keys it carries
+const asPayload = (input: {
+  command: string;
+  extra?: Record<string, unknown>;
+}): string =>
+  JSON.stringify({
+    session_id: 's1',
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Bash',
+    tool_input: { command: input.command, ...(input.extra ?? {}) },
+    tool_use_id: 'u1',
+  });
+
+const CASES: { title: string; stdin: string; flags?: string[] }[] = [
+  // clean and allowed: the fast path
+  { title: 'an exact allow', stdin: asPayload({ command: 'git status' }) },
+  { title: 'a prefix allow', stdin: asPayload({ command: 'ls -la src' }) },
+  {
+    title: 'a compound of allows',
+    stdin: asPayload({ command: 'ls src && git log --oneline | cat' }),
+  },
+  {
+    title: 'a prefix that ends in a non-word char',
+    stdin: asPayload({ command: 'MESSAGE=hi rhx surf' }),
+  },
+  {
+    title: 'a description and an effort object beside the command',
+    stdin: JSON.stringify({
+      session_id: 's1',
+      effort: { level: 'medium' },
+      tool_name: 'Bash',
+      tool_input: { command: 'ls', description: 'list the reef' },
+    }),
+  },
+  {
+    title: 'escapes the head decodes',
+    stdin: asPayload({ command: 'echo "a \\"quoted\\" wave"\tls /reef\nls' }),
+  },
+  {
+    title: 'a newline inside the command, the end newline cut',
+    stdin: asPayload({ command: 'ls src\ngit status\n' }),
+  },
+  // clean, not allowed: the body owes the block
+  { title: 'an unpaved command', stdin: asPayload({ command: 'curlx surf' }) },
+  {
+    title: 'a lookalike of a prefix',
+    stdin: asPayload({ command: 'lsx src' }),
+  },
+  {
+    title: 'one unpaved part of a compound',
+    stdin: asPayload({ command: 'ls src; curlx surf || git status' }),
+  },
+  {
+    title: 'a quoted operator stays in its part',
+    stdin: asPayload({ command: "echo 'a && b' | curlx" }),
+  },
+  // the four absorbed checks: doubt, the chain
+  { title: 'a stderr redirect', stdin: asPayload({ command: 'ls src 2>&1' }) },
+  {
+    title: 'git.repo.test in the background',
+    stdin: asPayload({
+      command: 'rhx git.repo.test --what unit',
+      extra: { run_in_background: true },
+    }),
+  },
+  {
+    title: 'git.repo.test in the foreground',
+    stdin: asPayload({ command: 'rhx git.repo.test --what unit' }),
+  },
+  {
+    title: 'sedreplace with a brace',
+    stdin: asPayload({
+      command: "rhx sedreplace --old '{ wave }' --new 'tide'",
+    }),
+  },
+  {
+    title: 'sedreplace via @stdin',
+    stdin: asPayload({
+      command: "echo x | rhx sedreplace --old @stdin --new '(y)'",
+    }),
+  },
+  { title: 'a redirect', stdin: asPayload({ command: 'ls > out.txt' }) },
+  {
+    title: 'a process substitution',
+    stdin: asPayload({ command: 'cat <(ls)' }),
+  },
+  { title: 'an array assign', stdin: asPayload({ command: 'X=(a b) ls' }) },
+  { title: 'a dollar quote', stdin: asPayload({ command: "echo $'a'" }) },
+  { title: 'a command sub', stdin: asPayload({ command: 'echo $(ls)' }) },
+  { title: 'a backtick', stdin: asPayload({ command: 'echo `ls`' }) },
+  { title: 'two quotes in sequence', stdin: asPayload({ command: "echo ''" }) },
+  {
+    title: 'an echo of a quoted dash',
+    stdin: asPayload({ command: "echo '-n' x" }),
+  },
+  {
+    title: 'a quoted redirect char, inert to the shell',
+    stdin: asPayload({ command: "echo 'a > b'" }),
+  },
+  // shapes the head does not read: doubt, the chain
+  {
+    title: 'a unicode escape',
+    stdin: '{"tool_name":"Bash","tool_input":{"command":"echo \\u00e9"}}',
+  },
+  { title: 'raw unicode', stdin: asPayload({ command: 'echo 🌊 surf' }) },
+  {
+    title: 'a nested object in tool_input',
+    stdin: asPayload({ command: 'ls', extra: { meta: { deep: { x: 1 } } } }),
+  },
+  {
+    title: 'a second command key',
+    stdin:
+      '{"tool_name":"Bash","tool_input":{"command":"ls","command":"curlx"}}',
+  },
+  { title: 'an empty command', stdin: asPayload({ command: '' }) },
+  {
+    title: 'a payload with no command',
+    stdin: '{"tool_name":"Read","tool_input":{"file_path":"x"}}',
+  },
+  { title: 'invalid json', stdin: '{"tool_name":"Bash",' },
+  { title: 'empty stdin', stdin: '' },
+  // modes the head does not judge: the body alone, as before
+  {
+    title: 'SOFTNUDGE of an unpaved command',
+    stdin: asPayload({ command: 'curlx surf' }),
+    flags: ['--mode', 'SOFTNUDGE'],
+  },
+  {
+    title: 'LOOKUP of an allowed command',
+    stdin: asPayload({ command: 'git status' }),
+    flags: ['--mode', 'LOOKUP'],
+  },
+];
+
+describe('pretooluse.check-permissions.sh · fast head', () => {
+  given('[case1] a repo whose allowlist paves a few commands', () => {
+    const scene = useBeforeAll(async () => {
+      const tempDir = genTempDir({ slug: 'check-permissions-head', git: true });
+      fs.mkdirSync(path.join(tempDir, '.claude'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tempDir, '.claude', 'settings.json'),
+        JSON.stringify({ permissions: { allow: ALLOW } }),
+      );
+      const { CLAUDE_CONFIG_DIR: _configDir, ...envRest } = process.env;
+      const env = { ...envRest, HOME: path.join(tempDir, 'home') };
+      const recordPath = path.join(
+        tempDir,
+        '.claude',
+        'permission.nudges.local.json',
+      );
+      const cacheDir = path.join(tempDir, '.agent', '.cache');
+      // one hook run; each starts with no nudge record, so no run reads as a retry
+      const runOne = (input: {
+        hook: string;
+        stdin: string;
+        flags: string[];
+        head: 'on' | 'off';
+      }): HookRun => {
+        fs.rmSync(recordPath, { force: true });
+        const result = spawnSync('bash', [input.hook, ...input.flags], {
+          cwd: tempDir,
+          input: input.stdin,
+          encoding: 'utf-8',
+          env: { ...env, MECHANIC_HOOK_FAST_HEAD: input.head },
+        });
+        return {
+          code: result.status ?? 1,
+          stdout: result.stdout ?? '',
+          stderr: result.stderr ?? '',
+        };
+      };
+      return { runOne, cacheDir };
+    });
+
+    CASES.map((thisCase, index) =>
+      when(`[t${index}] ${thisCase.title}`, () => {
+        const result = useBeforeAll(async () => {
+          const flags = thisCase.flags ?? [];
+          // the prior set: each absorbed check (the gate modes only), then the body
+          const isGate = !flags.includes('LOOKUP');
+          const prior = asDispatched([
+            ...(isGate ? ABSORBED : []).map((hook) =>
+              scene.runOne({
+                hook,
+                stdin: thisCase.stdin,
+                flags: [],
+                head: 'off',
+              }),
+            ),
+            scene.runOne({
+              hook: HOOK,
+              stdin: thisCase.stdin,
+              flags,
+              head: 'off',
+            }),
+          ]);
+          fs.rmSync(scene.cacheDir, { recursive: true, force: true });
+          const cold = scene.runOne({
+            hook: HOOK,
+            stdin: thisCase.stdin,
+            flags,
+            head: 'on',
+          });
+          const warm = scene.runOne({
+            hook: HOOK,
+            stdin: thisCase.stdin,
+            flags,
+            head: 'on',
+          });
+          // claude reads what the dispatcher prints, for the merged rule as for the prior set
+          return {
+            prior,
+            cold: asDispatched([cold]),
+            warm: asDispatched([warm]),
+          };
+        });
+        then(
+          'the merged hook, cold, gives the prior verdict byte for byte',
+          () => {
+            expect(result.cold).toEqual(result.prior);
+          },
+        );
+        then(
+          'the merged hook, warm, gives the prior verdict byte for byte',
+          () => {
+            expect(result.warm).toEqual(result.prior);
+          },
+        );
+      }),
+    );
+  });
+
+  given('[case2] the suspicious-syntax config the head declares', () => {
+    then(
+      'the config has exactly the 9 patterns fast_is_forbid_clean covers',
+      () => {
+        const text = fs.readFileSync(
+          path.join(HOOKS_DIR, 'syntax.suspicious.jsonc'),
+          'utf-8',
+        );
+        const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')) as {
+          patterns: { match: string; type: string }[];
+        };
+        expect(
+          config.patterns.map((pattern) => `${pattern.type} ${pattern.match}`),
+        ).toEqual([
+          'unquoted =(',
+          'unquoted <(',
+          'unquoted >(',
+          `regex_word_start ['"]{2}`,
+          `regex (^|[^[:alnum:]_])echo[[:space:]]+['"]-`,
+          "unquoted $'",
+          'executable $(',
+          'executable `',
+          'unquoted >',
+        ]);
+      },
+    );
+  });
+});

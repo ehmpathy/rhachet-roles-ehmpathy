@@ -26,8 +26,9 @@ describe('pretooluse.check-permissions.sh · fork budget', () => {
 
   /**
    * .what = the ratchet: measured count plus small headroom
-   * .note = measured at 8 on the old layout, the costliest case (jq x5: one stdin read + one
-   *         per extant layer; cat, dirname, sort); 6 on the split layout, which reads two layers.
+   * .note = a cold call (no allowlist cache yet) measured at 8 on the old layout, the costliest
+   *         case (jq x5: one stdin read + one per extant layer; sort; mkdir and mv to write the
+   *         cache); 6 on the split layout, which reads two layers. a warm call execs none.
    *         to raise it is fine, and is the decision this clamp exists to force
    */
   const RATCHET = 10;
@@ -91,6 +92,8 @@ describe('pretooluse.check-permissions.sh · fork budget', () => {
   const runWithTally = (input: {
     command: string;
     layout: keyof typeof LAYOUT_FILES;
+    /** calls before the tallied one, on the same fixture: 1 warms the allowlist cache */
+    warmups: number;
   }) => {
     const fixture = genPermissionLayersFixture({
       slug: `check-permissions-forkbudget-${input.layout}`,
@@ -123,23 +126,27 @@ describe('pretooluse.check-permissions.sh · fork budget', () => {
       chmodSync(shimPath, 0o755);
     }
 
-    // run the hook with the shim at the head of PATH
+    // run the hook with the shim at the head of PATH; the warmups run first, then the tally resets
     const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
-    const result = spawnSync('bash', [scriptPath], {
-      cwd: fixture.tempDir,
-      encoding: 'utf-8',
-      input: JSON.stringify({
-        tool_name: 'Bash',
-        tool_input: { command: input.command },
-      }),
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: {
-        ...envRest,
-        HOME: path.join(fixture.tempDir, 'home'),
-        CLAUDE_CONFIG_DIR: path.join(fixture.tempDir, 'actor/.claude'),
-        PATH: `${shimDir}:${process.env.PATH ?? ''}`,
-      },
-    });
+    const runOnce = () =>
+      spawnSync('bash', [scriptPath], {
+        cwd: fixture.tempDir,
+        encoding: 'utf-8',
+        input: JSON.stringify({
+          tool_name: 'Bash',
+          tool_input: { command: input.command },
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: {
+          ...envRest,
+          HOME: path.join(fixture.tempDir, 'home'),
+          CLAUDE_CONFIG_DIR: path.join(fixture.tempDir, 'actor/.claude'),
+          PATH: `${shimDir}:${process.env.PATH ?? ''}`,
+        },
+      });
+    for (let warmup = 0; warmup < input.warmups; warmup += 1) runOnce();
+    writeFileSync(tallyFile, '');
+    const result = runOnce();
     const execs = readFileSync(tallyFile, 'utf-8')
       .split('\n')
       .filter((line) => line.length > 0);
@@ -173,6 +180,7 @@ describe('pretooluse.check-permissions.sh · fork budget', () => {
           runWithTally({
             command: 'rhx review --rules x',
             layout: layoutCase.layout,
+            warmups: 0,
           }),
         );
         then('exit 0, with no stderr: the command passes', () => {
@@ -193,6 +201,27 @@ describe('pretooluse.check-permissions.sh · fork budget', () => {
         then('the exec tally by tool matches snapshot', () => {
           expect(result.byTool).toMatchSnapshot();
         });
+      });
+      when('[t1] the clone runs it again, the allowlist cache warm', () => {
+        const result = useThen('the hook runs', async () =>
+          runWithTally({
+            command: 'rhx review --rules x',
+            layout: layoutCase.layout,
+            warmups: 1,
+          }),
+        );
+        then('exit 0, with no stderr: the command passes', () => {
+          expect({ exitCode: result.exitCode, stderr: result.stderr }).toEqual({
+            exitCode: 0,
+            stderr: '',
+          });
+        });
+        then(
+          'the hook execs no external command: the fast head judged it',
+          () => {
+            expect(result.execs).toEqual([]);
+          },
+        );
       });
     }),
   );

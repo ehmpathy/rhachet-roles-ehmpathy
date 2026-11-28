@@ -6,7 +6,7 @@ import { getRoleRegistry } from './getRoleRegistry';
  * .what = pins the cross-repo gate to the MECHANIC role, and to it alone
  * .why = the gate is a tool-use blocker hook, and every other tool-use blocker
  *        in this repo (forbid-tmp-writes, forbid-terms.gerunds,
- *        forbid-suspicious-shell-syntax, check-permissions) is registered on
+ *        check-permissions) is registered on
  *        the mechanic only. one gate registered differently from its whole
  *        family is a surprise to the next reader and a second convention to
  *        maintain (rule.forbid.surprises).

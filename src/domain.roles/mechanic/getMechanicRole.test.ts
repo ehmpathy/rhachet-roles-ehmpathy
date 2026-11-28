@@ -66,35 +66,24 @@ describe('getMechanicRole', () => {
       const findHook = (name: string) =>
         hooks.find((h) => h.command.includes(name));
 
-      then('forbid-test-background hook is present and targets Bash', () => {
-        const hook = findHook('forbid-test-background');
-        expect(hook).toBeDefined();
-        expect(hook?.filter?.what).toEqual('Bash');
-        expect(hook?.filter?.when).toEqual('before');
-      });
-
+      // the four Bash forbid checks run inside check-permissions; a second registration
+      // would run each twice on every call the head cannot prove clean
       then(
-        'forbid-sedreplace-special-chars hook is present and targets Bash',
+        'the four absorbed Bash checks are not registered on their own',
         () => {
-          const hook = findHook('forbid-sedreplace-special-chars');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Bash');
-          expect(hook?.filter?.when).toEqual('before');
+          expect(
+            [
+              'forbid-test-background',
+              'forbid-sedreplace-special-chars',
+              'forbid-suspicious-shell-syntax',
+              'forbid-stderr-redirect',
+            ].filter((name) => findHook(name)),
+          ).toEqual([]);
         },
       );
 
-      then(
-        'forbid-suspicious-shell-syntax hook is present and targets Bash',
-        () => {
-          const hook = findHook('forbid-suspicious-shell-syntax');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Bash');
-          expect(hook?.filter?.when).toEqual('before');
-        },
-      );
-
-      then('forbid-stderr-redirect hook is present and targets Bash', () => {
-        const hook = findHook('forbid-stderr-redirect');
+      then('check-permissions, which runs them, targets Bash', () => {
+        const hook = findHook('pretooluse.check-permissions');
         expect(hook).toBeDefined();
         expect(hook?.filter?.what).toEqual('Bash');
         expect(hook?.filter?.when).toEqual('before');

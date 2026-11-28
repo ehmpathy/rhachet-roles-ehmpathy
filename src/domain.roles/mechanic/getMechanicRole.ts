@@ -88,26 +88,11 @@ export const ROLE_MECHANIC: Role = Role.build({
         },
       ],
       onTool: [
-        {
-          command: asHookCommand('pretooluse.forbid-test-background'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-sedreplace-special-chars'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-suspicious-shell-syntax'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-stderr-redirect'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
+        // .note = forbid-test-background, forbid-sedreplace-special-chars,
+        //         forbid-suspicious-shell-syntax, and forbid-stderr-redirect are
+        //         not registered: check-permissions runs each, in that order, on
+        //         any call its fast head cannot prove clean, and merges their
+        //         verdicts (see the head of pretooluse.check-permissions.sh)
         // 🟡 .note = `timeout` FAILS OPEN. a PreToolUse hook that exceeds it is
         //            killed, and claude code reads a killed hook as NOT blocked
         //            — so the tool call proceeds, unrefused and undiagnosed.

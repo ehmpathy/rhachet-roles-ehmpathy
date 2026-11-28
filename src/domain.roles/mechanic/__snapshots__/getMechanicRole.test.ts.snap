@@ -41,38 +41,6 @@ exports[`getMechanicRole given: [case1] the mechanic role definition when: [t4] 
       ],
       "onTool": [
         {
-          "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-test-background.sh",
-          "filter": {
-            "what": "Bash",
-            "when": "before",
-          },
-          "timeout": "PT10S",
-        },
-        {
-          "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-sedreplace-special-chars.sh",
-          "filter": {
-            "what": "Bash",
-            "when": "before",
-          },
-          "timeout": "PT10S",
-        },
-        {
-          "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-suspicious-shell-syntax.sh",
-          "filter": {
-            "what": "Bash",
-            "when": "before",
-          },
-          "timeout": "PT10S",
-        },
-        {
-          "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-stderr-redirect.sh",
-          "filter": {
-            "what": "Bash",
-            "when": "before",
-          },
-          "timeout": "PT10S",
-        },
-        {
           "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-terms.gerunds.sh",
           "filter": {
             "what": "Write|Edit",

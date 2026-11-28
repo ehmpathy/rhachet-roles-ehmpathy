@@ -18,10 +18,18 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *        inside a claude actor carries the first, and every runner has its own home. either
  *        would leak the runner's real allowlist (and its path) into a render. a pinned $HOME
  *        reads the same on every host, so a snapshot that names it stays stable
+ * .note = MECHANIC_HOOK_FAST_HEAD=off: this suite clamps the body's own contract (its renders,
+ *         its record, its exit codes). the fast head, and the four forbid checks it runs on
+ *         doubt, are clamped by pretooluse.check-permissions.head.integration.test.ts and the
+ *         .corpus parity suite
  */
 const asRunnerEnvWithoutConfigDir = (): NodeJS.ProcessEnv => {
   const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
-  return { ...envRest, HOME: '/nonexistent-home' };
+  return {
+    ...envRest,
+    HOME: '/nonexistent-home',
+    MECHANIC_HOOK_FAST_HEAD: 'off',
+  };
 };
 
 /**
@@ -89,10 +97,15 @@ describe('pretooluse.check-permissions.sh', () => {
    * .what = a hermetic env for one hook run
    * .why = the hook reads $CLAUDE_CONFIG_DIR and $HOME/.claude; inherited from the
    *        runner, they would leak the runner's real allowlist into every assertion
+   * .note = the body alone (MECHANIC_HOOK_FAST_HEAD=off), as asRunnerEnvWithoutConfigDir says
    */
   const genHookEnv = (input: { tempDir: string }): NodeJS.ProcessEnv => {
     const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
-    return { ...envRest, HOME: path.join(input.tempDir, 'home') };
+    return {
+      ...envRest,
+      HOME: path.join(input.tempDir, 'home'),
+      MECHANIC_HOOK_FAST_HEAD: 'off',
+    };
   };
 
   /**
