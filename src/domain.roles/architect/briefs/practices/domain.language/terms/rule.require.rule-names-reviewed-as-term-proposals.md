@@ -32,15 +32,15 @@ the review finds "inspected"; the rule becomes `rule.require.boards-inspected-be
 
 ## .the check
 
-a write hook on `rule.*.md` runs the glossary check over each word in the name. it flags a word with
-no house hit (with the nearest house term), and a known synonym (with its canonical word).
+where the repo keeps a glossary check, a write hook on `rule.*.md` can run it over each word in the
+name: it flags a word with no house hit (with the nearest house term), and a known synonym (with
+its canonical word). this package ships no such hook; the reviewer runs the term review by hand.
 
 ## .see also
 
 - `rule.forbid.rule-names-proposed-unreviewed` — the forbid peer
 - `howto.review-a-term-proposal`
 - `rule.require.search-the-extant-vocabulary-before-a-new-term`
-- `rule.require.crystallize-rules-into-checks`
 - demo: `rule.require.search-the-extant-vocabulary-before-a-new-term.demo=a-dozen-words-one-search-away.md`
 
 ---

@@ -17,7 +17,11 @@ search the house briefs; where one rules, it wins.
 
 scope: written house law only, a brief or a recorded verdict. where the house is silent, this rule
 says naught; a habit there is a best guess, and a best guess is itemized as a fulcrum
-(`rule.always.itemize-the-fulcrums-you-best-guess`, upstream driver).
+(`rule.always.itemize-the-fulcrums-you-best-guess`, driver).
+
+bound: a house brief outranks a habit, not a measurement. where evidence shows the brief itself is
+wrong for a case (an incident, a measured cost it did not foresee), the cure is a fix to the brief,
+on record, never a quiet design that walks past it (`rule.forbid.workarounds`, driver).
 
 common habits, and the house laws that rule against them in this house (the architect mod):
 
@@ -32,7 +36,8 @@ common habits, and the house laws that rule against them in this house (the arch
 ## .the test
 
 per design choice: is it a house rule, or a habit from elsewhere? a habit → search the briefs. a
-brief rules the other way → the brief wins, and the design changes.
+brief rules the other way → the brief wins, and the design changes, unless the brief is measured
+wrong; then fix the brief.
 
 ## .why
 

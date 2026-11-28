@@ -46,7 +46,7 @@ facts of two scopes fused: the surfer's credit (product scope) and the use of a 
 split them; home each by the test below; the seam between them is a handoff
 (`rule.require.receiver-owns-the-use-of-a-handoff`).
 
-a measured case: one "credit ledger" in the surfer account service was debited by the group lesson
+a measured case (a worked example; names illustrative): one "credit ledger" in the surfer account service was debited by the group lesson
 service's spend. split, the account service keeps the surfer's credit (purchase, lease grant, lease
 return), and the group lesson service keeps its use of each lease.
 
@@ -74,6 +74,8 @@ headroom, quota, or budget check over a shared balance must account for every dr
 of what it may draw must be narrowed so it is the only one (`rule.require.declared-fungibility`).
 
 ## .examples
+
+a worked example; the `svc-*` names are illustrative, the shape is the lesson.
 
 ### 👎 bad — credit owned by the first lesson kind
 
@@ -111,4 +113,4 @@ leased slice is channel-scoped (`svc-group-lessons`). the lease is the seam betw
 - `rule.require.names-qualified-to-the-ecosystem` — the qualified name is the scope this rule reads
 - `rule.require.declared-fungibility` — narrow what each consumer may draw
 - `rule.require.bounded-contexts` (mechanic) — contexts own their facts; others read via contracts
-- `rule.prefer.most-common-denominator` (architect) — the same lift, for operations
+- `rule.require.most-common-denominator` (architect) — the same lift, for operations

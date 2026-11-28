@@ -6,6 +6,8 @@ when a system's variants span **two or more independent dimensions**, decompose 
 
 the technique is `howto.dimensional-decomposition.md`. this rule makes it a **requirement** on any variant space that extends past a couple of ad-hoc members.
 
+**dimension** = **axis**: one question about the domain with a small closed set of values (method, target, an enrollment's lifecycle). the two words name one concept. `rule.require.dimensions-walked-before-a-type-is-chosen` walks one axis before a type answers it; this rule walks the product of several.
+
 ## .why
 
 an ad-hoc list of named variants silently omits two classes of cell:

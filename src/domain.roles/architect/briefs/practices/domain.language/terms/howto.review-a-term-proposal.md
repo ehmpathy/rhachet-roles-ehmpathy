@@ -18,7 +18,7 @@ of collisions and fail eight others.
 | 6 | **ruled history** | was this name already settled? | F43 ruled `predictedPrice → expectedPrice`; the proposal reopened it |
 | 7 | **scope** | does it answer the question asked, and only that? | asked for a role pair; answered with a price pair plus a field rename |
 | 8 | **pair symmetry** | if a pair, do both words sit on one axis? | "list" (a posted source) and "agreed" (a consent state) lie on two different axes |
-| 9 | **commitment** | does it name the right party to the right promise? | the stamp is ahbode's own obligation to honor; "agreed" moves the commitment onto the pro, who never made one |
+| 9 | **commitment** | does it name the right party to the right promise? | the stamp is the platform's own obligation to honor; "agreed" moves the commitment onto the pro, who never made one |
 | 10 | **legal hazard** | could the word, read by a customer or counsel, imply a contract we do not have? | "agreed price" reads as a negotiated contract term with the pro, which counsel would have to defend |
 | 11 | **method** | was it read off the territory, or chosen by elimination from a candidate list? | candidates from retail, mortgages, insurance, struck for collisions; the survivor offered |
 | 12 | **evidence** | is the discovery persisted in a `domain.terms` cluster with rejected alternatives? | none: no discovery move, no cluster |
@@ -58,7 +58,8 @@ of collisions and fail eight others.
 - `rule.require.terms-from-the-territory` — the method rule
 - `rule.require.term-collision-check` — one input to dimension 3, never the whole review
 - `rule.forbid.names-that-misname-the-output` · `rule.forbid.unverified-facts-in-names` ·
-  `rule.forbid.mixed-synonym-families` · `rule.prefer.symmetric-term-pairs` ·
+  `rule.forbid.mixed-synonym-families` · `rule.prefer.symmetric-term-pairs` (architect,
+  `names/kind=_`; the ergonomist twin grades human-read surfaces) ·
   `rule.require.model-facts-as-commitments`
 
 ---

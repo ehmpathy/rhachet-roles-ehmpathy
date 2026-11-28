@@ -4,7 +4,14 @@
 
 an entity never carries a stamp (`paidAt`, `settledAt`, `completedAt`, `sentAt`, `confirmedAt`)
 for a moment that an event record already proves. when a record that cites the entity says the
-event happened, the stage of the entity is read from that record, never stored beside it.
+event happened, the stage of the entity is read from that record, never kept beside it as a stamp.
+
+## .scope
+
+this rule bans a timestamp stamp that restates an event record. the entity's own lifecycle
+`status`, committed with each fact and moved by a guarded edge, stays
+(`rule.require.materialized-entities`, `rule.require.guarded-status-transitions`); each record
+keeps its own clocks (`rule.require.two-time-points`).
 
 ## .why
 
@@ -30,7 +37,7 @@ ask owes has a ledger `refund` record that cites it.
 
 ## .the measured case
 
-a pack refund ask gained `settledAt` so the pause check had a field to read, while each ledger
+a worked example, illustrative: a pack refund ask gained `settledAt` so the pause check had a field to read, while each ledger
 `refund` record already cited the ask. the stamp was written into the repair instructions one round
 after a stored pause record was cut for the same reason. a reviewer caught it.
 
@@ -41,9 +48,10 @@ after a stored pause record was cut for the same reason. a reviewer caught it.
 
 ## .see also
 
-- `rule.forbid.split-source-of-truth` — the parent
+- `rule.forbid.domain-objects-shaped-by-their-readers` — the parent: a field for one reader
 - `rule.forbid.mechanism-shaped-domain-objects` — the same defect as a whole object
-- `philosophy.events-are-facts` — events are facts; states are folded from them
+- `philosophy.entities-are-materialized-from-events` (domain.events) — the entity is the conclusion of its facts
+- `rule.require.materialized-entities` (domain.events) — the lifecycle status this rule keeps
 
 ---
 

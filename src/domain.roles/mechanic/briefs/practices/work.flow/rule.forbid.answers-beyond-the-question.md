@@ -39,6 +39,7 @@ name pair for two lesson prices, plus a rename of a field already decided. the s
 
 - `rule.always.search-verdicts-before-a-proposal` — a settled decision reopened inside an answer is
   a relitigation
+- `rule.forbid.relitigation-of-ruled-names` (architect) — the same bar, for names
 
 ---
 

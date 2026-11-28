@@ -33,9 +33,9 @@ lessons, he gets a lesson when he books."
 
 - `rule.forbid.contracts-with-unstated-entitlements` — the forbid peer
 - `rule.require.enforcers-cite-both-polarities`
-- `howto.itemize-constraints._ (upstream, architect)`
-- `define.constraint.kind=guarantee` (domain.constraints, upstream architect): what the provider's contract does, in the consumer's words; this rule adds what each party receives
-- lesson: `lesson.an-inventory-grown-from-catches-missed-a-whole-class.md (role=any)`
+- `howto.itemize-constraints._` (domain.constraints)
+- `define.constraint.kind=guarantee` (domain.constraints): what the provider's contract does, in the consumer's words; this rule adds what each party receives
+- lesson: an inventory grown only from caught defects misses whole classes; walk the dimensions instead (`howto.dimensional-decomposition`, domain.discovery)
 
 ---
 

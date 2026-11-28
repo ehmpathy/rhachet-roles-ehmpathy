@@ -37,7 +37,7 @@ body? no → key it by its purpose. two keys that differ only by number (`surfer
 - domain operations and their contracts
 - a lone input whose purpose the verb already makes plain may stay bare: `asIsoPrice(x)`,
   `setCustomer({ customer })`. a second input → key both
-- `for` never serves as a key: it reads as purpose or as input (`rule.forbid.term=for-in-names`)
+- `for` never serves as a key: it reads as purpose or as input (`rule.forbid.chained-connectives-in-names`, architect — the home of the `for` rule)
 
 ## .demo
 
@@ -59,7 +59,7 @@ getAllWaveReports({ of: { spots } });
 
 ## .see also
 
-- `rule.require.named-args` (mechanic) — named, one level down; this rule: named by purpose
+- `rule.require.named-args` (mechanic) — the parent: named, one level down; this rule: named by purpose
 - `rule.require.input-context-pattern` (mechanic) — the `(input, context)` shape these keys fill
 - `rule.forbid.chained-connectives-in-names` (architect) — the relations move here from the name
 

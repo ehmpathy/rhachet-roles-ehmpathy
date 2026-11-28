@@ -32,8 +32,10 @@ answer, so it takes no action on that unit this run.
 - **the action is a lie.** it records a fact ("out of funds") nobody observed
 - **recovery costs more.** an act on a failed read must be found and undone later; a no-op leaves
   no residue, and the next good run decides on real facts
-- **"fail closed" can hide the harm.** it protects one ledger while it spends another — the
-  customer's uptime and trust
+- **a cautious act is still an act.** to pause every unit on an unknown protects one ledger while
+  it spends another — the customer's uptime and trust. a guard that refuses its own gated change on
+  a fault takes no action, and stays correct (`rule.forbid.guards-that-open-on-their-own-failure`,
+  architect)
 
 ## .the test
 
@@ -71,12 +73,14 @@ await setStopDecision({ of: { surfer }, with: { decision } });
 - an operation that changes a unit's state after a read it depends on failed = **blocker**
 - a failure coerced to a worst-case value that then drives an act = **blocker**
 - a write failure recorded as success = **blocker**
-- a no-op with no alarm, or with no named bound on its residual exposure = **nitpick**
+- a no-op with no alarm = **blocker** — a silent no-op hides the failure (`rule.forbid.failhide`)
+- a no-op with no named bound on its residual exposure = **nitpick**
 
 ## .see also
 
-- `rule.forbid.failhide` (mechanic) — a swallowed failure; this rule: a failure turned into an act
+- `rule.forbid.failhide` (mechanic) — a swallowed failure; this rule: a failure turned into an act. both bar a silent failure
 - `rule.require.failfast` (mechanic) — fail loud; here loud via the alarm, without action
+- `rule.forbid.guards-that-open-on-their-own-failure` (architect) — the guard's twin: a fault refuses the gated change, never opens it
 - `rule.require.idempotent-procedures` (mechanic) — why the retry next run is safe
 
 ---

@@ -86,6 +86,7 @@ source: the wisher, 2026-10-22, gads route (F42)
 
 - `rule.forbid.pidgin-terms`
 - `rule.require.bounded-contexts` (mechanic)
+- `rule.require.ubiqlang` (mechanic): one word per concept, scoped to one bounded context
 - `rule.forbid.term.addition.synonym`: scoped to one context
 - `rule.forbid.mixed-synonym-families`: house grammar, all contexts
 

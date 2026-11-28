@@ -1,0 +1,14 @@
+# ref: dont bikeshed terms
+
+first: check if term is established in codebase. if yes: defer to convention, per the extant-name carve-out in rule.forbid.term.addition.synonym — unless it is a forbidden family member or on the overloaded list; then it is rename debt, never precedent.
+
+## step 1: check convention
+
+search codebase. if term used consistently: do not flag.
+- brain, skill, journey, focus — established, defer
+
+## step 2: only for new terms
+
+if not established, check:
+1. rule.forbid.term.addition.synonym — duplicates established term?
+2. rule.forbid.overloaded-terms — many senses?

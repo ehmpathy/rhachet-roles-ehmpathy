@@ -33,17 +33,25 @@ the cost-per-lesson measure (spend ÷ billable lessons over given days) ran in
 days and measured them itself. the fix: one measure, `getOneCostPerLesson({ of, over })`; the two
 cost-per-lesson twins call it; the two lesson prices compose a cost per lesson + the commission.
 
+## .not a clash with wet-over-dry
+
+`rule.prefer.wet-over-dry` waits for a third copy of duplicate **text** before it abstracts. a
+computation is duplicate **knowledge** — one business rule in two places — and that same rule says
+to collapse it at once (its `.knowledge, not text` clause). so the second home is a defect on sight,
+not a candidate that waits for a third.
+
 ## .enforcement
 
 - one computation inline in two ops = **blocker**
-- one fact in two rows of the facts table = **blocker**
-- tool: `rhx domain.operations.lint` (double home)
+- one fact in two entries of the facts table = **blocker**
+- tool: `rhx domain.operations.lint` (double home) sees the facts table only. an inline re-run in an
+  op body is a brain reviewer's catch
 
 ## .see also
 
 - `rule.require.one-writer-per-fact` — the stored-fact twin
-- `rule.forbid.split-source-of-truth`
-- upstream: `ehmpathy/rhachet-roles-ehmpathy#1238` (architect, layer 4)
+- `rule.prefer.wet-over-dry` (mechanic) — its `.knowledge, not text` clause
+- `catalog.of=decomposition-rules` — layer 4
 
 ---
 

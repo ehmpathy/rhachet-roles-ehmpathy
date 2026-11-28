@@ -17,8 +17,11 @@ asked for a better role pair, the reply proposed to "redirect F43's rename to `a
 
 ## .how
 
-before you propose any name, grep the fulcrum inventory and `domain.terms/` for it. a hit with a
-ruled verdict = that name is closed.
+before you propose any name, search the route's fulcrum inventory (`$route/.fulcrums/`, per
+`rule.always.itemize-the-fulcrums-you-best-guess`, driver) and the repo's term clusters
+(`.agent/repo=.this/role=any/briefs/domain.terms/`, per `rule.require.persist-domain-term-evidence`)
+for it. a hit with a ruled verdict = that name is closed. a repo that keeps neither has no ruled
+record to search; then the wisher's prior words in the thread are the record.
 
 ## .enforcement
 

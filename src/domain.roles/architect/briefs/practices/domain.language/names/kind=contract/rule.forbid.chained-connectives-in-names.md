@@ -2,10 +2,15 @@
 
 ## severity: blocker
 
-at most one connective (`Of`, `In`, `By`, `Per`, `At`, `From`, `With`, `To`) per operation name
-(`For` is forbidden outright: `rule.forbid.term=for-in-names`). a second
-connective means a second operation hides inside the first — split it. better still, move the
-connective out of the name and into an articulated argument.
+at most one connective (`Of`, `In`, `By`, `Per`, `At`, `From`, `With`, `To`, `For`) per operation
+name. a second connective means a second operation hides inside the first — split it. better
+still, move the connective out of the name and into an articulated argument.
+
+`For` has two senses, and this brief is the home of both:
+- `For<Scope>` — a filter key the output is scoped by (`getAllTasksForZone({ zone })`) = one
+  connective, allowed
+- `For<Purpose>` — the caller's intent or consumer (`getAllSurfersForBoardAssignment`) = forbidden
+  outright; the purpose never enters the name (`rule.forbid.names-that-misname-the-output`)
 
 ---
 ---
@@ -31,6 +36,8 @@ relation stated by the argument that carries it (`rule.require.purpose-named-inp
 ## .the test
 
 count the connectives after the verb. two or more → split. one → consider a move into the args.
+a `For` → ask "is this what the output is scoped by, or why the caller wants it?" why → rename to
+the returned noun.
 
 ## .examples
 
@@ -47,12 +54,13 @@ getOneSpot({ of: { lesson } }) → spot
 getAllWaveReports({ in: { spot }, since: { day } }) → reports
 ```
 
-the examples come from a surf school (`define.experience._.demo.surf-school`), so they teach the
-shape and assert no ahbode fact.
+the examples come from a surf school (`define.experience._.demo.surf-school`, behaver), so they
+teach the shape and assert no real domain's fact.
 
 ## .enforcement
 
 - an operation name with two or more connectives = **blocker**
+- a `For<Purpose>` in an operation name = **blocker**
 
 ## .citations
 
@@ -64,6 +72,8 @@ source: the wisher, 2026-10-22, gads route (F39)
 
 - `rule.require.purpose-named-inputs` — where the connective goes
 - `rule.require.single-responsibility` (mechanic) — one operation, one job
+- `rule.forbid.names-that-misname-the-output` — the head-noun half of a `For<Purpose>` defect
+- `rule.require.get-set-gen-verbs` (mechanic) — `getAllTasksForZone`, a `For<Scope>` positive
 
 ---
 

@@ -135,11 +135,11 @@ exports[`boot.lessons given: [case:architect] the architect boot a clone receive
     "tier": "ref",
   },
   {
-    "path": "practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md",
+    "path": "practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md",
     "tier": "say",
   },
   {
-    "path": "practices/ubiqlang/rule.prefer.symmetric-term-pairs.md",
+    "path": "practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md",
     "tier": "ref",
   },
   {

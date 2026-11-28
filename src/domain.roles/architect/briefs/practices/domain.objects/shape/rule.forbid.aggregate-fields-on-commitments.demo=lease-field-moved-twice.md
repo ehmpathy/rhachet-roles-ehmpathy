@@ -1,7 +1,7 @@
 # rule.forbid.aggregate-fields-on-commitments.demo=lease-field-moved-twice
 
 a demo of `rule.forbid.aggregate-fields-on-commitments`, cited also by
-`rule.forbid.implicit-invariants (upstream, architect)`.
+`rule.forbid.implicit-invariants` (domain.constraints).
 
 ## .what happened
 
@@ -20,7 +20,7 @@ what is left.
 2. that total crossed to the lessons service as a fact of the lease → `.what`, second clause
 3. the second time, a rule and the lease term's reason file already forbade it, but the truths sat
    in a term file, a rule, and a design note, with no inventory a reviewer read against the
-   blueprint → `rule.forbid.implicit-invariants (upstream, architect)`
+   blueprint → `rule.forbid.implicit-invariants` (domain.constraints)
 
 the fix for miss 3: an invariant inventory, one case per invariant, that a reviewer reads against
 every blueprint.

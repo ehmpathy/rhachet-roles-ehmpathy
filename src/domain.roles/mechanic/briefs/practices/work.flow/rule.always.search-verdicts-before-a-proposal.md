@@ -56,6 +56,7 @@ it.
 
 - `rule.forbid.relitigation-of-ruled-names` (architect) — the same law, for names
 - `rule.forbid.questions-the-territory-answers` — verdicts are its source 3
+- `rule.always.reuse-pavement-before-improvise` (learner) — the same search, for any prior artifact
 
 ---
 

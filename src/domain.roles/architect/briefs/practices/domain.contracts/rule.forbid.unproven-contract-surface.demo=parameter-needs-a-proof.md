@@ -1,6 +1,6 @@
 # demo.contract-surface case=8 — a parameter needs a proof
 
-law: `rule.forbid.unproven-contract-surface` (function grain) · upstream: `rule.forbid.shallow-contracts`
+law: `rule.forbid.unproven-contract-surface` (function grain) · parent: `rule.forbid.shallow-contracts`
 
 walk: function · read · out-leak
 

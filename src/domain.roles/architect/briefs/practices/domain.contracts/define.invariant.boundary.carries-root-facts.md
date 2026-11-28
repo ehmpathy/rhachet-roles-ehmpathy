@@ -17,6 +17,17 @@ contrapositive, the operative half: **if it was computed, it does not cross.**
 a durable boundary = a persisted store, or a contract read by more than one context (an endpoint,
 an sdk, a cross-subdomain export, a frontend ↔ backend shape).
 
+## .scope
+
+two values are no "derived" value under this invariant:
+
+- **a pii concept.** where the root fact is pii, the owner's concept crosses and the raw fact never
+  does: `consentRequired: 'PARENT'`, never the birth date (`rule.forbid.pii-egress`). privacy wins
+- **the owner's materialization.** an entity the owner concludes from its own facts, committed with
+  each fact and rebuildable from them (`rule.require.materialized-entities`), is the owner's record.
+  it may ride in the owner's facts and feed a peer's read-only copy
+  (`rule.require.one-writer-per-resource`)
+
 ## .the three depths
 
 | depth | forbid | require |
@@ -55,6 +66,7 @@ forever. both halves are rare; the second is never knowable at design time.
 - `rule.require.membership-derived-from-the-commitment`
 - `rule.forbid.root-facts-hidden-in-derived-views` — the inverse defect
 - `define.invariant.contract.surface-implies-proof`
+- `rule.forbid.pii-egress` (domain.privacy) · `rule.require.materialized-entities` (domain.events) — the two scope bounds
 
 ---
 

@@ -15,7 +15,12 @@ the definition decides the shape; the reader adapts to the shape.
 | a total of what happened | `used`, `spent`, `charged`, a count left, a balance on the commitment (`rule.forbid.aggregate-fields-on-commitments`) | the records of what happened, each one cites the commitment; the total derived at read |
 | a state for a branch | a `paused`, `exited`, `awaited` flag or object (`rule.forbid.mechanism-shaped-domain-objects`) | a transformer over the facts that imply the state |
 | a quick lookup | a copy of another object's field | a read of the owner at decision time |
-| a query by some key | a denormalized field the definition never named | an index or a read model, declared as derived |
+| a query by some key | a denormalized field the definition never named | an index on the entity; a report over history reads an analytical copy, never a live read-side schema (`rule.forbid.cqrs`) |
+
+the entity's own lifecycle `status`, implied by its facts and committed with each one, is part of
+its definition, not a reader's field (`rule.require.materialized-entities`). the total "derived at
+read" above is a transformer over the records the entity already has, never a replay of a fact
+stream per read (`rule.forbid.replay-on-read`).
 
 ## .why
 
@@ -28,11 +33,13 @@ turns the model into a patchwork of past use cases, and every later use case pay
 - **a reader's need is local and temporary;** the object is shared and durable. shape the object to
   one reader and every other reader inherits that reader's mechanics
 - **a shaped field is a second source of truth** beside the facts it restates, and the two drift
-  (`rule.forbid.split-source-of-truth`)
+  (`rule.require.one-writer-per-fact`)
 - **the object the reader already reads is the cheapest place for a figure,** so this is the
   default failure under deadline. only the definition refuses it
 
 ## .the measured case
+
+a worked example; the names are illustrative, the shape is the lesson.
 
 the desk needed "how many lessons are left in the surfer's pack?". the design added `lessonsUsed`
 to the pack, a total that grew with each lesson, and crossed it to the lessons service as a pack
@@ -61,7 +68,8 @@ no and no → it is shaped by a reader. remove it; derive the need.
 - `rule.forbid.aggregate-fields-on-commitments` — the total-on-a-commitment case
 - `rule.forbid.mechanism-shaped-domain-objects` — the flag-object case
 - `rule.forbid.consumer-shaped-contracts` — the same failure at a contract
-- `inventory.of=invariant._` — the cases a shaped field breaks
+- `howto.itemize-constraints._` (domain.constraints) — the repo's `inventory.of=invariant._` lists the cases a shaped field breaks
+- `rule.require.materialized-entities` · `rule.forbid.cqrs` (domain.events) — the entity every live read reads; no live read-side schema
 
 ---
 

@@ -4,7 +4,8 @@
 
 the head noun after `getOne` / `getAll` names what the operation returns. a name whose noun
 differs from its output lies to every reader. the caller's purpose never enters the name
-(`For<Purpose>` is forbidden outright: `rule.forbid.term=for-in-names`).
+(`For<Purpose>` is forbidden outright; `For<Scope>`, a filter key, is allowed:
+`rule.forbid.chained-connectives-in-names`).
 
 ---
 ---
@@ -54,7 +55,7 @@ source: the wisher, 2026-10-22, gads route (F39, F41)
 ## .see also
 
 - `rule.require.get-set-gen-verbs` (mechanic): `getOne*` / `getAll*`
-- `rule.forbid.term=for-in-names`: the purpose half of this defect
+- `rule.forbid.chained-connectives-in-names`: the purpose half of this defect (`For<Purpose>` vs `For<Scope>`)
 
 ---
 

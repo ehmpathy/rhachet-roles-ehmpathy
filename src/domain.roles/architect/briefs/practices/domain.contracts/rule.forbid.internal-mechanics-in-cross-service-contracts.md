@@ -85,5 +85,5 @@ source later answers the same question its own way.
 - `rule.require.fact-home-matches-fact-scope` — who owns a fact; this rule: what it may expose
 - `rule.require.bounded-contexts` (mechanic) — contexts expose contracts, not internals
 - `rule.forbid.root-facts-hidden-in-derived-views` — the internal twin: views derive, they do not own
-- `rule.forbid.leaky-abstractions` (domain.abstractions, upstream architect): a caller that must know an undeclared behavior; this rule also bans a declared field shaped by mechanics
-- `rule.require.narrow-contracts` (domain.abstractions, upstream architect): no raw vendor payload or storage row in a contract
+- `rule.forbid.leaky-abstractions` (domain.abstractions): a caller that must know an undeclared behavior; this rule also bans a declared field shaped by mechanics
+- `rule.require.narrow-contracts` (domain.abstractions): no raw vendor payload or storage row in a contract

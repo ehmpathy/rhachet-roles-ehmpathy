@@ -2,9 +2,11 @@
 
 ## severity: blocker
 
-every mutable fact has exactly one writer: one operation path that changes it.
+every mutable fact has exactly one writer: one operation path, inside the service that owns it, that changes it.
 
-other parts of the system ask that writer to change the fact; they never write it themselves.
+other paths in that service call that writer; they never write the fact themselves. a peer service
+never writes it either: it calls an endpoint that exposes the owner's domain operation, or publishes
+its own fact for the owner to decide on (`rule.require.one-writer-per-resource`).
 
 ---
 ---
@@ -19,8 +21,16 @@ a ledger balance, a card's state.
 
 a **writer** = an operation path that changes that state.
 
-the rule: name the one writer of each mutable fact. every other actor that wants the fact changed
+the rule: name the one writer of each mutable fact. every other path that wants the fact changed
 calls that writer, which applies the guards (pauses, leases, refusals, idempotency) in one place.
+
+## .scope
+
+this rule grades one service's write paths. across services, the house event rules govern:
+`rule.require.one-writer-per-resource` (one owner writes; a peer copy stays read-only, fed by the
+owner's facts) and `rule.forbid.multiple-writers-per-resource` (two services that write one
+resource). a peer reaches the writer only through the owner's domain-operation endpoint, or by a
+fact of its own (`rule.forbid.command-messages`, `rule.require.consumer-decides`).
 
 ## .why
 
@@ -88,6 +98,7 @@ lesson status
 ## .see also
 
 - `rule.require.fact-home-matches-fact-scope` — which service owns the fact; this rule: which path writes it
+- `rule.require.one-writer-per-resource` · `rule.forbid.multiple-writers-per-resource` (domain.events) — the same law across services
 - `rule.forbid.mechanism-shaped-domain-objects` — a row that exists only to serve a mechanism
 - `rule.forbid.action-on-failed-reads` — what the one writer does when its guard cannot read
 - `rule.require.idempotent-operations` (architect) — the one writer converges on retry

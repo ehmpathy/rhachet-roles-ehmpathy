@@ -4,7 +4,7 @@
 
 first: check if the term is already established in the codebase.
 
-if yes: defer to convention. do not flag.
+if yes: defer to convention, per the extant-name carve-out in `rule.forbid.term.addition.synonym`. do not flag — unless the term is a forbidden family member or on the overloaded list; that word is rename debt, never a precedent.
 
 if no: then check if the new term creates ambiguity.
 
@@ -22,7 +22,7 @@ search the codebase for the term. is it used consistently?
 if the term is not established, check:
 
 1. **rule.forbid.term.addition.synonym**: does this new term duplicate an established term?
-2. **rule.forbid.term.addition.ambiguous**: is this new term globally ambiguous?
+2. **rule.forbid.overloaded-terms**: does this new term carry many senses?
 
 ## do flag
 
@@ -30,7 +30,7 @@ synonym additions:
 - "client" when "customer" established
 - "fetch" when "get" established
 
-ambiguous additions:
-- "data" (too vague)
-- "handler" (overloaded)
+overloaded additions:
+- "info", "data" (which facts?)
+- "handler" (handles what?)
 - "process" (verb or noun?)

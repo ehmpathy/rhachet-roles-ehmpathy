@@ -30,7 +30,7 @@ to what the first two stood for.
 - `rule.forbid.boolean-flags-on-durable-boundaries`
 - `rule.require.dimensions-walked-before-a-type-is-chosen` — depth 2
 - `rule.require.root-facts-across-durable-boundaries` — depth 3
-- `rule.require.precise-constructs` (domain.abstractions, upstream architect): a closed enum for a stable fact, at the type level; this rule binds the durable boundary
+- `rule.require.precise-constructs` (domain.abstractions): a closed enum for a stable fact, at the type level; this rule binds the durable boundary
 
 ---
 

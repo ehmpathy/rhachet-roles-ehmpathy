@@ -24,8 +24,8 @@ a pair is symmetric along three dimensions — hold all three:
 | length relation | verdict |
 |-----------------|---------|
 | **equal** length (`given`/`taken`, `getFrom`/`setInto`) | ideal — aim here |
-| **similar** length (within ~1–2 chars) | required — acceptable floor |
-| **asymmetric** length (e.g. 4 vs 8 chars) | forbidden — the mismatch breaks the pair |
+| **similar** length (within ~1–2 chars) | the floor to aim above |
+| **asymmetric** length (e.g. 4 vs 8 chars) | breaks the pair — flag it as a nitpick |
 
 when two candidate terms are grammatically symmetric but length-mismatched, prefer the synonym that closes the gap (`get` over `retrieve` to pair with `set`).
 
@@ -62,12 +62,14 @@ setInto       <- verb + preposition, 7 chars
 ## .enforcement
 
 - a complementary pair with mismatched grammatical shape (`read` / `setInto`) where a symmetric pair reads clearly = **nitpick** (prefer)
-- a complementary pair of **asymmetric length** (e.g. 4 vs 8 chars) where a similar-length synonym exists = **blocker** — the length mismatch breaks the pair
-- **equal** length is the ideal; **similar** length (~1–2 chars) is the required floor
+- a complementary pair of **asymmetric length** (e.g. 4 vs 8 chars) where a similar-length synonym exists = **nitpick** (prefer) — the length mismatch breaks the pair, but no harm ships with it
+- **equal** length is the ideal; **similar** length (~1–2 chars) is the floor to aim above
+- a pair whose asymmetry makes the two halves misread as unrelated concepts is a synonym or collision defect, graded at blocker by those rules (`rule.forbid.term.addition.synonym`, `rule.require.term-collision-check`), not by this one
 
 ## .see also
 
 - `rule.avoid.asymmetric-term-pairs` — the avoid twin: the three breaks, with the cure
+- `rule.require.symmetric-qualifier-sets` — the set-level twin: each member of a qualifier set has a twin op of the same shape; this rule grades the shape of the words themselves
 - `rule.require.ubiqlang` — one canonical word per concept
 - `rule.require.get-set-gen-verbs` — the verb vocabulary these pairs build on
 - `rule.prefer.root-leaf` (mechanic) — a symmetric pair for tiers by reach

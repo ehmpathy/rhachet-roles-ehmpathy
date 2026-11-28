@@ -65,7 +65,7 @@ above; `rule.require.hermetic-subdomains` and `rule.forbid.unproven-contract-sur
 - `philosophy.composable-isolated-lowtrust-contract-components.[philosophy].md` — why this invariant matters
 - `rule.require.hermetic-subdomains` · `rule.forbid.unproven-contract-surface` — the rules that enforce it
 - `howto.audit-a-contract-surface` — how to check it
-- `rule.require.narrow-contracts` · `rule.forbid.shallow-contracts` (domain.abstractions, upstream architect): expose only what you keep; this invariant adds the written proof
+- `rule.require.narrow-contracts` · `rule.forbid.shallow-contracts` (domain.abstractions): expose only what you keep; this invariant adds the written proof
 
 ---
 

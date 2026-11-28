@@ -33,7 +33,8 @@ an official value toward a revised computed value breaks a promise.
 
 the officiated value is the officiator's own fact, born when it officiates, so it is not a copy
 of an intra-org fact (`rule.forbid.mirrors-of-intra-org-resources`). call it **officiated**, never
-"cached": a cache, in this house, is a mirror of an extra-org resource (`term=mirror`).
+"cached": a cache, in this house, is a mirror of an extra-org resource (`.the term` in
+`rule.forbid.mirrors-of-intra-org-resources`).
 
 ## .the invariants
 
@@ -53,7 +54,7 @@ of an intra-org fact (`rule.forbid.mirrors-of-intra-org-resources`). call it **o
 
 - `define.control-boundary`
 - `rule.require.domain-ownership-registry`: the registry lists the deriver's and the officiator's facts as two rows
-- `rule.require.corrected-versions` (domain.events, upstream architect): a published fact is never edited in place to fix a wrong report
+- `rule.require.corrected-versions` (domain.events): a published fact is never edited in place to fix a wrong report
 
 ---
 

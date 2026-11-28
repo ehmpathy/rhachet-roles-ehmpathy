@@ -32,7 +32,7 @@ are one step; a failed read is a failed decision.
 
 ## .reaction vs decision
 
-a reaction to a past event acts on the event's payload (upstream `rule.require.self-contained-facts`,
+a reaction to a past event acts on the event's payload (`rule.require.self-contained-facts`,
 `rule.forbid.thin-notifications`): never call back to learn what the fact was. a decision on the
 current state of a scarce or mutable resource another of our services owns reads the owner at that
 moment. the two rules cover different acts, so they do not conflict.
@@ -41,6 +41,7 @@ moment. the two rules cover different acts, so they do not conflict.
 
 - `rule.forbid.mirrors-of-intra-org-resources`
 - `rule.forbid.workarounds-for-intra-org-outages`
+- `rule.require.self-contained-facts` (domain.events) — the bound: a reaction reads the fact, a decision reads the owner
 
 ---
 

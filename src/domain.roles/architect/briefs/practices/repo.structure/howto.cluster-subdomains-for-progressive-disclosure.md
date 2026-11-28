@@ -2,8 +2,8 @@
 
 ## .what
 
-the moves that turn a flat list of subdomains into a nested treestruct, clustered by primary noun,
-ordered by dependency.
+the moves that turn a flat list of subdomains into a nested treestruct, clustered by cluster noun
+(the noun a whole subtree is about), ordered by dependency.
 
 ## .the moves
 

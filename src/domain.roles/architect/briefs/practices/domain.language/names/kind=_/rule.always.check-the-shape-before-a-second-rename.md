@@ -43,8 +43,7 @@ fourth name: the range was a private step of the expected cost per lead.
 ## .see also
 
 - `rule.always.audit-every-name-on-the-first-name-defect` — check the shape before the table
-- upstream: `ehmpathy/rhachet-roles-bhrain#750` (driver) · `ehmpathy/rhachet-roles-ehmpathy#1238`
-  (architect, layer 6)
+- `rule.require.grade-names-against-their-set-and-callers` — the caller graph this rule reads
 
 ---
 

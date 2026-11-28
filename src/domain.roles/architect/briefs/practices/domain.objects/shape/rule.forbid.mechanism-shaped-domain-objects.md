@@ -19,8 +19,9 @@ a **mechanism-shaped domain object** = an entity or event invented so a check ha
 "exit", an "awaited", a "lock reason", a "paused" flag. the domain expert would never name it; it
 exists because a code path wanted a boolean.
 
-the rule: a domain object names a fact the domain already records. a state a branch needs is derived
-from those facts, never stored as a fact of its own.
+the rule: a domain object names a fact the domain already records. a status a branch needs is
+derived from those facts, by a transformer or as the entity's own materialized status; never kept
+as a separate object or flag of its own.
 
 ## .why
 
@@ -32,6 +33,14 @@ from those facts, never stored as a fact of its own.
   the next design builds on the wrong nouns
 - **it signals a design that started from the code.** "what does this check need to read?" is the
   wrong first question; "what happened?" is the right one
+
+## .not a flag: the owner's lifecycle status
+
+an entity's own `status`, implied by its facts, committed with each fact, and moved only by a
+guarded edge, is no mechanism (`rule.require.materialized-entities`,
+`rule.require.guarded-status-transitions`). it is the conclusion of the facts, and every live read
+reads it; a replay of the facts on each read is forbidden (`rule.forbid.replay-on-read`). this rule
+bans a separate object or flag invented beside the facts, never the entity's own status.
 
 ## .the test
 
@@ -47,7 +56,8 @@ for each proposed object, ask:
 
 1. write the narrative: what happened, in the domain's words
 2. list the facts that narrative records — each one a candidate object
-3. for each state a branch needs, derive it from those facts (a transformer over them)
+3. for each status a branch needs, derive it from those facts: a transformer over them, or the
+   status the owner's entity materializes from them
 4. only if a real fact is absent, add it — named as the fact, not the flag
 
 ## .examples
@@ -76,11 +86,13 @@ the answer.
 
 - a domain object whose fields are all derivable from other facts = **blocker**
 - a domain object a domain expert would not recognize, added to feed a branch = **blocker**
-- a stored flag where a transformer over extant facts would serve = **nitpick**
+- a flag field set beside the facts, where a transformer or the entity's own status would serve =
+  **blocker** (the same defect as a flag object, one field smaller)
 
 ## .see also
 
 - `def.domain-discovery` (architect) — discover, not invent; the map is not the territory
 - `rule.forbid.root-facts-hidden-in-derived-views` — the twin: no real fact hidden in a view; this
   rule: no fake fact made into an object
-- `philosophy.events-are-facts` — only events are facts; states are beliefs folded from them
+- `philosophy.entities-are-materialized-from-events` (domain.events) — the entity is the conclusion of its facts
+- `rule.require.materialized-entities` · `rule.require.guarded-status-transitions` — where a lifecycle status lives

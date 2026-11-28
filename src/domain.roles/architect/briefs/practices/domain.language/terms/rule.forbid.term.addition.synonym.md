@@ -28,7 +28,17 @@ synonym additions block merge. use the established term.
 
 applies to new terms only.
 
-if the term is already established in the codebase, defer to convention.
+### .the extant-name carve-out
+
+this is the one home of the carve-out; every other term brief cites it here.
+
+- a term already established in the codebase defers to convention: do not flag it
+- except a forbidden member of a family (`rule.forbid.mixed-synonym-families`) or a word on the
+  overloaded list (`rule.forbid.overloaded-terms`). such a word is rename debt, never a precedent
+- an extant hit proves a word is in use, never that it is canonical. a new name reuses the
+  canonical word, not the debt (`rule.forbid.terms-coined-before-a-search`)
+
+this rule is the review-time half: it catches a synonym no table knows yet. once found, the synonym joins the family table in `rule.forbid.mixed-synonym-families`, which bites at write.
 
 ## .how
 
@@ -58,3 +68,5 @@ blueprint uses "brain" which is already established in the codebase:
 
 - `rule.require.domain-discovery-for-term-proposals` — discover before you propose a new term
 - `rule.require.persist-domain-term-evidence` — record the rejected synonyms in the term's etymology file
+- `ref.reviewer.dont-bikeshed-terms` — the reviewer's walk of this carve-out
+- `rule.require.search-the-extant-vocabulary-before-a-new-term` — the write-time search this rule grades

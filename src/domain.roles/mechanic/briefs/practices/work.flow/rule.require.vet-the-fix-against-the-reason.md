@@ -56,7 +56,8 @@ beside a true defect report, and reads as part of it.
 ## .see also
 
 - `lesson.a-type-swap-is-not-a-dimension-walk` (architect)
-- `rule.always.vouch-for-what-you-just-wrote` (supervisor): the general form
+- `rule.always.bear-every-self-review` (driver): the general form — each review names what it found and what it settled
+- `rule.require.test-covered-repairs` (mechanic): the fix also owes a test that is red without it
 - demo: `rule.require.vet-the-fix-against-the-reason.demo=letter-only-fixes.md`
 
 ---

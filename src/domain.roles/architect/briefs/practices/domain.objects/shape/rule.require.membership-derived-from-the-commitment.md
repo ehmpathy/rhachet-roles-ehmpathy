@@ -12,6 +12,8 @@ never add a contract to carry it.
 
 ## .the measured case
 
+a worked example; the names are illustrative, the shape is the lesson.
+
 the blueprint first exposed `getAllLessonParticipants`; the fix proposed `isEnrolled({ surfer })`
 from the surfers service. the flag was a smell. the question is whether the surfer bought a pack and
 set a portion aside for lessons; that is the definition, and it needs no other field or contract.

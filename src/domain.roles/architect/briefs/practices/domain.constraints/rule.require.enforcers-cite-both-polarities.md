@@ -54,10 +54,10 @@ oldest pack is spent breaks the require polarity.
 ## .see also
 
 - `rule.require.contracts-state-what-each-party-receives`
-- `howto.itemize-constraints._ (upstream, architect)`
+- `howto.itemize-constraints._` (domain.constraints)
 - `rule.forbid.guards-that-open-on-their-own-failure`
-- `define.constraint.grain=enforcement` · `rule.require.invariant-before-operation` (domain.constraints, upstream architect): a guard that misses a break; this rule adds the false refusal
-- lesson: `lesson.an-inventory-grown-from-catches-missed-a-whole-class.md (role=any)`
+- `define.constraint.grain=enforcement` · `rule.require.invariant-before-operation` (domain.constraints): a guard that misses a break; this rule adds the false refusal
+- lesson: an inventory grown only from caught defects misses whole classes; walk the dimensions instead (`howto.dimensional-decomposition`, domain.discovery)
 
 ---
 

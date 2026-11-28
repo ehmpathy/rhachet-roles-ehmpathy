@@ -1,10 +1,12 @@
 # rule.require.trust-but-verify
 
 verify inherited claims before you act on them: claim → verify → act, never claim → act
-inherited = compaction summaries, prior sessions, your own memory. diagnoses, assumptions, objectives, observations, conclusions all drift from current state
+inherited = compaction summaries, prior sessions, your own memory. diagnoses, assumptions, objectives, observations, conclusions all drift from what is true now
+your own fresh claims too: a claim about what a field, object, or term "is" carries its source, quoted; the quote disagrees → the claim is dead
 
 the lesson: a summary said "ci fails from orphan processes"; 20+ commits chased it; the real cause was one obsolete snapshot file, fixed by one deletion
 
 > trust but verify; trust none blindly, especially not yourself
 
-enforcement: action on an unverified inherited claim = blocker; inherited diagnosis acted on without verification = blocker
+enforcement: action on an unverified inherited claim = blocker; inherited diagnosis acted on without verification = blocker; a claim its own source contradicts = blocker; a claim about a field, object, or term with no quote of its source = nitpick
+demo: `rule.require.trust-but-verify.demo=claim-against-the-doc-just-read.md`

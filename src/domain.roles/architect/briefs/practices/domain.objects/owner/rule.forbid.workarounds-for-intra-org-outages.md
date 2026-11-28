@@ -5,7 +5,8 @@
 never design a dependent to tolerate a failure of one of our own services. we control every
 intra-org owner, so its failure is fixed at the owner, by us. when an intra-org dependency fails,
 the dependent fails fast and alarms: no decision on stale data, no cache, no fallback, no bypass,
-no "keep the prior".
+no "keep the prior". a bounded retry or a requeue that waits for the owner's true answer is no
+workaround.
 
 ---
 ---
@@ -40,9 +41,14 @@ unit leaves the others alive.
 
 ## .scope
 
-- intra-org dependencies (our services, our databases): forbidden
-- extra-org dependencies (a vendor's api): we do not control the vendor, so a retry, a backoff,
-  and a mirror (our cache of the vendor's data) are fine
+- intra-org dependencies (our services, our databases): a decision on stale, cached, fallback, or
+  bypass data is forbidden
+- not a workaround, on either side: a bounded retry of a transient fault
+  (`rule.require.retry-with-backoff`), and an async task that requeues until its peer's fact
+  arrives (`rule.require.async-tasks`). each waits for the owner's true answer; none decides
+  without it
+- extra-org dependencies (a vendor's api): we do not control the vendor, so a mirror (our cache of
+  the vendor's data) is fine too
 
 ## .the test
 
@@ -60,7 +66,8 @@ dependency is a workaround.
 
 - `rule.forbid.mirrors-of-intra-org-resources`
 - `rule.forbid.guards-that-open-on-their-own-failure`
-- `rule.require.requirements-trace-to-a-stated-source`
+- `rule.require.retry-with-backoff` · `rule.require.async-tasks` (domain.transactions) — the waits
+  this rule allows
 - `rule.require.failfast` (mechanic)
 
 ---

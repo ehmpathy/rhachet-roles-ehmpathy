@@ -23,13 +23,13 @@ actually moves.
 | lesson | rule |
 |---|---|
 | a handoff hands over the books | `rule.require.receiver-owns-the-use-of-a-handoff` · lease case: `rule.require.lessee-owns-the-use-of-a-lease` |
-| the driver of a product owns its economics | `rule.require.driver-owns-its-economics (role=any)` |
+| the bearer of a gap owns its estimate and its guard | `rule.require.risk-bearer-owns-the-estimate` |
 | one fact, one scope; split before you home it | `rule.require.fact-home-matches-fact-scope` |
 | sense and record at the source, in its unit | `rule.require.sense-and-record-at-the-source` |
 | existence before shape | `rule.always.ask-whether-before-who` |
 | a verdict binds one dimension | `rule.forbid.verdicts-applied-past-their-dimension` |
 | a flipped premise re-derives its descendants | `rule.always.cure-the-premise-not-the-instance` |
-| an example obeys every rule | `rule.require.examples-obey-every-rule` |
+| an example obeys every rule | no rule of its own: a reviewer grades each example against every rule beside it |
 
 ## .the test
 
@@ -51,7 +51,7 @@ the demo of the kept report: `rule.always.ask-whether-before-who.demo=use-report
 - `define.invariant.boundary.carries-root-facts` — what form a crossed fact takes (no flags, no
   derived views); this invariant says which facts cross at all
 - `philosophy.composable-isolated-lowtrust-contract-components`
-- `rule.forbid.leaky-abstractions` (domain.abstractions, upstream architect): an undeclared behavior a caller must know; this invariant also bars a declared report of use
+- `rule.forbid.leaky-abstractions` (domain.abstractions): an undeclared behavior a caller must know; this invariant also bars a declared report of use
 
 ---
 

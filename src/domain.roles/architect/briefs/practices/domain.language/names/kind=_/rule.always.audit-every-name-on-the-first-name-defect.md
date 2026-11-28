@@ -41,13 +41,13 @@ the act:
    - `rule.forbid.empty-qualifiers-in-names` — a qualifier that fails the delete test?
    - `rule.forbid.chained-connectives-in-names` — two lookups in one name?
    - `rule.require.purpose-named-inputs` — inputs with no role key, or plural twins?
-   - `rule.forbid.term=for-in-names` — a `For` in a name, or a `for:` key?
+   - `rule.forbid.chained-connectives-in-names` — a `For<Purpose>` in a name, or a `for:` key?
    - `rule.forbid.term=row` — `row` where a domain object has a name?
    - `rule.forbid.mixed-synonym-families` — a forbidden member of the expected / detected families?
    - `rule.forbid.term.addition.synonym` — two names with one concept line, within one context?
    - `rule.require.native-terms-per-bounded-context` — each noun native to the context that owns the name?
    - `rule.forbid.pidgin-terms` — a noun from another context, or a fused or bridge word?
-   - `rule.forbid.term=window` — `window` where the backbone says `range` / `over`?
+   - `rule.forbid.overloaded-terms` — a word with many live senses?
    - `rule.require.term-choice-cites-its-home` — each chosen word carries its context + a cite + a battery pass?
 4. **decide the whole set** — renames, merges, deletions — as one table. each new name owes a
    concept line (type, subject, moment): a rename is a term proposal, never a mechanical swap
@@ -93,8 +93,8 @@ complaint 1 → stop → list 8 objects → run the battery →
 
 a name in a blueprint is a contract every lane wish and every kit copies. the audit's table is
 applied in the round that writes it, then each wish and kit cut from the blueprint is re-cut. a
-table parked for later is a deferral, and it ships under the human's approval unless it sits in the
-blocker file he reads (`rule.require.deferrals-accrue-in-the-blocker-list`).
+table parked for later is a deferral, and it ships under the human's approval unless it is
+itemized where the human reads it (`rule.always.itemize-the-fulcrums-you-best-guess`, driver).
 
 only taste goes to a human: two names a rule cannot choose between, or two verdicts that disagree.
 each goes up as one line with its options and a lean. a row a rule settles is applied, never asked.

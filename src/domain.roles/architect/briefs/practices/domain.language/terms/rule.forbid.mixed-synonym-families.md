@@ -2,11 +2,13 @@
 
 ## severity: blocker
 
-one sense, one word. a value assumed before the outcome is `expected`; a value observed after is
-`detected`. every other word for either sense is forbidden, in every name, attribute, argument,
-and prose line, the backbone's extant names included.
+one sense, one word. in a compare of a value assumed before the outcome against the value
+known after, the assumed side is `expected` and the known side is `detected`. every other word
+for either side of that compare is forbidden, in every name, attribute, argument, and prose
+line, extant names included (as rename debt).
 
-the check is mechanical: a forbidden family member in a name = blocker at write, no judgment.
+the check is mechanical: a forbidden family member in a compare name = blocker at write, no
+judgment. the carve-outs below are not compares, so the ban never reaches them.
 
 ---
 ---
@@ -28,6 +30,17 @@ the family table. the canonical word wins; every other member is forbidden every
 the families are sense words, house grammar shared by every bounded context. domain nouns are
 never forced into one word across contexts: each context keeps its native noun
 (`rule.require.native-terms-per-bounded-context`).
+
+## .carve-outs — house words that are not a compare
+
+- **the two clocks of a fact**: `occurredAt` / `observedAt` (`rule.prefer.occurred-observed`,
+  mechanic). `observed` there names when this system learned of a fact, never a value set
+  against an expected one
+- **`[noun][status]` suffixes**: `userFound`, `contentFound`, `ownerCurrent`
+  (`rule.require.order.noun_adj`, `rule.require.treestruct`, mechanic). `Found` and `Current`
+  there name a lookup result or a lifecycle status, never the known side of a compare
+
+test: does the name set an assumed value against a known one? no → not this rule's subject.
 
 ## .why
 
@@ -81,8 +94,8 @@ lessonPrice: { price, basis: 'expected' | 'detected' }
 ## .the table grows
 
 a synonym found at review (`rule.forbid.term.addition.synonym`) joins this table in the same
-round, so it bites at write next time. the table is data: it seeds the forbidden words of the
-repo glossary that `glossary.check` and the write hook read.
+round, so it bites at write next time. where the repo keeps a glossary check, this table seeds
+its denylist.
 
 ## .citations
 
@@ -95,8 +108,11 @@ source: the wisher, 2026-10-22, gads route (F41)
 
 ## .see also
 
-- `rule.prefer.expected-detected` (architect): the house pair, here made the only pair
-- `rule.forbid.term.addition.synonym`: the review-time half, for synonyms no table knows yet
+- `rule.prefer.expected-detected` (architect): the house pair. this rule owns the blocker for a
+  forbidden family member; that rule stays a nitpick for a compare with nameless sides
+- `rule.forbid.term.addition.synonym`: the review-time half, for synonyms no table knows yet; also
+  the home of the extant-name carve-out
+- `rule.prefer.occurred-observed` (mechanic): the clock pair this rule carves out
 - `rule.require.ubiqlang` (mechanic): one canonical word per concept
 
 ---

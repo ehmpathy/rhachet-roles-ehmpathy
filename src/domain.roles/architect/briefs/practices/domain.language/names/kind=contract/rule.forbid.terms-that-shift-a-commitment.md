@@ -12,7 +12,7 @@ territory: a field, an event, a click. absent → the word is false.
 
 ## .measured
 
-the price stamped on a lead is ahbode's own obligation, honored once stamped ("we had already
+the price stamped on a lead is the platform's own obligation, honored once stamped ("we had already
 promised it to the customer and are obligated to honor it"). "agreed price" moved that promise
 onto the pro, who agreed to no per-lead price.
 

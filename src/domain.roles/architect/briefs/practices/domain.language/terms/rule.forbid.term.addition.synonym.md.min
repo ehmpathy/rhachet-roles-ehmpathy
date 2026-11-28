@@ -1,0 +1,34 @@
+# rule.forbid.term.addition.synonym
+
+## severity: blocker
+
+do not introduce terms that duplicate established vocabulary.
+
+## .scope
+
+applies to new terms only.
+
+the extant-name carve-out (its one home; other term briefs cite it here): an established term defers to convention — unless it is a forbidden family member (rule.forbid.mixed-synonym-families) or on the overloaded list (rule.forbid.overloaded-terms); then it is rename debt, never precedent. an extant hit proves use, never canon: a new name reuses the canonical word, not the debt.
+
+this is the review-time half; a synonym found here joins that family table, which bites at write.
+
+## .how
+
+1. identify new terms in blueprint
+2. search codebase for synonyms
+3. if established term exists for same concept: flag
+
+## blocker examples
+
+- "client" when "customer" established
+- "fetch" when "get" established
+
+## not a blocker
+
+- "brain" already established: defer to convention
+
+## .see also
+- rule.require.domain-discovery-for-term-proposals — discover before you propose
+- rule.require.persist-domain-term-evidence — record rejected synonyms in the term's etymology file
+- ref.reviewer.dont-bikeshed-terms — the reviewer's walk of this carve-out
+- rule.require.search-the-extant-vocabulary-before-a-new-term — the write-time search this rule grades

@@ -49,9 +49,16 @@ getAllSurfers({ in: { spot }, except: { surfer } })
 getAllWaveReports({ of: { spots } })
 ```
 
-the examples come from a surf school (`define.experience._.demo.surf-school`), so they teach the
-shape and assert no ahbode fact. the measured case, `getAllTradePeersOfPro` (F39), is in the
-citation below.
+the examples come from a surf school (`define.experience._.demo.surf-school`, behaver), so they
+teach the shape and assert no real domain's fact. the measured case, `getAllTradePeersOfPro`
+(F39), is in the citation below.
+
+## .scope
+
+code names only: objects, operations, arguments, fields. a rule or brief name is prose about a
+relation, so `rule.forbid.writes-into-a-peer-domain` or `rule.forbid.multiple-writers-per-resource`
+stays. the peer review lanes keep their name too: "peer" there is a declared house term, not a
+name in code.
 
 ## .enforcement
 

@@ -2,12 +2,12 @@
 ######################################################################
 # .what = lint how a domain's operations decompose, across a set of files
 #
-# .why  = glossary.check grades one name at a time, by its words. a public
+# .why  = a word lint grades one name at a time, by its words. a public
 #         step, a computation with two homes, or an asymmetric qualifier set
 #         lives BETWEEN ops, so a word lint passes all three. this is its
 #         structural twin: brainless, offline, deterministic, so free to run
-#         every round. taught by blueprint 3.3.1 (gads), where all three
-#         passed 19 review rounds and a human caught them.
+#         every round. it sees an op only by its verb lead: get, gen, set,
+#         del, is, as, or cron. a name with any other lead is not read as an op.
 #
 # usage:
 #   rhx domain.operations.lint --paths-with '.behavior/**/*.blueprint.*.yield.md'
@@ -40,8 +40,8 @@
 #   a line `domain.operations.lint: keep <name> — <reason>` keeps that name
 #   off every flag but facts-table, with its reason on record for the reviewer
 #
-# qualifier sets: glossary.json `house.qualifierSets` (default expected/detected);
-#   an absent default glossary falls back to the default set; an absent --glossary path → exit 2
+# qualifier sets: `house.qualifierSets` of <role>/briefs/domain.terms/glossary.json, or of --glossary <path>.
+#   no package ships that file, so the default set applies: expected/detected. an absent --glossary path → exit 2
 #
 # guarantee:
 #   - read-only; offline; no network

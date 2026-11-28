@@ -30,14 +30,13 @@ the author who wrote it should have seen it unprompted.
 3. **generation beat discovery, again.** both times the new form was invented at the keyboard:
    a nominalization (`isFinal` → `finality`), and a fresh word family (`INVOICE · PASS_DRAW ·
    DIRECT_PAY`). neither read the territory first. instance 2 is the sharper miss: the term
-   cluster for this exact dimension sat in `domain.terms/`, booted in the catalog, ruled weeks ago
+   cluster for this exact dimension sat in the repo's term clusters (`.agent/repo=.this/role=any/briefs/domain.terms/`), booted in the catalog, ruled weeks ago
 
 ## .the rules this lesson backs
 
 - `rule.forbid.dimensions-named-after-an-ordinal` — a key named after one of its values = not understood
-- `rule.require.vet-the-fix-against-the-reason` — two clauses: a fix passes on the reason, not the
-  absence; and one reason line per rule, with a territory cite (it absorbed its forbid twin,
-  `fixes-unvetted-against-the-rule-they-apply`)
+- `rule.require.vet-the-fix-against-the-reason` (mechanic) — two clauses: a fix passes on the
+  reason, not the absence; and one reason line per rule, with a territory cite
 - `rule.require.term-choice-cites-its-home` — the cite of a new term's home in the territory
 - `rule.forbid.term-proposals-without-a-territory-read` — instance 2 broke it
 

@@ -2,7 +2,7 @@
 
 ## severity: blocker
 
-vet a candidate term against its neighbors, not just its definition.
+review a candidate term against its neighbors, not just its definition.
 
 before a term lands, check it against the artifact's own vocabulary, the adjacent disciplines that
 will read it, and the house grammar rules. a word that fits its definition can still collide.
@@ -75,5 +75,5 @@ and its values: `postpaid` → **`aftpaid`**, to keep the symmetric `{3 chars}pa
 
 - `rule.require.domain-discovery-for-term-proposals` (architect) — discovery before a term lands
 - `rule.require.persist-domain-term-evidence` (architect) — where the rejected candidates go
-- `rule.forbid.term.addition.ambiguous` (architect) — the overload this check catches early
+- `rule.forbid.overloaded-terms` — the overload this check catches early
 - `rule.prefer.symmetric-term-pairs` — term families keep one shape

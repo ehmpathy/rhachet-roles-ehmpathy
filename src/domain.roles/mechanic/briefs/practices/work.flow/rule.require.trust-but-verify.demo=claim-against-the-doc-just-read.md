@@ -21,10 +21,10 @@ object, or term "is" or "is not" carries its source beside it:
 - quote the doc comment or definition next to the claim
 - the quote disagrees → the argument is dead, whatever else it has in its favor
 
-## .enforcement, as this demo applies the rule
+## .enforcement
 
-- a claim about a field, object, or term that its own source contradicts = **blocker**
-- a claim about a field, object, or term with no quote of its source = **nitpick**
+the parent rule grades this case: a claim its own source contradicts = **blocker**; a claim with no
+quote of its source = **nitpick**.
 
 ---
 

@@ -7,7 +7,7 @@ it or pass it on. the phrase the question arrived in — a reviewer's, a ticket'
 where it was found, never the frame it must be asked in.
 
 - require: state the purpose in one sentence, then re-ask the question from it
-- forbid: an answer, or an escalation, in the terms the question arrived in
+- forbid: an answer, or a question passed on to a human, in the terms the question arrived in
 
 ---
 ---
@@ -48,14 +48,14 @@ dollar" — judged by purpose; kept.
 
 ## .enforcement
 
-- a question answered or escalated with no purpose stated = **blocker**
+- a question answered or passed on to a human with no purpose stated = **blocker**
 - a structure deleted, or proposed for deletion, on one consumer's need with no purpose stated = **blocker**
 - no "what makes it moot?" asked = **nitpick**
 
 ## .see also
 
 - `rule.forbid.questions-the-territory-answers` — the next filter, once the question is framed
-- `rule.require.escalations-carry-the-analysis` (driver) — options come after the frame
+- `rule.always.raise-a-blocker-a-taken-cannot-close` (driver) — a question that does reach a human carries the levers spent and a runnable ask; options come after the frame
 
 ---
 

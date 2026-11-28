@@ -2,17 +2,17 @@
 
 ## .what
 
-domain objects are just domain objects. never sort them into dirs by how they are stored —
-`persisted/`, `stored/`, `transient/`, `computed/`. they sit flat in `domain/objects/` (or under a
+domain objects are just domain objects. never sort them into dirs by how they are persisted —
+`persisted/`, `stored/`, `transient/`, `computed/`. they sit flat in `src/domain.objects/` (or under a
 domain-noun subdomain, never a storage one).
 
-whether an object is persisted is a dao's concern (`access/daos/`), and it can change while the
+whether an object is persisted is a dao's concern (`src/access/daos/`), and it can change while the
 domain object stays exactly as it is.
 
 ## .why
 
 - storage is mechanism; a dir named for it puts the mechanism in the domain's vocabulary
-- an object that moves from computed to stored (or back) would have to move dirs, and every import
+- an object that moves from computed to persisted (or back) would have to move dirs, and every import
   with it
 - a storage-named dir in one legacy service is a pattern to leave, never to copy: a new object
   follows the target repo's own layout
@@ -33,7 +33,7 @@ from a peer service's legacy layout. no other service does that.
 - `rule.forbid.mechanism-shaped-domain-objects` — no object invented for a mechanism; this rule: no
   dir either
 - `rule.require.directory.by-primary-noun` (architect) — group by domain noun
-- `rule.forbid.directory.by-secondary-noun` (architect, upstream inflight) — a storage state is a secondary noun
+- `rule.forbid.directory.by-secondary-noun` (architect) — a storage status is a secondary noun
 
 ---
 

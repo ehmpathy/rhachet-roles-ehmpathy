@@ -53,5 +53,5 @@ a term without a persisted, sufficiently-evidenced file is not curated — it is
 - `howto.dimensional-decomposition.md` — one premier evidence form
 - `def.dimensional-decomposition.history.morphological-analysis.md` — citations/precedent to record
 - `rule.require.ubiqlang` — the term this evidence justifies must satisfy ubiqlang
-- `ubiqlang/rule.forbid.term.addition.ambiguous` / `.synonym` — the rejected-alternatives the etymology records
+- `rule.forbid.overloaded-terms` / `rule.forbid.term.addition.synonym` — the rejected-alternatives the etymology records
 - `rule.require.timeless-comments` — why the evidence must be durable, not conversational

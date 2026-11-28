@@ -24,7 +24,7 @@ the translation lives in one transformer at the boundary.
 ## .the test
 
 name the context that owns this name. list each noun in it. is each one that context's native
-word, found in its own code or declared in its own glossary? a noun found only in another
+word, found in its own code or declared in its own term clusters? a noun found only in another
 context = pidgin.
 
 ## .why
@@ -50,6 +50,7 @@ source: the wisher, 2026-10-22, gads route (F42)
 
 - `rule.require.native-terms-per-bounded-context`
 - `def.domain-discovery` (architect): the domain expert's word is the ground truth
+- `rule.require.bounded-contexts` (mechanic): where one context's vocabulary ends
 
 ---
 

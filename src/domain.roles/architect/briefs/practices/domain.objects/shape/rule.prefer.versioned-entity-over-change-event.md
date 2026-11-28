@@ -74,6 +74,8 @@ switch date = effectiveAt of the first version whose terms ≠ payAfter
 
 ## .see also
 
-- `philosophy.events-are-facts` — events are facts; this rule asks whether a change is a fact of its
-  own, or just a version of one
+- `philosophy.entities-are-materialized-from-events` (domain.events) — facts are the record; this
+  rule asks whether a change is a fact of its own, or just a version of one
+- `rule.require.domain-events` · `rule.require.corrected-versions` (domain.events) — keep the event
+  where others materialize from it; a version corrects a wrong report
 - `rule.forbid.mechanism-shaped-domain-objects` — the stricter twin for objects that carry no fact

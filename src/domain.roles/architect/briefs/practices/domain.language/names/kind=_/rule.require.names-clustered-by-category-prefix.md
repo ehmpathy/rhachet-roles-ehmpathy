@@ -104,4 +104,4 @@ SurfSchoolPayment…          payment/
 - `rule.require.subdomains-clustered-by-primary-noun`: the folder twin of this rule
 - `rule.require.treestruct` (mechanic): `[verb][...noun]` and `[...noun][state]` orders
 - `rule.require.order.noun_adj` (mechanic): noun first, so prefixes group
-- `rule.require.term-collision-check`: vet each category word
+- `rule.require.term-collision-check`: review each category word

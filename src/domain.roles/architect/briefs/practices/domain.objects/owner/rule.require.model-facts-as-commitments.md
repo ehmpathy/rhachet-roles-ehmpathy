@@ -20,7 +20,8 @@ runs it, and crosses no contract.
 
 ## .why
 
-a measured case: six best guesses corrected in one exchange. each was resolved toward what made
+a worked example (the `svc-*` names are illustrative; the shape is the lesson): six best guesses
+corrected in one exchange. each was resolved toward what made
 the blueprint tidy, not toward what the business committed to:
 
 | best guess | correction | the commitment it missed |

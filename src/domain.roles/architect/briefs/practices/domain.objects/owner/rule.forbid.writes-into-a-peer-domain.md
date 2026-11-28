@@ -3,11 +3,13 @@
 ## .what
 
 a component never writes its output into a peer's store, and a peer never keeps a table of
-another component's facts. when a fact is needed, the needer asks its source of truth, at the
+another component's facts, except the read-only, event-fed copy that
+`rule.require.one-writer-per-resource` allows. `rule.forbid.command-messages` bans the same write
+past the owner's contract. when a fact is needed, the needer asks its source of truth, at the
 moment of need. when a peer must act, the owner decides: either the owner reacts to the peer's
 event, or the peer calls the owner's endpoint and the owner's own policy decides, and may refuse.
 
-a reaction to a past event acts on the event's payload (upstream `rule.require.self-contained-facts`,
+a reaction to a past event acts on the event's payload (`rule.require.self-contained-facts`,
 `rule.forbid.thin-notifications`). a decision on the current state of a scarce or mutable
 resource another of our services owns reads the owner at that moment (`rule.require.read-the-owner-at-decision-time`).
 
@@ -35,7 +37,7 @@ at open) and its settled price on the rental (set once the rental closes) are tw
 originates. the test: does the value record a commitment or event of the stamper's own object?
 yes → its fact. no, it just restates the source's current value → a copy.
 
-a measured case: the settled price was called "a copy of the wave report's fact" and proposed for
+a measured case (a worked example; names illustrative): the settled price was called "a copy of the wave report's fact" and proposed for
 removal. the two are different prices, and svc-rentals originates the price downstream.
 
 ## .the one exception
@@ -46,10 +48,13 @@ faces the vendor, and never leaves it (`define.control-boundary`).
 ## .enforcement
 
 - a component that writes into a peer's store, directly or via a push contract = **blocker**
-- a table that keeps another intra-org component's facts = **blocker**
+- a table that keeps another intra-org component's facts, fed by any path but the owner's facts,
+  or decided from = **blocker**
 
 ## .see also
 
+- `rule.forbid.command-messages` (domain.events) — the house parent: no write past the owner's contract
+- `rule.require.one-writer-per-resource` (domain.events) — the read-only, event-fed copy
 - `define.control-boundary`
 - `rule.forbid.mirrors-of-intra-org-resources`
 - `philosophy.composable-isolated-lowtrust-contract-components.[philosophy].md` — the three ways across
