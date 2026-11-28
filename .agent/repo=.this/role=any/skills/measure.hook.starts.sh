@@ -19,6 +19,22 @@
 ######################################################################
 set -euo pipefail
 
+# print a refusal to stdout and stderr both, then exit with its code
+# args: code=<1|2> head=<error header> fix=<the fix line>
+refuse() {
+  local code="" head="" fix="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      code=*) code="${arg#code=}" ;;
+      head=*) head="${arg#head=}" ;;
+      fix=*) fix="${arg#fix=}" ;;
+    esac
+  done
+  printf '%s\n   └─ fix: %s\n' "$head" "$fix"
+  printf '%s\n   └─ fix: %s\n' "$head" "$fix" >&2
+  exit "$code"
+}
+
 HOOK=""
 PID=""
 SECONDS_FOR=""
@@ -31,7 +47,7 @@ while [[ $# -gt 0 ]]; do
     --seconds) SECONDS_FOR="${2:-}"; shift 2 ;;
     --stdin) STDIN_TEXT="${2:-}"; shift 2 ;;
     --stdin-from)
-      [[ -f "${2:-}" ]] || { echo "✋ ConstraintError: --stdin-from names no file: ${2:-<none>}" | tee /dev/stderr; exit 2; }
+      [[ -f "${2:-}" ]] || refuse code=2 head="✋ ConstraintError: --stdin-from names no file: ${2:-<none>}" fix="pass the path of a payload file"
       STDIN_TEXT="$(cat "$2")"; shift 2 ;;
     --env) ENV_PAIRS+=("${2:-}"); shift 2 ;;
     --skill|--repo|--role) shift 2 ;; # forwarded by rhx; not ours
@@ -40,30 +56,20 @@ while [[ $# -gt 0 ]]; do
       exit 0
       ;;
     *)
-      echo "✋ ConstraintError: unknown argument: $1" | tee /dev/stderr
-      echo "   └─ fix: measure.hook.starts.sh --hook <path> | --pid <pid> --seconds <n>"
-      exit 2
+      refuse code=2 head="✋ ConstraintError: unknown argument: $1" fix="measure.hook.starts.sh --hook <path> | --pid <pid> --seconds <n>"
       ;;
   esac
 done
 
 # refuse an absent target or an absent strace
-if ! command -v strace >/dev/null; then
-  echo "✋ ConstraintError: strace is not installed" | tee /dev/stderr
-  echo "   └─ fix: sudo apt-get install -y strace"
-  exit 2
-fi
+command -v strace >/dev/null \
+  || refuse code=2 head="✋ ConstraintError: strace is not installed" fix="sudo apt-get install -y strace"
 if [[ -n "$PID" ]]; then
-  if ! kill -0 "$PID" 2>/dev/null || [[ ! "$SECONDS_FOR" =~ ^[0-9]+$ ]]; then
-    echo "✋ ConstraintError: --pid names no live process, or --seconds is no whole number" | tee /dev/stderr
-    echo "   └─ fix: --pid <live pid> --seconds <n>"
-    exit 2
-  fi
+  kill -0 "$PID" 2>/dev/null && [[ "$SECONDS_FOR" =~ ^[0-9]+$ ]] \
+    || refuse code=2 head="✋ ConstraintError: --pid names no live process, or --seconds is no whole number" fix="--pid <live pid> --seconds <n>"
 fi
 if [[ -z "$PID" ]] && [[ -z "$HOOK" || ! -f "$HOOK" ]]; then
-  echo "✋ ConstraintError: --hook names no file: ${HOOK:-<none>}" | tee /dev/stderr
-  echo "   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>"
-  exit 2
+  refuse code=2 head="✋ ConstraintError: --hook names no file: ${HOOK:-<none>}" fix="pass the path of the hook to measure, or --pid <pid> --seconds <n>"
 fi
 
 # trace the target, then count the calls
@@ -78,9 +84,8 @@ if [[ -n "$PID" ]]; then
   # an attach that fails must never read as zero starts
   ERRS="$(timeout --signal=INT "$SECONDS_FOR" strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" -p "$PID" 2>&1 >/dev/null)" || true
   if [[ "$ERRS" == *"attach"* || "$ERRS" == *"not permitted"* ]]; then
-    echo "💥 MalfunctionError: strace could not attach to pid $PID: ${ERRS%%$'\n'*}" | tee /dev/stderr
-    echo "   └─ fix: ptrace_scope $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo '?') admits only a descendant; run the process under --hook, or trace as its parent"
-    exit 1
+    refuse code=1 head="💥 MalfunctionError: strace could not attach to pid $PID: ${ERRS%%$'\n'*}" \
+      fix="ptrace_scope $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo '?') admits only a descendant; run the process under --hook, or trace as its parent"
   fi
 fi
 
@@ -91,7 +96,8 @@ if [[ -z "$PID" ]]; then
 fi
 STARTS=$(grep -c 'execve(' "$TRACE" || true)
 FORKS=$(grep -cE '(clone3?|v?fork)\(' "$TRACE" || true)
-PROGRAMS=$(grep -oE 'execve\("[^"]+"' "$TRACE" | sed -E 's|.*/||; s|"$||' | sort | uniq -c | sort -rn | awk '{ printf "%s×%s ", $2, $1 }' || true)
+PROGRAMS=$(grep -oE 'execve\("[^"]+"' "$TRACE" | sed -E 's|.*/||; s|"$||' | sort | uniq -c | LC_ALL=C sort -k1,1rn -k2,2 | awk '{ printf "%s×%s ", $2, $1 }' || true)
+PROGRAMS="${PROGRAMS% }"
 
 echo "🐢 measured"
 echo ""

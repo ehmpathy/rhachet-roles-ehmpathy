@@ -1,0 +1,13 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`measure.hook.starts.sh given: [case1] a hook run under the trace when: [t0] the trace has two starts and one fork then: the output matches the snapshot 1`] = `
+"🐢 measured
+
+🐚 measure.hook.starts
+   ├─ target: $TEMP/hook.sh
+   ├─ starts: 2 (execve)
+   ├─ forks: 1
+   ├─ programs: bash×1 jq×1
+   └─ exit: 0
+"
+`;
