@@ -166,11 +166,13 @@ esac
   });
 
   given('[case7] a ready log whose own text names an http error', () => {
-    when('[t0] gh answers 0 with a body that says HTTP 404 and not available', () => {
-      then('shows the logs at once, never read as not ready', () => {
-        const tempDir = setupTempRepo({
-          branch: 'feature/test',
-          ghMock: `#!/bin/bash
+    when(
+      '[t0] gh answers 0 with a body that says HTTP 404 and not available',
+      () => {
+        then('shows the logs at once, never read as not ready', () => {
+          const tempDir = setupTempRepo({
+            branch: 'feature/test',
+            ghMock: `#!/bin/bash
 case "$*" in
   "auth status")
     exit 0
@@ -195,19 +197,20 @@ case "$*" in
     ;;
 esac
 `,
-        });
+          });
 
-        const result = runScript({
-          tempDir,
-          scriptArgs: ['--flow', 'test'],
-        });
+          const result = runScript({
+            tempDir,
+            scriptArgs: ['--flow', 'test'],
+          });
 
-        expect(result.stdout).toContain('FAIL src/reef.test.ts');
-        expect(result.stdout).toContain('reads as HTTP 404');
-        expect(result.stdout).not.toContain('logs not ready');
-        expect(result.exitCode).toBe(0);
-      });
-    });
+          expect(result.stdout).toContain('FAIL src/reef.test.ts');
+          expect(result.stdout).toContain('reads as HTTP 404');
+          expect(result.stdout).not.toContain('logs not ready');
+          expect(result.exitCode).toBe(0);
+        });
+      },
+    );
   });
 
   given('[case2] logs are delayed (github slow)', () => {
