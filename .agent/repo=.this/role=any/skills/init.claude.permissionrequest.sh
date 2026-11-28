@@ -22,7 +22,8 @@
 #   ✔ upserts one decider entry, first, keyed on its command;
 #     every other PermissionRequest entry is kept
 #   ✔ the matcher is "*": a subagent's prompt is denied on any tool, and
-#     the decider lifts a main-seat request that is not Bash, as before
+#     the decider lifts (no stdout) a main-seat request that is not Bash, so
+#     the human's own prompt decides it, as when the matcher named Bash alone
 #   ✔ leaves the matcher untagged (no `# author=`), so rhachet's hook
 #     sync never claims nor prunes it
 #   ✔ idempotent: a rerun with no change writes naught

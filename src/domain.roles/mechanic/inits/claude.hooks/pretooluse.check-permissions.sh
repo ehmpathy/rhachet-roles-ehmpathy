@@ -83,6 +83,10 @@ trap '' PIPE
 trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then hook_crash="💥 MalfunctionError: check-permissions hook crashed (exit $hook_exit); the command stays blocked — retry once; if it recurs, report the defect to the ehmpathy mechanic role repo"; printf "%s\n" "$hook_crash" || true; printf "%s\n" "$hook_crash" >&2 || true; exit 2; fi' EXIT
 
 if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
+  # the start of the registered window: the body below, in this process or as the chain's child,
+  # measures its deadlines from here, so the absorbed checks count against the same 10s
+  printf -v CHECK_PERMISSIONS_STARTED_AT '%(%s)T' -1
+  export CHECK_PERMISSIONS_STARTED_AT
   FAST_HOOK_SELF="${BASH_SOURCE[0]}"
   FAST_HOOK_DIR="${FAST_HOOK_SELF%/*}"
   [[ "$FAST_HOOK_DIR" == "$FAST_HOOK_SELF" ]] && FAST_HOOK_DIR="."
@@ -391,7 +395,15 @@ RANK_TIMEOUT=3
 #    budget cannot stack past the 10s kill: the search stops at RANK_DEADLINE, the nudge-record
 #    lock gives up at LOCK_DEADLINE. what follows the lock is one jq, one mv, and one append
 # .note = printf %()T reads the clock in-shell, at zero forks
+# .note = the head's start when the head ran (CHECK_PERMISSIONS_STARTED_AT): on the doubt path
+#         this body runs as a child after the absorbed checks, and its deadlines must span the
+#         one registered window. a value that is not a whole number, or older than the window,
+#         is no start of this call: the body takes its own
 printf -v HOOK_STARTED_AT '%(%s)T' -1
+HOOK_STARTED_AT_HEAD="${CHECK_PERMISSIONS_STARTED_AT:-}"
+if [[ "$HOOK_STARTED_AT_HEAD" =~ ^[0-9]{1,18}$ ]] && (( HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD >= 0 && HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD < 10 )); then
+  HOOK_STARTED_AT="$HOOK_STARTED_AT_HEAD"
+fi
 RANK_DEADLINE=5
 LOCK_DEADLINE=7
 

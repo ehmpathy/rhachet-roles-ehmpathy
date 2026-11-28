@@ -4082,17 +4082,63 @@ describe('git.package.patch.sh', () => {
         });
       });
 
-      when('[t1] the installed copy matches its patch again', () => {
-        const result = useThen('install runs', async () => {
-          setInstalledContent({ content: scene.sealedContent });
-          return runInstall();
-        });
+      // .note = [t2] runs before [t1]: [t1] lets the install through, and every later run of the
+      //         same install is refused as already installed, before the guard
+      when(
+        '[t2] the patch base is a symlink that leads out of the tree',
+        () => {
+          const result = useThen('install runs', async () => {
+            setInstalledContent({ content: scene.sealedContent });
+            const base = path.join(scene.dir, 'node_modules/.pnpm_patches');
+            const aside = `${base}.aside`;
+            const outside = genTempDir({
+              slug: 'git-package-patch-guard-outside',
+            });
+            fs.rmSync(outside, { recursive: true, force: true });
+            fs.mkdirSync(outside, { recursive: true });
+            const hadBase = fs.existsSync(base);
+            if (hadBase) fs.renameSync(base, aside);
+            fs.symlinkSync(outside, base);
+            const run = runInstall();
+            const outsideAfter = fs.readdirSync(outside);
+            fs.unlinkSync(base);
+            if (hadBase) fs.renameSync(aside, base);
+            return { run, outsideAfter };
+          });
 
-        then('the guard lets it through', () => {
-          expect(result.stdout).not.toContain('unsaved edits');
-          expect(result.stdout).not.toContain('MalfunctionError');
-        });
-      });
+          then('it halts, and writes naught out of the tree', () => {
+            expect(result.run.exitCode).not.toEqual(0);
+            expect(result.run.stderr).toContain('leads out of the tree');
+            expect(result.outsideAfter).toEqual([]);
+          });
+        },
+      );
+
+      when(
+        '[t1] the installed copy matches its patch again, and a killed guard run left its scratch copy',
+        () => {
+          const result = useThen('install runs', async () => {
+            setInstalledContent({ content: scene.sealedContent });
+            const residue = path.join(
+              scene.dir,
+              'node_modules/.pnpm_patches/.install-guard/is-number@7.0.0',
+            );
+            fs.mkdirSync(residue, { recursive: true });
+            fs.writeFileSync(
+              path.join(residue, 'stale.js'),
+              '// a killed run\n',
+            );
+            const run = runInstall();
+            return { run, residueLeft: fs.existsSync(residue) };
+          });
+
+          then('the guard clears the scratch copy and lets it through', () => {
+            expect(result.run.stdout).not.toContain('unsaved edits');
+            expect(result.run.stdout).not.toContain('MalfunctionError');
+            expect(result.residueLeft).toEqual(false);
+          });
+        },
+      );
     },
   );
 });

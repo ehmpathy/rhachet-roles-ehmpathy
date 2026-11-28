@@ -108,9 +108,12 @@ export const ROLE_MECHANIC: Role = Role.build({
         //            hangs every tool call on a deadlock, a worse trade. the two
         //            term hooks carry the full note; see also
         //            .dream/v2026_09_12.fix.pt5s-hook-timeout-fails-open.md
+        // .note = PT30S: the three checks it absorbed had 10s each; on doubt it runs all three
+        //         in one window, so the window is their sum, and a slow box cannot retire all
+        //         three gates within the old 10s. a clean write exits in-shell, far below it
         {
           command: asHookCommand('pretooluse.forbid-on-write'),
-          timeout: 'PT10S',
+          timeout: 'PT30S',
           filter: { what: 'Write|Edit', when: 'before' },
         },
         {

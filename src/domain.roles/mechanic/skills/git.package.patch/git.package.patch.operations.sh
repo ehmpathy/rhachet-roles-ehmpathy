@@ -1311,8 +1311,19 @@ get_patch_unsaved_edits() {
   done <<<"$dirs_raw"
   [[ ${#patched[@]} -gt 0 ]] || return 0
 
+  # bound the scratch dir as set (open) bounds an edit dir: a symlinked base must not lead out
+  # of the tree, and the bound comes before any write, the residue clear included
+  local expect="$root/$EDIT_DIR_BASE_REL/.install-guard/$name@$version" out expect_real
+  expect_real=$(get_real_path --path "$expect" --from "$root") || return 2
+  is_inside_tree --path "$expect_real" --root "$root" || {
+    echo "get_patch_unsaved_edits: the scratch dir $expect leads out of the tree, to $expect_real; replace the symlink at $EDIT_DIR_BASE_REL with a real dir" >&2
+    return 2
+  }
+
+  # a prior run killed mid-compare leaves its copy behind; clear it, so a retry starts clean
+  rm -rf -- "$expect"
+
   # open the expected copy: the pristine source, then the committed patch
-  local expect="$root/$EDIT_DIR_BASE_REL/.install-guard/$name@$version" out
   out=$(set_edit_dir_via_pnpm "$root" "$spec" "$expect") || { echo "$out" >&2; rm -rf -- "$expect"; return 2; }
   out=$(set_prior_patch_laid "$expect" "$root/$patch_rel") || { echo "$out" >&2; rm -rf -- "$expect"; return 2; }
 

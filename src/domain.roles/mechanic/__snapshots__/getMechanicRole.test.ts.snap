@@ -46,7 +46,7 @@ exports[`getMechanicRole given: [case1] the mechanic role definition when: [t4] 
             "what": "Write|Edit",
             "when": "before",
           },
-          "timeout": "PT10S",
+          "timeout": "PT30S",
         },
         {
           "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.check-permissions.sh",

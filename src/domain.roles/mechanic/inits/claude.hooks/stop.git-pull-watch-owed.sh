@@ -74,9 +74,11 @@ set_watch_outbox_printed_of_key() {
     [[ -n "$entry" ]] || continue
     IFS=$'\t' read -r tries cause < <(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")
     text="$(jq -r '.text' "$entry")"
+    # clear the entry only once its text reached stderr: a print that fails leaves it for the
+    # next stop, a repeat at worst, never a drop
     printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; clone say refused: $cause)" \
-      '!done && /^🐚 / { print $0 mark; done = 1; next } { print }' >&2
-    echo "" >&2
+      '!done && /^🐚 / { print $0 mark; done = 1; next } { print }' >&2 || continue
+    echo "" >&2 || continue
     rm -f "$entry"
     PRINTED=true
   done < <(get_all_watch_outbox_entries_owed_of_clone "$key_dir")

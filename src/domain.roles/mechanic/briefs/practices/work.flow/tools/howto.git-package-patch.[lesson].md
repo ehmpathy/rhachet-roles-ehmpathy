@@ -67,7 +67,8 @@ clone; get is open. `get` and `del` read every patch, gated or not.
 
 ## .get always checks
 
-every `get` trial-applies each patch against the installed tree, and exits 2 when a repair is owed.
+every `get` checks each patch against the installed tree with `git apply --check`, which writes
+naught, and exits 2 when a repair is owed.
 
 states: `applied` · `unapplied` (run `pnpm install`) · `underapplied` (the version moved, or a hunk
 no longer fits: re-open on the new version, or `del` if upstream fixed it) · `obsolete` (the

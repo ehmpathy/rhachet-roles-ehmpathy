@@ -82,6 +82,21 @@ describe('mech.yml', () => {
         },
       );
 
+      then('the file has a hook section with at least one line', () => {
+        expect(lines.length).toBeGreaterThan(0);
+      });
+
+      then(
+        'every timeout, declared and restated, is a whole number of seconds',
+        () => {
+          // a NaN equals a NaN under toEqual, so a malformed timeout on both sides would compare clean
+          const timeoutsMalformed = [...hooksDeclared, ...hooksOfLines]
+            .filter((hook) => !Number.isInteger(hook.timeoutSeconds))
+            .map((hook) => `${hook.event} ${hook.run}`);
+          expect(timeoutsMalformed).toEqual([]);
+        },
+      );
+
       then('each line names only the keys the contract admits', () => {
         const keysUnknown = lines.flatMap(([name, line]) =>
           Object.keys(line)

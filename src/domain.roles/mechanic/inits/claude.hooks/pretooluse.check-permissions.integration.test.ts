@@ -4578,6 +4578,84 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           );
         },
       );
+
+      // .what = the shipped body, head off, told the head started `ago` seconds back
+      // .why  = on the doubt path the body runs as the chain's child; its deadlines must count
+      //         from the head's start, which the head exports, never from the child's own
+      // .note = each case runs its own command: a repeat of a blocked one reads as a retry
+      const runBodyWithHeadStart = (input: {
+        ago: number;
+        command: string;
+      }) => {
+        const tempDir = genTempDir({
+          slug: 'permissions-hook-anchor',
+          git: true,
+        });
+        // a fresh .claude dir: the retry ledger there would read a prior run's block as a retry
+        fs.rmSync(path.join(tempDir, '.claude'), {
+          recursive: true,
+          force: true,
+        });
+        fs.mkdirSync(path.join(tempDir, '.claude'), { recursive: true });
+        fs.writeFileSync(
+          path.join(tempDir, '.claude', 'settings.json'),
+          JSON.stringify({
+            permissions: { allow: ['Bash(git status:*)'], deny: [], ask: [] },
+          }),
+        );
+        const result = spawnSync('bash', [scriptPath], {
+          cwd: tempDir,
+          encoding: 'utf-8',
+          input: JSON.stringify({
+            tool_name: 'Bash',
+            tool_input: { command: input.command },
+          }),
+          stdio: ['pipe', 'pipe', 'pipe'],
+          env: {
+            ...process.env,
+            MECHANIC_HOOK_FAST_HEAD: 'off',
+            // the scene's own config dir, never the caller's: its allowlist and its retry ledger
+            CLAUDE_CONFIG_DIR: path.join(tempDir, '.claude'),
+            CHECK_PERMISSIONS_STARTED_AT: String(
+              Math.floor(Date.now() / 1000) - input.ago,
+            ),
+          },
+        });
+        return { exitCode: result.status ?? 1, stderr: result.stderr ?? '' };
+      };
+
+      when(
+        '[t2] the head started 7s before the body, on the doubt path',
+        () => {
+          then(
+            'the body counts from the head: the part is left unsearched',
+            () => {
+              const result = runBodyWithHeadStart({
+                ago: 7,
+                command: 'gti status',
+              });
+              expect(result.exitCode).toBe(2);
+              expect(result.stderr).toContain(
+                'not searched — the candidate search ran out of time',
+              );
+            },
+          );
+        },
+      );
+
+      when('[t3] the head start is older than the window', () => {
+        then('the body takes its own start: the part is ranked', () => {
+          const result = runBodyWithHeadStart({
+            ago: 60,
+            command: 'gti stauts',
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).not.toContain(
+            'not searched — the candidate search ran out of time',
+          );
+          expect(result.stderr).toContain('did you mean?');
+        });
+      });
     },
   );
 

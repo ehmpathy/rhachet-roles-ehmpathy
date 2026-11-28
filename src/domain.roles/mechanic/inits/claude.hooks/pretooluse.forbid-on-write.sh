@@ -220,17 +220,23 @@ fast_read_terms() {
     # doubt until jq reads the file
     blocklist_mark=doubt
     # the stock blocklist hook's jq, lines 1 and 2: the whole-word and the segment alternation
-    if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_BLOCKLIST_FILE" \
+    # .note = a `read` line leads the output: jq on an empty input (a file cut mid-write) exits 0
+    #         and prints naught, which must read as doubt, never as a list with no terms. pipefail
+    #         makes a failed sed doubt too
+    if out=$(set -o pipefail; sed 's|^[[:space:]]*//.*$||' "$FAST_BLOCKLIST_FILE" \
       | jq -r '(.terms // []) as $t
-               | [([$t[] | select(.bound != "segment") | .term | strings] | join("|")),
-                  ([$t[] | select(.bound == "segment") | .term | strings] | join("|")),
-                  ($t[] | [((.term | strings) // ""),
-                           (if .bound == "segment" then "segment" else "word" end),
-                           ((.label | strings | select(length > 0)) // (.term | strings) // ""),
-                           ((.why | strings) // ""),
-                           (try ((.alt // []) | join(", ")) catch "")] | @tsv)]
-               | .[]' 2> /dev/null); then
+               | "read",
+                 ([([$t[] | select(.bound != "segment") | .term | strings] | join("|")),
+                   ([$t[] | select(.bound == "segment") | .term | strings] | join("|")),
+                   ($t[] | [((.term | strings) // ""),
+                            (if .bound == "segment" then "segment" else "word" end),
+                            ((.label | strings | select(length > 0)) // (.term | strings) // ""),
+                            ((.why | strings) // ""),
+                            (try ((.alt // []) | join(", ")) catch "")] | @tsv)]
+                  | .[])' 2> /dev/null) && [[ "$out" == read || "$out" == read$'\n'* ]]; then
       blocklist_mark=ok
+      out="${out#read}"
+      out="${out#$'\n'}"
       local first="${out%%$'\n'*}" rest="${out#*$'\n'}"
       local second="${rest%%$'\n'*}"
       for alt in "$first" "$second"; do
@@ -247,7 +253,7 @@ fast_read_terms() {
     # doubt until jq reads the file
     allowlist_mark=doubt
     # the stock gerunds hook's read: every string, each trimmed by `read`, letters only
-    if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_ALLOWLIST_FILE" | jq -r '.. | strings' 2> /dev/null); then
+    if out=$(set -o pipefail; sed 's|^[[:space:]]*//.*$||' "$FAST_ALLOWLIST_FILE" | jq -r '.. | strings' 2> /dev/null); then
       allowlist_mark=ok
       while read -r word; do
         [[ "$word" =~ ^[a-zA-Z]+$ ]] || continue

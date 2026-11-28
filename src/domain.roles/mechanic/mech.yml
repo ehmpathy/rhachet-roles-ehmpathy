@@ -36,7 +36,7 @@ hook:
   pretooluse.forbid-on-write:
     on: onTool Write|Edit
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-on-write.sh
-    timeout: 10
+    timeout: 30
     safety: true
     why: the write gate of the term rules, the banned terms, and /tmp
   pretooluse.check-permissions:

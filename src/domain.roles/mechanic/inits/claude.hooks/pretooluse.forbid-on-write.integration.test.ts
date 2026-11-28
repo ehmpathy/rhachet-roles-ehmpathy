@@ -482,4 +482,35 @@ describe('pretooluse.forbid-on-write.sh', () => {
       });
     });
   });
+
+  given(
+    '[case6] a sandbox whose blocklist file reads empty (a file cut mid-write)',
+    () => {
+      when('[t0] a write with no gerund reaches the head', () => {
+        const result = useBeforeAll(async () => {
+          const scene = genSandbox({ slug: 'forbid-on-write-emptylist' });
+          fs.writeFileSync(
+            path.join(scene.hooksDir, 'terms.blocklist.jsonc'),
+            '',
+          );
+          // no chain lib: a head that doubts reaches it and blocks; a head that trusts the empty
+          // read permits in silence
+          fs.rmSync(path.join(scene.hooksDir, '_absorbed.chain.lib.sh'));
+          return scene.runOne({
+            hook: 'pretooluse.forbid-on-write.sh',
+            stdin: asWrite({ content: 'a calm reef' }),
+          });
+        });
+        then(
+          'the head doubts the empty read, never proves the write clean',
+          () => {
+            expect(result.code).toEqual(2);
+            expect(result.stdout).toContain(
+              '💥 MalfunctionError: forbid-on-write could not load',
+            );
+          },
+        );
+      });
+    },
+  );
 });
