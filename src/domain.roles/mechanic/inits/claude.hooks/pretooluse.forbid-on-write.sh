@@ -36,10 +36,8 @@
 #
 # cache:
 #   - the needles and the allowlist words, read once by jq, land in
-#     <repo>/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write/ (or
-#     $FORBID_ON_WRITE_CACHE_DIR), valid while newer than both jsonc files
-#
-# .note = MECHANIC_HOOK_FAST_HEAD=off skips the proof: every write runs the chain
+#     <repo>/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write/, valid while
+#     newer than both jsonc files; with no .claude dir above the cwd, no cache is written
 ######################################################################
 
 # fail closed on a crash: claude code reads any PreToolUse exit but 2 as a permit
@@ -266,12 +264,10 @@ fw_load_terms() {
   for f in "$FW_BLOCKLIST_FILE" "$FW_ALLOWLIST_FILE"; do
     if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
   done
-  dir="${FORBID_ON_WRITE_CACHE_DIR:-}"
-  if [[ -z "$dir" ]]; then
-    root="$PWD"
-    while [[ -n "$root" && "$root" != / && ! -d "$root/.claude" ]]; do root="${root%/*}"; done
-    [[ -n "$root" && "$root" != / ]] && dir="$root/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
-  fi
+  dir=""
+  root="$PWD"
+  while [[ -n "$root" && "$root" != / && ! -d "$root/.claude" ]]; do root="${root%/*}"; done
+  [[ -n "$root" && "$root" != / ]] && dir="$root/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
   cache=""
   [[ -n "$dir" ]] && cache="$dir/terms.${FW_HOOK_DIR//\//%}.cache"
 
@@ -392,7 +388,7 @@ fw_is_write_clean() {
   return 0
 }
 
-if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]] && fw_is_write_clean; then
+if fw_is_write_clean; then
   exit 0
 fi
 

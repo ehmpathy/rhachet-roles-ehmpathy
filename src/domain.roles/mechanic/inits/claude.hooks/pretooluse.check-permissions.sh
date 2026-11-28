@@ -284,11 +284,8 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
     for f in "${PERMISSIONS_LAYER_FILES[@]}"; do
       if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
     done
-    dir="${CHECK_PERMISSIONS_CACHE_DIR:-}"
-    if [[ -z "$dir" ]]; then
-      dir="${PERMISSIONS_WALKUP_DIR:-$PERMISSIONS_CONFIG_DIR}"
-      dir="${dir%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=check-permissions"
-    fi
+    dir="${PERMISSIONS_WALKUP_DIR:-$PERMISSIONS_CONFIG_DIR}"
+    dir="${dir%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=check-permissions"
     CHECK_PERMISSIONS_CACHE_FILE="$dir/allow.${PERMISSIONS_CONFIG_DIR//\//%}.cache"
     CHECK_PERMISSIONS_CACHE_SIG="$sig"
     [[ -f "$CHECK_PERMISSIONS_CACHE_FILE" ]] || return 1

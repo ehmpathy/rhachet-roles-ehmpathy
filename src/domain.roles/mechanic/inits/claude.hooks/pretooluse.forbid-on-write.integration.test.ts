@@ -245,11 +245,7 @@ const genSandbox = (input: {
 }): {
   hooksDir: string;
   sceneDir: string;
-  runOne: (input: {
-    hook: string;
-    stdin: string;
-    head: 'on' | 'off';
-  }) => HookRun;
+  runOne: (input: { hook: string; stdin: string }) => HookRun;
   dropCache: () => void;
 } => {
   const root = genTempDir({ slug: input.slug });
@@ -275,11 +271,7 @@ const genSandbox = (input: {
   const cacheDir = path.join(sceneDir, '.agent', '.cache');
   const { CLAUDE_CONFIG_DIR: _configDir, ...envRest } = process.env;
   // one hook run; each starts with no nudge record, so no run reads as a retry
-  const runOne = (run: {
-    hook: string;
-    stdin: string;
-    head: 'on' | 'off';
-  }): HookRun => {
+  const runOne = (run: { hook: string; stdin: string }): HookRun => {
     ['terms.gerunds', 'terms.blocklist'].map((name) =>
       fs.rmSync(path.join(sceneDir, '.claude', `${name}.nudges.local.json`), {
         force: true,
@@ -289,7 +281,7 @@ const genSandbox = (input: {
       cwd: sceneDir,
       input: run.stdin,
       encoding: 'utf-8',
-      env: { ...envRest, HOME: sceneDir, MECHANIC_HOOK_FAST_HEAD: run.head },
+      env: { ...envRest, HOME: sceneDir },
     });
     return {
       code: result.status ?? 1,
@@ -309,20 +301,16 @@ const asVerdicts = (input: {
   stdin: string;
 }): { prior: HookRun; cold: HookRun; warm: HookRun } => {
   const prior = asDispatched(
-    ABSORBED.map((hook) =>
-      input.scene.runOne({ hook, stdin: input.stdin, head: 'off' }),
-    ),
+    ABSORBED.map((hook) => input.scene.runOne({ hook, stdin: input.stdin })),
   );
   input.scene.dropCache();
   const cold = input.scene.runOne({
     hook: 'pretooluse.forbid-on-write.sh',
     stdin: input.stdin,
-    head: 'on',
   });
   const warm = input.scene.runOne({
     hook: 'pretooluse.forbid-on-write.sh',
     stdin: input.stdin,
-    head: 'on',
   });
   // claude reads what the dispatcher prints, for the merged rule as for the prior set
   return { prior, cold: asDispatched([cold]), warm: asDispatched([warm]) };
@@ -420,7 +408,6 @@ describe('pretooluse.forbid-on-write.sh', () => {
         const before = scene.runOne({
           hook: 'pretooluse.forbid-on-write.sh',
           stdin,
-          head: 'on',
         });
         const listPath = path.join(scene.hooksDir, 'terms.blocklist.jsonc');
         const list = JSON.parse(
@@ -438,7 +425,6 @@ describe('pretooluse.forbid-on-write.sh', () => {
         const after = scene.runOne({
           hook: 'pretooluse.forbid-on-write.sh',
           stdin,
-          head: 'on',
         });
         return { before, after };
       });
@@ -460,7 +446,6 @@ describe('pretooluse.forbid-on-write.sh', () => {
         scene.runOne({
           hook: 'pretooluse.forbid-on-write.sh',
           stdin,
-          head: 'on',
         });
         const bash = spawnSync('bash', ['-c', 'command -v bash'], {
           encoding: 'utf-8',
