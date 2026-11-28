@@ -30,11 +30,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 #         daemon that poisons the env-var fallback, so we omit it.
 
 # hardcoded rules for this rubric (multiple --rules for node glob)
-RULES_1='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.synonym.md'
-RULES_2='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.ambiguous.md'
+RULES_1='.agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.term.addition.synonym.md'
+RULES_2='.agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.overloaded-terms.md'
 
 # refs for context
-REFS='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/ref.reviewer.dont-bikeshed-terms.md'
+REFS='.agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/ref.reviewer.dont-bikeshed-terms.md'
 
 # filter out --skill and its value from args (rhachet injects these)
 # also extract --brain if provided

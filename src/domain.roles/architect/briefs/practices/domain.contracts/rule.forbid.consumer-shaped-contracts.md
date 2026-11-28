@@ -43,8 +43,8 @@ no → the contract is consumer-shaped.
 - `rule.forbid.internal-mechanics-in-cross-service-contracts` — the out-leak
 - `rule.forbid.unproven-contract-surface`
 - `rule.require.membership-derived-from-the-commitment`
-- `rule.forbid.shallow-contracts` (domain.abstractions, upstream architect): an option nearly every caller sets alike; this rule bans the opposite, an option only one caller understands
-- `rule.require.consumer-decides` (domain.events, upstream architect): the consumer applies its own policy
+- `rule.forbid.shallow-contracts` (domain.abstractions): an option nearly every caller sets alike; this rule bans the opposite, an option only one caller understands
+- `rule.require.consumer-decides` (domain.events): the consumer applies its own policy
 
 ---
 

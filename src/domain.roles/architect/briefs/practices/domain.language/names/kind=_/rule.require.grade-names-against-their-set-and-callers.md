@@ -20,23 +20,24 @@ look across them finds it.
    (`rule.forbid.public-steps-of-a-fact`)
 3. **its computation:** does another op compute the same value inline?
    (`rule.require.one-home-per-computation`)
-4. only then its words: verb, glossary, synonym family, overloaded terms
+4. only then its words: verb, grounded words, synonym family, overloaded terms
 
 ## .why
 
-every check this repo ran on 3.3.1 read one name at a time: `glossary.check` split names into
-words, the F44 table had one row per name, each review lane graded one item per rule. each op
-passed alone. the three defects were relational, so none of those checks could see them.
+in the case that taught it (a blueprint route, 2026-11-01), every check read one name at a time:
+a glossary check split names into words, the rename table had one entry per name, each review
+lane graded one item per rule. each op passed alone. the three defects were relational, so none of
+those checks could see them.
 
 ## .enforcement
 
 - a name audit (a table, a lane, a self review) that grades words only = **blocker**
-- tool: `rhx domain.operations.lint`, run beside `rhx glossary.check`
+- tool: `rhx domain.operations.lint`, run beside the word check (`howto.check-names-against-the-glossary`)
 
 ## .see also
 
-- `rule.always.audit-every-name-on-the-first-name-defect` — its audit now starts at step 1
-- upstream: `ehmpathy/rhachet-roles-ehmpathy#1238` (architect, layer 1)
+- `rule.always.audit-every-name-on-the-first-name-defect` — its audit starts at step 1
+- `rule.always.check-the-shape-before-a-second-rename` — the move when a name names a misdrawn op
 
 ---
 

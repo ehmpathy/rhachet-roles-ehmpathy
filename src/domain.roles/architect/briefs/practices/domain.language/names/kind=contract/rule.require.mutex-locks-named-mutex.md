@@ -35,7 +35,14 @@ even when it has an expiry and a token, as many do, it stays a mutex lock.
 - **a bare "lock" hides the kind.** a row lock, an advisory lock, a file lock, and a mutex differ in
   scope and failure mode. "mutex" names the guarantee the reader relies on: one acquirer at a time
 - **the expiry is an attribute, not a different concept.** a mutex lock with a ttl is still a mutex;
-  call the ttl `expiresAt`, not the whole thing a lease
+  call the ttl `expiresAt`, not the whole guard a lease
+
+## .the verb and the object
+
+the ban is on the guard's name, never on the verb. to take a turn is to lock, or to acquire, the
+mutex: the mechanic's term brief on the banned word offers `lock` as the sharper word for "a grip
+acquired" (`lang.terms`, mechanic), and that stands. the object that grants the turn is a **mutex
+lock**, never a bare "lock".
 
 ## .the test
 
@@ -68,12 +75,15 @@ genCreditLease                                 ← a real lease: credit, not own
 ## .enforcement
 
 - a mutual-exclusion guard named lease, hold, claim, or reservation = **blocker**
-- a mutual-exclusion guard named a bare "lock" where "mutex lock" applies = **nitpick**
+- a mutual-exclusion guard named a bare "lock" where "mutex lock" applies = **blocker**, the same
+  grade as its forbid twin (`rule.forbid.adhoc-terms-for-mutex-locks`)
 - a mutex lock built by hand where `withSimpleMutex` applies = **blocker**
   (`rule.forbid.adhoc-terms-for-mutex-locks`)
 
 ## .see also
 
-- `rule.require.term-collision-check` — vet each name against the domain's extant words
+- `rule.require.term-collision-check` — review each name against the domain's extant words
+- `rule.forbid.adhoc-terms-for-mutex-locks` — the forbid twin
+- `rule.forbid.term=hold` (mechanic) — `lock` as the verb for a grip acquired
 - `rule.forbid.mechanism-shaped-domain-objects` — a mutex lock is mechanism; keep it out of the domain's nouns
 - `rule.require.one-writer-per-fact` — the mutex lock guards the one writer's turn

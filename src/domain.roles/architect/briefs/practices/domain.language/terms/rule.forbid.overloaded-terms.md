@@ -4,8 +4,8 @@
 
 a word that means a different thing in every room never goes in a name, a value, or a label.
 `model`, `process`, `handle`, `manage`, `info`, `item`, `generic`, `core`, `standard`, `engine`
-and their kin each carry a dozen senses across ahbode/* and software at large. name the fact or
-the source instead.
+and their kin each carry a dozen senses across the org's repos and software at large. name the
+fact or the source instead.
 
 ---
 ---
@@ -35,8 +35,8 @@ kind of fact the value is.
 
 ## .the list
 
-the glossary blocks each (`forbiddenWords`, `rule: rule.forbid.overloaded-terms`), so
-`rhx glossary.check` reports it ⛔:
+each is forbidden in a new name. where the repo keeps a glossary check, its denylist carries
+each word, so the check reports it ⛔:
 
 - `model` · `models` · `modeled`
 - `process` · `processed` · `processor` · `handle` · `handler` · `manage` · `manager`
@@ -47,7 +47,15 @@ the glossary blocks each (`forbiddenWords`, `rule: rule.forbid.overloaded-terms`
 
 `wrapper` stays on the list though one rule name carries it (`rule.require.hook-wrapper-pattern`):
 a cited rule name keeps its word, and our own names say what the wrap adds (a log trail, a mutex
-lock). a sanctioned use somewhere does not unload the word (commander, 2026-11-01: "it's overloaded").
+guard). a sanctioned use somewhere does not unload the word.
+
+the list governs words we coin. it never reaches:
+- a `with*` hof wrapper named for what it adds (`withLogTrail`, `withSimpleMutex`), per
+  `rule.require.get-set-gen-verbs` (mechanic)
+- a name a package exports (`withSimpleMutex` from `with-simple-mutex`, `withSimpleCache` from
+  `with-simple-cache`): cited as code, never renamed
+- a house pattern or path the house already names (`rule.require.hook-wrapper-pattern`,
+  `contract/handlers/`)
 
 the list is a floor, never the whole test. a word absent from it may still be overloaded.
 
@@ -55,12 +63,13 @@ the list is a floor, never the whole test. a word absent from it may still be ov
 
 before a word enters a name, a value, or a label:
 
-1. **list its senses** in ahbode/* (`rhx git.repo.get lines --repos 'ahbode/*' --words '<word>'`)
+1. **list its senses** in the org's repos (`rhx git.repo.get lines --repos '<org>/*' --words '<word>'`)
    and in software at large
 2. **more than one live sense?** → overloaded. name the fact (what kind of value it is) or the
    source (where it came from)
-3. **absent from the glossary?** → ungrounded, never approved
-   (`rule.forbid.ungrounded-words-in-names`). a clean `glossary.check` exit with a ❓ is not a pass
+3. **found in no code, brief, or glossary?** → ungrounded, never approved
+   (`rule.forbid.ungrounded-words-in-names`). where the repo keeps a glossary check, a clean exit
+   with a ❓ is not a pass
 
 ## .why
 
@@ -88,8 +97,8 @@ root cause, five whys:
    the tool's last line said "pass" in effect; it now says "ungrounded, not approved"
 4. **no collision test.** the driver never listed the word's senses across ahbode/* and software
    (`rule.require.term-collision-check`); one search would have shown seven
-5. **no denylist.** neither this repo nor upstream blocked the overloaded words, so no hook or
-   reviewer could catch it. this rule and its glossary entries are that denylist
+5. **no denylist.** no brief blocked the overloaded words, so no hook or reviewer could catch
+   it. this rule's list is that denylist
 
 ## .examples
 
@@ -115,9 +124,10 @@ getOneLeadPriceExpected
 
 - **extant code is cited as code.** a vendor or extant name keeps its word where it lives
   (`contract/handlers/`, google's "manager account"); our new names never borrow it
-- **a word the house defines once stays** (`service`, `flow`, `supply`, `context`, `data`): the
-  glossary pins it to one sense. to define an overloaded word once, the glossary row must exist
-  before the first use, never after
+- **a word the house defines once stays** (`service`, `flow`, `supply`, `context`): a declared
+  term pins it to one sense. to define an overloaded word once, the declaration must exist
+  before the first use, never after. `data` is not such a word: no house brief pins it, and a
+  bare `data` in a name says naught of which facts (`ref.reviewer.dont-bikeshed-terms`)
 
 ## .enforcement
 

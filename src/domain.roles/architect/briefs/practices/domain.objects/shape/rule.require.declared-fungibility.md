@@ -71,7 +71,8 @@ balance report = per intendedFor
 
 ## .see also
 
-- `hazard.rewards-must-conform-to-balance-vehicle-law` — scope of use shapes the legal read of a
-  balance
 - `rule.require.cardinality-before-name` — the same prefix rule picks scoped values
-- `define.ledger-materialization` — the records this field rides on
+- `rule.require.double-entry-ledger` (domain.transactions) — the records this field rides on
+
+scope of use also shapes the legal read of a balance; where a balance may count as stored value,
+ask counsel before the scope is set.

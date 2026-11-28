@@ -70,6 +70,7 @@ field, the overrun refund, and the no-show fee each rested on the old premise; n
 
 - `rule.require.solve-at-cause` (architect) — the general law; this rule names the usual cause, a
   premise, and the signals that point to it
+- `rule.always.ask-whether-before-who` (architect) — the premise check at a boundary: ask whether a fact should cross at all before who owns it
 
 ---
 

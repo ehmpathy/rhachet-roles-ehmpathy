@@ -255,12 +255,12 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
   },
   {
     slugRole: 'architect',
-    path: 'practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md',
+    path: 'practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md',
     tier: 'say',
   },
   {
     slugRole: 'architect',
-    path: 'practices/ubiqlang/rule.prefer.symmetric-term-pairs.md',
+    path: 'practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md',
     tier: 'ref',
   },
   {

@@ -5,7 +5,9 @@
 a question moves work onto the human it goes to. spend every source you can read before you spend
 the human's time: a question the territory already answers never leaves you.
 
-check four sources, in order, and ask only what survives all four — with the gap named.
+check four sources, in order. what survives all four is best-guessed and itemized as a fulcrum,
+with the gap named; it reaches the human as a question only when a wrong guess would be dirty to
+rework.
 
 ---
 ---
@@ -39,8 +41,9 @@ was tried. rules written since the label count as source 3.
 ## .the test
 
 beside each question, one line per source. any source answers it → adopt that answer, cite the
-source, do not ask. none does → ask, and name the gap: "the record is silent on X; precedent
-splits".
+source, do not ask. none does → best-guess it, itemize it as a fulcrum with the gap named ("the
+record is silent on X; precedent splits"), and proceed. ask only where the rework of a wrong guess
+would be dirty, and ask last.
 
 ## .demo
 
@@ -66,6 +69,8 @@ closed at source 1. refund that lesson's line; no question.
 - `rule.require.frame-questions-from-purpose` — the frame comes first
 - `rule.always.cure-the-premise-not-the-instance` — when the questions are many and every option is odd
 - `rule.always.search-verdicts-before-a-proposal` — source 3, for proposals
+- `rule.always.defer-fulcrums-to-last` (driver) — a question that survives all four does not halt the drive
+- `rule.always.itemize-the-fulcrums-you-best-guess` (driver) — where the best guess and its gap are recorded
 
 ---
 

@@ -22,14 +22,10 @@ describe('lifted dangles', () => {
   // the files that cite one of them, relative to src/domain.roles/
   const filesCitedExpected = [
     'architect/briefs/practices/domain.language/names/kind=_/howto.check-names-against-the-glossary.md',
-    'architect/briefs/practices/domain.language/names/kind=_/rule.forbid.ungrounded-words-in-names.md',
-    'architect/briefs/practices/domain.language/names/kind=_/rule.require.grade-names-against-their-set-and-callers.md',
     'architect/briefs/practices/domain.language/names/kind=_/rule.require.symmetric-qualifier-sets.md',
-    'architect/briefs/practices/domain.language/terms/rule.forbid.mixed-synonym-families.md',
     'architect/briefs/practices/domain.language/terms/rule.forbid.overloaded-terms.md',
     'architect/briefs/practices/domain.operations/catalog.of=decomposition-rules.md',
     'architect/briefs/practices/domain.operations/howto.lint-the-operation-graph.md',
-    'architect/briefs/practices/domain.operations/rule.forbid.public-steps-of-a-fact.md',
     'architect/skills/domain.operations/domain.operations.lint.js',
     'architect/skills/domain.operations/domain.operations.lint.sh',
   ].sort();

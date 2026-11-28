@@ -13,7 +13,13 @@ have to defend this word? yes, and no such contract exists → it is forbidden.
 ## .why
 
 names leak to surfaces. a field called `agreedPrice` becomes "agreed price" in an sms, a
-dashboard, a dispute reply. each is a legal claim (`hazard.*` briefs; `handoff.to=counsel.md`).
+dashboard, a dispute reply. each is a legal claim; where the repo keeps legal hazard briefs or a
+counsel handoff, cite them beside the term.
+
+## .see also
+
+- `rule.forbid.terms-that-shift-a-commitment` — the same defect, aimed at who made the promise
+- `rule.forbid.contracts-with-unstated-entitlements` (architect) — the contract, made explicit
 
 ## .enforcement
 

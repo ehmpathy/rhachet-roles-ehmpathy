@@ -43,7 +43,7 @@ the smells:
 
 - a bounded context's subdomains laid out flat and cut by tier, grain, layer, or ship order =
   **blocker**
-- two subdomains about one primary noun placed in different branches = **blocker**
+- two subdomains about one cluster noun placed in different branches = **blocker**
 - a subdomain named for a code concern (observability, performance, utils) where a domain noun
   exists = **nitpick**
 
@@ -51,7 +51,7 @@ the smells:
 
 - `rule.require.subdomains-clustered-by-primary-noun` — the positive pair
 - `howto.cluster-subdomains-for-progressive-disclosure` — the moves
-- `rule.require.directory.by-primary-noun` (architect) — the directory-level twin
-- `rule.prefer.directory.subdomain-clusters` (architect) — the cluster preference this enforces
-- `rule.forbid.directory.by-secondary-noun` (architect, upstream inflight) — the file-grain twin: a directory named for a noun other than the primary noun
+- `rule.require.directory.by-primary-noun` (architect) — the file-grain placement, by the filename's primary noun
+- `rule.prefer.directory.subdomain-clusters` (architect) — the per-directory nudge (nitpick); this rule grades the whole context
+- `rule.forbid.directory.by-secondary-noun` (architect) — the file-grain twin: a directory named for a noun other than the filename's primary noun
 - `rule.require.group-by-noun-not-verb` (architect) — group by noun, never by verb

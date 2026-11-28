@@ -1,7 +1,11 @@
 /**
  * .what = lint how a domain's operations decompose, across a set of files
- * .why  = a word lint (glossary.check) grades one name at a time; these defects live between
- *         ops, so only a look across them finds them. brainless, offline, the same each run.
+ * .why  = a word lint grades one name at a time; these defects live between ops, so only a look
+ *         across them finds them. brainless, offline, the same each run.
+ * .note = it reads names only: an op is a token with a verb lead of get|gen|set|del|is|as|cron and a
+ *         capital after it. other leads are not ops to it. it sees the facts table and chain lines
+ *         (`A → B`) of `.md` files; it never reads code, so a computation re-run inline in a body is
+ *         not seen. a blueprint = a file whose basename contains `blueprint`.
  *
  * flags (each a blocker, each with its rule):
  *   - facts-table     a blueprint with no `## facts` table       rule.require.facts-table-in-blueprints
@@ -9,11 +13,17 @@
  *   - twin-shape      twins whose facts-table inputs differ       rule.require.symmetric-qualifier-sets
  *   - qualifier-lead  a qualifier right after the verb            rule.require.symmetric-qualifier-sets
  *   - pipe-through    an op whose every chain edge goes to one op rule.forbid.public-steps-of-a-fact
- *   - double-home     one op in two rows, or two ops on one input + basis  rule.require.one-home-per-computation
+ *   - double-home     one op in two facts entries, or two entries with one input + basis
+ *                                                                 rule.require.one-home-per-computation
  *   - stale-row       a facts-table op named nowhere else         rule.require.facts-table-in-blueprints
  *
+ * rule.require.facts-table-in-blueprints is declared inline in catalog.of=decomposition-rules (layer 5).
+ *
+ * qualifier sets: `house.qualifierSets` of the --glossary file when it exists; else expected/detected.
+ *
  * escape: a line `domain.operations.lint: keep <name> — <reason>` keeps that name off every flag but
- * facts-table. the reason is then on record for a reviewer to read.
+ * facts-table, and a kept name also counts as the twin of its peer. the reason is then on record
+ * for a reviewer to read.
  */
 const fs = require('fs');
 

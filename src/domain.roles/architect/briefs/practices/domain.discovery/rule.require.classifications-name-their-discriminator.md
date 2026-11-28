@@ -47,8 +47,9 @@ no clean mechanical check. the review lane on new briefs grades it.
 - `howto.dimensional-decomposition` — the parent: orthogonal axes. this rule reaches into prose
   lists, catalogs, and tables, which its schema-shaped examples do not
 - `rule.forbid.pairs-across-two-axes`
-- `howto.itemize-constraints._ (upstream, architect)`
-- `rule.require.critipath-words-defined`
+- `howto.itemize-constraints._` (architect) — the constraint inventory a classification feeds
+- `im_an.obsessive_learner.for.domain.invariants` (learner) — the nature · nurture cut, one discriminator
+- `rule.require.dimensional-decomposition` (architect) — the walk over several axes at once
 - demo: `rule.require.classifications-name-their-discriminator.demo=five-classes-by-topic.md`
 
 ---

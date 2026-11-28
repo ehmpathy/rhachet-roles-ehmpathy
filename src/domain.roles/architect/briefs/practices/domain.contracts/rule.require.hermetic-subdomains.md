@@ -61,7 +61,7 @@ private. lift widens exposure; this rule narrows it.
 - `rule.forbid.unproven-contract-surface` — the forbid twin
 - `rule.forbid.internal-mechanics-in-cross-service-contracts` — the out-leak special case
 - `rule.require.model-facts-as-commitments` — who owns a fact; this rule: whether anyone else may see it
-- `rule.forbid.misplaced-operations` (repo.structure, upstream architect): lift to a common ancestor; the tie-breaker above says when
+- `rule.forbid.misplaced-operations` (repo.structure): lift to a common ancestor; the tie-breaker above says when
 - `rule.require.hermetic-subdomains.demo=hermetic-subdomain-export.md`
 
 ---

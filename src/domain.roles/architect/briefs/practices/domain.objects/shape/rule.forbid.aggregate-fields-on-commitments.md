@@ -13,17 +13,19 @@ made.
 
 - **a commitment is fixed when made.** a total on it makes it move, so the commitment no longer
   states what was agreed
-- **a stored total is a second source of truth** beside the records it sums
-  (`rule.forbid.split-source-of-truth`); the two drift
+- **a total kept on the commitment is a second source of truth** beside the records it sums
+  (`rule.require.one-writer-per-fact`); the two drift
 - **a total crossed as a commitment fact hides a derived view in a root fact**
   (`rule.forbid.root-facts-hidden-in-derived-views`)
 
 ## .scope
 
-a commitment is a promise, not an entity conclusion. upstream's materialized totals
-(`rule.require.materialized-entities`) apply to resource state, the conclusion of the facts about a
-resource. a promise made once has no conclusion to materialize. a money total derived from records
-follows `rule.require.double-entry-ledger`.
+a commitment is a promise, not an entity conclusion. the house's materialized totals
+(`rule.require.materialized-entities`) apply to a resource the facts move (a slot's boards left, a
+surfer's credit balance), never to the promise those facts draw against. the test is the subject:
+"lessons left" describes the pack, a fixed promise, so it is derived from the lesson records, never
+a field on the pack. a promise made once has no conclusion to materialize. a money total derived
+from records follows `rule.require.double-entry-ledger`.
 
 ## .example
 
@@ -45,8 +47,8 @@ yes → move it out.
 ## .see also
 
 - demo: `rule.forbid.aggregate-fields-on-commitments.demo=lease-field-moved-twice.md`
-- `rule.require.materialized-entities` (upstream) — totals of resource state; the scope line above
-- `rule.require.double-entry-ledger` (upstream) — a money total derived from records
+- `rule.require.materialized-entities` (domain.events) — totals a resource's facts move; the scope line above
+- `rule.require.double-entry-ledger` (domain.transactions) — a money total derived from records
 
 ---
 

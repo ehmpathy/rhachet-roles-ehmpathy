@@ -1,8 +1,8 @@
 # rule.require.search-the-extant-vocabulary-before-a-new-term.demo=a-dozen-words-one-search-away
 
 a demo of the vocabulary rules on a real case: `rule.require.search-the-extant-vocabulary-before-a-new-term`,
-`rule.require.critipath-words-defined`, `rule.require.rule-names-reviewed-as-term-proposals`, and
-their forbid peers.
+`rule.require.rule-names-reviewed-as-term-proposals`, and their forbid peers. a third rule of that
+round, on critipath words, lives in the source repo only; its miss is kept below as history.
 
 ## .what happened
 
@@ -27,7 +27,7 @@ them as rules about prose.
 
 - `rule.require.search-the-extant-vocabulary-before-a-new-term`: no search was run before any of the
   words above entered a brief or a reply
-- `rule.require.critipath-words-defined`: a rule required that an invariant name its "source" and
+- the critipath-words rule (source repo only): a rule required that an invariant name its "source" and
   never said what counts as one. a paraphrase of the decider and a fulcrum's lean both passed as
   sources, and two guesses went on record as law
 - `rule.require.rule-names-reviewed-as-term-proposals`: three rules written to stop coined words
@@ -38,7 +38,7 @@ them as rules about prose.
 ## .what the fix looked like
 
 - the words above were replaced by the house terms, and "source" got a definition per kind
-  (`define.constraint.grain=declaration (upstream, architect)`)
+  (`define.constraint.grain=declaration`, architect)
 - "vet" was renamed to "review" in the term proposal howto (`howto.review-a-term-proposal`)
 - the rules were rewritten with general bodies, and the real case moved to demos like this one
 

@@ -65,7 +65,7 @@ use report kept because "calls run one way"; the whether question, asked, delete
 - `philosophy.composable-isolated-lowtrust-contract-components.[philosophy].md`
 - `rule.require.model-facts-as-commitments`
 - `howto.audit-a-contract-surface`
-- `rule.require.one-home-per-decision` (domain.abstractions, upstream architect): who homes a decision, after whether it crosses
+- `rule.require.decision-decomposition` (domain.abstractions): who homes a decision, after whether it crosses
 
 ---
 

@@ -3,8 +3,12 @@
 ## severity: blocker
 
 never mirror an intra-org resource. a fact another service of ours owns is read from its owner,
-at the moment of use: no persisted copy, no dao, no snapshot, no cache. we are the source; the
-owner is the one home.
+at the moment of decision: no persisted copy, no dao, no snapshot, no cache to decide from. we are
+the source; the owner is the one home.
+
+one carve-out: a peer may keep a read-only copy of the fields it acts on, fed only by the owner's
+facts (`rule.require.one-writer-per-resource`). no decision rests on that copy; a decision reads
+the owner (`rule.require.read-the-owner-at-decision-time`).
 
 extra-org resources are the opposite: we mirror them. a **mirror** = our store's copy of a
 vendor's data (a swell-data feed, a payment processor), kept for one purpose: a **cache**, so we read the vendor's
@@ -32,7 +36,10 @@ not a mirror; it is a defect, a second home.
 
 for each persisted object, record, or cache in a service: who writes the fact it keeps?
 - this service → its own fact
-- another service of ours → a second home. delete it; read the owner
+- another service of ours, fed only by the owner's facts, read-only, and never decided from → an
+  event-fed copy, allowed
+- another service of ours, by any other path (a client call, a hand fix), or decided from → a
+  second home. delete it; read the owner
 - a vendor → a mirror, allowed
 
 mechanical form: a set op whose value comes from an intra-org client call (`svc*.get…` →
@@ -42,12 +49,12 @@ mechanical form: a set op whose value comes from an intra-org client call (`svc*
 
 prose that names a second home for an intra-org fact: "mirror", "local copy", "local view",
 "snapshot of", "cached until", "kept as it was", "rebuilt from". a label never excuses the
-structure (`rule.require.judge-by-the-read-not-the-label`).
+structure: grade what the code reads and writes, not what the prose calls it.
 
 ## .why
 
 - one writer, one home per fact (`rule.require.one-writer-per-fact`); a second home drifts
-- location is ownership: an object in a service's `domain/objects/` reads as that service's fact,
+- location is ownership: an object in a service's `domain.objects/` reads as that service's fact,
   so the next author writes it and decides from it
 - a scarce resource kept in two homes can be granted twice: two consumers each believe they may
   spend the same credit (`rule.require.allocation-by-the-owner-alone`)
@@ -57,10 +64,12 @@ structure (`rule.require.judge-by-the-read-not-the-label`).
 ## .enforcement
 
 - a persisted object, dao, or cache in one service that keeps a fact another service of ours
-  owns = **blocker**
+  owns, fed by any path but the owner's facts = **blocker**
+- a decision made from an event-fed copy rather than the owner = **blocker**
 
 ## .see also
 
+- `rule.require.one-writer-per-resource` (domain.events) — the read-only, event-fed copy this rule allows
 - `rule.forbid.workarounds-for-intra-org-outages`
 - `rule.require.read-the-owner-at-decision-time`
 - `rule.require.domain-ownership-registry`

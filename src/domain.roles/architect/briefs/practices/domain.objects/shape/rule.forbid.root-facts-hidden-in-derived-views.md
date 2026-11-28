@@ -126,8 +126,11 @@ every write, and the rebuild is tested.
 
 ## .see also
 
-- `define.ledger-materialization` — the ledger case: every record cites its root in `evidence[]`;
-  a record whose truth is found nowhere else belongs in a root fact
-- `philosophy.events-are-facts` — only events are facts; entities and ledgers are beliefs folded
-  from them
-- `define.ledger-perspective` — a report is a lens over records, never a store
+- `rule.require.double-entry-ledger` (domain.transactions) — the ledger case: a money total derived
+  from its records
+- `philosophy.entities-are-materialized-from-events` (domain.events) — the facts are the record;
+  the entity is their conclusion
+- `rule.require.materialized-entities` · `rule.forbid.replay-on-read` (domain.events) — the
+  conclusion, committed with each fact and rebuilt from them
+- `rule.forbid.analytical-scans-on-live-storage` (domain.taxonomy) — a report reads an analytical
+  copy, never live storage

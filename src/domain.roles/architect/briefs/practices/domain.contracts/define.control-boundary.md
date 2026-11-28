@@ -8,7 +8,7 @@ dependency sits on one side, and the side decides the strategy. no other test is
 
 | side | we can | so the strategy is |
 |---|---|---|
-| intra-org (we control it) | fix it, scale it, alarm on it, change its contract | **cure at the source.** read the owner; fail fast on its failure; fix the owner. never copy it, never tolerate it, never work around it |
+| intra-org (we control it) | fix it, scale it, alarm on it, change its contract | **cure at the source.** read the owner; fail fast on its failure; fix the owner. never decide from a copy, never decide on stale, cached, fallback, or bypass data. a bounded retry of a transient fault (`rule.require.retry-with-backoff`) or a requeue that waits on the owner's fact (`rule.require.async-tasks`) is no tolerance: each waits for the true answer |
 | extra-org (we do not) | only call it, and choose whether to keep its data | **buffer at the boundary.** mirror it (a cache), retry with backoff, cast its words to ours at the edge |
 
 ## .why this is the root
@@ -46,7 +46,8 @@ control boundary is it on? intra-org → cure at the source. extra-org → buffe
 - `rule.forbid.guards-that-open-on-their-own-failure`
 - `rule.require.read-the-owner-at-decision-time`
 - `rule.require.solve-at-cause` (architect): the same law, for one defect
-- `rule.require.one-writer-per-resource` · `rule.forbid.shared-writers` (domain.events, upstream architect): the event-fed, read-only copy
+- `rule.require.one-writer-per-resource` · `rule.forbid.multiple-writers-per-resource` (domain.events): the event-fed, read-only copy
+- `rule.require.retry-with-backoff` · `rule.require.async-tasks` (domain.transactions): the waits an intra-org call may still make
 
 ---
 

@@ -2,12 +2,16 @@
 
 ## severity: blocker
 
-cluster a bounded context's subdomains into a nested treestruct, by primary domain noun, so the
+cluster a bounded context's subdomains into a nested treestruct, by cluster noun, so the
 tree discloses the domain top-down: a few root clusters, each a noun the domain expert names, each
 the home of the subdomains about that noun.
 
 dependencies then point one way between peer clusters. the tree shows the order; no tier label
 is needed.
+
+**cluster noun** = the domain noun a whole subtree is about (`fee`, `lesson`). it is not the
+*primary noun* of `rule.require.directory.by-primary-noun`, which is the first noun after the verb
+in one filename and places one file.
 
 ---
 ---
@@ -28,15 +32,23 @@ src/domain.operations/
 └── {cross-cut}/         one shared concern every cluster uses  ← depends on no cluster
 ```
 
-- **root clusters** = the 3–6 primary nouns of the context, each a word the domain expert uses
+- **root clusters** = the 3–6 cluster nouns of the context, each a word the domain expert uses
 - **facets** = what the context knows or does about that noun, nested under it
 - **order** = root clusters listed in dependency order; each imports only clusters above it
 - **cross-cuts** = at most one or two, named for the domain act (alarm), not the code concern
-  (observability)
+  (observability). a cross-cut sits outside the order: it imports no cluster, and any cluster may
+  import it
 
-this rule is the context-level floor (blocker): a whole bounded context needs noun clusters.
-upstream `rule.prefer.directory.subdomain-clusters` is the per-directory nudge (nitpick): one flat
-directory that would read better as sorted subdomains.
+three house rules grade three grains, each at its own severity:
+
+| rule | grain | severity |
+|---|---|---|
+| `rule.require.most-common-denominator` | where one operation lives | blocker |
+| this rule | the root layout of a whole bounded context (~6+ subdomains) | blocker |
+| `rule.prefer.directory.subdomain-clusters` | whether one flat directory reads better sorted | nitpick |
+
+a flat context of task-specific operations breaks the first two at once; a single loose directory
+inside a clustered context is only the third.
 
 ## .why
 
@@ -51,7 +63,7 @@ directory that would read better as sorted subdomains.
 
 1. read only the root clusters. **do they tell the domain's story in the domain's nouns?**
 2. pick any noun. **does one subtree contain all of it?**
-3. pick any import between clusters. **does it point to a cluster listed above?**
+3. pick any import between clusters. **does it point to a cluster listed above, or to a cross-cut?**
 
 any no → recompose.
 
@@ -68,7 +80,7 @@ src/domain.operations/
 └── tier 0 — sources     roster/, waiver/, observability/
 ```
 
-### 👍 good — clustered by primary noun, ordered by dependency
+### 👍 good — clustered by cluster noun, ordered by dependency
 
 ```
 src/domain.operations/
@@ -89,19 +101,21 @@ src/domain.operations/
 ```
 
 each noun sits under exactly one cluster: deposits under `fee/`, reservations under `lesson/`.
-imports: season → lesson → fee → surfer; alarm ← all. no cycle.
+imports: season → lesson → fee → surfer; alarm ← all, and alarm imports no cluster. no cycle.
 
 ## .enforcement
 
 - a bounded context with more than ~6 subdomains and no noun clusters = **blocker**
-- an import from a cluster to one listed below it = **blocker** (a cycle about to form)
+- an import from a cluster to a non-cross-cut cluster listed below it = **blocker** (a cycle about to form)
+- a cross-cut that imports a cluster = **blocker** (it is no longer a cross-cut)
 - a root cluster named for a code concern where a domain noun exists = **nitpick**
 
 ## .see also
 
 - `rule.forbid.flat-interwoven-subdomains` — the negative pair
 - `howto.cluster-subdomains-for-progressive-disclosure` — the moves
-- `rule.require.directory.by-primary-noun` (architect)
+- `rule.require.directory.by-primary-noun` (architect) — the file-grain placement, by the filename's primary noun
 - `rule.prefer.directory.subdomain-clusters` (architect) — the per-directory nudge; this rule is the context-level floor
-- `rule.require.term-collision-check` — vet each cluster name
+- `rule.require.most-common-denominator` (architect) — the per-operation placement
+- `rule.require.term-collision-check` — review each cluster name
 - `rule.require.names-clustered-by-category-prefix` — the name twin: one prefix per cluster

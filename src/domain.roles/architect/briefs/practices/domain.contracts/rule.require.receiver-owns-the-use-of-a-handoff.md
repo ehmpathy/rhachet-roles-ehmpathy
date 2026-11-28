@@ -31,7 +31,7 @@ the lease instance: `rule.require.lessee-owns-the-use-of-a-lease`.
 
 ## .see also
 
-`define.invariant.boundary.carries-commitments-only` · `rule.require.driver-owns-its-economics (role=any)`
+`define.invariant.boundary.carries-commitments-only` · `rule.require.risk-bearer-owns-the-estimate` · `rule.require.lessee-owns-the-use-of-a-lease` (the lease case)
 
 ---
 

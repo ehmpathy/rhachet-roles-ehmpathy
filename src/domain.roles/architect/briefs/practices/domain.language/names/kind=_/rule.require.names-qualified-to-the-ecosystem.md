@@ -1,8 +1,13 @@
 # tldr
 
-## severity: blocker
+## severity: blocker, where the repo declares a product taxonomy; nitpick elsewhere
 
 qualify a domain name to the widest scope that will ever read it, not the repo that first wrote it.
+
+the rule bites at blocker only where the ecosystem declares a product taxonomy to qualify by. a
+repo with none (a single-product service, a package like this one) has no path to prefix; there an
+underqualified name is a nitpick, and its plain domain noun stands (`customer`, `invoiceDraft`,
+per `rule.require.ubiqlang`).
 
 a name that reads clear inside one service reads blank across the ecosystem. the subject leads
 with the ecosystem's own taxonomy path, then narrows to the channel only where the channel matters.
@@ -52,7 +57,8 @@ say which product, which channel, and which fact?"**
 
 ## .how
 
-1. find the ecosystem's taxonomy (in ahbode: `define.taxonomy` + `rule.require.taxonomy.triage`)
+1. find the ecosystem's product taxonomy, a repo-local brief where the org keeps one. none → this
+   rule grades at nitpick; stop here
 2. place the fact at the narrowest taxonomy node that still covers every reader
 3. add the channel only if the fact is false for other channels
 4. carry the same subject into the dao, the table, and the contract names, so a grep for the
@@ -80,14 +86,16 @@ ProtoolsLeadgenGoogleAdsHillClimbStep
 
 ## .enforcement
 
-- a persisted domain object, table, or cross-service contract named without the ecosystem subject
-  = **blocker**
+- where a product taxonomy is declared: a persisted domain object, table, or cross-service contract
+  named without the ecosystem subject = **blocker**
+- where none is declared: the same = **nitpick**
 - a medium word (`ads`, `data`, `account`) as the whole subject = **blocker**
 - a channel named on a fact that spans channels = **nitpick**
 
 ## .see also
 
-- `define.taxonomy` — ahbode's product taxonomy, the subject source
-- `rule.require.taxonomy.triage` — the same prefix discipline for seeds
+- `rule.forbid.empty-qualifiers-in-names` — the bound: a prefix must narrow the set, or it is empty
+- `define.software-domain-taxonomy` (architect) — the kind of software; not a product taxonomy, so
+  it supplies no subject path
 - `rule.require.ubiqlang` (mechanic) — one word per concept
 - `rule.require.names-clustered-by-category-prefix` — the category that follows the subject

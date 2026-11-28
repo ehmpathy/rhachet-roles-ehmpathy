@@ -39,8 +39,8 @@ and open its home.
 
 ## .examples
 
-the examples come from a surf school (`define.experience._.demo.surf-school`), so they teach the
-check and assert no ahbode fact.
+the examples come from a surf school (`define.experience._.demo.surf-school`, behaver), so they
+teach the check and assert no real domain's fact.
 
 ### 👎 bad
 
@@ -72,7 +72,8 @@ of 2026-10-22 found neither. recorded in F40.
 ## .see also
 
 - `rule.forbid.ungrounded-words-in-names` — the general case
-- `rule.always.search-the-whole-ahbode-org-for-backbone-groundtruth` — the search that proves a fact
+- `rule.forbid.questions-the-territory-answers` (mechanic) — the search that proves a fact:
+  `rhx git.repo.get lines --repos '<org>/*' --words '<field>'`
 - `rule.require.fact-home-matches-fact-scope` — where the new fact should live
 
 ---

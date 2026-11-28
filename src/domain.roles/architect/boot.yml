@@ -26,8 +26,7 @@ always:
       - briefs/practices/domain.operations/rule.require.fewer-paths-via-idempotency.md
 
       # ubiquitous language
-      - briefs/ubiqlang.ambiguous-from-overload.md
-      - briefs/practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md
+      - briefs/practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md
 
       # prose overlay — simplified technical english (asd-ste100, telegraphic)
       - briefs/practices/lang.prose/define.wick-dense.md
@@ -89,7 +88,7 @@ always:
       - briefs/practices/repo.structure/rule.require.directory.by-primary-noun.md
 
       # ubiquitous language — the prefer twin of the say avoid
-      - briefs/practices/ubiqlang/rule.prefer.symmetric-term-pairs.md
+      - briefs/practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md
 
       # constraints — the require twins, the ladder, the howto, the why (loaded on demand)
       - briefs/practices/domain.constraints/rule.require.invariant-before-operation.md
@@ -171,7 +170,14 @@ always:
       - briefs/practices/domain.contracts/rule.require.*
       - briefs/practices/domain.contracts/*.demo=*
       - briefs/practices/domain.objects/**
-      - briefs/practices/domain.language/**
+      # domain.language: the symmetric pair (rule.avoid, rule.prefer) boots above; all else on demand
+      - briefs/practices/domain.language/terms/**
+      - briefs/practices/domain.language/names/kind=contract/**
+      - briefs/practices/domain.language/names/kind=construct/**
+      - briefs/practices/domain.language/names/kind=_/howto.*
+      - briefs/practices/domain.language/names/kind=_/rule.always.*
+      - briefs/practices/domain.language/names/kind=_/rule.forbid.*
+      - briefs/practices/domain.language/names/kind=_/rule.require.*
       - briefs/practices/domain.operations/catalog.of=decomposition-rules.md
       - briefs/practices/domain.operations/howto.lint-the-operation-graph.md
       - briefs/practices/domain.operations/rule.forbid.public-steps-of-a-fact.md

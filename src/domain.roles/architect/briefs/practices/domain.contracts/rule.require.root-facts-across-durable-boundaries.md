@@ -9,9 +9,12 @@ owner recorded. every reader derives its own view from it, at the moment of need
 
 | ✅ crosses | derived by the reader |
 |---|---|
-| the lesson credit lease (amount, drawn, `expiresAt`) | `isEnrolled`, headroom, renew-now |
+| the lesson credit lease (amount, `expiresAt`), plus each draw record that cites it | `isEnrolled`, headroom, renew-now |
 | the ledger records | the balance, the usage notice |
 | `SurfLesson.expectedPrice`, `SurfLesson.detectedPrice` | the margin, the share |
+
+bound: a pii root fact never crosses raw; the owner's concept crosses in its place
+(`consentRequired: 'PARENT'`, never the birth date). the exceptions sit in the forbid twin.
 
 ## .the test
 

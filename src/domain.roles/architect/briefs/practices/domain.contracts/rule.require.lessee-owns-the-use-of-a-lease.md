@@ -53,7 +53,7 @@ prices. monday, the shack hands back 6 unused hours. the school records the retu
 - `rule.require.fact-home-matches-fact-scope` — split a fact by scope before you home it
 - `rule.always.ask-whether-before-who` — whether a fact crosses, before who writes it
 - `rule.require.root-facts-across-durable-boundaries` — what may cross: commitments, never use
-- `term=lease` — the lease in this domain
+- `rule.forbid.aggregate-fields-on-commitments` (domain.objects) — a lease is a commitment; no total of its draws rides on it
 
 ---
 

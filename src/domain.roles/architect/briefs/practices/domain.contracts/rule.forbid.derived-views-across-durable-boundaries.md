@@ -35,10 +35,24 @@ a derivation kept inside one component, recomputed from the root (a memo keyed o
 alias), never leaves. `rule.forbid.root-facts-hidden-in-derived-views` covers the inverse, where the
 root is lost and only the view remains.
 
+## .the exceptions
+
+- **pii.** where the root fact is pii (a birth date, an address), the raw fact never leaves its
+  owner. the owner's derived concept crosses in its place: `consentRequired: 'PARENT'`, never the
+  birth date (`rule.forbid.pii-egress`, `rule.require.pii-quarantine`). privacy outranks this rule
+- **the owner's materialization.** an entity the owner concludes from its own facts (a lifecycle
+  `status`, a balance), committed with each fact in one transaction and rebuildable from them, is
+  the owner's record, not a second home (`rule.require.materialized-entities`). it may ride in the
+  owner's facts, and a peer may keep the read-only, event-fed copy
+  (`rule.require.one-writer-per-resource`). the root facts still cross beside it wherever a reader
+  needs its own policy
+
 ## .enforcement
 
 - a derived value stored or sent across a durable boundary where its root facts could cross = **blocker**
-- a derived value stored beside its own root facts in the same store = **blocker** (a second home)
+- a derived value stored beside its own root facts in the same storage, with no single write path that
+  commits both and no rebuild from the facts = **blocker** (a second home)
+- a raw pii root fact sent where the owner's concept would serve = **blocker** (`rule.forbid.pii-egress`)
 
 ## .see also
 
@@ -46,6 +60,8 @@ root is lost and only the view remains.
 - `define.invariant.boundary.carries-root-facts` — the invariant
 - `rule.require.membership-derived-from-the-commitment`
 - `rule.forbid.root-facts-hidden-in-derived-views`
+- `rule.forbid.pii-egress` · `rule.require.pii-quarantine` (domain.privacy) — the pii exception
+- `rule.require.materialized-entities` (domain.events) — the owner's materialization exception
 
 ---
 

@@ -8,9 +8,9 @@ keeps, tallies, or decides the allocation itself.
 
 a request to the owner's endpoint, decided by the owner's own policy, which may refuse, is a
 request, not a command. a call whose caller's policy decides the owner's change is a command, which
-upstream `rule.forbid.command-messages` forbids.
+`rule.forbid.command-messages` forbids.
 
-a reaction to a past event acts on the event's payload (upstream `rule.require.self-contained-facts`,
+a reaction to a past event acts on the event's payload (`rule.require.self-contained-facts`,
 `rule.forbid.thin-notifications`). a decision on the current state of a scarce or mutable resource
 another of our services owns reads the owner at that moment.
 
@@ -45,8 +45,9 @@ other service store what is left, or decide whether a use fits? yes → blocker.
 
 - `rule.forbid.mirrors-of-intra-org-resources`
 - `rule.require.domain-ownership-registry`
-- `rule.forbid.command-messages` (upstream) — a request the owner decides is no command
-- `rule.require.self-contained-facts`, `rule.forbid.thin-notifications` (upstream) — the reaction side
+- `rule.forbid.command-messages` (domain.events) — a request the owner decides is no command
+- `rule.require.consumer-decides` (domain.events) — the owner's policy decides
+- `rule.require.self-contained-facts`, `rule.forbid.thin-notifications` (domain.events) — the reaction side
 
 ---
 

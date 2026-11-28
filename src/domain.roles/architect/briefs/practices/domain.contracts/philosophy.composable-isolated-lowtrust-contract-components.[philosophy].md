@@ -89,7 +89,7 @@ a proof that cannot be written is a proof that the concept stays in.
 ## .the two directions of a leak
 
 a leak is any concept that crosses a boundary without proof. there are two directions, and the
-second one hides.
+second one hides. the `svc-*` cases in this brief are worked examples; the names are illustrative.
 
 | direction | what crosses | the measured case |
 |---|---|---|
@@ -112,8 +112,8 @@ a fact can cross a boundary in three ways. each has one honest form.
 | way | the honest form | the forbidden forms |
 |---|---|---|
 | **read** | ask the source of truth, when you need the fact, for the smallest answer | read a peer's tables; keep a copy "for speed"; ask for a record when a value would do |
-| **write** | ask the owner to act, through a command it exposes for that purpose | write into a peer's store; push your output into its database on a schedule |
-| **copy** | none, intra-org. a copy of an intra-org fact is a second home with no owner | a mirror, a cache, a daily sync, an "estimate table" fed by another service |
+| **write** | ask the owner to act, through an endpoint that exposes its domain operation; the owner's policy decides, and may refuse (`rule.forbid.command-messages`) | write into a peer's store; push your output into its database on a schedule |
+| **copy** | intra-org, only the read-only copy of the fields a peer acts on, fed by the owner's facts and never decided from (`rule.require.one-writer-per-resource`); any other copy is a second home with no owner | a mirror, a cache, a daily sync, an "estimate table" fed by another service |
 
 a design can meet all three:
 
@@ -239,7 +239,6 @@ the answer is "naught a business requirement needs", cut it.
 - `rule.forbid.unproven-contract-surface` — no exposure without proof
 - `rule.forbid.consumer-shaped-contracts` — the in-leak
 - `rule.forbid.writes-into-a-peer-domain` — the forbidden write
-- `rule.require.contract-surface-proof-in-blueprints` — the table every blueprint owes
 - `rule.always.ask-whether-before-who` — ask whether a fact should cross before who owns it
 - `howto.audit-a-contract-surface` — the procedure
 - `inventory.of=demo.contract-surface._.md` — good and bad demos, case by case
@@ -247,7 +246,7 @@ the answer is "naught a business requirement needs", cut it.
 - `rule.require.model-facts-as-commitments` — who owns a fact
 - `define.control-boundary` — intra-org: cure at the source; extra-org: buffer at the edge
 - `philosophy.domain-as-a-garden` (architect) — decomposed, reusable, idempotent, low-trust contract components; the garden this philosophy keeps alive
-- `rule.require.one-home-per-decision` (domain.abstractions, upstream architect) — the secret, in one home per decision likely to change
+- `rule.require.decision-decomposition` (domain.abstractions) — the secret, in one home per decision likely to change
 
 ---
 

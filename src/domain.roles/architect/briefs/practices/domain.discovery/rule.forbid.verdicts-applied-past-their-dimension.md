@@ -27,7 +27,7 @@ beside the ruled row.
 ## .see also
 
 `rule.always.cure-the-premise-not-the-instance` · `rule.require.dimensions-walked-before-a-type-is-chosen`
-· `catalog.of=driver-rules` (driver) · `rule.always.itemize-the-fulcrums-you-best-guess` (driver)
+· `rule.always.defer-fulcrums-to-last` (driver) · `rule.always.itemize-the-fulcrums-you-best-guess` (driver)
 
 ---
 

@@ -16,15 +16,22 @@ from the facts that cite it.
 
 ## .the boundary
 
-`rule.require.treestruct` (mechanic) sanctions `[...noun][state]?`, e.g. `invoiceDraft`. that is a
-**variant shape**: a type whose fields differ by stage, read off the entity. it stands. this rule
-binds the **stored entity**, whose stage changes while its identity stays. an immutable event named
-in the past tense (`CreditPurchased`) is a fact, and is also out of scope.
+`rule.require.treestruct` (mechanic) sanctions a status suffix, e.g. `invoiceDraft`, and
+`rule.require.ubiqlang` (mechanic) names `invoiceDraft` / `invoiceFinal` for two distinct invoice
+types. each is a **variant shape**: a type whose fields differ by stage, read off the entity. it
+stands. this rule binds the **stored entity**, whose stage changes while its identity stays. an
+immutable event named in the past tense (`CreditPurchased`) is a fact, and is also out of scope.
+
+so `OrderDraft` is fine as a variant type over an `Order`; it is the defect only when it is the
+name of the stored record that later becomes the paid order.
 
 ## .the test
 
-for a persisted entity with a stage word in its name: does the same identity move to another stage
-later? yes → rename it for what it is; derive the stage. no → it is an event or a variant.
+for a name with a stage word in it, ask two questions:
+
+1. is it the name of a stored record, or of a type over one? a type → a variant; allowed
+2. a stored record: does the same identity move to another stage later? yes → rename it for what it
+   is; derive the stage. no → it is an event; allowed
 
 ## .example
 

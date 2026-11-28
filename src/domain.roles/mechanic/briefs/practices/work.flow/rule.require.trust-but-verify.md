@@ -34,6 +34,9 @@ inherited claims that may be stale:
 
 verify each before you act on it.
 
+your own fresh claims count too: a claim about what a field, object, or term "is" carries its
+source beside it, quoted. the quote disagrees → the claim is dead.
+
 ## .pattern
 
 ```
@@ -67,3 +70,9 @@ the orphan processes story:
 
 - action on unverified inherited claim = blocker
 - inherited diagnosis without verification = blocker
+- a claim about a field, object, or term that its own source contradicts = blocker
+- a claim about a field, object, or term with no quote of its source = nitpick
+
+## .demos
+
+- `rule.require.trust-but-verify.demo=claim-against-the-doc-just-read.md` — the claim was the author's own, and the source was in hand

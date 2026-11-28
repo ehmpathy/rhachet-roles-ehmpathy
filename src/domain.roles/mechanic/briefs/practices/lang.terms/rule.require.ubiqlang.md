@@ -4,6 +4,7 @@
 .where:
   - ubiquitous language = the shared, unambiguous vocabulary used by both domain experts and developers
   - this tactic applies to all names: types, variables, functions, slugs, and folders
+  - scope = one bounded context: one word per concept inside it. across contexts, each keeps its native term and translates at the boundary (`rule.require.native-terms-per-bounded-context`, architect)
 
 .why:
   - eliminates ambiguity and cognitive friction

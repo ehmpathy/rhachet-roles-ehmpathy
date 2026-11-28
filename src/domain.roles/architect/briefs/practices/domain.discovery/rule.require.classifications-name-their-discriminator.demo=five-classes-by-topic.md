@@ -6,12 +6,12 @@ a demo of `rule.require.classifications-name-their-discriminator` on a real case
 
 a driver split the sources of invariants into five classes by topic: deals, law, facts,
 architecture, integrity. with no discriminator, two classes overlapped and one was not a class at
-all. the decider found the real cut: nature or nurture, then chosen or imposed (see
-`howto.itemize-constraints._ (upstream, architect)`).
+all. the human found the real cut: nature or nurture, then chosen or imposed (see
+`im_an.obsessive_learner.for.domain.invariants`, learner).
 
 the same driver later drew one table whose rows mixed kinds with a source form ("derived"): two
 axes in one column. a derived case is not a fourth kind. it takes the kind of its least-fixed
-parent (`define.constraint.grain=declaration (upstream, architect)`).
+parent (`define.constraint.grain=declaration`, architect).
 
 ## .which clause each miss broke
 

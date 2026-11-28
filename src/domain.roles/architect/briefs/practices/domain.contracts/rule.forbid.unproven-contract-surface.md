@@ -41,7 +41,7 @@ no → it is forbidden. close it, or never open it.
 - `rule.forbid.consumer-shaped-contracts` — the in-leak
 - `rule.forbid.internal-mechanics-in-cross-service-contracts` — the out-leak
 - `inventory.of=demo.contract-surface._.md`
-- `rule.forbid.shallow-contracts` · `rule.require.narrow-contracts` (domain.abstractions, upstream architect): a knob every caller must set, a raw payload; this rule asks a written proof for each concept
+- `rule.forbid.shallow-contracts` · `rule.require.narrow-contracts` (domain.abstractions): a knob every caller must set, a raw payload; this rule asks a written proof for each concept
 
 ---
 

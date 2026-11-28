@@ -63,7 +63,10 @@ source: the wisher, 2026-10-22, gads route (F39)
 ## .see also
 
 - `rule.forbid.ungrounded-words-in-names` — invented qualifiers are ungrounded words
-- `rule.require.names-qualified-to-the-ecosystem` — the opposite failure: too few qualifiers
+- `rule.require.names-qualified-to-the-ecosystem` — the opposite failure: too few qualifiers.
+  the two agree: an ecosystem prefix passes the delete test only where another product shares the
+  name's readers. read cold across the ecosystem, `ProtoolsLeadgen…` picks out a narrower set than
+  the bare noun, so it is not empty; inside a single-product repo it would be
 
 ---
 

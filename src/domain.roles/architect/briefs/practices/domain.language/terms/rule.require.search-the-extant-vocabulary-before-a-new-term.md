@@ -3,7 +3,7 @@
 ## .what
 
 before a word enters a brief, rule, escalation, or reply as a term, search the extant vocabulary:
-the glossary, the booted briefs, and the briefs of every role the work touches.
+the booted briefs, the briefs of every role the work touches, the code, and any repo glossary.
 
 | the search finds | you |
 |---|---|
@@ -20,7 +20,8 @@ every kind of word used as a term, not only new coinages:
 - **canon words** from another field, where the house may already name the concept
   (`rule.forbid.terms-borrowed-from-foreign-domains`)
 - **admitted synonyms:** a word already in the repo that duplicates the canonical one. presence in
-  the repo is not proof of a house term
+  the repo is not proof of a house term: the extant name stays, a new name uses the canonical word
+  (the extant-name carve-out, `rule.forbid.term.addition.synonym`)
 
 ## .why
 
@@ -47,10 +48,12 @@ surf school. 👎 a brief that says "lesson packs are paused" where the school's
 
 ## .the checks
 
-- **write-time term check:** a hook on brief writes runs the repo's glossary check in strict mode. it
-  fails a word with a near hit, and a known synonym, and names the canonical term
-- **the glossary records synonyms:** each admitted synonym maps to its canonical word, so a hit on
-  the synonym fails rather than passes
+- **write-time term check:** where the repo keeps a glossary check and a write hook that runs it,
+  the check fails a word with a near hit, and a known synonym, and names the canonical term. this
+  package ships neither; the fallback is a search by hand
+  (`rhx grepsafe --pattern '<word>' --path src`)
+- **the glossary records synonyms:** where a glossary exists, each admitted synonym points to its
+  canonical word, so a hit on the synonym fails rather than passes
 - **reviewer:** the lane that reviews new briefs flags synonyms of extant terms
 
 ## .see also

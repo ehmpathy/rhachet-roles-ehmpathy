@@ -20,7 +20,8 @@ the discovery rules never fire on it — and the word spreads through every ston
 for each word of a name (split the camelCase; skip the verb, the cardinality, and connectives),
 one of these must stand:
 
-- **found** — the word names a domain object, operation, or field in `ahbode/*` code
+- **found** — the word names a domain object, operation, or field in the org's code
+  (`rhx git.repo.get lines --repos '<org>/*' --words '<word>'`)
 - **declared** — a `domain.terms/term=<word>._.choice._.md` cluster backs it, with discovery evidence
 
 a word that is neither is **ungrounded**. use the backbone's word, or run discovery and write the
@@ -39,14 +40,15 @@ a word listed in any cluster's `term.synonyms.forbidden` is never allowed, found
 
 ## .the test
 
-for each word: does `rhx glossary.check --names '<name>'` print `✅ allowed`? `❓ absent` →
-ground it or drop it. `⛔ forbidden` → use the canonical word it names. to list every name in a
-file first, run `rhx names.list --from <file>`.
+for each word: is it found or declared? no → ground it or drop it. a forbidden synonym → use the
+canonical word it names. where the repo keeps a glossary check, `--names '<name>'` gives the
+verdict per word; elsewhere search by hand (`howto.check-names-against-the-glossary`). to list
+every name in a file first, run `rhx names.list --from <file>`.
 
 ## .examples
 
-the examples come from a surf school (`define.experience._.demo.surf-school`), so they teach the
-check and assert no ahbode fact.
+the examples come from a surf school (`define.experience._.demo.surf-school`, behaver), so they
+teach the check and assert no real domain's fact.
 
 ### 👎 bad
 
@@ -76,9 +78,9 @@ source: the wisher, 2026-10-22, gads route (`v2026_10_05.feat-gads-prepaid-and-d
 
 ## .see also
 
-- `rule.always.search-the-whole-ahbode-org-for-backbone-groundtruth` — the same search, for names
+- `rule.forbid.questions-the-territory-answers` (mechanic) — read the org's code before you name
 - `rule.require.domain-discovery-for-term-proposals` (architect) — every noun in a name is a proposal
-- `term=service._.choice._.md` — the cluster this case produced
+- `rule.require.persist-domain-term-evidence` (architect) — where a declared word's cluster lives
 - `rule.always.audit-every-name-on-the-first-name-defect` — the battery this rule joins
 
 ---

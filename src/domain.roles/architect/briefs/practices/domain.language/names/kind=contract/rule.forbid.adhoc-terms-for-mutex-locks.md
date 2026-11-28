@@ -34,7 +34,7 @@ operations, types, and prose; and none may be built by hand where `withSimpleMut
 | reservation | a domain word for a seat or a slot set aside |
 | slot, token, baton, gate, guard | vague; each reads as a different mechanism |
 | semaphore | a counted guard with n acquirers; wrong when n = 1 |
-| bare "lock" | hides which kind (row, advisory, file, mutex) |
+| bare "lock" | hides which kind (record, advisory, file, mutex). as a verb it stands: one locks, or acquires, the mutex (`rule.require.mutex-locks-named-mutex`) |
 
 ## .why
 
@@ -84,4 +84,5 @@ cronDriveStop                   = withSimpleMutex(_cronDriveStop, { key: () => '
 - `rule.require.ubiqlang` (mechanic) — one canonical word per concept
 - `rule.forbid.term.addition.synonym` (architect) — no synonym for an extant term
 - `rule.require.term-collision-check` — why the adhoc candidates collide
-- `with-simple-mutex` readme — the mechanism, its isolation tiers, and its caveats (not fenced, not reentrant)
+- `with-simple-mutex` readme (`rhx git.repo.get lines --in ehmpathy/with-simple-mutex --paths 'readme.md'`) — the mechanism, its isolation tiers, and its caveats (not fenced, not reentrant). install it where a guard is needed; this package does not depend on it
+- `rule.forbid.overloaded-terms` — `simple` is on its list, but a name a package exports (`withSimpleMutex`) is cited as code

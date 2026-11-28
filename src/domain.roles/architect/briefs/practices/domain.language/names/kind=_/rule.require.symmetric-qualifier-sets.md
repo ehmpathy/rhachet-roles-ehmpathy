@@ -2,7 +2,7 @@
 
 ## severity: blocker
 
-a qualifier set (`expected` / `detected`, and any set the glossary declares) is a domain claim:
+a qualifier set (`expected` / `detected`, and any set the house declares) is a domain claim:
 each member names one sense of one concept. so every op, field, or type that carries one member
 has a twin that carries the other, with the same inputs, output shape, and home, or the gap is
 declared with its reason. an orphan or a misshapen twin = an absent or misdrawn concept.
@@ -59,7 +59,7 @@ small brains"
 - `rule.forbid.public-steps-of-a-fact` · `rule.require.one-home-per-computation` — the defects an
   orphan usually hides
 - `rule.forbid.mixed-synonym-families` — the word-level twin: one word per sense
-- upstream: `ehmpathy/rhachet-roles-ehmpathy#1238` (architect, layer 2) · `#1230` (qualifier sets)
+- `rule.prefer.symmetric-term-pairs` (architect, `names/kind=_`) — the shape of the words themselves
 
 ---
 

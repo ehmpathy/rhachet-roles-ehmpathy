@@ -34,7 +34,7 @@ where a natural domain word resists every symmetric synonym, keep the domain wor
 ## .enforcement
 
 - a complementary pair with a shape, length, or stem mismatch where a symmetric pair reads clearly = **nitpick**
-- a length gap past the ~2-char floor is graded **blocker** by the prefer twin (`rule.prefer.symmetric-term-pairs`)
+- a length gap past the ~2-char floor = **nitpick** too, the same grade as the prefer twin (`rule.prefer.symmetric-term-pairs`)
 
 ## .see also
 

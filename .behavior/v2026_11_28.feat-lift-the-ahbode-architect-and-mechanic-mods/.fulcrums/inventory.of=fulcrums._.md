@@ -22,3 +22,24 @@
 | F18 | each refusal of `lift.files.from.repo` opens with its error class, not the mode header | clean | best-guess, disputed at peer review | 80% |
 | F20 | the human-grant refusal names the place it guards (`.meter/`, `.branch/.bind/`), not a grant it may not find; 11 extant snaps reworded | clean | best-guess, disputed at peer review | 85% |
 | F19 | `sedreplace.batch`'s suite shims the `npx rhachet run` dispatcher; every replace runs through the real `sedreplace.sh` | clean | best-guess, disputed at peer review | 85% |
+| F21 | each skeptic contradiction is fixed at its outlier, lifted or house | clean | best-guess | 85% |
+| F22 | `For<Scope>` stays; `For<Purpose>` is forbidden | clean | best-guess | 85% |
+| F23 | mixed-synonym-families governs compares only; the clock pair and status suffixes are carved out | clean | best-guess | 85% |
+| F24 | `data` counts as overloaded | clean | best-guess | 75% |
+| F25 | names-qualified-to-the-ecosystem is a blocker only where a product taxonomy is declared | clean | best-guess | 70% |
+| F26 | a length gap in a term pair is a nitpick | clean | best-guess | 80% |
+| F27 | a guard named a bare "lock" is a blocker in both mutex twins | clean | best-guess | 80% |
+| F28 | `glossary.check` is not lifted; the briefs and the lint say so plainly | clean | best-guess | 80% |
+| F29 | catalog layers 5 and 7 are declared inline | clean | best-guess | 80% |
+| F30 | the subdomain rule says "cluster noun"; its filename keeps "primary-noun" | clean | best-guess | 75% |
+| F31 | a type chosen with no recorded dimension walk is a blocker in both twins | clean | best-guess | 80% |
+| F32 | a cross-cut subdomain sits outside the cluster import order | clean | best-guess | 90% |
+| F33 | a peer may call the owner's domain-operation endpoint | clean | best-guess | 88% |
+| F34 | a read-only, event-fed peer copy is allowed | clean | best-guess | 85% |
+| F35 | an entity's lifecycle status stays; an invented flag or stamp goes | clean | best-guess | 82% |
+| F36 | where the root fact is pii, the owner's concept crosses | clean | best-guess | 92% |
+| F37 | bounded retry and requeue are no workaround for an intra-org outage | clean | best-guess | 87% |
+| F38 | a cite to an absent brief is repointed or said inline; no further briefs are lifted | clean | best-guess | 80% |
+| F39 | a no-op with no alarm on a failed read is a blocker | clean | best-guess | 85% |
+| F40 | a correction's prose restatement is a record, not a gate | clean | best-guess | 88% |
+| F41 | the banned m-word reads "picture" in the lifted correction rule | clean | best-guess | 80% |
