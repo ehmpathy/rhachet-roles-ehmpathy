@@ -216,11 +216,9 @@ get_skip_worktree_changed_files() {
     path="${line#* }"
     [[ -L "$root/$path" || -f "$root/$path" ]] || continue
     blob=$(cd "$root" && git rev-parse -q --verify ":$path") || continue
-    if [[ -L "$root/$path" ]]; then
-      now=$(printf '%s' "$(readlink -- "$root/$path")" | git hash-object --stdin)
-    else
-      now=$(cd "$root" && git hash-object -- "$path")
-    fi
+    # a link hashes as its target text, a file as its bytes
+    [[ -L "$root/$path" ]] && now=$(printf '%s' "$(readlink -- "$root/$path")" | git hash-object --stdin)
+    [[ -L "$root/$path" ]] || now=$(cd "$root" && git hash-object -- "$path")
     [[ "$now" != "$blob" ]] && echo "$path"
   done < <(cd "$root" && git -c core.quotepath=off ls-files -v -z | grep -z '^[Ss] ' || true)
   return 0

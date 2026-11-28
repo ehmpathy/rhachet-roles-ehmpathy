@@ -214,16 +214,14 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   # but " \; in single quotes: all but '), so the parts are the same. sets FAST_PARTS (one part
   # per line); nonzero when a run cannot be read (an invalid byte), which is doubt
   fast_set_parts() {
-    local rest="$1" result="" current="" c sq=false dq=false
+    local rest="$1" result="" current="" c re sq=false dq=false
     local re_out='^([^'\''"\&|;]*)(.*)$' re_dq='^([^"\]*)(.*)$' re_sq="^([^']*)(.*)$"
     while [[ -n "$rest" ]]; do
-      if [[ "$sq" == true ]]; then
-        [[ "$rest" =~ $re_sq ]] || return 1
-      elif [[ "$dq" == true ]]; then
-        [[ "$rest" =~ $re_dq ]] || return 1
-      else
-        [[ "$rest" =~ $re_out ]] || return 1
-      fi
+      # the run's pattern, by the quote it sits in (never both)
+      re="$re_out"
+      [[ "$dq" == true ]] && re="$re_dq"
+      [[ "$sq" == true ]] && re="$re_sq"
+      [[ "$rest" =~ $re ]] || return 1
       current+="${BASH_REMATCH[1]}"
       rest="${BASH_REMATCH[2]}"
       [[ -n "$rest" ]] || break
@@ -233,17 +231,17 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
         \') current+="'"; rest="${rest:1}"; [[ "$sq" == true ]] && sq=false || sq=true ;;
         \") current+='"'; rest="${rest:1}"; [[ "$dq" == true ]] && dq=false || dq=true ;;
         \&)
-          if [[ "${rest:1:1}" == "&" ]]; then
-            [[ -n "$result" ]] && result+=$'\n'
-            result+="$current"; current=""; rest="${rest:2}"
-          else
-            current+="&"; rest="${rest:1}"
-          fi
+          # a lone `&` stays in the part; `&&` ends it
+          [[ "${rest:1:1}" == "&" ]] || { current+="&"; rest="${rest:1}"; continue; }
+          [[ -n "$result" ]] && result+=$'\n'
+          result+="$current"; current=""; rest="${rest:2}"
           ;;
         \|)
+          # `|` or `||` ends the part
           [[ -n "$result" ]] && result+=$'\n'
           result+="$current"; current=""
-          if [[ "${rest:1:1}" == "|" ]]; then rest="${rest:2}"; else rest="${rest:1}"; fi
+          rest="${rest:1}"
+          [[ "${rest:0:1}" == "|" ]] && rest="${rest:1}"
           ;;
         \;)
           [[ -n "$result" ]] && result+=$'\n'
@@ -279,10 +277,12 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   declare -A FAST_EXACT=()
   declare -a FAST_PREFIX=()
   fast_load_allowlist() {
-    local sig="v1|" f dir line
+    local sig="v1|" f mark dir line
     local -a lines=()
     for f in "${PERMISSIONS_LAYER_FILES[@]}"; do
-      if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
+      mark=-
+      [[ -f "$f" ]] && mark=+
+      sig+="$f$mark|"
     done
     dir="${PERMISSIONS_WALKUP_DIR:-$PERMISSIONS_CONFIG_DIR}"
     dir="${dir%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=check-permissions"
@@ -327,16 +327,15 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   #         own, so the chain shows those refusals
   FAST_COMMAND=""
   if fast_is_gate_args "$@"; then
-    if fast_get_command "$STDIN_INPUT" && [[ -n "$FAST_COMMAND" ]] && fast_is_forbid_clean "$FAST_COMMAND" && type -P jq > /dev/null; then
-      # shellcheck source=permissions.layers.operations.sh
-      if source "$FAST_HOOK_DIR/permissions.layers.operations.sh" 2> /dev/null; then
-        set_permissions_layer_files nudge
-        # no config dir and no .claude above: no allowlist applies, as the body says below
-        [[ -z "$PERMISSIONS_CONFIG_DIR" ]] && exit 0
-        fast_load_allowlist && fast_is_command_allowed "$FAST_COMMAND" && exit 0
-      fi
-    else
-      fast_run_absorbed_chain "$@"
+    # doubt: the chain judges, and exits
+    fast_get_command "$STDIN_INPUT" && [[ -n "$FAST_COMMAND" ]] && fast_is_forbid_clean "$FAST_COMMAND" && type -P jq > /dev/null || fast_run_absorbed_chain "$@"
+    # proven clear of the checks: an allowed command exits here; any other falls to the body
+    # shellcheck source=permissions.layers.operations.sh
+    if source "$FAST_HOOK_DIR/permissions.layers.operations.sh" 2> /dev/null; then
+      set_permissions_layer_files nudge
+      # no config dir and no .claude above: no allowlist applies, as the body says below
+      [[ -z "$PERMISSIONS_CONFIG_DIR" ]] && exit 0
+      fast_load_allowlist && fast_is_command_allowed "$FAST_COMMAND" && exit 0
     fi
   fi
 fi

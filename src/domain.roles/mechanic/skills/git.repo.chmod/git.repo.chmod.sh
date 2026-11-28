@@ -117,13 +117,10 @@ via_this_link() {
   within "$lex" "$this" && [[ "$lex" != "$this" ]] || return 1
   # the link: .agent/repo=.this itself, or its role=<x> entry (the shape a worktree has)
   rest="${lex#"$this"/}"
-  if [[ -L "$this" ]]; then
-    link="$this"
-  elif [[ -d "$this" && "$rest" == role=*/* && -L "$this/${rest%%/*}" ]]; then
-    link="$this/${rest%%/*}"
-  else
-    return 1
-  fi
+  link=""
+  [[ -L "$this" ]] && link="$this"
+  [[ -z "$link" && -d "$this" && "$rest" == role=*/* && -L "$this/${rest%%/*}" ]] && link="$this/${rest%%/*}"
+  [[ -n "$link" ]] || return 1
   link_real=$(realpath -- "$link") || return 1
   within "$abs" "$link_real" || return 1
   common=$(realpath -- "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)") || return 1
@@ -162,11 +159,8 @@ if (( (NOW_DEC & 07000) != 0 || (NOW_DEC & 0002) != 0 )); then
 fi
 
 # compute the mode after: on adds x wherever r is granted; off clears every x
-if [[ "$EXEC" == "on" ]]; then
-  AFTER_DEC=$(( NOW_DEC | ((NOW_DEC & 0444) >> 2) ))
-else
-  AFTER_DEC=$(( NOW_DEC & ~0111 ))
-fi
+AFTER_DEC=$(( NOW_DEC & ~0111 ))
+[[ "$EXEC" == "on" ]] && AFTER_DEC=$(( NOW_DEC | ((NOW_DEC & 0444) >> 2) ))
 AFTER=$(printf '%o' "$AFTER_DEC")
 
 echo "🐢 sweet"

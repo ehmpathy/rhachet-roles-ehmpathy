@@ -177,19 +177,15 @@ export REFRESH
 # .why = a fixed 20 hid the answer behind "... N more" with no way to
 #        reach it. `all` renders every entry
 ######################################################################
-if [[ -z "$LIMIT" ]]; then
-  LIMIT_N=20
-  LIMIT_PER_REPO_N=10
-elif [[ "$LIMIT" == "all" ]]; then
-  LIMIT_N=2147483647
-  LIMIT_PER_REPO_N="$LIMIT_N"
-elif [[ "$LIMIT" =~ ^[1-9][0-9]*$ ]]; then
-  LIMIT_N="$LIMIT"
-  LIMIT_PER_REPO_N="$LIMIT_N"
-else
+# refuse a value that is neither unset, `all`, nor a positive whole number
+if [[ -n "$LIMIT" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]*$ ]]; then
   emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number or 'all' (got: $LIMIT)"
   exit 2
 fi
+LIMIT_N=20
+LIMIT_PER_REPO_N=10
+[[ "$LIMIT" == "all" ]] && LIMIT=2147483647
+[[ -n "$LIMIT" ]] && LIMIT_N="$LIMIT" && LIMIT_PER_REPO_N="$LIMIT"
 export LIMIT_N LIMIT_PER_REPO_N
 
 ######################################################################

@@ -59,7 +59,8 @@ if [[ -n "$PID" ]]; then
     echo "   └─ fix: --pid <live pid> --seconds <n>"
     exit 2
   fi
-elif [[ -z "$HOOK" || ! -f "$HOOK" ]]; then
+fi
+if [[ -z "$PID" ]] && [[ -z "$HOOK" || ! -f "$HOOK" ]]; then
   echo "✋ ConstraintError: --hook names no file: ${HOOK:-<none>}" | tee /dev/stderr
   echo "   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>"
   exit 2
@@ -69,6 +70,10 @@ fi
 TRACE="$(mktemp)"
 trap 'rm -f "$TRACE"' EXIT
 RC=0
+TARGET="$HOOK"
+[[ -n "$PID" ]] && TARGET="pid $PID, ${SECONDS_FOR}s"
+
+# a live pid: attach for the window
 if [[ -n "$PID" ]]; then
   # an attach that fails must never read as zero starts
   ERRS="$(timeout --signal=INT "$SECONDS_FOR" strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" -p "$PID" 2>&1 >/dev/null)" || true
@@ -77,11 +82,12 @@ if [[ -n "$PID" ]]; then
     echo "   └─ fix: ptrace_scope $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo '?') admits only a descendant; run the process under --hook, or trace as its parent"
     exit 1
   fi
-  TARGET="pid $PID, ${SECONDS_FOR}s"
-else
+fi
+
+# a hook: run it once under the trace
+if [[ -z "$PID" ]]; then
   printf '%s' "$STDIN_TEXT" | env "${ENV_PAIRS[@]+"${ENV_PAIRS[@]}"}" \
     strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" bash "$HOOK" >/dev/null 2>&1 || RC=$?
-  TARGET="$HOOK"
 fi
 STARTS=$(grep -c 'execve(' "$TRACE" || true)
 FORKS=$(grep -cE '(clone3?|v?fork)\(' "$TRACE" || true)

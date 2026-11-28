@@ -74,11 +74,8 @@ print_coconut_hint() {
   local command
   for command in "$@"; do
     index=$((index + 1))
-    if [[ $index -eq $total ]]; then
-      echo "   └─ $command"
-    else
-      echo "   ├─ $command"
-    fi
+    [[ $index -eq $total ]] && { echo "   └─ $command"; continue; }
+    echo "   ├─ $command"
   done
 }
 
@@ -217,16 +214,16 @@ fast_find_current_repo() {
   while :; do
     if [[ -e "$d/.git" || -L "$d/.git" ]]; then
       [[ -O "$d" && ! -L "$d/.git" ]] || return 1
-      if [[ -d "$d/.git" ]]; then
-        gitdir="$d/.git"
-      elif [[ -f "$d/.git" ]]; then
+      gitdir=""
+      [[ -d "$d/.git" ]] && gitdir="$d/.git"
+      if [[ -z "$gitdir" ]]; then
+        # a worktree: its .git file names its gitdir
+        [[ -f "$d/.git" ]] || return 1
         IFS= read -r line < "$d/.git" || return 1
         [[ "$line" == "gitdir: /"* ]] || return 1
         gitdir="${line#gitdir: }"
         fast_is_plain_abs "$gitdir" || return 1
         [[ -O "$gitdir" ]] || return 1
-      else
-        return 1
       fi
       [[ -f "$gitdir/HEAD" ]] || return 1
 
@@ -738,12 +735,12 @@ get_repo_relative_glob() {
 
   # the ancestor's own path within its repo; empty when it IS the repo root
   local reldir=""
-  if [[ "$dir_real" == "$toplevel/"* ]]; then
-    reldir="${dir_real#"$toplevel"/}"
-  elif [[ "$dir_real" != "$toplevel" ]]; then
-    echo "$glob" # outside that repo entirely — leave the caller's string be
+  # outside that repo entirely: leave the caller's string be
+  if [[ "$dir_real" != "$toplevel" && "$dir_real" != "$toplevel/"* ]]; then
+    echo "$glob"
     return 0
   fi
+  [[ "$dir_real" == "$toplevel/"* ]] && reldir="${dir_real#"$toplevel"/}"
 
   [[ -n "$reldir" && -n "$suffix" ]] && echo "$reldir/$suffix" && return 0
   echo "${reldir}${suffix}"

@@ -98,7 +98,7 @@ fast_decode() {
 # parse the payload: sets FAST_TOOL, FAST_PATH, FAST_TEXT_RAW (the scanned field, escaped), and
 # FAST_TEXT_KIND (absent | string); nonzero on any other shape
 fast_parse_payload() {
-  local p="$1" key depth=top seen=" " tool_raw="" path_raw="" content_raw="" new_raw=""
+  local p="$1" key kind depth=top seen=" " tool_raw="" path_raw="" content_raw="" new_raw=""
   local has_content=0 has_new=0 has_tool=0 has_input=0
   # raw control chars are invalid json; with none, the two stand-in bytes cannot collide
   [[ "$p" != *[[:cntrl:]]* ]] || return 1
@@ -120,24 +120,28 @@ fast_parse_payload() {
     # a duplicate key: jq takes the last; doubt
     [[ "$seen" != *" $depth.$key "* ]] || return 1
     seen+="$depth.$key "
-    if [[ "${FAST_REST:0:1}" == '"' ]]; then
+    # the value's kind, from its first char: a string, the tool_input object, or a scalar
+    kind=scalar
+    [[ "${FAST_REST:0:1}" == '"' ]] && kind=string
+    [[ "${FAST_REST:0:1}" == '{' && "$depth" == top ]] && kind=object
+    if [[ "$kind" == string ]]; then
       fast_read_string || return 1
       if [[ "$depth" == top && "$key" == tool_name ]]; then tool_raw="$FAST_STR"; has_tool=1; fi
       if [[ "$depth" == input && "$key" == file_path ]]; then path_raw="$FAST_STR"; fi
       if [[ "$depth" == input && "$key" == content ]]; then content_raw="$FAST_STR"; has_content=1; fi
       if [[ "$depth" == input && "$key" == new_string ]]; then new_raw="$FAST_STR"; has_new=1; fi
-    elif [[ "${FAST_REST:0:1}" == '{' && "$depth" == top ]]; then
+    fi
+    if [[ "$kind" == object ]]; then
       [[ "$key" == tool_input ]] || return 1
       has_input=1
       FAST_REST="${FAST_REST:1}"
       depth=input
-      if [[ "${FAST_REST:0:1}" == '}' ]]; then
-        FAST_REST="${FAST_REST:1}"
-        depth=top
-      else
-        continue
-      fi
-    else
+      # a nonempty object: its first pair comes next
+      [[ "${FAST_REST:0:1}" == '}' ]] || continue
+      FAST_REST="${FAST_REST:1}"
+      depth=top
+    fi
+    if [[ "$kind" == scalar ]]; then
       # a scalar where a field this hook reads is owed is doubt
       [[ "$key" != tool_name && "$key" != tool_input && "$key" != file_path && "$key" != content && "$key" != new_string ]] || return 1
       fast_read_scalar || return 1
@@ -176,20 +180,20 @@ fast_parse_payload() {
 #         and `(lit)` groups, optionally `?`. a required group joins its neighbors; an optional
 #         part ends a run, since a match need not contain it
 fast_set_needle() {
-  local b="$1" run="" best="" c lit
+  local b="$1" run="" best="" c lit opt
   local re_group='^\(([A-Za-z0-9_ -]+)\)(\??)(.*)$'
   while [[ -n "$b" ]]; do
     c="${b:0:1}"
     if [[ "$c" == '(' ]]; then
       [[ "$b" =~ $re_group ]] || return 1
       lit="${BASH_REMATCH[1]}"
-      if [[ -n "${BASH_REMATCH[2]}" ]]; then
-        [[ ${#run} -gt ${#best} ]] && best="$run"
-        run=""
-      else
-        run+="$lit"
-      fi
+      opt="${BASH_REMATCH[2]}"
       b="${BASH_REMATCH[3]}"
+      # a required group joins the run
+      [[ -n "$opt" ]] || { run+="$lit"; continue; }
+      # an optional group ends the run
+      [[ ${#run} -gt ${#best} ]] && best="$run"
+      run=""
       continue
     fi
     [[ "$c" == [A-Za-z0-9_\ -] ]] || return 1
@@ -213,7 +217,8 @@ fast_read_terms() {
   local out alt branch word lines="" blocklist_mark=off allowlist_mark=ok
   local -a branches
   if [[ -f "$FAST_BLOCKLIST_FILE" ]]; then
-    blocklist_mark=ok
+    # doubt until jq reads the file
+    blocklist_mark=doubt
     # the stock blocklist hook's jq, lines 1 and 2: the whole-word and the segment alternation
     if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_BLOCKLIST_FILE" \
       | jq -r '(.terms // []) as $t
@@ -225,6 +230,7 @@ fast_read_terms() {
                            ((.why | strings) // ""),
                            (try ((.alt // []) | join(", ")) catch "")] | @tsv)]
                | .[]' 2> /dev/null); then
+      blocklist_mark=ok
       local first="${out%%$'\n'*}" rest="${out#*$'\n'}"
       local second="${rest%%$'\n'*}"
       for alt in "$first" "$second"; do
@@ -235,19 +241,18 @@ fast_read_terms() {
           lines+="n:$FAST_NEEDLE"$'\n'
         done
       done
-    else
-      blocklist_mark=doubt
     fi
   fi
   if [[ -f "$FAST_ALLOWLIST_FILE" ]]; then
+    # doubt until jq reads the file
+    allowlist_mark=doubt
     # the stock gerunds hook's read: every string, each trimmed by `read`, letters only
     if out=$(sed 's|^[[:space:]]*//.*$||' "$FAST_ALLOWLIST_FILE" | jq -r '.. | strings' 2> /dev/null); then
+      allowlist_mark=ok
       while read -r word; do
         [[ "$word" =~ ^[a-zA-Z]+$ ]] || continue
         lines+="a:${word,,}"$'\n'
       done <<< "$out"
-    else
-      allowlist_mark=doubt
     fi
   fi
   [[ "$blocklist_mark" == doubt ]] && lines=""
@@ -277,10 +282,12 @@ fast_set_claude_dir() {
 declare -a FAST_NEEDLES=()
 declare -A FAST_ALLOWED=()
 fast_load_terms() {
-  local sig="v1|" f dir cache marker line
+  local sig="v1|" f mark dir cache marker line
   local -a lines=()
   for f in "$FAST_BLOCKLIST_FILE" "$FAST_ALLOWLIST_FILE"; do
-    if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
+    mark=-
+    [[ -f "$f" ]] && mark=+
+    sig+="$f$mark|"
   done
   dir=""
   fast_set_claude_dir && dir="${FAST_CLAUDE_DIR%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
@@ -316,11 +323,11 @@ fast_load_terms() {
       for f in "$FAST_BLOCKLIST_FILE" "$FAST_ALLOWLIST_FILE"; do
         [[ -f "$f" && "$f" -nt "$marker" ]] && keep=0
       done
+      # keep the marker as the cache, or drop it
       if [[ "$keep" == 1 ]]; then
         mv -f "$marker" "$cache" 2> /dev/null || rm -f "$marker" 2> /dev/null || true
-      else
-        rm -f "$marker" 2> /dev/null || true
       fi
+      [[ "$keep" == 1 ]] || rm -f "$marker" 2> /dev/null || true
     fi
   fi
 
@@ -415,7 +422,9 @@ fi
 # the doubt path: the three checks, in the order the manifest ran them before the merge
 ######################################################################
 
-if [[ -n "$FAST_LC_SET" ]]; then LC_ALL="$FAST_LC"; else unset LC_ALL; fi
+# restore the caller's LC_ALL, or its absence
+[[ -n "$FAST_LC_SET" ]] && LC_ALL="$FAST_LC"
+[[ -n "$FAST_LC_SET" ]] || unset LC_ALL
 
 # shellcheck source=_absorbed.chain.lib.sh
 source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {

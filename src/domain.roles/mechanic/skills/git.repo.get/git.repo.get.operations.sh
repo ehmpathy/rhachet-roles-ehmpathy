@@ -678,15 +678,12 @@ get_files_at_tree() {
   # .why = git's own message already reached stderr uncaptured, so the
   #        rethrow carries the status only. the turtle frame is emitted by
   #        the caller, which is not inside a command substitution
-  local out
-  if [[ "${IGNORED:-exclude}" == "include" ]]; then
-    # .why = a worktree's gitignored files are still the caller's own inflight
-    #        work: scratch notes, route files, a plan. node_modules is the one
-    #        dir that is never the answer and would drown every other path
-    out="$(git -C "$wtpath" ls-files --cached --others -- ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')" || return 1
-  else
-    out="$(git -C "$wtpath" ls-files --cached --others --exclude-standard)" || return 1
-  fi
+  # .why = a worktree's gitignored files are still the caller's own inflight
+  #        work: scratch notes, route files, a plan. node_modules is the one
+  #        dir that is never the answer and would drown every other path
+  local out pathspec=(--exclude-standard)
+  [[ "${IGNORED:-exclude}" == "include" ]] && pathspec=(-- ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
+  out="$(git -C "$wtpath" ls-files --cached --others "${pathspec[@]}")" || return 1
 
   LC_ALL=C sort -u <<< "$out"
 }
@@ -1819,11 +1816,8 @@ cmd_lines() {
       local grep_args=(-E -n --untracked)
       [[ "${IGNORED:-exclude}" == "include" ]] && grep_args+=(--no-exclude-standard)
       grep_args+=("$WORDS_PATTERN")
-      if [[ -n "$PATHS_GLOB" ]]; then
-        grep_args+=(-- "$PATHS_GLOB")
-      elif [[ "${IGNORED:-exclude}" == "include" ]]; then
-        grep_args+=(-- . ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
-      fi
+      [[ -n "$PATHS_GLOB" ]] && grep_args+=(-- "$PATHS_GLOB")
+      [[ -z "$PATHS_GLOB" && "${IGNORED:-exclude}" == "include" ]] && grep_args+=(-- . ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
 
       matches=$(run_git_grep "${grep_args[@]}" | sed "s|^|$ref:|") \
         || fail_git_in_tree "search" "$tree_path" "$REPO_SLUG"
