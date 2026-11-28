@@ -163,22 +163,25 @@ describe('stop.git-pull-watch-owed.sh', () => {
         await scene.waitForDaemonTicks({ ticks: 3 });
         return { hook, owedAfter, owedLater: getOwed() };
       });
-      then('it exits 2 and prints the alert once on stderr, with why it waited', () => {
-        expect(result.hook.status).toEqual(2);
-        expect(result.hook.stdout).toEqual('');
-        expect(result.hook.stderr).toContain('so where are we at?');
-        expect(
-          result.hook.stderr.split('so where are we at?').length - 1,
-        ).toEqual(1);
-        expect(result.hook.stderr).toMatch(
-          /held \d+ ticks; clone say refused: the say was withheld/,
-        );
-        expect(
-          scene
-            .asMasked(result.hook.stderr)
-            .replace(/held \d+ ticks/, 'held <n> ticks'),
-        ).toMatchSnapshot();
-      });
+      then(
+        'it exits 2 and prints the alert once on stderr, with why it waited',
+        () => {
+          expect(result.hook.status).toEqual(2);
+          expect(result.hook.stdout).toEqual('');
+          expect(result.hook.stderr).toContain('so where are we at?');
+          expect(
+            result.hook.stderr.split('so where are we at?').length - 1,
+          ).toEqual(1);
+          expect(result.hook.stderr).toMatch(
+            /held \d+ ticks; clone say refused: the say was withheld/,
+          );
+          expect(
+            scene
+              .asMasked(result.hook.stderr)
+              .replace(/held \d+ ticks/, 'held <n> ticks'),
+          ).toMatchSnapshot();
+        },
+      );
       then('the alert is cleared, and stays cleared', () => {
         expect(result.owedAfter).toHaveLength(0);
         expect(result.owedLater).toHaveLength(0);
@@ -187,11 +190,14 @@ describe('stop.git-pull-watch-owed.sh', () => {
 
     when('[t3] the stop after that', () => {
       const result = useThen('the hook runs', async () => runHook(SERIAL));
-      then('it says naught and exits 0: each alert prints once, a stop never loops', () => {
-        expect(result.status).toEqual(0);
-        expect(result.stdout).toEqual('');
-        expect(result.stderr).toEqual('');
-      });
+      then(
+        'it says naught and exits 0: each alert prints once, a stop never loops',
+        () => {
+          expect(result.status).toEqual(0);
+          expect(result.stdout).toEqual('');
+          expect(result.stderr).toEqual('');
+        },
+      );
     });
   });
 });
