@@ -93,24 +93,23 @@ export const ROLE_MECHANIC: Role = Role.build({
         //         not registered: check-permissions runs each, in that order, on
         //         any call its fast head cannot prove clean, and merges their
         //         verdicts (see the head of pretooluse.check-permissions.sh)
+        // .note = forbid-terms.gerunds and forbid-terms.blocklist are not registered,
+        //         and forbid-tmp-writes is registered for Read|Bash alone: forbid-on-write
+        //         runs the three, in that order, on any Write or Edit it cannot prove
+        //         clean, and merges their verdicts (see the head of pretooluse.forbid-on-write.sh)
         // 🟡 .note = `timeout` FAILS OPEN. a PreToolUse hook that exceeds it is
         //            killed, and claude code reads a killed hook as NOT blocked
         //            — so the tool call proceeds, unrefused and undiagnosed.
         //            every timeout on this page carries that contract; it is
-        //            called out here because these two gate the highest-cost
-        //            path (a tripped write still forks ~25 / ~20 execs, on the
-        //            exact runqueue contention this role's fork trim targets).
-        //            documented rather than eliminated — a hook with no cap
-        //            hangs every tool call on a deadlock, a worse trade. the
-        //            two hooks carry the full note; see also
+        //            called out here because the write gate covers the highest-cost
+        //            path (a tripped write still runs its three checks and their
+        //            execs, on the exact runqueue contention this role's fork trim
+        //            targets). documented rather than eliminated — a hook with no cap
+        //            hangs every tool call on a deadlock, a worse trade. the two
+        //            term hooks carry the full note; see also
         //            .dream/v2026_09_12.fix.pt5s-hook-timeout-fails-open.md
         {
-          command: asHookCommand('pretooluse.forbid-terms.gerunds'),
-          timeout: 'PT10S',
-          filter: { what: 'Write|Edit', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-terms.blocklist'),
+          command: asHookCommand('pretooluse.forbid-on-write'),
           timeout: 'PT10S',
           filter: { what: 'Write|Edit', when: 'before' },
         },
@@ -122,7 +121,7 @@ export const ROLE_MECHANIC: Role = Role.build({
         {
           command: asHookCommand('pretooluse.forbid-tmp-writes'),
           timeout: 'PT10S',
-          filter: { what: 'Write|Edit|Read|Bash', when: 'before' },
+          filter: { what: 'Read|Bash', when: 'before' },
         },
         {
           command: asHookCommand('pretooluse.forbid-shouted-readme'),

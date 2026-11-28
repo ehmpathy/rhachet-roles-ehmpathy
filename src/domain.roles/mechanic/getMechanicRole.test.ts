@@ -89,25 +89,33 @@ describe('getMechanicRole', () => {
         expect(hook?.filter?.when).toEqual('before');
       });
 
+      // the two term checks run inside forbid-on-write; a second registration would run
+      // each twice on every write the hook cannot prove clean
       then(
-        'forbid-terms.gerunds hook is present and targets Write|Edit',
+        'the two absorbed term checks are not registered on their own',
         () => {
-          const hook = findHook('forbid-terms.gerunds');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Write|Edit');
-          expect(hook?.filter?.when).toEqual('before');
+          expect(
+            ['forbid-terms.gerunds', 'forbid-terms.blocklist'].filter((name) =>
+              findHook(name),
+            ),
+          ).toEqual([]);
         },
       );
 
-      then(
-        'forbid-terms.blocklist hook is present and targets Write|Edit',
-        () => {
-          const hook = findHook('forbid-terms.blocklist');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Write|Edit');
-          expect(hook?.filter?.when).toEqual('before');
-        },
-      );
+      then('forbid-on-write, which runs them, targets Write|Edit', () => {
+        const hook = findHook('pretooluse.forbid-on-write');
+        expect(hook).toBeDefined();
+        expect(hook?.filter?.what).toEqual('Write|Edit');
+        expect(hook?.filter?.when).toEqual('before');
+      });
+
+      // forbid-on-write runs forbid-tmp-writes on a Write or Edit; the Read and Bash half
+      // stays registered on its own
+      then('forbid-tmp-writes targets Read|Bash alone', () => {
+        const hook = findHook('pretooluse.forbid-tmp-writes');
+        expect(hook).toBeDefined();
+        expect(hook?.filter?.what).toEqual('Read|Bash');
+      });
 
       then('check-permissions hook is present and targets Bash', () => {
         const hook = findHook('check-permissions');

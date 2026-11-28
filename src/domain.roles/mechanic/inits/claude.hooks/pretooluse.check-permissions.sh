@@ -301,55 +301,20 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   }
 
   # the doubt path: each absorbed check, then the body (head off), each on the same payload;
-  # then their verdicts merged as hooks.dispatch merges separate rules
-  # .note = a block wins: every blocker's stderr in order, then any crash's stderr; exit 2.
-  #         else a json decision (the body's ask hand-off) is the whole stdout; exit 0. else a
-  #         crash: its stderr, its code. else every stdout, in order; exit 0
+  # then their verdicts merged as hooks.dispatch merges separate rules (_absorbed.chain.lib.sh)
   fast_run_absorbed_chain() {
-    local scratch name hook i rc text json="" crash_code=0 blocked=false
-    local -a codes=() errs=() outs=()
-    scratch="$(mktemp -d)" || { printf '%s\n' "💥 MalfunctionError: check-permissions could not make a scratch dir; the command stays blocked — retry once" >&2; exit 2; }
-    for name in "${FAST_ABSORBED_HOOKS[@]}"; do
-      hook="$FAST_HOOK_DIR/pretooluse.$name.sh"
-      if [[ ! -f "$hook" ]]; then
-        rm -rf "$scratch"
-        printf '%s\n' "💥 MalfunctionError: check-permissions could not find the absorbed check $hook; the command stays blocked — reinstall the mechanic role" >&2
-        exit 2
-      fi
-      rc=0
-      bash "$hook" <<< "$STDIN_INPUT" > "$scratch/${#codes[@]}.out" 2> "$scratch/${#codes[@]}.err" || rc=$?
-      codes+=("$rc")
-    done
-    rc=0
-    MECHANIC_HOOK_FAST_HEAD=off bash "$FAST_HOOK_SELF" "$@" <<< "$STDIN_INPUT" > "$scratch/${#codes[@]}.out" 2> "$scratch/${#codes[@]}.err" || rc=$?
-    codes+=("$rc")
-    for i in "${!codes[@]}"; do
-      text=""; IFS= read -r -d '' text < "$scratch/$i.out" || true; outs+=("$text")
-      text=""; IFS= read -r -d '' text < "$scratch/$i.err" || true; errs+=("$text")
-    done
-    rm -rf "$scratch"
-    for i in "${!codes[@]}"; do
-      [[ "${codes[i]}" == 2 ]] && blocked=true
-    done
-    if [[ "$blocked" == true ]]; then
-      for i in "${!codes[@]}"; do [[ "${codes[i]}" == 2 ]] && printf '%s' "${errs[i]}" >&2; done
-      for i in "${!codes[@]}"; do [[ "${codes[i]}" != 0 && "${codes[i]}" != 2 ]] && printf '%s' "${errs[i]}" >&2; done
+    local name
+    # shellcheck source=_absorbed.chain.lib.sh
+    source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
+      printf '%s\n' "💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role" >&2
       exit 2
-    fi
-    for i in "${!codes[@]}"; do
-      [[ "${outs[i]}" == '{'* && -z "$json" ]] && json="${outs[i]}"
-      [[ "${codes[i]}" != 0 && "$crash_code" == 0 ]] && crash_code="${codes[i]}"
-    done
-    if [[ -n "$json" ]]; then
-      printf '%s' "$json"
-      exit 0
-    fi
-    if [[ "$crash_code" != 0 ]]; then
-      for i in "${!codes[@]}"; do [[ "${codes[i]}" != 0 ]] && printf '%s' "${errs[i]}" >&2; done
-      exit "$crash_code"
-    fi
-    for i in "${!codes[@]}"; do printf '%s' "${outs[i]}"; done
-    exit 0
+    }
+    ABSORBED_CHAIN_HOOKS=()
+    for name in "${FAST_ABSORBED_HOOKS[@]}"; do ABSORBED_CHAIN_HOOKS+=("$FAST_HOOK_DIR/pretooluse.$name.sh"); done
+    ABSORBED_CHAIN_SELF="$FAST_HOOK_SELF"
+    ABSORBED_CHAIN_STDIN="$STDIN_INPUT"
+    ABSORBED_CHAIN_LABEL=check-permissions
+    run_absorbed_chain "$@"
   }
 
   # route the call: allowed => exit 0; proven clear of the checks => the body; doubt => the chain

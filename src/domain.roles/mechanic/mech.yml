@@ -31,18 +31,14 @@ hook:
   # tool gates, before the call
   # .note = forbid-test-background, forbid-sedreplace-special-chars, forbid-suspicious-shell-syntax,
   #         and forbid-stderr-redirect run inside pretooluse.check-permissions, not on their own
-  pretooluse.forbid-terms.gerunds:
+  # .note = forbid-terms.gerunds, forbid-terms.blocklist, and the Write|Edit half of
+  #         forbid-tmp-writes run inside pretooluse.forbid-on-write, not on their own
+  pretooluse.forbid-on-write:
     on: onTool Write|Edit
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-terms.gerunds.sh
+    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-on-write.sh
     timeout: 10
     safety: true
-    why: the write gate of the term rules
-  pretooluse.forbid-terms.blocklist:
-    on: onTool Write|Edit
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-terms.blocklist.sh
-    timeout: 10
-    safety: true
-    why: the write gate of the banned terms
+    why: the write gate of the term rules, the banned terms, and /tmp
   pretooluse.check-permissions:
     on: onTool Bash
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.check-permissions.sh
@@ -50,11 +46,11 @@ hook:
     safety: true
     why: the permission gate of every Bash call, and the four Bash forbid checks it runs on doubt
   pretooluse.forbid-tmp-writes:
-    on: onTool Write|Edit|Read|Bash
+    on: onTool Read|Bash
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-tmp-writes.sh
     timeout: 10
     safety: true
-    why: a write to /tmp escapes the repo and its review
+    why: a read or write of /tmp escapes the repo and its review
   pretooluse.forbid-shouted-readme:
     on: onTool Write|Edit|Read
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-shouted-readme.sh
