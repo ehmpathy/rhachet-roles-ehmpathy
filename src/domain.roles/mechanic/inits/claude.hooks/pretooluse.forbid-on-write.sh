@@ -5,7 +5,8 @@
 #
 # .why  = every Write and Edit paid three hooks: the gerund scan, the blocklist scan, and the
 #         /tmp gate. each started bash, read the payload with jq, and the two term scans read
-#         their jsonc with sed and jq: 9+ process starts for a write that trips none of them
+#         their jsonc with sed and jq: 21 process starts, 34 forks for a write that trips none
+#         of them (rhx measure.hook.starts, three hooks summed)
 #
 # .how  = a proof, then a verdict:
 #         - the payload is the plain shape, the tool is Write or Edit, the path is not /tmp, the

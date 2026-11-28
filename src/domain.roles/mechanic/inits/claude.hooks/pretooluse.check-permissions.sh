@@ -69,7 +69,8 @@
 #           merge their output and exit codes as the dispatcher does
 # .why  = every mechanic Bash call pays this hook; the stock path read the
 #         payload with jq, each settings file with jq, and a sort, then four
-#         more hooks did the same: 16 process starts per clean call
+#         more hooks did the same: 23 process starts, 39 forks per clean call
+#         (rhx measure.hook.starts, `git status`, five hooks summed)
 # .note = bash reads a file one command at a time: a head that exits leaves
 #         the body below unparsed
 # .note = MECHANIC_HOOK_FAST_HEAD=off skips the head: the body alone, as before
