@@ -7,6 +7,7 @@
 #
 # usage:
 #   measure.hook.starts.sh --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
+#   measure.hook.starts.sh --hook <path> --stdin-from <payload.json>   # a payload a hook would refuse on the command line
 #
 # guarantee:
 #   - runs the hook once under strace -f, with stdin and env as given
@@ -23,6 +24,9 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --hook) HOOK="${2:-}"; shift 2 ;;
     --stdin) STDIN_TEXT="${2:-}"; shift 2 ;;
+    --stdin-from)
+      [[ -f "${2:-}" ]] || { echo "✋ ConstraintError: --stdin-from names no file: ${2:-<none>}" | tee /dev/stderr; exit 2; }
+      STDIN_TEXT="$(cat "$2")"; shift 2 ;;
     --env) ENV_PAIRS+=("${2:-}"); shift 2 ;;
     --skill|--repo|--role) shift 2 ;; # forwarded by rhx; not ours
     --help | -h)
