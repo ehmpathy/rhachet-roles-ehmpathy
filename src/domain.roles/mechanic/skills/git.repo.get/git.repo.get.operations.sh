@@ -1816,8 +1816,10 @@ cmd_lines() {
       local grep_args=(-E -n --untracked)
       [[ "${IGNORED:-exclude}" == "include" ]] && grep_args+=(--no-exclude-standard)
       grep_args+=("$WORDS_PATTERN")
-      [[ -n "$PATHS_GLOB" ]] && grep_args+=(-- "$PATHS_GLOB")
-      [[ -z "$PATHS_GLOB" && "${IGNORED:-exclude}" == "include" ]] && grep_args+=(-- . ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
+      # the pathspec: the --paths glob, else the whole tree; node_modules stays out under
+      # --ignored include in every case, as `files --tree` keeps it out
+      grep_args+=(-- "${PATHS_GLOB:-.}")
+      [[ "${IGNORED:-exclude}" == "include" ]] && grep_args+=(':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
 
       matches=$(run_git_grep "${grep_args[@]}" | sed "s|^|$ref:|") \
         || fail_git_in_tree "search" "$tree_path" "$REPO_SLUG"

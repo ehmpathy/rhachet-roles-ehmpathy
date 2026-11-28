@@ -279,7 +279,8 @@ main() {
   fi
 
   # guard: the install rebuilds each patched copy, so refuse while one has
-  # an edit its patch lacks; this runs before any write and any network call
+  # an edit its patch lacks; this runs before the install and any network call, and its
+  # own check writes only a transient, gitignored .install-guard dir it removes after
   if [[ "$(_detect_package_manager "$repo_root")" == "pnpm" ]]; then
     local unsaved=""
     local unsaved_status=0

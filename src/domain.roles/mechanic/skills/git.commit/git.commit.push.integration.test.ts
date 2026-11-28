@@ -1456,8 +1456,8 @@ exec /usr/bin/git "$@"
       '[t0] the hint ends in a digit (an event name like ...submitted.v1)',
       () => {
         then('the pr number is read from the url alone', () => {
-          // clamp (live 2026-11-28): the pr read back as "1554\n1" — the trailer's last
-          //        line, a gh event name, ended in a digit
+          // clamp: gh may trail the url with hint lines whose last line ends in a digit,
+          //        so the pr number is the first /pull/<n> alone
           const tempDir = setupTempRepo({
             meterState: { uses: 3, held: true },
             branch: 'turtle/feature',

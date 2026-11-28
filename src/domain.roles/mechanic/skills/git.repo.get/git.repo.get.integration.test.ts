@@ -2465,6 +2465,27 @@ describe('git.repo.get.sh', () => {
         },
       );
 
+      when(
+        '[t4] lines --tree --ignored include --words with a --paths glob',
+        () => {
+          then('the glob still keeps node_modules out of the search', () => {
+            const { homeDir, gitRoot, cleanup } = genTempDir();
+            try {
+              genWorktreeWithScratch({ gitRoot });
+              const result = runSkill(
+                'lines --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol --paths *.js',
+                { HOME: homeDir },
+              );
+              expect(result.exitCode).toBe(0);
+              expect(result.stdout).not.toContain('node_modules');
+              expect(result.stdout).not.toContain('dependency');
+            } finally {
+              cleanup();
+            }
+          });
+        },
+      );
+
       when('[t3] the same files call with no --ignored', () => {
         then('the scratch note stays hidden, as before', () => {
           const { homeDir, gitRoot, cleanup } = genTempDir();
@@ -2613,9 +2634,25 @@ describe('git.repo.get.sh', () => {
           });
           expect(result.exitCode).toBe(2);
           expect(result.stdout).toContain(
-            "--limit must be a positive whole number or 'all'",
+            "--limit must be a positive whole number of at most 18 digits, or 'all'",
           );
           expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t4] --limit of 19 digits', () => {
+      then('refuses with exit 2, never a wrapped count', () => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const result = runSkill(
+            'files --in testorg/short --limit 9999999999999999999',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('at most 18 digits');
         } finally {
           cleanup();
         }

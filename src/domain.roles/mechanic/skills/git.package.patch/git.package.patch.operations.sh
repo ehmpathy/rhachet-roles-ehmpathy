@@ -61,11 +61,15 @@ as_patch_file_stem() {
 }
 
 ######################################################################
-# .what = the patch file and note file paths, relative to the repo root
+# .what = the patch file path, relative to the repo root
 ######################################################################
 as_patch_rel_path() {
   echo "$PATCHES_DIR_REL/$(as_patch_file_stem "$1")@$2.patch"
 }
+
+######################################################################
+# .what = the note path beside a patch, relative to the repo root
+######################################################################
 as_note_rel_path() {
   echo "$(as_patch_rel_path "$1" "$2").note.md"
 }

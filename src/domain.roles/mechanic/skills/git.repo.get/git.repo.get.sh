@@ -178,8 +178,9 @@ export REFRESH
 #        reach it. `all` renders every entry
 ######################################################################
 # refuse a value that is neither unset, `all`, nor a positive whole number
-if [[ -n "$LIMIT" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]*$ ]]; then
-  emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number or 'all' (got: $LIMIT)"
+# .note = at most 18 digits: 19+ wrap negative in bash arithmetic, as globsafe --head guards
+if [[ -n "$LIMIT" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]{0,17}$ ]]; then
+  emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number of at most 18 digits, or 'all' (got: $LIMIT)"
   exit 2
 fi
 # `all` is a cap no list reaches: the largest count head and bash compare as a whole number

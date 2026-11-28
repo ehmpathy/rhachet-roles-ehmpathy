@@ -90,10 +90,17 @@ TARGET="$HOOK"
 # a live pid: attach for the window
 if [[ -n "$PID" ]]; then
   # an attach that fails must never read as zero starts
-  ERRS="$(timeout --signal=INT "$SECONDS_FOR" strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" -p "$PID" 2>&1 >/dev/null)" || true
+  # .note = timeout exits 124 when the window ends, the normal close; under -qq strace says naught
+  #         on success, so any text or any other exit is a fault
+  STRACE_RC=0
+  ERRS="$(timeout --signal=INT "$SECONDS_FOR" strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" -p "$PID" 2>&1 >/dev/null)" || STRACE_RC=$?
   if [[ "$ERRS" == *"attach"* || "$ERRS" == *"not permitted"* ]]; then
     refuse code=1 head="💥 MalfunctionError: strace could not attach to pid $PID: ${ERRS%%$'\n'*}" \
       fix="ptrace_scope $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo '?') admits only a descendant; run the process under --hook, or trace as its parent"
+  fi
+  if [[ -n "$ERRS" || ( "$STRACE_RC" -ne 0 && "$STRACE_RC" -ne 124 ) ]]; then
+    refuse code=1 head="💥 MalfunctionError: strace failed on pid $PID (exit $STRACE_RC): ${ERRS%%$'\n'*}" \
+      fix="ask your human to run strace -f -p $PID in their own shell to see the fault"
   fi
 fi
 
@@ -103,6 +110,12 @@ if [[ -z "$PID" ]]; then
     strace -f -qq -e trace=execve,clone,clone3,fork,vfork -o "$TRACE" bash "$HOOK" >/dev/null 2>&1 || RC=$?
 fi
 STARTS=$(grep -c 'execve(' "$TRACE" || true)
+
+# a hook trace always records bash's own start; zero means strace never traced it
+if [[ -z "$PID" && "$STARTS" == "0" ]]; then
+  refuse code=1 head="💥 MalfunctionError: strace recorded no start for $HOOK; the trace is broken, never a zero" \
+    fix="ask your human to run strace -f bash $HOOK in their own shell to see the fault"
+fi
 FORKS=$(grep -cE '(clone3?|v?fork)\(' "$TRACE" || true)
 PROGRAMS=$(get_program_counts_of_trace "$TRACE")
 

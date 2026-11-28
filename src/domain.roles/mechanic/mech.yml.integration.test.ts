@@ -15,6 +15,8 @@ import { ROLE_MECHANIC } from './getMechanicRole';
  */
 describe('mech.yml', () => {
   const mechPath = path.join(__dirname, 'mech.yml');
+  // .note = yaml parse returns unknown; the cast reads the file as nested records, and each
+  //         assertion below reads its keys apart, so a shape drift shows as a red key list
   const mech = parse(fs.readFileSync(mechPath, 'utf-8')) as Record<
     string,
     Record<string, Record<string, unknown>>

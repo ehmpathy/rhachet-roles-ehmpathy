@@ -13,6 +13,7 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
     'pretooluse.forbid-worktree-askuser.sh',
   );
 
+  // .what = run the hook on one payload; returns its exit and both streams
   const runHook = (input: { stdin: string }) => {
     const result = spawnSync('bash', [scriptPath], {
       encoding: 'utf-8', // node api param name

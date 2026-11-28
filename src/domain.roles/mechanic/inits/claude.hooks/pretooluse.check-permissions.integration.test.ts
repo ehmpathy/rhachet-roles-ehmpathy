@@ -20,8 +20,8 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *        reads the same on every host, so a snapshot that names it stays stable
  * .note = MECHANIC_HOOK_FAST_HEAD=off: this suite clamps the body's own contract (its renders,
  *         its record, its exit codes). the fast head, and the four forbid checks it runs on
- *         doubt, are clamped by pretooluse.check-permissions.head.integration.test.ts and the
- *         .corpus parity suite
+ *         doubt, are clamped by pretooluse.check-permissions.head.integration.test.ts: its named
+ *         parity case list, and its pins on the absorbed hooks
  */
 const asRunnerEnvWithoutConfigDir = (): NodeJS.ProcessEnv => {
   const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
@@ -1797,7 +1797,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           'Bash(printf:*)',
         ];
 
-        then('begin runs with no prompt', () => {
+        then('set runs with no prompt', () => {
           const result = runHook({
             command:
               'rhx git.package.patch set --package reef-board --mode apply',

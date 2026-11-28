@@ -1040,7 +1040,7 @@ exports[`git.repo.get.sh given: [case47] a worktree with more files than one lis
 "🐢 bummer dude...
 
 🐚 git.repo.get
-   └─ ✋ ConstraintError: --limit must be a positive whole number or 'all' (got: 0)
+   └─ ✋ ConstraintError: --limit must be a positive whole number of at most 18 digits, or 'all' (got: 0)
 
 🥥 did you know?
    ├─ see every form git.repo.get takes, with examples

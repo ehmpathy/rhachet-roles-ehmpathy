@@ -287,7 +287,7 @@ exports[`pretooluse.check-permissions.sh given: [case30] blocked parts carry the
 "
 `;
 
-exports[`pretooluse.check-permissions.sh given: [case30] blocked parts carry their paved alternatives when: [t9] the paved git.package.patch verb, under its own allow lines only then: begin runs with no prompt 1`] = `
+exports[`pretooluse.check-permissions.sh given: [case30] blocked parts carry their paved alternatives when: [t9] the paved git.package.patch verb, under its own allow lines only then: set runs with no prompt 1`] = `
 {
   "code": 0,
   "stderr": "",

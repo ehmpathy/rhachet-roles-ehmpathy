@@ -1,4 +1,5 @@
 import { spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
@@ -291,6 +292,39 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
           'executable `',
           'unquoted >',
         ]);
+      },
+    );
+  });
+
+  given('[case3] the three absorbed hooks the head mirrors by hand', () => {
+    // .note = fast_is_forbid_clean restates the refusal of each of these three in a cheap test;
+    //         a pin per file means a hook edit cannot land while the head's twin goes stale.
+    //         on red: confirm fast_is_forbid_clean still covers each refusal, then re-pin
+    then(
+      'each file still has the content fast_is_forbid_clean was checked against',
+      () => {
+        const pinOf = (name: string): string =>
+          createHash('sha256')
+            .update(fs.readFileSync(path.join(HOOKS_DIR, name)))
+            .digest('hex');
+        expect({
+          'pretooluse.forbid-stderr-redirect.sh': pinOf(
+            'pretooluse.forbid-stderr-redirect.sh',
+          ),
+          'pretooluse.forbid-test-background.sh': pinOf(
+            'pretooluse.forbid-test-background.sh',
+          ),
+          'pretooluse.forbid-sedreplace-special-chars.sh': pinOf(
+            'pretooluse.forbid-sedreplace-special-chars.sh',
+          ),
+        }).toEqual({
+          'pretooluse.forbid-stderr-redirect.sh':
+            'f54bca2348d3ce06e15f4ad3799e6def2cea2d0c00ee0ed1ec50e3cf3598e7a2',
+          'pretooluse.forbid-test-background.sh':
+            '182efc5d3dd102805ab9de4c24d15b31db1c569c924cbe66cba1b7cbe19381ab',
+          'pretooluse.forbid-sedreplace-special-chars.sh':
+            '9adf7c29bd3722c102c4fd7c5acf811ed80ac38b82c4140b5383d23c48486d83',
+        });
       },
     );
   });

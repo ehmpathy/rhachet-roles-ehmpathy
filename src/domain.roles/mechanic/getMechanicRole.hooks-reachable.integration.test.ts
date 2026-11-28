@@ -200,6 +200,7 @@ describe('getMechanicRole · every registered hook is reachable', () => {
 
   /**
    * .what = the commands of this role's registered hooks, plus the hooks they absorb
+   * .why  = an absorbed hook runs only through its absorber, so a reach check must walk both
    */
   const asMechanicReachedCommands = (input: {
     hooks: { command: string; author: string; event: string }[];
@@ -501,7 +502,7 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         const hooks = [
           ...(ROLE_MECHANIC.hooks?.onBrain?.onBoot ?? []),
           ...(ROLE_MECHANIC.hooks?.onBrain?.onTool ?? []),
-          ...(ROLE_MECHANIC.hooks?.onBrain?.onTalk ?? []),
+          ...(ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []),
         ];
         return { commands: hooks.map((hook) => hook.command) };
       });
@@ -518,6 +519,16 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         // ⚠️ the same vacuity class the block below names for the wrapper
         //    filter. one line closes it for both.
         expect(registry.commands.length).toBeGreaterThan(0);
+      });
+
+      then('each of onBoot, onTool, and onStop registers a hook', () => {
+        // a stale key reads as `?? []`, and the total above stays nonzero; one count per key
+        // catches the key that went empty
+        expect({
+          onBoot: (ROLE_MECHANIC.hooks?.onBrain?.onBoot ?? []).length > 0,
+          onTool: (ROLE_MECHANIC.hooks?.onBrain?.onTool ?? []).length > 0,
+          onStop: (ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []).length > 0,
+        }).toEqual({ onBoot: true, onTool: true, onStop: true });
       });
 
       then('every bash-invoked hook path exists on disk', () => {

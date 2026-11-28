@@ -39,8 +39,12 @@ const run = (input: { cwd: string; args: string[]; pathPrefix?: string }) => {
 const modeOf = (input: { path: string }): number =>
   statSync(input.path).mode & 0o7777;
 
-const gitq = (input: { cwd: string; args: string[] }) =>
-  spawnSync(
+/**
+ * .what = run one git command in a fixture, throw on a nonzero exit
+ * .why  = a half-built fixture would read as a skill defect downstream (rule.require.failfast)
+ */
+const gitq = (input: { cwd: string; args: string[] }): void => {
+  const result = spawnSync(
     'git',
     [
       '-c',
@@ -49,8 +53,13 @@ const gitq = (input: { cwd: string; args: string[] }) =>
       'user.email=human@test.com',
       ...input.args,
     ],
-    { cwd: input.cwd },
+    { cwd: input.cwd, encoding: 'utf-8' },
   );
+  if (result.status !== 0)
+    throw new Error(
+      `fixture git ${input.args.join(' ')} failed in ${input.cwd} (exit ${result.status}): ${result.stderr}`,
+    );
+};
 
 const genRepo = (input: { slug: string }): string =>
   realpathSync(genTempDir({ slug: input.slug, git: true }));

@@ -2344,6 +2344,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       binDir: string;
       logPath: string;
     }) => {
+      // .what = one run of the hook, the head as given; returns its verdict and the tools it reached
       const runOnce = (run: { head: 'on' | 'off' }) => {
         fs.rmSync(input.logPath, { force: true });
         const result = spawnSync('bash', [scriptPath], {
@@ -2375,6 +2376,8 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       return { on: runOnce({ head: 'on' }), off: runOnce({ head: 'off' }) };
     };
 
+    // .what = a temp root with self and peer repos, its paths resolved to the physical ones
+    // .why  = the head doubts a symlinked root, so a scene under one would never reach the head
     const genScene = () => {
       const scene = genTempRoot();
       const gitRoot = fs.realpathSync(scene.gitRoot);
@@ -2393,7 +2396,19 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       };
     };
 
-    const CLEAN = (input: { scene: { repoSelf: string; gitRoot: string } }) => [
+    // .what = payloads both modes must permit, each a near miss of a peer path
+    // .note = the first payload swaps a `.` of the root; a root with none would make it the real
+    //         peer path, so the fixture halts there rather than test a blocked call as clean
+    const CLEAN = (input: { scene: { repoSelf: string; gitRoot: string } }) => {
+      if (!input.scene.gitRoot.includes('.'))
+        throw new Error(
+          `fixture: the temp root ${input.scene.gitRoot} has no '.', so the wildcard payload is no near miss`,
+        );
+      return CLEAN_OF(input);
+    };
+    const CLEAN_OF = (input: {
+      scene: { repoSelf: string; gitRoot: string };
+    }) => [
       // a `.` of the root is an ERE wildcard: a path it matches by wildcard alone
       // is no literal path under the root, so both read it as outside
       {
@@ -2429,6 +2444,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       },
       { toolName: 'WebFetch', toolInput: { url: 'https://example.com' } },
     ];
+    // .what = payloads both modes must block, each a reach into the peer repo
     const BLOCKED = (input: { scene: { repoPeer: string } }) => [
       {
         toolName: 'Read',

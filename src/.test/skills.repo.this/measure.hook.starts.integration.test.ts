@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
 done
 cat > "$STUB_DIR/stdin.seen"
 printf '%s' "\${SURF_SPOT:-}" > "$STUB_DIR/env.seen"
-printf '%s\\n' ${TRACE_LINES.map((line) => `'${line}'`).join(' ')} > "$out"
+[ -n "\${STUB_EMPTY:-}" ] || printf '%s\\n' ${TRACE_LINES.map((line) => `'${line}'`).join(' ')} > "$out"
 printf '%s' "\${STUB_ERR:-}" >&2
 exit "\${STUB_RC:-0}"
 `;
@@ -192,6 +192,44 @@ describe('measure.hook.starts.sh', () => {
         expect(result.stdout).not.toContain('starts:');
       });
       then('it writes the same refusal to stderr', () => {
+        expect(result.stderr).toEqual(result.stdout);
+      });
+    });
+
+    when('[t2] strace fails with a fault that names no attach', () => {
+      const result = useBeforeAll(async () =>
+        scene.runSkill({
+          args: ['--pid', String(process.pid), '--seconds', '1'],
+          path: scene.pathWithStub,
+          env: { STUB_ERR: 'strace: -o: write error\n', STUB_RC: '1' },
+        }),
+      );
+      then('it fails loud as a malfunction, never as zero starts', () => {
+        expect(result.code).toEqual(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: strace failed on pid',
+        );
+        expect(result.stdout).not.toContain('starts:');
+        expect(result.stderr).toEqual(result.stdout);
+      });
+    });
+  });
+
+  given('[case4] a hook run whose trace records no start', () => {
+    when('[t0] strace writes an empty trace', () => {
+      const result = useBeforeAll(async () =>
+        scene.runSkill({
+          args: ['--hook', scene.hook],
+          path: scene.pathWithStub,
+          env: { STUB_EMPTY: '1' },
+        }),
+      );
+      then('it fails loud as a malfunction, never as zero starts', () => {
+        expect(result.code).toEqual(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: strace recorded no start',
+        );
+        expect(result.stdout).not.toContain('starts:');
         expect(result.stderr).toEqual(result.stdout);
       });
     });

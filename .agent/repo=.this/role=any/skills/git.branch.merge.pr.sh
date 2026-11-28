@@ -82,9 +82,16 @@ if [[ "$RESTORE" == "true" ]]; then
   [[ "$PR" =~ ^[0-9]+$ ]] || { echo "✋ ConstraintError: --restore needs --pr <n>" | tee /dev/stderr; exit 2; }
   LEFT_PATCH="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.aside.patch"
   [[ -f "$LEFT_PATCH" ]] || { echo "🐢 no aside patch left for pr #$PR; naught to restore"; exit 0; }
-  mapfile -t LEFT_LIST < <(get_all_paths_of_patch "$LEFT_PATCH")
+  # read the paths in the main shell, so a failed numstat halts; an empty list never reaches
+  # `git reset --`, which would unstage the whole index
+  LEFT_PATHS=$(get_all_paths_of_patch "$LEFT_PATCH" 2>&1) || {
+    LEFT_FAULT="💥 MalfunctionError: could not read the paths of $LEFT_PATCH; the patch is kept
+   └─ git said: $LEFT_PATHS"
+    printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
+  }
+  mapfile -t LEFT_LIST <<< "$LEFT_PATHS"
   git apply --3way "$LEFT_PATCH" > /dev/null
-  git reset -q -- "${LEFT_LIST[@]}" || true
+  [[ -n "$LEFT_PATHS" ]] && git reset -q -- "${LEFT_LIST[@]}"
   rm -f "$LEFT_PATCH"
   echo "🐢 restored ${#LEFT_LIST[@]} local edit(s) from pr #$PR's aside patch"
   exit 0

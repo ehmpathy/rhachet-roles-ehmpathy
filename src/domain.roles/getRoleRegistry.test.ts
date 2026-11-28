@@ -23,6 +23,9 @@ import { getRoleRegistry } from './getRoleRegistry';
 describe('getRoleRegistry', () => {
   const GATE = 'claude.hooks/pretooluse.forbid-cross-repo-access';
 
+  // .what = does this role register the cross-repo gate on its tool hooks?
+  // .note = the registry types onTool loosely, so the cast reads it as the hook shape every
+  //         role declares; a role with another shape fails .some at runtime, never passes
   const hasGate = (role: { hooks?: { onBrain?: { onTool?: unknown } } }) =>
     ((role.hooks?.onBrain?.onTool ?? []) as { command: string }[]).some(
       (hook) => hook.command.includes(GATE),
