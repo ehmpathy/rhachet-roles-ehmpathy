@@ -462,4 +462,24 @@ describe('pretooluse.forbid-on-write.sh', () => {
       });
     });
   });
+
+  given('[case5] a sandbox whose chain lib is absent', () => {
+    when('[t0] a write the head cannot prove clean reaches the chain', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genSandbox({ slug: 'forbid-on-write-nolib' });
+        fs.rmSync(path.join(scene.hooksDir, '_absorbed.chain.lib.sh'));
+        return scene.runOne({
+          hook: 'pretooluse.forbid-on-write.sh',
+          stdin: asWrite({ content: `a ${GERUND} reef` }),
+        });
+      });
+      then('it blocks, exit 2, with one malfunction on both streams', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: forbid-on-write could not load',
+        );
+        expect(result.stderr).toEqual(result.stdout);
+      });
+    });
+  });
 });

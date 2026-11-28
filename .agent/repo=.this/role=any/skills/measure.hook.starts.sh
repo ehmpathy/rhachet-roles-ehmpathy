@@ -64,14 +64,14 @@ while [[ $# -gt 0 ]]; do
       exit 0
       ;;
     *)
-      refuse code=2 head="✋ ConstraintError: unknown argument: $1" fix="measure.hook.starts.sh --hook <path> | --pid <pid> --seconds <n>"
+      refuse code=2 head="✋ ConstraintError: unknown argument: $1" fix="rhx measure.hook.starts --hook <path> | --pid <pid> --seconds <n>"
       ;;
   esac
 done
 
 # refuse an absent target or an absent strace
 command -v strace >/dev/null \
-  || refuse code=2 head="✋ ConstraintError: strace is not installed" fix="sudo apt-get install -y strace"
+  || refuse code=2 head="✋ ConstraintError: strace is not installed" fix="ask your human to install strace on this host, then rerun"
 if [[ -n "$PID" ]]; then
   kill -0 "$PID" 2>/dev/null && [[ "$SECONDS_FOR" =~ ^[0-9]+$ ]] \
     || refuse code=2 head="✋ ConstraintError: --pid names no live process, or --seconds is no whole number" fix="--pid <live pid> --seconds <n>"

@@ -20,9 +20,15 @@
 
 set -uo pipefail
 
+# write one message to both streams (rule.require.skill-output-streams)
+emit_both() {
+  printf '%s\n' "$1" || true
+  printf '%s\n' "$1" >&2 || true
+}
+
 # fail closed on a crash: claude code reads any PreToolUse exit but 2 as a permit
 trap '' PIPE
-trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then printf "%s\n" "💥 MalfunctionError: ${0##*/} crashed (exit $hook_exit); the tool call stays blocked" >&2 || true; exit 2; fi' EXIT
+trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then emit_both "💥 MalfunctionError: ${0##*/} crashed (exit $hook_exit); the tool call stays blocked"; exit 2; fi' EXIT
 
 # read the tool name from stdin, with builtins alone
 STDIN_INPUT=""
@@ -33,13 +39,26 @@ RE_TOOL='"tool_name"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_.-]+)"'
 
 case "$TOOL_NAME" in
   EnterWorktree)
-    printf '%s\n' '✋ ConstraintError: EnterWorktree is forbidden to the mechanic: it moves this seat, its cwd and its hooks, into another tree. fix: hand the work to a crew in its own tree (see: rhx clone --help)' >&2
+    emit_both '✋ ConstraintError: EnterWorktree is forbidden to the mechanic
+   └─ why: it moves this seat, its cwd and its hooks, into another tree
+
+🥥 did you know?
+   ├─ hand the work to a crew in its own tree
+   └─ rhx clone --help'
     ;;
   AskUserQuestion)
-    printf '%s\n' '✋ ConstraintError: AskUserQuestion is forbidden to the mechanic: its modal parks the seat until a human answers, and an unattended seat waits for hours. fix: ask in plain chat text (name the question and its options in your reply), and carry on with the work that does not wait on the answer' >&2
+    emit_both '✋ ConstraintError: AskUserQuestion is forbidden to the mechanic
+   └─ why: its modal parks the seat until a human answers, and an unattended seat waits for hours
+
+🥥 did you know?
+   ├─ ask in plain chat text: name the question and its options in your reply
+   └─ carry on with the work that does not wait on the answer'
     ;;
   *)
-    printf '%s\n' "💥 MalfunctionError: ${0##*/} names no tool it knows (tool: '${TOOL_NAME}'); the call stays blocked. fix: register it for EnterWorktree or AskUserQuestion only" >&2
+    emit_both "💥 MalfunctionError: ${0##*/} names no tool it knows (tool: '${TOOL_NAME}'); the call stays blocked
+
+🥥 did you know?
+   └─ register it for EnterWorktree or AskUserQuestion only"
     ;;
 esac
 exit 2

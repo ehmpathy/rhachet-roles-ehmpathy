@@ -36,10 +36,11 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
           }),
         });
         expect(result.exitCode).toBe(2);
-        expect(result.stdout).toBe('');
+        expect(result.stdout).toEqual(result.stderr);
         expect(result.stderr).toContain(
           '✋ ConstraintError: EnterWorktree is forbidden to the mechanic',
         );
+        expect(result.stderr).toContain('🥥 did you know?');
         expect(result.stderr).toContain('rhx clone --help');
         expect(result.stderr).toMatchSnapshot();
       });
@@ -59,6 +60,7 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
         expect(result.stderr).toContain(
           '✋ ConstraintError: AskUserQuestion is forbidden to the mechanic',
         );
+        expect(result.stdout).toEqual(result.stderr);
         expect(result.stderr).toContain('ask in plain chat text');
         expect(result.stderr).toMatchSnapshot();
       });
@@ -77,6 +79,7 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
         expect(result.exitCode).toBe(2);
         expect(result.stderr).toContain('💥 MalfunctionError');
         expect(result.stderr).toContain("tool: 'Read'");
+        expect(result.stdout).toEqual(result.stderr);
         expect(result.stderr).toMatchSnapshot();
       });
     });

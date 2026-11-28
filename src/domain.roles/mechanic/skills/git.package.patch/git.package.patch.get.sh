@@ -117,10 +117,25 @@ if ! has_any_patch_trace "$REPO_ROOT"; then
 fi
 
 ######################################################################
+# .what = in hook mode, name a read fault on both streams, then exit 0
+# .why  = a stop hook never fails the stop; the fault still reaches the
+#         human, with the hand run as the next move
+######################################################################
+say_hook_read_fault() {
+  local block
+  block=$(
+    echo "💥 MalfunctionError: $1"
+    print_coconut_hint "run it by hand to see the fault" "rhx git.package.patch get"
+  )
+  emit_to_both_streams "$block"
+  exit 0
+}
+
+######################################################################
 # read every patch: its state, its repair, and its note
 ######################################################################
 ROWS=$(get_all_patch_rows "$REPO_ROOT" 2>&1) || {
-  [[ "$IS_HOOK" == "true" ]] && { echo "💥 MalfunctionError: $ROOT_LABEL could not read the patch entries; run rhx git.package.patch get"; exit 0; }
+  [[ "$IS_HOOK" == "true" ]] && say_hook_read_fault "$ROOT_LABEL could not read the patch entries"
   refuse_malfunction "$ROOT_LABEL" "the patch entries could not be read" "$ROWS"
 }
 
@@ -136,12 +151,12 @@ STALE_COUNT=0
 while IFS=$'\t' read -r SPEC PATCH_REL MANIFEST; do
   [[ -n "$SPEC" ]] || continue
   STATE_ROW=$(get_patch_state --root "$REPO_ROOT" --spec "$SPEC" --patch "$PATCH_REL" --manifest "$MANIFEST" 2>&1) || {
-    [[ "$IS_HOOK" == "true" ]] && { echo "💥 MalfunctionError: $ROOT_LABEL could not read the state of $SPEC; run rhx git.package.patch get"; exit 0; }
+    [[ "$IS_HOOK" == "true" ]] && say_hook_read_fault "$ROOT_LABEL could not read the state of $SPEC"
     refuse_malfunction "$ROOT_LABEL" "the state of $SPEC could not be read" "$STATE_ROW"
   }
   IFS=$'\t' read -r STATE TARGET REASON <<<"$STATE_ROW"
   NOTE=$(get_patch_note "$REPO_ROOT/$PATCH_REL.note.md" 2>&1) || {
-    [[ "$IS_HOOK" == "true" ]] && { echo "💥 MalfunctionError: $ROOT_LABEL could not read the note of $SPEC; run rhx git.package.patch get"; exit 0; }
+    [[ "$IS_HOOK" == "true" ]] && say_hook_read_fault "$ROOT_LABEL could not read the note of $SPEC"
     refuse_malfunction "$ROOT_LABEL" "the note of $SPEC could not be read" "$NOTE"
   }
   ROW_SPECS+=("$SPEC")

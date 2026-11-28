@@ -128,7 +128,7 @@ if [[ "$LOCAL_OID" != "$HEAD_OID" ]]; then
     echo "✋ ConstraintError: origin/$HEAD_REF lags pr #$PR's head"
     echo "   ├─ local:  ${LOCAL_OID:-absent}"
     echo "   ├─ github: $HEAD_OID"
-    echo "   └─ fix: fetch origin, then rerun"
+    echo "   └─ fix: ask your human to fetch origin in their own shell, then rerun"
   } | tee /dev/stderr
   exit 2
 fi
@@ -194,9 +194,11 @@ restore_aside() {
 MERGE_LOG="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.log"
 if git merge --no-ff --no-commit "origin/$HEAD_REF" > "$MERGE_LOG" 2> "$MERGE_LOG.err"; then
   restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}"
-  echo "   ├─ merged into the index; commit owed"
-  echo "   └─ next: commit the staged merge, local edits left out"
-  echo "      └─ echo \$MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore"
+  echo "   └─ merged into the index; commit owed"
+  echo ""
+  echo "🥥 did you know?"
+  echo "   ├─ commit the staged merge, local edits left out"
+  echo "   └─ echo \$MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore"
   exit 0
 fi
 
@@ -221,7 +223,7 @@ CONFLICTS=$(git diff --name-only --diff-filter=U)
   while IFS= read -r path; do
     [[ -n "$path" ]] && echo "   │     ├─ $path"
   done <<< "$CONFLICTS"
-  [[ ${#ASIDE_LIST[@]} -gt 0 ]] && echo "   │  aside patch, re-apply after the commit: git apply --3way $ASIDE_PATCH"
+  [[ ${#ASIDE_LIST[@]} -gt 0 ]] && echo "   │  aside patch, re-apply after the commit: rhx git.branch.merge.pr --pr $PR --restore"
   echo "   └─ fix: settle each path, stage it (rhx git.stage.add), then commit (rhx git.commit.set); or undo (rhx git.branch.merge.pr --abort)"
 } | tee /dev/stderr
 exit 2

@@ -311,7 +311,9 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
     local name
     # shellcheck source=_absorbed.chain.lib.sh
     source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
-      printf '%s\n' "💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role" >&2
+      local crash="💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role"
+      printf '%s\n' "$crash"
+      printf '%s\n' "$crash" >&2
       exit 2
     }
     ABSORBED_CHAIN_HOOKS=()

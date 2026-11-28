@@ -428,7 +428,9 @@ fi
 
 # shellcheck source=_absorbed.chain.lib.sh
 source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
-  printf '%s\n' "💥 MalfunctionError: forbid-on-write could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the write stays blocked — reinstall the mechanic role" >&2
+  FAST_LOAD_CRASH="💥 MalfunctionError: forbid-on-write could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the write stays blocked — reinstall the mechanic role"
+  printf '%s\n' "$FAST_LOAD_CRASH"
+  printf '%s\n' "$FAST_LOAD_CRASH" >&2
   exit 2
 }
 ABSORBED_CHAIN_HOOKS=(

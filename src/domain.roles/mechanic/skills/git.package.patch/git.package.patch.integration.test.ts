@@ -3723,6 +3723,36 @@ describe('git.package.patch.sh', () => {
     });
   });
 
+  given(
+    '[case12b] a repo whose package.json names patches but will not parse',
+    () => {
+      const scene = useBeforeAll(async () => {
+        const dir = genOnDiskRepo({ slug: 'git-package-patch-bad-manifest' });
+        fs.writeFileSync(
+          path.join(dir, 'package.json'),
+          '{ "pnpm": { "patchedDependencies": ',
+        );
+        return { dir };
+      });
+
+      when('[t0] the onStop hook runs', () => {
+        then(
+          'it never fails the stop, and names the read fault on both streams',
+          () => {
+            const result = runStopHook({ cwd: scene.dir });
+            expect(result.exitCode).toEqual(0);
+            expect(result.stdout).toContain(
+              '💥 MalfunctionError: git.package.patch get could not read the patch entries',
+            );
+            expect(result.stdout).toContain('🥥 did you know?');
+            expect(result.stdout).toContain('rhx git.package.patch get');
+            expect(result.stderr).toEqual(result.stdout);
+          },
+        );
+      });
+    },
+  );
+
   given('[case13] a gated package (rhachet-roles-bhrain) on disk', () => {
     const USES_PATH = path.join(__dirname, 'git.package.patch.uses.sh');
     const GATED = 'rhachet-roles-bhrain';
