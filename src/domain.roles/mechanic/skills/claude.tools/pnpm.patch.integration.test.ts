@@ -153,7 +153,7 @@ describe('pnpm.patch.sh', () => {
       then('pnpm install runs once; the open patch dir is cleared', () => {
         expect(
           fs.readFileSync(path.join(result.fakeBinDir, 'pnpm.calls'), 'utf-8'),
-        ).toEqual('install\n');
+        ).toEqual('install --no-frozen-lockfile\n');
         expect(fs.existsSync(path.join(result.tempDir, editDir))).toBe(false);
       });
     });
@@ -342,9 +342,9 @@ describe('pnpm.patch.sh', () => {
      * .why  = the fake pnpm above proves the patch file and its registration; only
      *         a real install proves pnpm accepts the patch the skill writes
      * .note = a tiny pinned package from the npm registry; pnpm's package cache dir
-     *         sits inside the temp repo, so the host cache stays untouched. `CI` is
-     *         dropped: under it pnpm defaults to a frozen lockfile, and a clone runs
-     *         this skill on a dev box
+     *         sits inside the temp repo, so the host cache stays untouched. `CI=true`
+     *         is forced: under it pnpm defaults to a frozen lockfile, which refuses
+     *         the lockfile change a commit makes on purpose; the skill must still land
      */
     const genRepoInstalledReal = (): {
       tempDir: string;
@@ -356,12 +356,11 @@ describe('pnpm.patch.sh', () => {
         '{ "name": "reef", "version": "0.0.0", "dependencies": { "is-number": "7.0.0" } }\n',
       );
       const env = Object.fromEntries(
-        Object.entries(process.env).filter(
-          ([key]) => key !== 'BASH_ENV' && key !== 'CI',
-        ),
+        Object.entries(process.env).filter(([key]) => key !== 'BASH_ENV'),
       );
       const envReal = {
         ...env,
+        CI: 'true',
         npm_config_store_dir: path.join(tempDir, '.pnpm-cache'),
       };
       const pnpmFound = spawnSync('pnpm', ['--version'], { env: envReal });
@@ -372,7 +371,7 @@ describe('pnpm.patch.sh', () => {
             hint: 'install pnpm (corepack enable pnpm), then rerun',
           },
         );
-      const install = spawnSync('pnpm', ['install'], {
+      const install = spawnSync('pnpm', ['install', '--no-frozen-lockfile'], {
         cwd: tempDir,
         encoding: 'utf-8',
         env: envReal,
