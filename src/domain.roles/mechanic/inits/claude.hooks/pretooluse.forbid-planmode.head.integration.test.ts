@@ -11,7 +11,7 @@ import type { HookRun } from './__test_utils__/asDispatched';
  *         plan mode or block another tool. each payload runs with the head off (jq reads the
  *         tool name, as before) and on; exit, stdout, and stderr must match byte for byte
  * .note = the two inputs the head reads apart from jq are named in [case2], each asserted as it is:
- *         a nested key the matcher never sends, and a host with no jq, where the prior read failed open
+ *         a nested key the matcher never sends, and a host with no jq, where the jq read blocks
  */
 const HOOK = path.join(__dirname, 'pretooluse.forbid-planmode.sh');
 
@@ -100,7 +100,7 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
       },
     );
 
-    // the prior hook fails open with no jq: its `jq … || echo ""` leaves the tool name empty
+    // with no jq, the jq read fails; the hook blocks on that fault, never on an empty name
     when('[t1] an EnterPlanMode call on a host with no jq', () => {
       const result = useBeforeAll(async () => {
         const bash = spawnSync('bash', ['-c', 'command -v bash'], {
@@ -128,9 +128,15 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
           head: { code: head.status, stderr: head.stderr },
         };
       });
-      then('the prior read permits it in silence', () => {
-        expect(result.prior).toEqual({ code: 0, stderr: '' });
-      });
+      then(
+        'the jq read blocks it as a malfunction, never a silent permit',
+        () => {
+          expect(result.prior.code).toEqual(2);
+          expect(result.prior.stderr).toContain(
+            '💥 MalfunctionError: pretooluse.forbid-planmode.sh could not read the tool name with jq',
+          );
+        },
+      );
       then('the head blocks it, as on any host with jq', () => {
         expect(result.head.code).toEqual(2);
         expect(result.head.stderr).toContain('EnterPlanMode is forbidden');

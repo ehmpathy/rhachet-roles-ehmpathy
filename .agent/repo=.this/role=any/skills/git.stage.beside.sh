@@ -88,6 +88,17 @@ BASE_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.base"
 EDIT_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.edit"
 git show "HEAD:$FILE" > "$BASE_COPY"
 cp -- "$FILE" "$EDIT_COPY"
-git merge-file --ours -p "$LOCAL_COPY" "$BASE_COPY" "$EDIT_COPY" > "$FILE" || true
-rm -f "$LOCAL_COPY" "$BASE_COPY" "$EDIT_COPY"
+# --ours settles every overlap, so a nonzero exit is a fault; the worktree is left as the edit, the local copy kept
+MERGED_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.merged"
+MERGE_ERR=$(git merge-file --ours -p "$LOCAL_COPY" "$BASE_COPY" "$EDIT_COPY" 2>&1 > "$MERGED_COPY") || {
+  MERGE_FAULT="   └─ 💥 MalfunctionError: git merge-file could not rebuild the worktree copy
+      ├─ git said: $MERGE_ERR
+      └─ the local copy is kept at $LOCAL_COPY; the index has the staged edit"
+  printf '%s\n' "$MERGE_FAULT"
+  printf '%s\n' "$MERGE_FAULT" >&2
+  rm -f "$BASE_COPY" "$EDIT_COPY" "$MERGED_COPY"
+  exit 1
+}
+cp -- "$MERGED_COPY" "$FILE"
+rm -f "$LOCAL_COPY" "$BASE_COPY" "$EDIT_COPY" "$MERGED_COPY"
 echo "   └─ worktree = the local copy + the edit (the local copy wins an overlap); index = the staged edit"

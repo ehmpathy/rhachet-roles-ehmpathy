@@ -24,12 +24,22 @@ const runSkillOnStaged = (input: {
   hookText: string;
   relPath: string;
   content: string;
+  blobDamaged?: boolean;
 }): { stdout: string; stderr: string; exitCode: number } => {
   const cwd = genTempDir({ slug: input.slug, git: true });
   fs.mkdirSync(path.join(cwd, '.husky'), { recursive: true });
   fs.writeFileSync(path.join(cwd, '.husky', 'check.timestamps.sh'), input.hookText);
   fs.writeFileSync(path.join(cwd, input.relPath), input.content);
   spawnSync('git', ['add', input.relPath], { cwd });
+
+  // drop the staged blob's loose object, so git cannot read the staged content
+  if (input.blobDamaged) {
+    const sha = spawnSync('git', ['rev-parse', `:${input.relPath}`], {
+      cwd,
+      encoding: 'utf-8', // node api param name
+    }).stdout.trim();
+    fs.rmSync(path.join(cwd, '.git', 'objects', sha.slice(0, 2), sha.slice(2)));
+  }
   const result = spawnSync('bash', [SKILL], {
     cwd,
     encoding: 'utf-8', // node api param name
@@ -77,6 +87,28 @@ describe('git.stage.timestamps.sh', () => {
       then('it reports clean, exit 0', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain('clean; the hook will pass');
+      });
+    });
+  });
+
+  given('[case4] a staged file whose blob git cannot read', () => {
+    when('[t0] the skill runs in plan', () => {
+      const result = useBeforeAll(async () =>
+        runSkillOnStaged({
+          slug: 'git-stage-timestamps-badblob',
+          hookText,
+          relPath: 'reef.md',
+          content: 'observed 2026-08-08T14:30:00Z\n',
+          blobDamaged: true,
+        }),
+      );
+
+      then('it halts as a malfunction on both streams, exit 1, never a clean scan', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: could not read the staged blob of reef.md',
+        );
+        expect(result.stderr).toEqual(result.stdout);
       });
     });
   });

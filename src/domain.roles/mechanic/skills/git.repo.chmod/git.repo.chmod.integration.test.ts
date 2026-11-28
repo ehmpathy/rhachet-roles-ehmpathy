@@ -18,10 +18,16 @@ import { genTempDir, given, then, when } from 'test-fns';
  */
 const SKILL = join(__dirname, 'git.repo.chmod.sh');
 
-const run = (input: { cwd: string; args: string[] }) => {
+const run = (input: { cwd: string; args: string[]; pathPrefix?: string }) => {
   const res = spawnSync('bash', [SKILL, ...input.args], {
     cwd: input.cwd,
     encoding: 'utf-8', // node api param name
+    env: input.pathPrefix
+      ? {
+          ...process.env,
+          PATH: `${input.pathPrefix}:${process.env.PATH ?? ''}`,
+        }
+      : process.env,
   });
   return {
     status: res.status,
@@ -244,6 +250,42 @@ describe('git.repo.chmod', () => {
         expect(res.stdout).toContain('beyond the exec bit');
         expect(modeOf({ path: f })).toBe(0o666);
       });
+    });
+  });
+
+  given('[case4] a chmod that the system refuses', () => {
+    const root = genRepo({ slug: 'git-repo-chmod-eperm' });
+    const file = join(root, 'tool.sh');
+    writeFileSync(file, '#!/bin/sh\n', { mode: 0o644 });
+    const stubBin = genDir({ slug: 'git-repo-chmod-stub' });
+    writeFileSync(
+      join(stubBin, 'chmod'),
+      '#!/bin/sh\necho "chmod: cannot set the mode of \'$2\': Operation not permitted" >&2\nexit 1\n',
+      { mode: 0o755 },
+    );
+
+    when('[t0] apply on', () => {
+      then(
+        'it names the fault as a malfunction on both streams, exit 1',
+        () => {
+          const res = run({
+            cwd: root,
+            args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'apply'],
+            pathPrefix: stubBin,
+          });
+          expect(res.status).toBe(1);
+          expect(res.stdout).toContain(
+            '💥 MalfunctionError: could not set mode 755',
+          );
+          expect(res.stdout).toContain('Operation not permitted');
+          // stdout carries the plan tree, then the fault; stderr carries the fault alone
+          expect(res.stderr).toContain(
+            '💥 MalfunctionError: could not set mode 755',
+          );
+          expect(res.stdout).toContain(res.stderr.trim());
+          expect(modeOf({ path: file })).toBe(0o644);
+        },
+      );
     });
   });
 

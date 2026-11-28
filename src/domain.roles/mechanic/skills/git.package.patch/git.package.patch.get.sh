@@ -96,11 +96,26 @@ fi
   "given: $WHEN"
 
 ######################################################################
+# .what = in hook mode, name a read fault on both streams, then exit 0
+# .why  = a stop hook never fails the stop; the fault still reaches the
+#         human, with the hand run as the next move
+######################################################################
+say_hook_read_fault() {
+  local block
+  block=$(
+    echo "💥 MalfunctionError: $1"
+    print_coconut_hint "run it by hand to see the fault" "rhx git.package.patch get"
+  )
+  emit_to_both_streams "$block"
+  exit 0
+}
+
+######################################################################
 # gate 2: repo shape
 # .note = the hook runs in every repo: one with no patch costs a few file tests
 ######################################################################
 REPO_ROOT=$(get_repo_root 2>&1) || {
-  [[ "$IS_HOOK" == "true" ]] && exit 0
+  [[ "$IS_HOOK" == "true" ]] && say_hook_read_fault "$ROOT_LABEL could not read the repo root"
   refuse_malfunction "$ROOT_LABEL" "git could not read the repo root" "$REPO_ROOT"
 }
 if [[ -z "$REPO_ROOT" ]]; then
@@ -115,21 +130,6 @@ if ! has_any_patch_trace "$REPO_ROOT"; then
   print_tree_leaf "patches" "none" true
   exit 0
 fi
-
-######################################################################
-# .what = in hook mode, name a read fault on both streams, then exit 0
-# .why  = a stop hook never fails the stop; the fault still reaches the
-#         human, with the hand run as the next move
-######################################################################
-say_hook_read_fault() {
-  local block
-  block=$(
-    echo "💥 MalfunctionError: $1"
-    print_coconut_hint "run it by hand to see the fault" "rhx git.package.patch get"
-  )
-  emit_to_both_streams "$block"
-  exit 0
-}
 
 ######################################################################
 # read every patch: its state, its repair, and its note

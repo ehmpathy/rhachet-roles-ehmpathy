@@ -52,6 +52,21 @@ eval "$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTER
   exit 1
 }
 
+# halt on a staged blob git could not read: it must never read as a clean file
+# args: $1 = the path, $2 = what git said
+say_blob_fault() {
+  local fault="💥 MalfunctionError: could not read the staged blob of $1
+   └─ git said: $2"
+  printf '%s\n' "$fault"
+  printf '%s\n' "$fault" >&2
+  exit 1
+}
+
+# the hit lines of a text, as "<line>:<text>", durations struck first; empty if none
+get_all_hits_in() {
+  sed -E "s/$DURATION_PATTERN//g" <<< "$1" | grep -nIE "$TIMESTAMP_PATTERN" || [[ $? -eq 1 ]]
+}
+
 # scan each staged blob
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | tee /dev/stderr; exit 2; }
 
@@ -61,7 +76,8 @@ HIT_FILES=()
 while IFS= read -r file; do
   [[ -n "$file" ]] || continue
   case "$file" in *.ts | *.sh) continue ;; esac
-  matches=$(git show ":$file" | sed -E "s/$DURATION_PATTERN//g" | grep -nIE "$TIMESTAMP_PATTERN" || true)
+  blob=$(git show ":$file" 2>&1) || say_blob_fault "$file" "$blob"
+  matches=$(get_all_hits_in "$blob")
   [[ -n "$matches" ]] || continue
   HIT_FILES+=("$file")
   while IFS= read -r m; do
@@ -108,7 +124,8 @@ done
 # confirm the hook would pass now
 LEFT=0
 for file in "${HIT_FILES[@]}"; do
-  if git show ":$file" | sed -E "s/$DURATION_PATTERN//g" | grep -qIE "$TIMESTAMP_PATTERN"; then
+  blob=$(git show ":$file" 2>&1) || say_blob_fault "$file" "$blob"
+  if [[ -n "$(get_all_hits_in "$blob")" ]]; then
     LEFT=$((LEFT + 1))
     echo "   ✋ still a hit: $file"
   fi

@@ -211,7 +211,7 @@ print_aside_set_failure() {
 ######################################################################
 get_skip_worktree_changed_files() {
   local root line path blob now
-  root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+  root=$(git rev-parse --show-toplevel) || return 1
   while IFS= read -r -d '' line; do
     path="${line#* }"
     [[ -L "$root/$path" || -f "$root/$path" ]] || continue
@@ -220,17 +220,23 @@ get_skip_worktree_changed_files() {
     [[ -L "$root/$path" ]] && now=$(printf '%s' "$(readlink -- "$root/$path")" | git hash-object --stdin)
     [[ -L "$root/$path" ]] || now=$(cd "$root" && git hash-object -- "$path")
     [[ "$now" != "$blob" ]] && echo "$path"
-  done < <(cd "$root" && git -c core.quotepath=off ls-files -v -z | grep -z '^[Ss] ' || true)
+  done < <(set -o pipefail; cd "$root" && git -c core.quotepath=off ls-files -v -z | { grep -z '^[Ss] ' || [[ $? -eq 1 ]]; })
+  # a failed index read fails the list; grep's own "no match" (exit 1) does not
+  wait $! || return 1
   return 0
 }
 
 ######################################################################
 # get unstaged paths plus skip-worktree paths with a local change
 # returns: newline-separated list of file paths, each once
+# .note = a failed read of either list fails this one, so begin halts
+#         rather than set aside an incomplete list
 ######################################################################
 get_unstaged_files_with_skip_worktree() {
-  { get_unstaged_files; get_skip_worktree_changed_files; } | awk 'length && !seen[$0]++'
-  return 0
+  local unstaged skipped
+  unstaged=$(get_unstaged_files) || return 1
+  skipped=$(get_skip_worktree_changed_files) || return 1
+  printf '%s\n%s\n' "$unstaged" "$skipped" | awk 'length && !seen[$0]++'
 }
 
 ######################################################################
@@ -241,12 +247,14 @@ get_unstaged_files_with_skip_worktree() {
 get_skip_worktree_paths_of() {
   local paths root line
   read_named_args "$@"
-  root=$(git rev-parse --show-toplevel)
+  root=$(git rev-parse --show-toplevel) || return 1
   local list=()
   mapfile -t list <<< "$paths"
   while IFS= read -r -d '' line; do
     echo "${line#* }"
-  done < <(cd "$root" && git --literal-pathspecs -c core.quotepath=off ls-files -v -z -- "${list[@]}" | grep -z '^[Ss] ' || true)
+  done < <(set -o pipefail; cd "$root" && git --literal-pathspecs -c core.quotepath=off ls-files -v -z -- "${list[@]}" | { grep -z '^[Ss] ' || [[ $? -eq 1 ]]; })
+  # a failed index read fails the list; grep's own "no match" (exit 1) does not
+  wait $! || return 1
   return 0
 }
 

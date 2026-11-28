@@ -119,7 +119,14 @@ if [[ "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
 fi
 
 # read the pr's head from github
-read -r HEAD_REF HEAD_OID <<< "$(get_pr_head_of "$PR")"
+PR_HEAD=$(get_pr_head_of "$PR" 2>&1) || {
+  PR_FAULT="💥 MalfunctionError: could not read pr #$PR from github
+   └─ gh said: $PR_HEAD"
+  printf '%s\n' "$PR_FAULT"
+  printf '%s\n' "$PR_FAULT" >&2
+  exit 1
+}
+read -r HEAD_REF HEAD_OID <<< "$PR_HEAD"
 LOCAL_OID=$(git rev-parse --verify --quiet "origin/$HEAD_REF" || true)
 
 # refuse a stale local ref
@@ -176,8 +183,9 @@ fi
 
 # put the aside edits back; name a patch that will not re-apply
 # args: --patch <file> -- <path>...  (no paths → naught to restore)
+# returns: 2 when the patch will not re-apply; the patch stays on disk
 restore_aside() {
-  local patch="$2"
+  local patch="$2" fault
   shift 3
   [[ $# -eq 0 ]] && return 0
   if git apply --3way "$patch" > /dev/null; then
@@ -186,25 +194,32 @@ restore_aside() {
     echo "   ├─ restored: $# local edit(s)"
     return 0
   fi
-  echo "   ├─ ✋ ConstraintError: local edits did not re-apply; patch kept at $patch" | tee /dev/stderr
+  fault="   ├─ ✋ ConstraintError: local edits did not re-apply; patch kept at $patch"
+  printf '%s\n' "$fault"
+  printf '%s\n' "$fault" >&2
+  return 2
 }
 
 # merge, no commit: the commit goes through rhx git.commit.set, so the
 # repo's commit hooks and the seaturtle attribution apply to it
 MERGE_LOG="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.log"
 if git merge --no-ff --no-commit "origin/$HEAD_REF" > "$MERGE_LOG" 2> "$MERGE_LOG.err"; then
-  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}"
+  # the merge landed; a restore that failed still owes the caller exit 2
+  RESTORE_CODE=0
+  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}" || RESTORE_CODE=$?
   echo "   └─ merged into the index; commit owed"
   echo ""
   echo "🥥 did you know?"
+  [[ "$RESTORE_CODE" == "0" ]] || echo "   ├─ after the commit, re-apply the local edits: rhx git.branch.merge.pr --pr $PR --restore"
   echo "   ├─ commit the staged merge, local edits left out"
   echo "   └─ echo \$MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore"
-  exit 0
+  exit "$RESTORE_CODE"
 fi
 
 # no merge in progress → git refused before it began
 if ! git rev-parse --verify --quiet MERGE_HEAD > /dev/null; then
-  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}"
+  # this branch exits 2 below; a restore fault has already printed its own line
+  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}" || :
   {
     echo "   ├─ ✋ ConstraintError: git refused to begin the merge; naught changed"
     echo "   │  └─ git said"

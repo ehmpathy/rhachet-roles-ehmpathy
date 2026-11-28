@@ -18,7 +18,7 @@ env -u BASH_ENV -u ENV strace -f -qq -o <out> -e trace=execve,vfork,fork,clone,c
 - strip `BASH_ENV` and `ENV`: a box's own shell setup file adds a read, and a start, to every run
 - warm the caches first: the first call builds them
 - name the files read, not only count them, so a new read breaks the suite
-- assert the counts in the suite (`expect(after.starts).toEqual(0)`); where strace is absent, print `COUNTS unavailable` and assert on the parity corpus alone
+- assert the counts in the suite (`expect(after.starts).toEqual(0)`). a suite that counts with strace throws a `ConstraintError` where strace is absent, with the install named as a sponsor ask; it never skips. a suite that must run on a host with no strace counts with stub bins on PATH that log each call (the cross-repo fast head suite), or with a PATH of one empty dir (the write gate suite): each a real count, red when a start occurs
 
 ## .the case (2026-11-26, uladkasach/nheuron)
 

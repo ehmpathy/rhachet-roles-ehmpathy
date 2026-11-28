@@ -49,7 +49,16 @@ TOOL_NAME=""
 if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off && "$STDIN_INPUT" == *'"tool_name":"EnterPlanMode"'* ]]; then
   TOOL_NAME="EnterPlanMode"
 fi
-[[ -n "$TOOL_NAME" ]] || TOOL_NAME=$(echo "$STDIN_INPUT" | jq -r '.tool_name // empty' 2>/dev/null || echo "")
+# a failed jq read (absent, killed, or a payload it cannot parse) blocks: an empty name would permit
+if [[ -z "$TOOL_NAME" ]]; then
+  TOOL_NAME=$(printf '%s' "$STDIN_INPUT" | jq -r '.tool_name // empty' 2>&1) || {
+    jq_fault="💥 MalfunctionError: ${0##*/} could not read the tool name with jq; the tool call stays blocked
+   └─ jq said: ${TOOL_NAME:-naught}"
+    printf '%s\n' "$jq_fault" || true
+    printf '%s\n' "$jq_fault" >&2 || true
+    exit 2
+  }
+fi
 
 # only block EnterPlanMode
 if [[ "$TOOL_NAME" != "EnterPlanMode" ]]; then

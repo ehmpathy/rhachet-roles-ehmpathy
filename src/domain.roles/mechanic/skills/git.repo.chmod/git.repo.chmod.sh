@@ -47,6 +47,22 @@ refuse() {
   exit 2
 }
 
+# malfunction: the system did not honor the write; both streams, exit 1
+malfunction() {
+  local headline="$1" detail="$2" frame
+  frame="🐢 bummer dude...
+
+🐚 $SKILL
+   └─ 💥 MalfunctionError: $headline
+      └─ $detail
+
+🥥 did you know?
+   └─ check the file's mount and owner, then rerun"
+  echo "$frame"
+  echo "$frame" >&2
+  exit 1
+}
+
 usage() {
   cat <<'EOF'
 🐚 git.repo.chmod
@@ -193,8 +209,10 @@ if [[ "$RUN_MODE" == "plan" ]]; then
 fi
 
 # apply, then read back
-[[ "$AFTER" != "$NOW" ]] && chmod "$AFTER" "$ABS"
+if [[ "$AFTER" != "$NOW" ]]; then
+  CHMOD_ERR=$(chmod "$AFTER" "$ABS" 2>&1) || malfunction "could not set mode $AFTER on $REL" "chmod said: $CHMOD_ERR"
+fi
 READ=$(stat -c '%a' "$ABS")
-[[ "$READ" == "$AFTER" ]] || refuse "read-back differs: wanted $AFTER, read $READ for $REL" "" "check the file's mount and owner"
+[[ "$READ" == "$AFTER" ]] || malfunction "read-back differs: wanted $AFTER, read $READ for $REL" "the filesystem did not keep the write"
 echo "   ├─ after: $AFTER"
 echo "   └─ applied; read back: $READ"
