@@ -9,7 +9,7 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *         drifts, or a refusal that reads as a measure, would ship a false claim
  * .note = a stub strace on PATH writes a known trace and records what it was handed, so the
  *         suite needs no ptrace grant and no strace install; the real strace is the skill's
- *         own dependency, named by its refusal in [case2]
+ *         own dependency, named by its refusal in [case3]
  */
 const SKILL = path.join(
   __dirname,
@@ -36,6 +36,7 @@ done
 cat > "$STUB_DIR/stdin.seen"
 printf '%s' "\${SURF_SPOT:-}" > "$STUB_DIR/env.seen"
 printf '%s\\n' ${TRACE_LINES.map((line) => `'${line}'`).join(' ')} > "$out"
+printf '%s' "\${STUB_ERR:-}" >&2
 exit "\${STUB_RC:-0}"
 `;
 
@@ -155,7 +156,48 @@ describe('measure.hook.starts.sh', () => {
     });
   });
 
-  given('[case2] an input the skill refuses', () => {
+  given('[case2] a live pid traced over a window', () => {
+    when('[t0] the attach succeeds', () => {
+      const result = useBeforeAll(async () =>
+        scene.runSkill({
+          args: ['--pid', String(process.pid), '--seconds', '1'],
+          path: scene.pathWithStub,
+        }),
+      );
+      then('it counts the trace and names the pid as its target', () => {
+        expect(result.code).toEqual(0);
+        expect(result.stdout).toContain(
+          `├─ target: pid ${process.pid}, 1s`,
+        );
+        expect(result.stdout).toContain('├─ starts: 2 (execve)');
+      });
+    });
+
+    when('[t1] the attach is not permitted', () => {
+      const result = useBeforeAll(async () =>
+        scene.runSkill({
+          args: ['--pid', String(process.pid), '--seconds', '1'],
+          path: scene.pathWithStub,
+          env: {
+            STUB_ERR:
+              'strace: attach: ptrace(PTRACE_SEIZE, 1): Operation not permitted\n',
+          },
+        }),
+      );
+      then('it fails loud as a malfunction, never as zero starts', () => {
+        expect(result.code).toEqual(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: strace could not attach to pid',
+        );
+        expect(result.stdout).not.toContain('starts:');
+      });
+      then('it writes the same refusal to stderr', () => {
+        expect(result.stderr).toEqual(result.stdout);
+      });
+    });
+  });
+
+  given('[case3] an input the skill refuses', () => {
     const cases: {
       title: string;
       args: (input: { hook: string }) => string[];
