@@ -98,6 +98,19 @@ REPO_ROOT=$(realpath "$(git rev-parse --show-toplevel)")
 
 within() { [[ "$1" == "$2" || "$1" == "$2/"* ]]; }
 
+# does an octal mode ($1) carry setuid, setgid, sticky, or world-write?
+is_mode_beyond_exec() {
+  local dec=$((8#$1))
+  (( (dec & 07000) != 0 || (dec & 0002) != 0 ))
+}
+
+# an octal mode ($1) with its exec bits per $2: on adds x wherever r is granted; off clears every x
+as_mode_with_exec() {
+  local dec=$((8#$1))
+  [[ "$2" == "on" ]] && printf '%o' $(( dec | ((dec & 0444) >> 2) )) && return 0
+  printf '%o' $(( dec & ~0111 ))
+}
+
 # refuse an absent file
 if [[ ! -e "$PATH_IN" && ! -L "$PATH_IN" ]]; then
   refuse "file is absent: $PATH_IN" "" "name a file that exists in the repo"
@@ -151,17 +164,14 @@ fi
 REL="${ABS#"$REPO_ROOT"/}"
 [[ -n "$VIA_LINK" ]] && REL="$ABS"  # the real path, in the main worktree
 NOW=$(stat -c '%a' "$ABS")
-NOW_DEC=$((8#$NOW))
 
 # refuse any bit beyond rwx of owner, group, other, or world-write
-if (( (NOW_DEC & 07000) != 0 || (NOW_DEC & 0002) != 0 )); then
+if is_mode_beyond_exec "$NOW"; then
   refuse "file carries a mode beyond the exec bit: $REL is $NOW" "setuid, setgid, sticky, or world-write is never touched here" "cure the mode by a human hand; this skill moves only the exec bit"
 fi
 
-# compute the mode after: on adds x wherever r is granted; off clears every x
-AFTER_DEC=$(( NOW_DEC & ~0111 ))
-[[ "$EXEC" == "on" ]] && AFTER_DEC=$(( NOW_DEC | ((NOW_DEC & 0444) >> 2) ))
-AFTER=$(printf '%o' "$AFTER_DEC")
+# the mode after
+AFTER=$(as_mode_with_exec "$NOW" "$EXEC")
 
 echo "🐢 sweet"
 echo ""

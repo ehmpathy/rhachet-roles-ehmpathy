@@ -182,9 +182,11 @@ if [[ -n "$LIMIT" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]*$ ]]; then
   emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number or 'all' (got: $LIMIT)"
   exit 2
 fi
+# `all` is a cap no list reaches: the largest count head and bash compare as a whole number
+LIMIT_ALL_N=2147483647
 LIMIT_N=20
 LIMIT_PER_REPO_N=10
-[[ "$LIMIT" == "all" ]] && LIMIT=2147483647
+[[ "$LIMIT" == "all" ]] && LIMIT="$LIMIT_ALL_N"
 [[ -n "$LIMIT" ]] && LIMIT_N="$LIMIT" && LIMIT_PER_REPO_N="$LIMIT"
 export LIMIT_N LIMIT_PER_REPO_N
 

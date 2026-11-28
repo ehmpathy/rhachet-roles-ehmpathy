@@ -1287,7 +1287,16 @@ is_patch_fit() {
 # usage: get_patch_unsaved_edits --root <root> --spec <name@version> --patch <rel>
 ######################################################################
 get_patch_unsaved_edits() {
-  local root="$2" spec="$4" patch_rel="$6"
+  local root="" spec="" patch_rel=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --root) root="$2" ;;
+      --spec) spec="$2" ;;
+      --patch) patch_rel="$2" ;;
+      *) echo "get_patch_unsaved_edits: unknown arg $1" >&2; return 2 ;;
+    esac
+    shift $(( $# > 1 ? 2 : 1 ))
+  done
   local name version dirs_raw dir
   name=$(as_package_name "$spec")
   version=$(as_package_version "$spec")

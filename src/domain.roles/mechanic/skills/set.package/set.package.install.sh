@@ -210,6 +210,20 @@ _get_all_unsaved_patch_edits() {
 }
 
 ######################################################################
+# the spec, or the file, of one unsaved-edit line ("<spec>\t<dir>\t<file>")
+######################################################################
+_as_unsaved_edit_spec() {
+  local spec dir file
+  IFS=$'\t' read -r spec dir file <<<"$1"
+  printf '%s' "$spec"
+}
+_as_unsaved_edit_file() {
+  local spec dir file
+  IFS=$'\t' read -r spec dir file <<<"$1"
+  printf '%s' "$file"
+}
+
+######################################################################
 # install package
 ######################################################################
 _install_package() {
@@ -281,7 +295,7 @@ main() {
     fi
     if [[ -n "$unsaved" ]]; then
       local unsaved_spec
-      unsaved_spec=$(echo "$unsaved" | head -n 1 | cut -f1)
+      unsaved_spec=$(_as_unsaved_edit_spec "${unsaved%%$'\n'*}")
       OUTPUT_STREAM="both"
       print_turtle_header "bummer dude..."
       print_tree_start "set.package.install"
@@ -295,7 +309,7 @@ main() {
         unsaved_idx=$((unsaved_idx + 1))
         local unsaved_last="false"
         [[ $unsaved_idx -eq ${#unsaved_lines[@]} ]] && unsaved_last="true"
-        print_nested_leaf "$(echo "$line" | cut -f1)" "$(echo "$line" | cut -f3)" "false" "$unsaved_last"
+        print_nested_leaf "$(_as_unsaved_edit_spec "$line")" "$(_as_unsaved_edit_file "$line")" "false" "$unsaved_last"
       done
       print_error "a patched installed copy has an edit its patch lacks; the install would wipe it"
       print_coconut_hint \

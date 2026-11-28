@@ -170,8 +170,13 @@ WHY_FIX_CMD=$(as_seal_apply_cmd "$PACKAGE_SPEC" "$EDIT_DIR_ARG" "" "$UPSTREAM")
 [[ -n "$WHY" ]] || refuse_constraint "$ROOT_LABEL" "--why is required" \
   "add --why '<why this patch is needed>', or pipe it via --why @stdin"$'\n'"$WHY_FIX_CMD"
 
+# is the text still a `<...>` placeholder, as a hint prints it?
+is_placeholder_text() {
+  [[ "$1" == '<'*'>' ]]
+}
+
 # a why still in its placeholder form says naught
-[[ ! "$WHY" =~ ^\<.*\>$ ]] || refuse_constraint "$ROOT_LABEL" "--why is still a placeholder" \
+! is_placeholder_text "$WHY" || refuse_constraint "$ROOT_LABEL" "--why is still a placeholder" \
   "replace it with the real reason the patch is needed"$'\n'"$WHY_FIX_CMD" \
   "given: $WHY"
 # one line only: a newline would forge note lines and break the rerun no-op
