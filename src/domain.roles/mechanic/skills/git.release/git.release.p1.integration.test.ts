@@ -213,6 +213,37 @@ describe('git.release', () => {
         }
       });
     });
+
+    when('[t4] checks inflight, and gh prints a hint on stderr', () => {
+      then('reads the checks as inflight, never as all passed', () => {
+        // gh prints a "hint:" on stderr beside a good answer; fused into the
+        // json, it once read as zero checks, so inflight checks showed passed
+        const mockResponses = {
+          'pr list': '42',
+          'pr view':
+            '{"statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED", "name": "test-types"}, {"conclusion": "", "status": "IN_PROGRESS", "name": "test-unit"}], "autoMergeRequest": null, "mergeStateStatus": "BLOCKED", "state": "OPEN", "title": "feat(oceans): add reef protection"}',
+          __stderr:
+            'hint: if you need to wait for this pull request, use gh event listen instead of polls',
+        };
+
+        const { tempDir, fakeBinDir, cleanup } = setupTestEnv(mockResponses);
+
+        try {
+          spawnSync('git', ['checkout', '-b', 'turtle/feature-x'], {
+            cwd: tempDir,
+          });
+
+          const result = runSkill(['--into', 'main'], { tempDir, fakeBinDir });
+
+          expect(result.stdout).toContain('feat(oceans): add reef protection');
+          expect(result.stdout).not.toContain('all checks passed');
+          expect(result.stdout).toContain('1 check(s) in progress');
+          expect(result.status).toEqual(0);
+        } finally {
+          cleanup();
+        }
+      });
+    });
   });
 
   given('[case2] release to main (apply mode)', () => {

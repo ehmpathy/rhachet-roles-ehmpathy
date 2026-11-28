@@ -1225,6 +1225,7 @@ exec /usr/bin/git "\$@"
  * - command keys: "pr list", "pr view", "pr merge", "run list", etc.
  * - ERROR: prefix for exit 1 with stderr
  * - SEQUENCE: prefix for array of responses (stateful)
+ * - "__stderr" key: a line printed to stderr beside each good answer
  * - special cases for "pr list" variants (--state open/merged, .title/.number)
  * - special cases for "run view" variants (--json jobs/startedAt)
  */
@@ -1346,6 +1347,11 @@ if [[ "$HAS_RESPONSE" == "true" ]]; then
     fi
     echo "$((INDEX + 1))" > "$COUNTER_FILE"
     RESPONSE=$(echo "$SEQUENCE_JSON" | jq -r ".[$INDEX]")
+  fi
+
+  # support a stderr line beside a good answer, as gh prints a hint on stderr
+  if [[ "$(echo "$MOCK_RESPONSES" | jq -r 'has("__stderr")')" == "true" ]]; then
+    echo "$MOCK_RESPONSES" | jq -r '.["__stderr"]' >&2
   fi
 
   echo "$RESPONSE"
