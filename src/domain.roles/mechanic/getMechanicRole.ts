@@ -180,16 +180,14 @@ export const ROLE_MECHANIC: Role = Role.build({
           filter: { what: 'WebFetch', when: 'after' },
         },
       ],
-      onTalk: [
-        // .note = prints each pr-watch alert the daemon could not say into this
-        //         clone (`clone say` refused it), then clears it; silent when
-        //         naught is held. its lock wait (10s) fits under the timeout
+      onStop: [
+        // .note = hands this clone each pr-watch alert `clone say` refused, then
+        //         clears it; a builtin glob exits first where naught is owed, so a
+        //         stop pays no process. its lock wait (10s) fits under the timeout
         {
-          command: asHookCommand('userpromptsubmit.git-pull-watch'),
+          command: asHookCommand('stop.git-pull-watch-owed'),
           timeout: 'PT15S',
         },
-      ],
-      onStop: [
         // .note = nudges a repair for a local patch that no longer applies; silent
         //         in a repo with no patch (a few file tests), and never blocks: it
         //         always exits 0. a lint onStop was dropped: 60s per stop cost too much

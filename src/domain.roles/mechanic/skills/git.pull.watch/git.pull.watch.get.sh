@@ -216,7 +216,7 @@ done < <(jq -r '[.[] | select(.paused != null and .state == "live") | .paused] |
 
 # an alert held this long will not reach its clone by a say; name where it lands
 if [[ "$(jq --argjson named "$WATCH_HELD_NAMED_TICKS" 'any(.[].watches[]; (.heldTicks // 0) >= $named)' <<<"$DAEMONS")" == "true" ]]; then
-  CURES+=("a held alert waits for its clone; the clone hears it at its next prompt"$'\n'"the next prompt in that clone prints each held alert, oldest first, then clears it"$'\n'"to see why the say refuses: rhx clone say --help")
+  CURES+=("a held alert waits for its clone; the clone hears it at its next stop"$'\n'"the next stop in that clone prints each held alert, oldest first, then clears it"$'\n'"to see why the say refuses: rhx clone say --help")
 fi
 
 # a pr whose reads fail keeps its cursors; name where the cause is logged

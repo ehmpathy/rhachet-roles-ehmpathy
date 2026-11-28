@@ -6,7 +6,7 @@ import { genWatchTestScene } from '../../skills/git.pull.watch/__test_utils__/ge
 import { waitForWatch } from '../../skills/git.pull.watch/__test_utils__/waitForWatch';
 
 /**
- * .what = the prompt hook prints each pr-watch alert the daemon could not say
+ * .what = the stop hook prints each pr-watch alert the daemon could not say
  *         into its clone, once, and `get` names why the alert waits
  * .why  = `clone say` refuses some clones for good (a screen it cannot read);
  *         with no other door, such a clone never hears its pr
@@ -23,9 +23,9 @@ jest.setTimeout(400_000);
 
 const SERIAL = 'a1a1a1a1-0000-4000-8000-00000000000a';
 const SERIAL_OTHER = 'c3c3c3c3-0000-4000-8000-00000000000c';
-const HOOK = path.join(__dirname, 'userpromptsubmit.git-pull-watch.sh');
+const HOOK = path.join(__dirname, 'stop.git-pull-watch-owed.sh');
 
-describe('userpromptsubmit.git-pull-watch.sh', () => {
+describe('stop.git-pull-watch-owed.sh', () => {
   given('[case1] a clone whose screen clone say refuses, for good', () => {
     const scene = genWatchTestScene({
       slug: 'watch-prompt',
@@ -53,7 +53,7 @@ describe('userpromptsubmit.git-pull-watch.sh', () => {
     afterAll(() => scene.stopAllDaemons());
 
     // the held alerts of this clone, as the daemon wrote them
-    const getHeld = (): { tries: number; cause?: string; text: string }[] => {
+    const getOwed = (): { tries: number; cause?: string; text: string }[] => {
       const outboxes = fs
         .readdirSync(scene.getStateRoot())
         .map((dir) => path.join(scene.getStateRoot(), dir, 'outbox'))
@@ -101,7 +101,7 @@ describe('userpromptsubmit.git-pull-watch.sh', () => {
         });
         await waitForWatch({
           label: 'alert held past the named bound',
-          check: () => getHeld().some((one) => one.tries >= 2),
+          check: () => getOwed().some((one) => one.tries >= 2),
           scene,
         });
         const listedTree = scene.runSkill({
@@ -118,7 +118,7 @@ describe('userpromptsubmit.git-pull-watch.sh', () => {
             serial: null,
           }).stdout,
         );
-        return { held: getHeld(), listedTree, listedJson };
+        return { held: getOwed(), listedTree, listedJson };
       });
       then('the held alert carries the refusal cause', () => {
         expect(result.held).toHaveLength(1);
@@ -129,7 +129,7 @@ describe('userpromptsubmit.git-pull-watch.sh', () => {
           /· 1 held, \d+ ticks: the say was withheld/,
         );
         expect(result.listedTree.stdout).toContain(
-          'the clone hears it at its next prompt',
+          'the clone hears it at its next stop',
         );
         const watch = result.listedJson.daemons[0].watches[0];
         expect(watch.held).toEqual(1);
@@ -138,55 +138,59 @@ describe('userpromptsubmit.git-pull-watch.sh', () => {
       });
     });
 
-    when('[t1] a prompt in another clone', () => {
+    when('[t1] a stop in another clone, or a session with no serial', () => {
       const result = useThen('the hook runs', async () => ({
         none: runHook(null),
         other: runHook(SERIAL_OTHER),
-        held: getHeld(),
+        owed: getOwed(),
       }));
-      then('it says naught, and the alert still waits', () => {
+      then('it says naught, exits 0, and the alert still waits', () => {
         expect(result.none.status).toEqual(0);
         expect(result.none.stdout).toEqual('');
+        expect(result.none.stderr).toEqual('');
         expect(result.other.status).toEqual(0);
         expect(result.other.stdout).toEqual('');
-        expect(result.held).toHaveLength(1);
+        expect(result.other.stderr).toEqual('');
+        expect(result.owed).toHaveLength(1);
       });
     });
 
-    when('[t2] the next prompt in the refused clone', () => {
-      const result = useThen('the hook prints the held alert', async () => {
+    when('[t2] the next stop in the refused clone', () => {
+      const result = useThen('the hook prints the owed alert', async () => {
         const hook = runHook(SERIAL);
-        const heldAfter = getHeld();
+        const owedAfter = getOwed();
         // a few more ticks: the daemon must not revive what the hook cleared
         await scene.waitForDaemonTicks({ ticks: 3 });
-        return { hook, heldAfter, heldLater: getHeld() };
+        return { hook, owedAfter, owedLater: getOwed() };
       });
-      then('it prints the alert once, with why it waited', () => {
-        expect(result.hook.status).toEqual(0);
-        expect(result.hook.stdout).toContain('so where are we at?');
+      then('it exits 2 and prints the alert once on stderr, with why it waited', () => {
+        expect(result.hook.status).toEqual(2);
+        expect(result.hook.stdout).toEqual('');
+        expect(result.hook.stderr).toContain('so where are we at?');
         expect(
-          result.hook.stdout.split('so where are we at?').length - 1,
+          result.hook.stderr.split('so where are we at?').length - 1,
         ).toEqual(1);
-        expect(result.hook.stdout).toMatch(
+        expect(result.hook.stderr).toMatch(
           /held \d+ ticks; clone say refused: the say was withheld/,
         );
         expect(
           scene
-            .asMasked(result.hook.stdout)
+            .asMasked(result.hook.stderr)
             .replace(/held \d+ ticks/, 'held <n> ticks'),
         ).toMatchSnapshot();
       });
       then('the alert is cleared, and stays cleared', () => {
-        expect(result.heldAfter).toHaveLength(0);
-        expect(result.heldLater).toHaveLength(0);
+        expect(result.owedAfter).toHaveLength(0);
+        expect(result.owedLater).toHaveLength(0);
       });
     });
 
-    when('[t3] the prompt after that', () => {
+    when('[t3] the stop after that', () => {
       const result = useThen('the hook runs', async () => runHook(SERIAL));
-      then('it says naught: each alert prints once', () => {
+      then('it says naught and exits 0: each alert prints once, a stop never loops', () => {
         expect(result.status).toEqual(0);
         expect(result.stdout).toEqual('');
+        expect(result.stderr).toEqual('');
       });
     });
   });

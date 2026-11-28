@@ -111,12 +111,12 @@ hook:
     safety: true
     why: the border guard on fetched web content
 
-  # talk and stop
-  userpromptsubmit.git-pull-watch:
-    on: onTalk
-    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/userpromptsubmit.git-pull-watch.sh
+  # stop
+  stop.git-pull-watch-owed:
+    on: onStop
+    run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-pull-watch-owed.sh
     timeout: 15
-    why: prints each pr-watch alert the daemon could not say into this clone
+    why: hands this clone each pr-watch alert clone say refused
   stop.git-package-patch:
     on: onStop
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.sh

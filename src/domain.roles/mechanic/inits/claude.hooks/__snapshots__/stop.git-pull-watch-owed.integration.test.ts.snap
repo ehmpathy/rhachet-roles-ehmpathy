@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`userpromptsubmit.git-pull-watch.sh given: [case1] a clone whose screen clone say refuses, for good when: [t2] the next prompt in the refused clone then: it prints the alert once, with why it waited 1`] = `
+exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone say refuses, for good when: [t2] the next stop in the refused clone then: it exits 2 and prints the alert once on stderr, with why it waited 1`] = `
 "🐢 heads up dude...
 
 🐚 git.pull.watch — new comment on #1220 (held <n> ticks; clone say refused: the say was withheld)

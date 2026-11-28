@@ -36,7 +36,7 @@ the pr watch tells a clone, on its own, when its pr's ci fails, a new comment la
 
 ## .held and outage
 
-- **held** — `clone say` refused the alert (the clone was busy or deaf). the daemon retries each tick, and the clone hears it at its next prompt (the prompt hook prints each held alert, oldest first). a late alert reads `(held N ticks; you were busy)`
+- **held** — `clone say` refused the alert (the clone was busy or deaf). the daemon retries each tick, and the clone hears it at its next stop (the stop hook prints each refused alert, oldest first). a late alert reads `(held N ticks; you were busy)`
 - **outage** — github gave no answer for a while. the note reads `github unreachable for N min`; naught to do, cursors hold
 
 ## .see and stop

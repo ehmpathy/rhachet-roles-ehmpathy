@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+######################################################################
+# .what = Stop hook: hand this clone each pr-watch alert the daemon owes it,
+#         oldest first, once, then clear it
+#
+# .why  = `clone say` refuses some clones for good (a screen it cannot
+#         read: a 0x0 pty, a detached host with no tty); the daemon keeps
+#         their alerts in its outbox and retries each tick, so with no other
+#         door the clone never hears them. at its next stop it does
+#
+# .note = a Stop hook, not a prompt hook: a prompt hook runs on every prompt
+#         for this rare case; a stop is far less frequent, and exit 2 makes
+#         the clone read the alerts before it idles
+#
+# guarantee:
+#   ✔ silent, exit 0, no process started, where naught is owed or the
+#     session carries no clone serial: a builtin glob decides before any source
+#   ✔ prints only alerts the daemon tried and was refused (tries > 0),
+#     so it never races a say the daemon has not yet made
+#   ✔ prints and clears each under its key's lock, so an alert prints once;
+#     a say in flight as the hook runs may land too: a repeat, never a drop
+#   ✔ exit 2 where an alert printed, so the clone reads it; the next stop
+#     finds naught and exits 0, so a stop never loops
+#   ✔ a skill that will not load, or a busy lock, is named and exits 0:
+#     the alerts stay in the outbox for the next stop
+######################################################################
+
+set -uo pipefail
+
+# only an enrolled clone has watches
+SERIAL="${RHACHET_CLONE_SERIAL:-}"
+[[ -n "$SERIAL" ]] || exit 0
+
+# fast exit: no outbox entry for this clone in any key dir; builtins only
+WATCH_ROOT="$HOME/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch"
+shopt -s nullglob
+OWED_CANDIDATES=("$WATCH_ROOT"/v=*/outbox/*".clone=$SERIAL".*.json)
+shopt -u nullglob
+[[ ${#OWED_CANDIDATES[@]} -gt 0 ]] || exit 0
+
+HOOK_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$HOOK_DIR" == "${BASH_SOURCE[0]}" ]] && HOOK_DIR="."
+WATCH_DIR="$HOOK_DIR/../../skills/git.pull.watch"
+
+# shellcheck source=../../skills/git.pull.watch/git.pull.watch.operations.sh
+source "$WATCH_DIR/git.pull.watch.operations.sh" 2>/dev/null || {
+  echo "💥 MalfunctionError: ${0##*/} could not load $WATCH_DIR/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox"
+  echo "   └─ fix: repair the cause, or reinstall the mechanic role"
+  exit 0
+}
+
+# .what = this clone's owed alerts in one key dir: the daemon tried each and was refused
+get_all_watch_outbox_entries_owed_of_clone() {
+  local key_dir="$1" entry
+  for entry in "$(as_watch_outbox_dir "$key_dir")"/*".clone=$SERIAL".*.json; do
+    [[ -f "$entry" ]] || continue
+    [[ "$(jq -r '.tries // 0' "$entry" 2>/dev/null || echo 0)" != "0" ]] && echo "$entry"
+  done
+  return 0
+}
+
+# .what = print and clear this clone's owed alerts in one key dir, under its lock
+# .note = sets PRINTED=true when an alert printed; a lock that will not come
+#         leaves the alerts in the outbox, and the next stop tries again
+PRINTED=false
+set_watch_outbox_printed_of_key() {
+  local key_dir="$1" entry text tries cause
+  [[ -n "$(get_all_watch_outbox_entries_owed_of_clone "$key_dir")" ]] || return 0
+  take_watch_lock "$key_dir" || {
+    echo "🐢 pr watch: alerts wait for you under v$(as_watch_key_from_dir "$key_dir"); its lock is busy, so the next stop brings them" >&2
+    return 0
+  }
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    IFS=$'\t' read -r tries cause < <(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")
+    text="$(jq -r '.text' "$entry")"
+    printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; clone say refused: $cause)" \
+      '!done && /^🐚 / { print $0 mark; done = 1; next } { print }' >&2
+    echo "" >&2
+    rm -f "$entry"
+    PRINTED=true
+  done < <(get_all_watch_outbox_entries_owed_of_clone "$key_dir")
+  drop_watch_lock "$key_dir"
+}
+
+# every key: an older daemon may still owe an alert to this clone
+while IFS= read -r KEY_DIR; do
+  [[ -n "$KEY_DIR" ]] && set_watch_outbox_printed_of_key "$KEY_DIR"
+done < <(get_all_watch_key_dirs 2>/dev/null)
+
+[[ "$PRINTED" == true ]] && exit 2
+exit 0
