@@ -1,0 +1,291 @@
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+
+/**
+ * .what = the merge rules of _absorbed.chain.lib.sh, each proven with stub checks
+ * .why  = every doubt path of check-permissions and forbid-on-write ends here; the parity
+ *         suites drive it with real checks, which seldom crash or emit a json decision, so
+ *         those two rules would drift unseen. each guarantee of its header gets a case
+ */
+const LIB = path.join(__dirname, '_absorbed.chain.lib.sh');
+
+type StubCheck = { name: string; stdout: string; stderr: string; code: number };
+
+describe('_absorbed.chain.lib.sh', () => {
+  const scene = useBeforeAll(async () => {
+    const tempDir = genTempDir({ slug: 'absorbed-chain-lib' });
+
+    // a stub check: records the payload, its args, and its head switch, then prints and exits as told
+    const genStub = (input: StubCheck): string => {
+      const file = path.join(tempDir, `${input.name}.sh`);
+      const seen = path.join(tempDir, `${input.name}.seen`);
+      fs.writeFileSync(
+        file,
+        [
+          '#!/usr/bin/env bash',
+          `cat > ${JSON.stringify(seen)}`,
+          `printf '[%s]' "$@" >> ${JSON.stringify(seen)}`,
+          `printf '%s' "\${MECHANIC_HOOK_FAST_HEAD:-unset}" >> ${JSON.stringify(seen)}`,
+          // %b reads the \n that JSON.stringify leaves as two chars
+          `printf '%b' ${JSON.stringify(input.stdout)}`,
+          `printf '%b' ${JSON.stringify(input.stderr)} >&2`,
+          `exit ${input.code}`,
+          '',
+        ].join('\n'),
+      );
+      return file;
+    };
+
+    // the host env, with no head switch of its own
+    const { MECHANIC_HOOK_FAST_HEAD: _headHost, ...envHost } = process.env;
+
+    // source the lib, then run the chain on the given checks
+    const runChain = (input: {
+      checks: string[];
+      self: string;
+      stdin: string;
+      args: string[];
+    }) => {
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          [
+            `source ${JSON.stringify(LIB)}`,
+            'IFS=$\'\\n\' read -r -d "" -a ABSORBED_CHAIN_HOOKS <<< "$CHECKS" || true',
+            'ABSORBED_CHAIN_SELF="$SELF"',
+            'ABSORBED_CHAIN_STDIN="$PAYLOAD"',
+            'ABSORBED_CHAIN_LABEL=probe',
+            'run_absorbed_chain "$@"',
+          ].join('\n'),
+          'chain',
+          ...input.args,
+        ],
+        {
+          encoding: 'utf-8',
+          env: {
+            ...envHost,
+            CHECKS: input.checks.join('\n'),
+            SELF: input.self,
+            PAYLOAD: input.stdin,
+          },
+        },
+      );
+      return {
+        code: result.status ?? 1,
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+      };
+    };
+
+    const readSeen = (name: string): string =>
+      fs.readFileSync(path.join(tempDir, `${name}.seen`), 'utf-8');
+
+    return { genStub, runChain, readSeen };
+  });
+
+  given('[case1] every check permits', () => {
+    when('[t0] two checks and a self body each print a line', () => {
+      const result = useBeforeAll(async () => {
+        const checks = [
+          scene.genStub({ name: 'c1a', stdout: 'swell ', stderr: '', code: 0 }),
+          scene.genStub({ name: 'c1b', stdout: 'tide ', stderr: '', code: 0 }),
+        ];
+        const self = scene.genStub({
+          name: 'c1self',
+          stdout: 'wind',
+          stderr: '',
+          code: 0,
+        });
+        const run = scene.runChain({
+          checks,
+          self,
+          stdin: '{"tool_name":"Bash"}',
+          args: ['--mode', 'hook'],
+        });
+        return {
+          run,
+          seen: {
+            a: scene.readSeen('c1a'),
+            b: scene.readSeen('c1b'),
+            self: scene.readSeen('c1self'),
+          },
+        };
+      });
+      then('it exits 0 with every stdout, in order', () => {
+        expect(result.run).toEqual({
+          code: 0,
+          stdout: 'swell tide wind',
+          stderr: '',
+        });
+      });
+      then(
+        'each check reads the same payload, with no args, head as set',
+        () => {
+          expect(result.seen.a).toEqual('{"tool_name":"Bash"}\n[]unset');
+          expect(result.seen.b).toEqual('{"tool_name":"Bash"}\n[]unset');
+        },
+      );
+      then('the self body runs last, with the head off and the args', () => {
+        expect(result.seen.self).toEqual(
+          '{"tool_name":"Bash"}\n[--mode][hook]off',
+        );
+      });
+    });
+  });
+
+  given('[case2] a check blocks', () => {
+    when('[t0] one blocks, one crashes, one emits a json decision', () => {
+      const result = useBeforeAll(async () =>
+        scene.runChain({
+          checks: [
+            scene.genStub({
+              name: 'c2a',
+              stdout: 'ok',
+              stderr: 'crash text\n',
+              code: 1,
+            }),
+            scene.genStub({
+              name: 'c2b',
+              stdout: '',
+              stderr: 'blocked text\n',
+              code: 2,
+            }),
+            scene.genStub({
+              name: 'c2c',
+              stdout: '{"decision":"x"}',
+              stderr: '',
+              code: 0,
+            }),
+          ],
+          self: '',
+          stdin: '{}',
+          args: [],
+        }),
+      );
+      then('the block wins: exit 2, no stdout, even a json decision', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stdout).toEqual('');
+      });
+      then('stderr names the blocker first, then the crash', () => {
+        expect(result.stderr).toEqual('blocked text\ncrash text\n');
+      });
+    });
+
+    when('[t1] two block', () => {
+      const result = useBeforeAll(async () =>
+        scene.runChain({
+          checks: [
+            scene.genStub({
+              name: 'c2d',
+              stdout: '',
+              stderr: 'first\n',
+              code: 2,
+            }),
+            scene.genStub({
+              name: 'c2e',
+              stdout: '',
+              stderr: 'second\n',
+              code: 2,
+            }),
+          ],
+          self: '',
+          stdin: '{}',
+          args: [],
+        }),
+      );
+      then('stderr names each blocker, in order', () => {
+        expect(result).toEqual({
+          code: 2,
+          stdout: '',
+          stderr: 'first\nsecond\n',
+        });
+      });
+    });
+  });
+
+  given('[case3] no check blocks', () => {
+    when('[t0] two emit a json decision and another crashes', () => {
+      const result = useBeforeAll(async () =>
+        scene.runChain({
+          checks: [
+            scene.genStub({ name: 'c3a', stdout: 'note', stderr: '', code: 0 }),
+            scene.genStub({
+              name: 'c3b',
+              stdout: '{"a":1}',
+              stderr: '',
+              code: 0,
+            }),
+            scene.genStub({
+              name: 'c3c',
+              stdout: '{"b":2}',
+              stderr: '',
+              code: 0,
+            }),
+            scene.genStub({
+              name: 'c3d',
+              stdout: '',
+              stderr: 'crash\n',
+              code: 3,
+            }),
+          ],
+          self: '',
+          stdin: '{}',
+          args: [],
+        }),
+      );
+      then('the first json decision is the whole stdout; exit 0', () => {
+        expect(result).toEqual({ code: 0, stdout: '{"a":1}', stderr: '' });
+      });
+    });
+
+    when('[t1] one crashes, with no json decision', () => {
+      const result = useBeforeAll(async () =>
+        scene.runChain({
+          checks: [
+            scene.genStub({
+              name: 'c3e',
+              stdout: 'note',
+              stderr: 'quiet\n',
+              code: 0,
+            }),
+            scene.genStub({
+              name: 'c3f',
+              stdout: '',
+              stderr: 'crash\n',
+              code: 3,
+            }),
+          ],
+          self: '',
+          stdin: '{}',
+          args: [],
+        }),
+      );
+      then('it exits with the crash code and the crash stderr alone', () => {
+        expect(result).toEqual({ code: 3, stdout: '', stderr: 'crash\n' });
+      });
+    });
+  });
+
+  given('[case4] an absorbed check is absent', () => {
+    when('[t0] the chain names a file that does not exist', () => {
+      const result = useBeforeAll(async () =>
+        scene.runChain({
+          checks: ['/reef/absent.sh'],
+          self: '',
+          stdin: '{}',
+          args: [],
+        }),
+      );
+      then('it blocks loud and names the absent check', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stdout).toEqual('');
+        expect(result.stderr).toContain(
+          '💥 MalfunctionError: probe could not find the absorbed check /reef/absent.sh',
+        );
+      });
+    });
+  });
+});
