@@ -406,33 +406,59 @@ describe('pretooluse.forbid-on-write.sh', () => {
   });
 
   given('[case4] a warm cache and a clean write', () => {
-    when('[t0] the hook runs with no program on PATH', () => {
-      const result = useBeforeAll(async () => {
-        const scene = genSandbox({ slug: 'forbid-on-write-nopath' });
-        const stdin = asWrite({ content: 'const wave: string = "calm";' });
-        scene.runOne({
-          hook: 'pretooluse.forbid-on-write.sh',
-          stdin,
-        });
-        const bash = spawnSync('bash', ['-c', 'command -v bash'], {
-          encoding: 'utf-8',
-        }).stdout.trim();
-        const emptyBin = path.join(scene.sceneDir, 'empty-bin');
-        fs.mkdirSync(emptyBin, { recursive: true });
+    // one warm scene; each run sees a PATH of one dir, so any program the hook starts must be found there
+    const scene = useBeforeAll(async () => {
+      const sandbox = genSandbox({ slug: 'forbid-on-write-nopath' });
+      const stdin = asWrite({ content: 'const wave: string = "calm";' });
+      sandbox.runOne({ hook: 'pretooluse.forbid-on-write.sh', stdin });
+      const bash = spawnSync('bash', ['-c', 'command -v bash'], {
+        encoding: 'utf-8',
+      }).stdout.trim();
+      const runWithBin = (input: { binDir: string }) => {
+        fs.mkdirSync(input.binDir, { recursive: true });
         const run = spawnSync(
           bash,
-          [path.join(scene.hooksDir, 'pretooluse.forbid-on-write.sh')],
+          [path.join(sandbox.hooksDir, 'pretooluse.forbid-on-write.sh')],
           {
-            cwd: scene.sceneDir,
+            cwd: sandbox.sceneDir,
             input: stdin,
             encoding: 'utf-8',
-            env: { HOME: scene.sceneDir, PATH: emptyBin },
+            env: { HOME: sandbox.sceneDir, PATH: input.binDir },
           },
         );
         return { code: run.status, stdout: run.stdout, stderr: run.stderr };
+      };
+      return { sandbox, runWithBin };
+    });
+
+    when('[t0] the hook runs with a jq stub as the one program on PATH', () => {
+      const result = useBeforeAll(async () => {
+        const binDir = path.join(scene.sandbox.sceneDir, 'stub-bin');
+        const marker = path.join(scene.sandbox.sceneDir, 'jq.ran');
+        fs.mkdirSync(binDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(binDir, 'jq'),
+          `#!/bin/sh\n: > '${marker}'\nexit 1\n`,
+          { mode: 0o755 },
+        );
+        const run = scene.runWithBin({ binDir });
+        return { run, jqRan: fs.existsSync(marker) };
       });
       then('it permits in silence: the proof starts no process', () => {
-        expect(result).toEqual({ code: 0, stdout: '', stderr: '' });
+        expect(result.run).toEqual({ code: 0, stdout: '', stderr: '' });
+        expect(result.jqRan).toEqual(false);
+      });
+    });
+
+    when('[t1] the hook runs with no jq on PATH', () => {
+      const result = useBeforeAll(async () =>
+        scene.runWithBin({
+          binDir: path.join(scene.sandbox.sceneDir, 'empty-bin'),
+        }),
+      );
+      then('it blocks: with no jq the head never proves a write clean', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stderr).not.toEqual('');
       });
     });
   });

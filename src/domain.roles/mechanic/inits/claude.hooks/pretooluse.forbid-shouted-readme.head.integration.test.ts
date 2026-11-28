@@ -11,8 +11,8 @@ import type { HookRun } from './__test_utils__/asDispatched';
  *         every one of them; a parity miss would admit a shouted README.md or refuse a clean
  *         path. each payload runs with the head off (the body alone, as before) and on; exit,
  *         stdout, and stderr must match byte for byte
- * .note = the two inputs the head reads apart from the body are named in [case2], each
- *         asserted as it is, so a change to either is a red test, never a drift
+ * .note = the one input the head reads apart from the body is named in [case2], asserted
+ *         as it is, so a change to it is a red test, never a drift
  */
 const HOOK = path.join(__dirname, 'pretooluse.forbid-shouted-readme.sh');
 
@@ -171,7 +171,7 @@ describe('pretooluse.forbid-shouted-readme.sh · fast head', () => {
     );
   });
 
-  given('[case2] the two inputs the head reads apart from the body', () => {
+  given('[case2] the one input the head reads apart from the body', () => {
     when('[t0] an object-shaped text that is not json', () => {
       const result = useBeforeAll(async () => {
         const stdin = '{wave: calm}';
@@ -188,32 +188,64 @@ describe('pretooluse.forbid-shouted-readme.sh · fast head', () => {
         expect(result.head).toEqual({ code: 0, stdout: '', stderr: '' });
       });
     });
+  });
 
-    when('[t1] a clean Read on a host with no jq', () => {
-      const result = useBeforeAll(async () => {
-        const bash = spawnSync('bash', ['-c', 'command -v bash'], {
-          encoding: 'utf-8',
-        }).stdout.trim();
-        const emptyBin = path.join(scene.tempDir, 'empty-bin');
-        fs.mkdirSync(emptyBin, { recursive: true });
-        const env = { HOME: scene.tempDir, PATH: emptyBin };
-        const stdin = asPayload({
-          tool: 'Read',
-          toolInput: { file_path: 'src/wave.ts' },
+  given('[case3] a clean Read, with one dir on PATH', () => {
+    const scene3 = useBeforeAll(async () => {
+      const bash = spawnSync('bash', ['-c', 'command -v bash'], {
+        encoding: 'utf-8',
+      }).stdout.trim();
+      const stdin = asPayload({
+        tool: 'Read',
+        toolInput: { file_path: 'src/wave.ts' },
+      });
+      const runWithBin = (input: { binDir: string; head: 'on' | 'off' }) => {
+        fs.mkdirSync(input.binDir, { recursive: true });
+        return scene.runOne({
+          stdin,
+          head: input.head,
+          env: { HOME: scene.tempDir, PATH: input.binDir },
+          bash,
         });
+      };
+      return { runWithBin };
+    });
+
+    when('[t0] no jq on PATH', () => {
+      const result = useBeforeAll(async () => {
+        const binDir = path.join(scene.tempDir, 'empty-bin');
         return {
-          prior: scene.runOne({ stdin, head: 'off', env, bash }),
-          head: scene.runOne({ stdin, head: 'on', env, bash }),
+          prior: scene3.runWithBin({ binDir, head: 'off' }),
+          head: scene3.runWithBin({ binDir, head: 'on' }),
         };
       });
-      then('the body blocks it: it needs jq for every call', () => {
+      then('the body blocks it loud: it needs jq for every call', () => {
         expect(result.prior.code).toEqual(2);
         expect(result.prior.stderr).toContain('requires jq');
+      });
+      then('the head gives the body verdict byte for byte', () => {
+        expect(result.head).toEqual(result.prior);
+      });
+    });
+
+    when('[t1] a jq stub as the one program on PATH', () => {
+      const result = useBeforeAll(async () => {
+        const binDir = path.join(scene.tempDir, 'stub-bin');
+        const marker = path.join(scene.tempDir, 'jq.ran');
+        fs.mkdirSync(binDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(binDir, 'jq'),
+          `#!/bin/sh\n: > '${marker}'\nexit 1\n`,
+          { mode: 0o755 },
+        );
+        const run = scene3.runWithBin({ binDir, head: 'on' });
+        return { run, jqRan: fs.existsSync(marker) };
       });
       then(
         'the head permits it in silence: the proof starts no process',
         () => {
-          expect(result.head).toEqual({ code: 0, stdout: '', stderr: '' });
+          expect(result.run).toEqual({ code: 0, stdout: '', stderr: '' });
+          expect(result.jqRan).toEqual(false);
         },
       );
     });

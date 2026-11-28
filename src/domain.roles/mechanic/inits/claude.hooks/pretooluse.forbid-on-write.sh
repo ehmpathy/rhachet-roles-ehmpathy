@@ -387,6 +387,9 @@ fast_is_gerund_clear() {
 # is this write proven clean of all three absorbed checks?
 fast_is_write_clean() {
   [[ -n "$FAST_STDIN" ]] || return 1
+  # .note = `type -P` is a builtin PATH search: with no jq, each absorbed check refuses on its
+  #         own, so the chain shows those refusals, as check-permissions does
+  type -P jq > /dev/null || return 1
   fast_parse_payload "$FAST_STDIN" || return 1
   [[ "$FAST_TOOL" == Write || "$FAST_TOOL" == Edit ]] || return 1
   # forbid-tmp-writes

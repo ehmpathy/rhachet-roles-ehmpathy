@@ -62,10 +62,11 @@ STDIN_INPUT="${STDIN_INPUT%"${STDIN_INPUT##*[!$'\n']}"}"
 # .how  = proven clean = a compact object with no \u escape whose raw text has no README.md.
 #         no json escape but \u spells a letter, so a file_path whose basename decodes to
 #         README.md must carry that text raw. doubt of any kind runs the body, which judges as before
-# .note = two inputs the harness never sends read clean here where the body differs: a
-#         `{...}` text that is not json (the body permits it with a malfunction line), and a
-#         host with no jq (the body blocks every call); MECHANIC_HOOK_FAST_HEAD=off skips the head
-if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
+# .note = `type -P` is a builtin PATH search: with no jq, the body fails loud, as check-permissions does
+# .note = one input the harness never sends reads clean here where the body differs: a `{...}`
+#         text that is not json (the body permits it with a malfunction line);
+#         MECHANIC_HOOK_FAST_HEAD=off skips the head
+if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]] && type -P jq > /dev/null; then
   [[ "$STDIN_INPUT" == '{'*'}' && "$STDIN_INPUT" != *'\u'* && "$STDIN_INPUT" != *README.md* ]] && exit 0
 fi
 

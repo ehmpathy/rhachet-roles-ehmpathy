@@ -1,4 +1,5 @@
 import { spawnSync } from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
@@ -9,7 +10,8 @@ import type { HookRun } from './__test_utils__/asDispatched';
  * .why  = the head names the EnterPlanMode block with no jq fork; a parity miss would admit
  *         plan mode or block another tool. each payload runs with the head off (jq reads the
  *         tool name, as before) and on; exit, stdout, and stderr must match byte for byte
- * .note = the one input the head reads apart from jq is named in [case2], asserted as it is
+ * .note = the two inputs the head reads apart from jq are named in [case2], each asserted as it is:
+ *         a nested key the matcher never sends, and a host with no jq, where the prior read failed open
  */
 const HOOK = path.join(__dirname, 'pretooluse.forbid-planmode.sh');
 
@@ -76,7 +78,7 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
     );
   });
 
-  given('[case2] the one input the head reads apart from jq', () => {
+  given('[case2] the two inputs the head reads apart from jq', () => {
     when(
       '[t0] another tool whose tool_input nests the EnterPlanMode text',
       () => {
@@ -97,5 +99,42 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
         });
       },
     );
+
+    // the prior hook fails open with no jq: its `jq … || echo ""` leaves the tool name empty
+    when('[t1] an EnterPlanMode call on a host with no jq', () => {
+      const result = useBeforeAll(async () => {
+        const bash = spawnSync('bash', ['-c', 'command -v bash'], {
+          encoding: 'utf-8',
+        }).stdout.trim();
+        const emptyBin = path.join(
+          genTempDir({ slug: 'planmode-nojq' }),
+          'bin',
+        );
+        fs.mkdirSync(emptyBin, { recursive: true });
+        const stdin = JSON.stringify({
+          tool_name: 'EnterPlanMode',
+          tool_input: {},
+        });
+        const runIn = (head: 'on' | 'off') =>
+          spawnSync(bash, [HOOK], {
+            input: stdin,
+            encoding: 'utf-8',
+            env: { PATH: emptyBin, MECHANIC_HOOK_FAST_HEAD: head },
+          });
+        const prior = runIn('off');
+        const head = runIn('on');
+        return {
+          prior: { code: prior.status, stderr: prior.stderr },
+          head: { code: head.status, stderr: head.stderr },
+        };
+      });
+      then('the prior read permits it in silence', () => {
+        expect(result.prior).toEqual({ code: 0, stderr: '' });
+      });
+      then('the head blocks it, as on any host with jq', () => {
+        expect(result.head.code).toEqual(2);
+        expect(result.head.stderr).toContain('EnterPlanMode is forbidden');
+      });
+    });
   });
 });
