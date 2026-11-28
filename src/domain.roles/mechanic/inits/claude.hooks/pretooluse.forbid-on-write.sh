@@ -254,20 +254,36 @@ fw_read_terms() {
   FW_TERMS_LINES="b:$blocklist_mark"$'\n'"g:$allowlist_mark"$'\n'"$lines"
 }
 
+# the nearest .claude dir at or above $PWD, as get_claude_dir (_hardnudge.lib.sh) finds it:
+# sets FW_CLAUDE_DIR, nonzero when there is none
+# .note = sets a var rather than prints it, so the caller pays no `$( )` fork; the walk stops
+#         at "/", so "/.claude" is never consulted
+fw_set_claude_dir() {
+  local dir="$PWD"
+  FW_CLAUDE_DIR=""
+  while [[ "$dir" != "/" ]]; do
+    if [[ -d "$dir/.claude" ]]; then
+      FW_CLAUDE_DIR="$dir/.claude"
+      return 0
+    fi
+    dir="${dir%/*}"
+    [[ -z "$dir" ]] && dir="/"
+  done
+  return 1
+}
+
 # load the term cache, else read and write it: sets FW_BLOCKLIST_MARK, FW_ALLOWLIST_MARK,
 # FW_NEEDLES, FW_ALLOWED
 declare -a FW_NEEDLES=()
 declare -A FW_ALLOWED=()
 fw_load_terms() {
-  local sig="v1|" f dir cache marker line root=""
+  local sig="v1|" f dir cache marker line
   local -a lines=()
   for f in "$FW_BLOCKLIST_FILE" "$FW_ALLOWLIST_FILE"; do
     if [[ -f "$f" ]]; then sig+="$f+|"; else sig+="$f-|"; fi
   done
   dir=""
-  root="$PWD"
-  while [[ -n "$root" && "$root" != / && ! -d "$root/.claude" ]]; do root="${root%/*}"; done
-  [[ -n "$root" && "$root" != / ]] && dir="$root/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
+  fw_set_claude_dir && dir="${FW_CLAUDE_DIR%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=forbid-on-write"
   cache=""
   [[ -n "$dir" ]] && cache="$dir/terms.${FW_HOOK_DIR//\//%}.cache"
 

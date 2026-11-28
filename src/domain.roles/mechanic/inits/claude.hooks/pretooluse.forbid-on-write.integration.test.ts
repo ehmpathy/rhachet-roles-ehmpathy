@@ -3,6 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
+import { asDispatched, type HookRun } from './__test_utils__/asDispatched';
+
 /**
  * .what = parity of pretooluse.forbid-on-write with the three write checks it replaced
  * .why  = the merge drops two registrations, narrows a third, and adds a fast path; a parity
@@ -10,8 +12,8 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *         the prior set (gerunds, blocklist, tmp-writes, each alone, merged as hooks.dispatch
  *         merges separate rules) and through the merged hook, cold and warm; exit, stdout, and
  *         stderr must match
- * .note = the oracle merge below is the dispatcher's documented rule (rhachet
- *         bin/hooks.dispatch.sh header), written apart from the hook's own merge
+ * .note = the oracle merge (asDispatched) is the dispatcher's documented rule, written apart
+ *         from the hook's own merge
  * .note = banned words in the payloads are built from parts, so this file passes the very
  *         gates it tests
  */
@@ -36,41 +38,6 @@ const ABSORBED = [
 const ING = 'i' + 'ng';
 const GERUND = 'process' + ING;
 const BANNED = 'r' + 'ow';
-
-interface HookRun {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
-/**
- * .what = the verdict hooks.dispatch gives for separate rules of one event
- * .note = a block wins (every blocker's stderr, in order, then any crash's); else a json
- *         decision is the whole stdout; else a crash (its stderr, its code); else every stdout
- */
-const asDispatched = (runs: HookRun[]): HookRun => {
-  const blockers = runs.filter((run) => run.code === 2);
-  const crashed = runs.filter((run) => run.code !== 0 && run.code !== 2);
-  if (blockers.length)
-    return {
-      code: 2,
-      stdout: '',
-      stderr: [...blockers, ...crashed].map((run) => run.stderr).join(''),
-    };
-  const json = runs.find((run) => run.stdout.startsWith('{'));
-  if (json) return { code: 0, stdout: json.stdout, stderr: '' };
-  if (crashed.length)
-    return {
-      code: crashed[0]!.code,
-      stdout: '',
-      stderr: crashed.map((run) => run.stderr).join(''),
-    };
-  return {
-    code: 0,
-    stdout: runs.map((run) => run.stdout).join(''),
-    stderr: '',
-  };
-};
 
 // a payload of the shape claude code sends, with the extra keys it carries
 const asWrite = (input: { filePath?: string; content: string }): string =>
