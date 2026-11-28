@@ -1119,4 +1119,56 @@ describe('globsafe.sh', () => {
       });
     });
   });
+
+  // the hidden-skip count walks a dotglob tree; .git, node_modules, and
+  // .agent/.actors are pruned there, so a large clone home never costs a walk
+  given('[case19] the hidden-skip count prunes three heavy dirs', () => {
+    const TREE = {
+      'src/reef.md': 'x',
+      'src/.notes/kelp.md': 'x',
+      'node_modules/coral/readme.md': 'x',
+      'node_modules/coral/.docs/tide.md': 'x',
+      '.agent/briefs/wave.md': 'x',
+      '.agent/.actors/clone/brain/swell.md': 'x',
+      '.agent/.actors/clone/.cache/foam.md': 'x',
+    };
+
+    when('[t0] a plain **/*.md runs', () => {
+      const result = useThen('the search runs', () =>
+        runInTempGitRepo({
+          files: TREE,
+          globsafeArgs: ['--pattern', '**/*.md'],
+        }),
+      );
+      then('the found set is unchanged: node_modules still walked', () => {
+        expect(result.stdout).toContain('src/reef.md');
+        expect(result.stdout).toContain('node_modules/coral/readme.md');
+      });
+      then('the hint counts only the hidden paths outside the three', () => {
+        // src/.notes/kelp.md and .agent/briefs/wave.md; never the pruned ones
+        expect(result.stdout).toContain(
+          '├─ skipped: 2 hidden path(s) also match',
+        );
+      });
+    });
+
+    when('[t1] --hidden runs', () => {
+      then('every dot path outside .git is returned, as before', () => {
+        const found = runInTempGitRepo({
+          files: TREE,
+          globsafeArgs: [
+            '--pattern',
+            '**/*.md',
+            '--hidden',
+            '--output',
+            'pipeable',
+          ],
+        })
+          .stdout.split('\n')
+          .filter(Boolean)
+          .sort();
+        expect(found).toEqual(Object.keys(TREE).sort());
+      });
+    });
+  });
 });

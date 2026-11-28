@@ -30,7 +30,8 @@
 #   - expands with bash glob expansion — one engine, no fallback
 #   - every --pattern and every --path is searched; the union is returned.
 #     a bare positional root stands alone
-#   - vibes output names the hidden files a wildcard skipped
+#   - vibes output names the hidden files a wildcard skipped; that count
+#     never walks .git, node_modules, or .agent/.actors
 #   - fail-fast on errors
 ######################################################################
 set -euo pipefail
@@ -311,7 +312,52 @@ expand_pattern_here() {
     [[ -e "$pattern" ]] && printf '%s\n' "$pattern"
     return 0
   fi
+  # a `**/<rest>` pattern under dotglob would walk each PRUNED_DIRS entry
+  # whole; walk the tree by hand and leave them out
+  if shopt -q dotglob && [[ "$pattern" == '**/'* && "${pattern#\*\*/}" != *'**'* && -n "${pattern#\*\*/}" ]]; then
+    expand_pruned "${pattern#\*\*/}" "."
+    return 0
+  fi
   eval "for f in $pattern; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true
+}
+
+# the dirs a dotglob walk never enters, relative to the root
+# .note = .git alone where a caller asked for dot paths (--hidden): every match
+#         there is dropped anyway. the hint pass, which only counts and names
+#         skipped hidden files, prunes node_modules and .agent/.actors too
+PRUNED_DIRS=(.git)
+
+# .what = what `**/$rest` matches under $dir, less the PRUNED_DIRS, one per
+#         line, from the cwd
+# .why  = `**` matches zero dirs (rest at this level) or any depth below. each
+#         child dir takes the `**/` itself, or is walked by hand when a pruned
+#         dir sits below it. a symlinked dir is skipped: globstar follows none
+expand_pruned() {
+  local rest="$1" dir="$2" f child path pruned skip walk
+  local prefix=""
+  [[ "$dir" != "." ]] && prefix="$dir/"
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && printf '%s\n' "$prefix$f"
+  done < <(cd "$dir" && eval "for f in $rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+  for child in "$dir"/*/; do
+    child="${child%/}"
+    [[ -L "$child" ]] && continue
+    path="${child#./}"
+    skip=false
+    walk=false
+    for pruned in "${PRUNED_DIRS[@]}"; do
+      [[ "$path" == "$pruned" ]] && skip=true
+      [[ "$pruned" == "$path"/* ]] && walk=true
+    done
+    [[ "$skip" == true ]] && continue
+    if [[ "$walk" == true ]]; then
+      expand_pruned "$rest" "$path"
+      continue
+    fi
+    while IFS= read -r f; do
+      [[ -n "$f" ]] && printf '%s\n' "$path/$f"
+    done < <(cd "$path" && eval "for f in **/$rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+  done
 }
 
 # .what = is a path inside .git? dotglob reaches it, and naught there is a
@@ -359,11 +405,13 @@ if [[ "$HIDDEN" != true && "$LITERAL" != true && "$OUTPUT_MODE" == "vibes" ]]; t
   declare -A FILES_SEEN=()
   for f in "${FILES[@]}"; do FILES_SEEN["$f"]=1; done
   shopt -s dotglob
+  PRUNED_DIRS=(.git node_modules .agent/.actors)
   while IFS= read -r line; do
     [[ -n "${FILES_SEEN[$line]:-}" ]] && continue
     HIDDEN_SKIPPED+=("$line")
   done < <(expand_all)
   shopt -u dotglob
+  PRUNED_DIRS=(.git)
 fi
 
 # sort files (disable glob to preserve brackets in filenames)
