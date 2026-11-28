@@ -72,6 +72,11 @@ get_all_paths_in_both() {
   comm -12 <(grep -v '^$' <<< "$1" | sort) <(grep -v '^$' <<< "$2" | sort)
 }
 
+# the pr's head on github, as "<ref> <oid>" (one read)
+get_pr_head_of() {
+  gh pr view "$1" --json headRefName,headRefOid --jq '.headRefName + " " + .headRefOid'
+}
+
 # re-apply an aside patch a prior run left on disk
 if [[ "$RESTORE" == "true" ]]; then
   [[ "$PR" =~ ^[0-9]+$ ]] || { echo "✋ ConstraintError: --restore needs --pr <n>" | tee /dev/stderr; exit 2; }
@@ -114,8 +119,7 @@ if [[ "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
 fi
 
 # read the pr's head from github
-HEAD_REF=$(gh pr view "$PR" --json headRefName --jq .headRefName)
-HEAD_OID=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+read -r HEAD_REF HEAD_OID <<< "$(get_pr_head_of "$PR")"
 LOCAL_OID=$(git rev-parse --verify --quiet "origin/$HEAD_REF" || true)
 
 # refuse a stale local ref
@@ -171,22 +175,25 @@ if [[ ${#ASIDE_LIST[@]} -gt 0 ]]; then
 fi
 
 # put the aside edits back; name a patch that will not re-apply
+# args: --patch <file> -- <path>...  (no paths → naught to restore)
 restore_aside() {
-  [[ ${#ASIDE_LIST[@]} -eq 0 ]] && return 0
-  if git apply --3way "$ASIDE_PATCH" > /dev/null; then
-    git reset -q -- "${ASIDE_LIST[@]}"
-    rm -f "$ASIDE_PATCH"
-    echo "   ├─ restored: ${#ASIDE_LIST[@]} local edit(s)"
+  local patch="$2"
+  shift 3
+  [[ $# -eq 0 ]] && return 0
+  if git apply --3way "$patch" > /dev/null; then
+    git reset -q -- "$@"
+    rm -f "$patch"
+    echo "   ├─ restored: $# local edit(s)"
     return 0
   fi
-  echo "   ├─ ✋ ConstraintError: local edits did not re-apply; patch kept at $ASIDE_PATCH" | tee /dev/stderr
+  echo "   ├─ ✋ ConstraintError: local edits did not re-apply; patch kept at $patch" | tee /dev/stderr
 }
 
 # merge, no commit: the commit goes through rhx git.commit.set, so the
 # repo's commit hooks and the seaturtle attribution apply to it
 MERGE_LOG="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.log"
 if git merge --no-ff --no-commit "origin/$HEAD_REF" > "$MERGE_LOG" 2> "$MERGE_LOG.err"; then
-  restore_aside
+  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}"
   echo "   ├─ merged into the index; commit owed"
   echo "   └─ next: commit the staged merge, local edits left out"
   echo "      └─ echo \$MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore"
@@ -195,7 +202,7 @@ fi
 
 # no merge in progress → git refused before it began
 if ! git rev-parse --verify --quiet MERGE_HEAD > /dev/null; then
-  restore_aside
+  restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}"
   {
     echo "   ├─ ✋ ConstraintError: git refused to begin the merge; naught changed"
     echo "   │  └─ git said"

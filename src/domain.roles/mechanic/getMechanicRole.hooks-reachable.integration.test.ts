@@ -389,8 +389,8 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         // positive control: the checks above grade the absorbed hooks only if the walk
         // finds them; a renamed list in a merged hook would drop them in silence
         const absorbed = asReachedCommands({
-          commands: asMechanicHooks({ hooks: registry.hooks }).flatMap(
-            (entry) => [entry.command],
+          commands: asMechanicHooks({ hooks: registry.hooks }).map(
+            (entry) => entry.command,
           ),
         }).filter((command) =>
           [

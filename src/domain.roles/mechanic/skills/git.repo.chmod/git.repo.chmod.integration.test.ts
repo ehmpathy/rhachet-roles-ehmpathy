@@ -30,23 +30,31 @@ const run = (input: { cwd: string; args: string[] }) => {
   };
 };
 
-const modeOf = (path: string): number => statSync(path).mode & 0o7777;
+const modeOf = (input: { path: string }): number =>
+  statSync(input.path).mode & 0o7777;
 
-const gitq = (cwd: string, args: string[]) =>
+const gitq = (input: { cwd: string; args: string[] }) =>
   spawnSync(
     'git',
-    ['-c', 'user.name=Test Human', '-c', 'user.email=human@test.com', ...args],
-    { cwd },
+    [
+      '-c',
+      'user.name=Test Human',
+      '-c',
+      'user.email=human@test.com',
+      ...input.args,
+    ],
+    { cwd: input.cwd },
   );
 
-const genRepo = (slug: string): string =>
-  realpathSync(genTempDir({ slug, git: true }));
+const genRepo = (input: { slug: string }): string =>
+  realpathSync(genTempDir({ slug: input.slug, git: true }));
 
-const genDir = (slug: string): string => realpathSync(genTempDir({ slug }));
+const genDir = (input: { slug: string }): string =>
+  realpathSync(genTempDir({ slug: input.slug }));
 
 describe('git.repo.chmod', () => {
   given('[case1] a file inside a repo', () => {
-    const root = genRepo('git-repo-chmod');
+    const root = genRepo({ slug: 'git-repo-chmod' });
     const file = join(root, 'tool.sh');
     writeFileSync(file, '#!/bin/sh\n', { mode: 0o644 });
 
@@ -76,7 +84,7 @@ describe('git.repo.chmod', () => {
           expect(res.stdout).toContain('644');
           expect(res.stdout).toContain('755');
           expect(res.stdout).toContain('plan only');
-          expect(modeOf(file)).toBe(0o644);
+          expect(modeOf({ path: file })).toBe(0o644);
           expect(res.stdout).toMatchSnapshot();
         },
       );
@@ -89,7 +97,7 @@ describe('git.repo.chmod', () => {
           args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'plan'],
         });
         expect(res.status).toBe(0);
-        expect(modeOf(file)).toBe(0o644);
+        expect(modeOf({ path: file })).toBe(0o644);
       });
     });
 
@@ -101,7 +109,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(0);
         expect(res.stdout).toContain('read back: 755');
-        expect(modeOf(file)).toBe(0o755);
+        expect(modeOf({ path: file })).toBe(0o755);
         expect(res.stdout).toMatchSnapshot();
       });
     });
@@ -114,7 +122,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(0);
         expect(res.stdout).toContain('read back: 644');
-        expect(modeOf(file)).toBe(0o644);
+        expect(modeOf({ path: file })).toBe(0o644);
       });
     });
 
@@ -128,7 +136,7 @@ describe('git.repo.chmod', () => {
         expect(res.stdout).toContain('ConstraintError');
         expect(res.stdout).toContain('--exec on|off');
         expect(res.stderr).toContain('--exec on|off');
-        expect(modeOf(file)).toBe(0o644);
+        expect(modeOf({ path: file })).toBe(0o644);
         expect(res.stdout).toMatchSnapshot();
       });
     });
@@ -148,14 +156,14 @@ describe('git.repo.chmod', () => {
           args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'yolo'],
         });
         expect(res.status).toBe(2);
-        expect(modeOf(file)).toBe(0o644);
+        expect(modeOf({ path: file })).toBe(0o644);
       });
     });
   });
 
   given('[case2] a path that must be refused', () => {
-    const root = genRepo('git-repo-chmod');
-    const outside = genDir('git-repo-chmod-out');
+    const root = genRepo({ slug: 'git-repo-chmod' });
+    const outside = genDir({ slug: 'git-repo-chmod-out' });
     const outsideFile = join(outside, 'far.sh');
     writeFileSync(outsideFile, 'x\n', { mode: 0o644 });
 
@@ -167,7 +175,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('outside');
-        expect(modeOf(outsideFile)).toBe(0o644);
+        expect(modeOf({ path: outsideFile })).toBe(0o644);
       });
     });
 
@@ -180,7 +188,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('symlink');
-        expect(modeOf(outsideFile)).toBe(0o644);
+        expect(modeOf({ path: outsideFile })).toBe(0o644);
       });
     });
 
@@ -219,7 +227,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('beyond the exec bit');
-        expect(modeOf(f)).toBe(0o4755);
+        expect(modeOf({ path: f })).toBe(0o4755);
       });
     });
 
@@ -234,7 +242,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('beyond the exec bit');
-        expect(modeOf(f)).toBe(0o666);
+        expect(modeOf({ path: f })).toBe(0o666);
       });
     });
   });
@@ -246,20 +254,23 @@ describe('git.repo.chmod', () => {
   given(
     '[case3] a worktree whose .agent/repo=.this links into the main worktree',
     () => {
-      const main = genRepo('git-repo-chmod-main');
-      gitq(main, ['commit', '-q', '--allow-empty', '-m', 'init']);
+      const main = genRepo({ slug: 'git-repo-chmod-main' });
+      gitq({
+        cwd: main,
+        args: ['commit', '-q', '--allow-empty', '-m', 'init'],
+      });
       const skillsRel = join('.agent', 'repo=.this', 'role=director', 'skills');
       mkdirSync(join(main, skillsRel), { recursive: true });
       const live = join(main, skillsRel, 'tool.sh');
       writeFileSync(live, '#!/bin/sh\n', { mode: 0o644 });
       mkdirSync(join(main, skillsRel, 'adir'));
-      const outside = genDir('git-repo-chmod-out');
+      const outside = genDir({ slug: 'git-repo-chmod-out' });
       const outsideFile = join(outside, 'far.sh');
       writeFileSync(outsideFile, 'x\n', { mode: 0o644 });
       symlinkSync(outsideFile, join(main, skillsRel, 'esc.sh'));
 
-      const worktree = join(genDir('git-repo-chmod-wt'), 'wt');
-      gitq(main, ['worktree', 'add', '-q', worktree]);
+      const worktree = join(genDir({ slug: 'git-repo-chmod-wt' }), 'wt');
+      gitq({ cwd: main, args: ['worktree', 'add', '-q', worktree] });
       // the shape a worktree has: .agent/repo=.this is a dir, each role=<x> in it a link into main
       mkdirSync(join(worktree, '.agent', 'repo=.this'), { recursive: true });
       symlinkSync(
@@ -272,12 +283,15 @@ describe('git.repo.chmod', () => {
       );
 
       // a foreign repo, and a second worktree of main whose .agent/repo=.this links into it
-      const foreign = genRepo('git-repo-chmod-foreign');
+      const foreign = genRepo({ slug: 'git-repo-chmod-foreign' });
       mkdirSync(join(foreign, skillsRel), { recursive: true });
       const foreignFile = join(foreign, skillsRel, 'tool.sh');
       writeFileSync(foreignFile, '#!/bin/sh\n', { mode: 0o644 });
-      const worktreeFar = join(genDir('git-repo-chmod-wt'), 'wt');
-      gitq(main, ['worktree', 'add', '-q', '-b', 'far', worktreeFar]);
+      const worktreeFar = join(genDir({ slug: 'git-repo-chmod-wt' }), 'wt');
+      gitq({
+        cwd: main,
+        args: ['worktree', 'add', '-q', '-b', 'far', worktreeFar],
+      });
       mkdirSync(join(worktreeFar, '.agent', 'repo=.this'), { recursive: true });
       symlinkSync(
         join(foreign, '.agent', 'repo=.this', 'role=director'),
@@ -297,7 +311,7 @@ describe('git.repo.chmod', () => {
           expect(res.stdout).toContain('644');
           expect(res.stdout).toContain('755');
           expect(res.stdout).toContain('plan only');
-          expect(modeOf(live)).toBe(0o644);
+          expect(modeOf({ path: live })).toBe(0o644);
         });
       });
 
@@ -308,7 +322,7 @@ describe('git.repo.chmod', () => {
             args: ['--path', viaThis, '--exec', 'on', '--mode', 'apply'],
           });
           expect(res.status).toBe(0);
-          expect(modeOf(live)).toBe(0o755);
+          expect(modeOf({ path: live })).toBe(0o755);
         });
       });
 
@@ -320,7 +334,7 @@ describe('git.repo.chmod', () => {
           });
           expect(res.status).toBe(2);
           expect(res.stdout).toContain('outside');
-          expect(modeOf(foreignFile)).toBe(0o644);
+          expect(modeOf({ path: foreignFile })).toBe(0o644);
         });
       });
 
@@ -350,7 +364,7 @@ describe('git.repo.chmod', () => {
               });
               expect(res.status).toBe(2);
               expect(res.stdout).toContain('outside');
-              expect(modeOf(live)).toBe(0o644);
+              expect(modeOf({ path: live })).toBe(0o644);
             },
           );
         },
@@ -371,7 +385,7 @@ describe('git.repo.chmod', () => {
           });
           expect(res.status).toBe(2);
           expect(res.stdout).toContain('symlink');
-          expect(modeOf(outsideFile)).toBe(0o644);
+          expect(modeOf({ path: outsideFile })).toBe(0o644);
         });
       });
 
