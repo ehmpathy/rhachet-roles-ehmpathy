@@ -27,6 +27,11 @@
 
 set -uo pipefail
 
+# write one block to both streams (rule.require.skill-output-streams); fails if either write fails
+emit_both() {
+  printf '%s\n' "$1" && printf '%s\n' "$1" >&2
+}
+
 # only an enrolled clone has watches
 SERIAL="${RHACHET_CLONE_SERIAL:-}"
 [[ -n "$SERIAL" ]] || exit 0
@@ -44,8 +49,11 @@ WATCH_DIR="$HOOK_DIR/../../skills/git.pull.watch"
 
 # shellcheck source=../../skills/git.pull.watch/git.pull.watch.operations.sh
 source "$WATCH_DIR/git.pull.watch.operations.sh" 2>/dev/null || {
-  echo "💥 MalfunctionError: ${0##*/} could not load $WATCH_DIR/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox"
-  echo "   └─ fix: repair the cause, or reinstall the mechanic role"
+  emit_both "💥 MalfunctionError: ${0##*/} could not load $WATCH_DIR/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox
+
+🥥 did you know?
+   ├─ the alerts stay in the outbox; the next stop after a repair brings them
+   └─ ask your human to run rhx init at the repo root, in their own shell" || true
   exit 0
 }
 
@@ -64,21 +72,22 @@ get_all_watch_outbox_entries_owed_of_clone() {
 #         leaves the alerts in the outbox, and the next stop tries again
 PRINTED=false
 set_watch_outbox_printed_of_key() {
-  local key_dir="$1" entry text tries cause
+  local key_dir="$1" entry text tries cause block
   [[ -n "$(get_all_watch_outbox_entries_owed_of_clone "$key_dir")" ]] || return 0
   take_watch_lock "$key_dir" || {
-    echo "🐢 pr watch: alerts wait for you under v$(as_watch_key_from_dir "$key_dir"); its lock is busy, so the next stop brings them" >&2
+    emit_both "🐢 pr watch: alerts wait for you under v$(as_watch_key_from_dir "$key_dir"); its lock is busy, so the next stop brings them" || true
     return 0
   }
   while IFS= read -r entry; do
     [[ -n "$entry" ]] || continue
     IFS=$'\t' read -r tries cause < <(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")
     text="$(jq -r '.text' "$entry")"
-    # clear the entry only once its text reached stderr: a print that fails leaves it for the
-    # next stop, a repeat at worst, never a drop
-    printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; clone say refused: $cause)" \
-      '!done && /^🐚 / { print $0 mark; done = 1; next } { print }' >&2 || continue
-    echo "" >&2 || continue
+    # mark the alert's first 🐚 line with why it waited
+    block="$(printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; clone say refused: $cause)" \
+      '!done && /^🐚 / { print $0 mark; done = 1; next } { print }')" || continue
+    # clear the entry only once its text reached both streams: a print that fails leaves it for
+    # the next stop, a repeat at worst, never a drop
+    emit_both "$block"$'\n' || continue
     rm -f "$entry"
     PRINTED=true
   done < <(get_all_watch_outbox_entries_owed_of_clone "$key_dir")

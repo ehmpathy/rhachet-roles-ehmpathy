@@ -204,8 +204,16 @@ fi
 # args: --patch <file> -- <path>...  (no paths → naught to restore)
 # returns: 2 when the patch will not re-apply; the patch stays on disk
 restore_aside() {
-  local patch="$2" fault index_tree
-  shift 3
+  local patch="" fault index_tree
+  # read the named flags; the paths follow the `--`
+  while [[ $# -gt 0 && "$1" != "--" ]]; do
+    case "$1" in
+      --patch) patch="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+      *) echo "restore_aside: unknown argument: $1" >&2; return 1 ;;
+    esac
+  done
+  [[ $# -gt 0 ]] && shift
+  [[ -n "$patch" ]] || { echo "restore_aside: --patch is required" >&2; return 1; }
   [[ $# -eq 0 ]] && return 0
   # the index as the merge left it: `apply --3way` stages the local edits, and a reset of
   # those paths to HEAD would drop the pr's own change to them from the merge commit

@@ -171,10 +171,10 @@ describe('stop.git-pull-watch-owed.sh', () => {
         return { hook, owedAfter, owedLater: getOwed() };
       });
       then(
-        'it exits 2 and prints the alert once on stderr, with why it waited',
+        'it exits 2 and prints the alert once on both streams, with why it waited',
         () => {
           expect(result.hook.status).toEqual(2);
-          expect(result.hook.stdout).toEqual('');
+          expect(result.hook.stdout).toEqual(result.hook.stderr);
           expect(result.hook.stderr).toContain('so where are we at?');
           expect(
             result.hook.stderr.split('so where are we at?').length - 1,
@@ -264,6 +264,8 @@ describe('stop.git-pull-watch-owed.sh', () => {
             '💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load',
           );
           expect(result.stdout).toContain('owed pr-watch alerts wait');
+          expect(result.stdout).toContain('🥥 did you know?');
+          expect(result.stderr).toEqual(result.stdout);
           expect(fs.existsSync(entry)).toBe(true);
           expect(result.stdout.split(home).join('$HOME')).toMatchSnapshot();
         },
@@ -279,7 +281,7 @@ describe('stop.git-pull-watch-owed.sh', () => {
         fs.writeFileSync(path.join(lock, 'owner'), `${process.pid}\n`);
         const result = runHookAt({ hook: HOOK, home });
         expect(result.status).toEqual(0);
-        expect(result.stdout).toEqual('');
+        expect(result.stdout).toEqual(result.stderr);
         expect(result.stderr).toContain(
           'alerts wait for you under vsurf; its lock is busy, so the next stop brings them',
         );

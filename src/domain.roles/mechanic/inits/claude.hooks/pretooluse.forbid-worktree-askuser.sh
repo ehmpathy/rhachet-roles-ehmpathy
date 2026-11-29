@@ -32,12 +32,20 @@ emit_both() {
 trap '' PIPE
 trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then emit_both "💥 MalfunctionError: ${0##*/} crashed (exit $hook_exit); the tool call stays blocked"; exit 2; fi' EXIT
 
-# read the tool name from stdin, with builtins alone
+# .what = set TOOL_NAME to the tool_name of a PreToolUse payload, or empty
+# .note = sets a var, never echoes: a $(...) capture would fork, and this hook starts no process
+set_tool_name_from_payload() {
+  local payload="$1"
+  local re_tool='"tool_name"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_.-]+)"'
+  TOOL_NAME=""
+  [[ "$payload" =~ $re_tool ]] && TOOL_NAME="${BASH_REMATCH[1]}"
+  return 0
+}
+
+# read the tool name from stdin
 STDIN_INPUT=""
 IFS= read -r -d '' STDIN_INPUT || true
-TOOL_NAME=""
-RE_TOOL='"tool_name"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_.-]+)"'
-[[ "$STDIN_INPUT" =~ $RE_TOOL ]] && TOOL_NAME="${BASH_REMATCH[1]}"
+set_tool_name_from_payload "$STDIN_INPUT"
 
 # no input, or input with no tool name: a harness fault, never a registration defect
 if [[ -z "${STDIN_INPUT//[[:space:]]/}" ]]; then

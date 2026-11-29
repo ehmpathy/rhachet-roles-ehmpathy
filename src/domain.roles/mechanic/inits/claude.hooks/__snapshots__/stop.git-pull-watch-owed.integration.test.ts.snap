@@ -8,7 +8,7 @@ exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone s
 "
 `;
 
-exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone say refuses, for good when: [t2] the next stop in the refused clone then: it exits 2 and prints the alert once on stderr, with why it waited 1`] = `
+exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone say refuses, for good when: [t2] the next stop in the refused clone then: it exits 2 and prints the alert once on both streams, with why it waited 1`] = `
 "🐢 heads up dude...
 
 🐚 git.pull.watch — new comment on #1220 (held <n> ticks; clone say refused: the say was withheld)
@@ -23,7 +23,10 @@ exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone s
 
 exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t0] the watch skill beside the hook will not load then: it names the load fault, exits 0, and the alert still waits 1`] = `
 "💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load $HOME/hooks/../../skills/git.pull.watch/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox
-   └─ fix: repair the cause, or reinstall the mechanic role
+
+🥥 did you know?
+   ├─ the alerts stay in the outbox; the next stop after a repair brings them
+   └─ ask your human to run rhx init at the repo root, in their own shell
 "
 `;
 

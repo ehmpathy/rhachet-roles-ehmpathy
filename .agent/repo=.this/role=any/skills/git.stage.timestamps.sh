@@ -51,8 +51,13 @@ cd "$REPO_ROOT"
 HOOK=".husky/check.timestamps.sh"
 [[ -f "$HOOK" ]] || { echo "✋ ConstraintError: $HOOK absent; naught to read the pattern from" | emit_both; exit 2; }
 
-# load the pattern definitions from the hook, one source of truth
-eval "$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTERN)=' "$HOOK")"
+# .what = define the hook's scan patterns in this shell, read from the hook itself
+# .why  = one source of truth: the mask scans with the very patterns the hook refuses on
+set_timestamp_patterns_from_hook() {
+  local hook="$1"
+  eval "$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTERN)=' "$hook")"
+}
+set_timestamp_patterns_from_hook "$HOOK"
 
 # halt if the hook's definitions moved: an empty pattern would scan clean while the hook still refuses
 [[ -n "${TIMESTAMP_PATTERN:-}" && -n "${DURATION_PATTERN:-}" ]] || {
@@ -124,10 +129,18 @@ for file in "${HIT_FILES[@]}"; do
   fi
 done
 
-# mask each bare clock in place (twice, so adjacent clocks both mask), then re-stage
-BARE='(^|[^0-9:T])([01][0-9]|2[0-3]):([0-5][0-9])([^0-9:]|$)'
+# .what = rewrite each bare clock in one file so the hook no longer reads it: 14:05 becomes 14h05
+# .note = two passes: a clock that sits flush against another shares its edge char, so one
+#         pass masks only every other clock of the run
+set_bare_clocks_masked() {
+  local file="$1"
+  local bare='(^|[^0-9:T])([01][0-9]|2[0-3]):([0-5][0-9])([^0-9:]|$)'
+  sed -E -i "s/$bare/\\1\\2h\\3\\4/g; s/$bare/\\1\\2h\\3\\4/g" "$file"
+}
+
+# mask the bare clocks in each file, then re-stage it
 for file in "${HIT_FILES[@]}"; do
-  sed -E -i "s/$BARE/\\1\\2h\\3\\4/g; s/$BARE/\\1\\2h\\3\\4/g" "$file"
+  set_bare_clocks_masked "$file"
   git add -- "$file"
 done
 

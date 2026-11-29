@@ -2,8 +2,12 @@
 
 exports[`pretooluse.forbid-on-write.sh given: [case4] a warm cache and a clean write when: [t1] the hook runs with every program on PATH but jq then: it blocks, and the refusal names the absent jq 1`] = `
 "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked
-  fix: install jq on this host, or put it on the PATH claude code starts hooks with
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with
 💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked
-  fix: install jq on this host, or put it on the PATH claude code starts hooks with
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with
 "
 `;

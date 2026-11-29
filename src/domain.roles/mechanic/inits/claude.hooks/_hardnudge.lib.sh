@@ -53,10 +53,13 @@ set_hardnudge_payload() {
 
   # failfast: an absent jq is the cause, never the payload; name it before the parse blames the input
   if ! type -P jq > /dev/null; then
-    {
-      echo "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked"
-      echo "  fix: install jq on this host, or put it on the PATH claude code starts hooks with"
-    } >&2
+    # a malfunction reaches both streams (rule.require.skill-output-streams)
+    local no_jq="💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+    printf '%s\n' "$no_jq" || true
+    printf '%s\n' "$no_jq" >&2 || true
     exit 2
   fi
 

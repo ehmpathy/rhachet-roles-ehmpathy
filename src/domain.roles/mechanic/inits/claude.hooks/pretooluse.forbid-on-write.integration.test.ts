@@ -474,6 +474,7 @@ describe('pretooluse.forbid-on-write.sh', () => {
         expect(result.stderr).toContain(
           'PreToolUse hook requires jq, which was not found on PATH',
         );
+        // the chain forwards a blocked check's stderr alone (_absorbed.chain.lib.sh)
         expect(result.stderr).toMatchSnapshot();
       });
     });
