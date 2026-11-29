@@ -15,7 +15,7 @@ import { genTestDir } from './.test/invokeHook';
  */
 
 const REPO_ROOT = path.join(__dirname, '..');
-const UPSTREAM = 'https://github.com/jonschlinkert/is-number/issues/42';
+const UPSTREAM = 'https://github.com/example/is-number/issues/42';
 const WHY = 'reef fix: treat a numeric string with whitespace as not a number';
 const EDIT_DIR_REL = 'node_modules/.pnpm_patches/is-number@7.0.0';
 const PATCH_REL = 'patches/is-number@7.0.0.patch';
@@ -189,7 +189,7 @@ describe('git.package.patch (acceptance)', () => {
             '--package',
             'is-number',
             '--upstream',
-            'https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/926',
+            'https://github.com/example/reef-kelp/issues/1',
           ],
         }),
       );
@@ -627,13 +627,14 @@ describe('git.package.patch (acceptance)', () => {
       });
 
       then('the malfunction render, on both streams as rhachet hands it back, matches snapshot', () => {
-        // pnpm's own detail varies by pnpm version and host; mask it, as the integration suite does
+        // pnpm's own detail varies by pnpm version and host; mask only the words inside the
+        // frame, so a lost frame leaks raw text into the snapshot and turns it red
         const asMaskedDetail = (text: string): string =>
           asStableOutput({ stdout: text, dir: repo.dir }).replace(
-            /(└─ detail\n)[\s\S]*?(\n\n|$)/,
-            '$1         <pnpm detail>$2',
+            /(└─ detail\n {6}├─\n {6}│\n)[\s\S]*?(\n {6}│\n {6}└─)/,
+            '$1      │  <pnpm detail>$2',
           );
-        expect(res.stdout).toContain('└─ detail');
+        expect(res.stdout).toContain('└─ detail\n      ├─\n      │\n');
         expect(asMaskedDetail(res.stdout)).toMatchSnapshot();
         expect(asMaskedDetail(res.stderr)).toMatchSnapshot();
       });

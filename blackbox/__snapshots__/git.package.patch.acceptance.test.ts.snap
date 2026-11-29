@@ -90,7 +90,7 @@ exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-num
 
 🥥 did you know?
    ├─ add --why '<why this patch is needed>', or pipe it via --why @stdin
-   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/926 --mode apply
+   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/example/reef-kelp/issues/1 --mode apply
 "
 `;
 
@@ -236,7 +236,7 @@ exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-num
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ upstream: https://github.com/example/is-number/issues/42
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -288,7 +288,7 @@ exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-num
 
 🥥 did you know?
    ├─ ask your human to run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
-   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/example/is-number/issues/42 --mode apply
 "
 `;
 
@@ -303,7 +303,7 @@ exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-num
    │  ├─ patch: patches/is-number@7.0.0.patch
    │  ├─ entry: pnpm-workspace.yaml
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  ├─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  ├─ upstream: https://github.com/example/is-number/issues/42
    │  └─ who: test-fns <test-fns@test.local>, <date>
    └─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
 "
@@ -356,7 +356,11 @@ exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-nu
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch failed
    └─ detail
-         <pnpm detail>
+      ├─
+      │
+      │  <pnpm detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
@@ -374,7 +378,11 @@ exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-nu
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch failed
    └─ detail
-         <pnpm detail>
+      ├─
+      │
+      │  <pnpm detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
