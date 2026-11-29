@@ -16,3 +16,6 @@
 | F12 | the pr opens at the route's end, not at the execution stone | clean | best-guessed: at the end, per the commit rule | 95% |
 | F13 | the case=8 journey test lands at 5.3 verification | clean | best-guessed: at 5.3, the stage that owes each critipath its test | 90% |
 | F14 | the idle note for a fault that began after the last change waits for its own change | clean | best-guessed: defer, caught as a dream | 85% |
+| F15 | port the takeover into stock, not the whole mod daemon | clean | best-guessed: port what #1563 names; keep F11, S1, the 404 end | 88% |
+| F16 | a watch under a key with no live daemon is taken by the box's daemon | clean | best-guessed: take it, per the mod's key order | 85% |
+| F17 | the held note counts tries, not ticks | clean | best-guessed: tries, named in the pr body | 90% |
