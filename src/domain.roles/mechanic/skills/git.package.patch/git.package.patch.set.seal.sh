@@ -383,24 +383,15 @@ fi
 SEAL_GIT_DIR=$(git -C "$REPO_ROOT" rev-parse --absolute-git-dir 2>&1) \
   || refuse_malfunction "$ROOT_LABEL" "could not find the git dir for the seal lock" "$SEAL_GIT_DIR"
 SEAL_LOCK="$SEAL_GIT_DIR/package.patch.seal.${PATCH_REL//\//__}.lock"
-take_seal_lock() {
-  mkdir "$SEAL_LOCK" 2> /dev/null && { printf '%s\n' "$$" > "$SEAL_LOCK/owner"; return 0; }
-  local owner
-  owner=$(cat "$SEAL_LOCK/owner" 2> /dev/null) || owner=""
-  # an owner pid that still runs owns the seal; else the lock is stale, so reap it once
-  [[ -n "$owner" ]] && kill -0 "$owner" 2> /dev/null && return 1
-  rm -rf "$SEAL_LOCK"
-  mkdir "$SEAL_LOCK" 2> /dev/null && { printf '%s\n' "$$" > "$SEAL_LOCK/owner"; return 0; }
-  return 1
-}
-take_seal_lock || refuse_constraint "$ROOT_LABEL" \
+take_patch_seal_lock "$SEAL_LOCK" || refuse_constraint "$ROOT_LABEL" \
   "another seal of $PATCH_REL is in progress" \
   "wait for it to finish, then rerun this set"$'\n'"$COMMIT_APPLY_CMD" \
   "lock: $SEAL_LOCK"
-# release the lock on every exit, then let the crash render read the exit code as it was
+# release the lock on every exit, only if this seal owns it, then let the crash render
+# read the exit code as it was
 release_seal_lock() {
   local code=$?
-  rm -rf "$SEAL_LOCK"
+  drop_patch_seal_lock "$SEAL_LOCK"
   return $code
 }
 trap 'release_seal_lock; on_exit_render_crash "$ROOT_LABEL"' EXIT

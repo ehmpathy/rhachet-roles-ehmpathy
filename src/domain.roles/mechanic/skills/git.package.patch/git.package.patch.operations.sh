@@ -1540,3 +1540,65 @@ del_patch_files() {
   local root="$1" patch_rel="$2"
   rm -f "$root/$patch_rel" "$root/$patch_rel.note.md" || return 2
 }
+
+######################################################################
+# seal lock: one seal of a patch at a time
+# the lock is a symlink whose target is the owner pid: `ln -s` is atomic and
+# carries the owner in the same step, so the lock never exists ownerless
+######################################################################
+
+# a seal runs a pnpm install, so a real one ends well inside this bound; a lock older than
+# it names a taker that died and left its pid to a stranger, which a bare pid probe would trust
+PATCH_SEAL_LOCK_AGE_MAX_SECONDS=1800
+
+# .what = the age of a path itself (never its link target), in seconds; 0 if absent
+get_patch_seal_lock_age() {
+  local path="$1" mtime now
+  printf -v now '%(%s)T' -1
+  mtime=$(stat -c %Y "$path" 2> /dev/null || stat -f %m "$path" 2> /dev/null || printf '%s' "$now")
+  printf '%s' $(( now - mtime ))
+}
+
+# .what = is this seal lock stale: its owner died, or it outlived any real seal?
+# returns: 0 stale · 1 absent or owned by a live seal
+is_patch_seal_lock_stale() {
+  local lock="$1" owner
+  owner=$(readlink "$lock" 2> /dev/null) || return 1
+  [[ "$owner" =~ ^[0-9]+$ ]] || return 0
+  kill -0 "$owner" 2> /dev/null || return 0
+  (( $(get_patch_seal_lock_age "$lock") > PATCH_SEAL_LOCK_AGE_MAX_SECONDS ))
+}
+
+# .what = reap a stale seal lock, one reaper at a time, and only if it is still stale
+# .why  = two sealers can each judge one dead lock stale; with no guard, the slower
+#         deletes the lock the faster just took, and two seals run at once
+# returns: 0 the guard was taken (reaped, or found fresh) · 1 another reaper owns the guard
+del_patch_seal_lock_stale() {
+  local lock="$1" guard="$1.reap"
+  if ! mkdir "$guard" 2> /dev/null; then
+    # a reaper that died mid-reap leaves its guard; past 10s the guard is stale too
+    (( $(get_patch_seal_lock_age "$guard") > 10 )) && rmdir "$guard" 2> /dev/null
+    return 1
+  fi
+  is_patch_seal_lock_stale "$lock" && rm -f "$lock"
+  rmdir "$guard"
+  return 0
+}
+
+# .what = take a seal lock for this process, or say another seal owns it
+# returns: 0 taken · 1 a live seal owns it
+take_patch_seal_lock() {
+  local lock="$1"
+  ln -s "$$" "$lock" 2> /dev/null && return 0
+  is_patch_seal_lock_stale "$lock" || return 1
+  del_patch_seal_lock_stale "$lock" || return 1
+  ln -s "$$" "$lock" 2> /dev/null
+}
+
+# .what = drop a seal lock, only if this process owns it
+# .why  = a seal that lost its lock to a reap must never drop the next taker's
+drop_patch_seal_lock() {
+  local lock="$1"
+  [[ "$(readlink "$lock" 2> /dev/null)" == "$$" ]] || return 0
+  rm -f "$lock"
+}

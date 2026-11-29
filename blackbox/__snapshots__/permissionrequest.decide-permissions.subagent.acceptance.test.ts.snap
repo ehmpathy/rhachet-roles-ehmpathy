@@ -1,0 +1,14 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`permissionrequest.decide-permissions subagent deny (acceptance) given: [case1] a subagent asks for an unpaved Bash call when: [t0] the linked decider reads the request then: the decision matches snapshot 1`] = `
+{
+  "hookSpecificOutput": {
+    "decision": {
+      "behavior": "deny",
+      "interrupt": false,
+      "message": "denied: this Bash call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask.",
+    },
+    "hookEventName": "PermissionRequest",
+  },
+}
+`;

@@ -4509,8 +4509,7 @@ describe('git.package.patch.sh', () => {
       then(
         'the seal is refused as a constraint, exit 2, and writes no patch',
         () => {
-          fs.mkdirSync(scene.lock);
-          fs.writeFileSync(path.join(scene.lock, 'owner'), `${process.pid}\n`);
+          fs.symlinkSync(`${process.pid}`, scene.lock);
           const result = runSkill({ cwd: scene.dir, args: sealArgs });
           expect(result.exitCode).toEqual(2);
           expect(result.stdout).toContain(
@@ -4518,7 +4517,7 @@ describe('git.package.patch.sh', () => {
           );
           expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
           // the refused seal never removes a lock it does not own
-          expect(fs.existsSync(scene.lock)).toEqual(true);
+          expect(fs.readlinkSync(scene.lock)).toEqual(`${process.pid}`);
         },
       );
     });
@@ -4527,13 +4526,87 @@ describe('git.package.patch.sh', () => {
       then(
         'the stale lock is reaped, the seal lands, and the lock is released',
         () => {
-          fs.writeFileSync(path.join(scene.lock, 'owner'), '2147483646\n');
+          fs.rmSync(scene.lock);
+          fs.symlinkSync('2147483646', scene.lock);
           const result = runSkill({ cwd: scene.dir, args: sealArgs });
           expect(result.exitCode).toEqual(0);
           expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(true);
-          expect(fs.existsSync(scene.lock)).toEqual(false);
+          expect(isLinkPresent({ at: scene.lock })).toEqual(false);
         },
       );
     });
   });
+
+  given('[case17] eight seal-lock takers that race on one lock', () => {
+    const OPERATIONS = path.join(__dirname, 'git.package.patch.operations.sh');
+
+    /**
+     * .what = race eight separate processes on take_patch_seal_lock, each one a winner or not
+     * .why  = a lock is proven only by a race: a take with a gap between create and owner
+     *         lets two takers both win, which a one-taker test never sees
+     */
+    const raceTakers = (input: { lock: string }): string[] => {
+      const racer = [
+        `source "${OPERATIONS}"`,
+        `take_patch_seal_lock "${input.lock}" && echo "won $$"`,
+        // stay alive past every other take, so a live winner is never read as stale
+        'sleep 2',
+      ].join('\n');
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          [
+            'for n in 1 2 3 4 5 6 7 8; do',
+            '  bash -c "$RACER" &',
+            'done',
+            'wait',
+          ].join('\n'),
+        ],
+        { encoding: 'utf-8', env: { ...process.env, RACER: racer } },
+      );
+      if (result.status !== 0)
+        throw new MalfunctionError('fixture: the racer shell failed', {
+          stderr: result.stderr,
+          hint: 'run the racer by hand with bash -x to read the fault',
+        });
+      return result.stdout
+        .split('\n')
+        .filter((line) => line.startsWith('won '));
+    };
+
+    when('[t0] no lock is present', () => {
+      then('exactly one taker wins, and the lock names it', () => {
+        const dir = genTempDir({ slug: 'git-package-patch-seal-race-free' });
+        const lock = path.join(dir, 'seal.lock');
+        const winners = raceTakers({ lock });
+        expect(winners).toHaveLength(1);
+        expect(`won ${fs.readlinkSync(lock)}`).toEqual(winners[0]);
+      });
+    });
+
+    when('[t1] a stale lock of a dead owner is present', () => {
+      then('exactly one taker reaps it and wins, never two', () => {
+        const dir = genTempDir({ slug: 'git-package-patch-seal-race-stale' });
+        const lock = path.join(dir, 'seal.lock');
+        fs.symlinkSync('2147483646', lock);
+        const winners = raceTakers({ lock });
+        expect(winners).toHaveLength(1);
+        expect(`won ${fs.readlinkSync(lock)}`).toEqual(winners[0]);
+      });
+    });
+  });
 });
+
+/**
+ * .what = is a symlink present at a path, whether or not its target resolves
+ * .why  = the seal lock is a link to a pid, never a real path; existsSync follows the link
+ */
+const isLinkPresent = (input: { at: string }): boolean => {
+  try {
+    fs.lstatSync(input.at);
+    return true;
+  } catch {
+    return false;
+  }
+};

@@ -82,6 +82,7 @@ CMD="$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null |
 # settings files contain the allow + deny sets, and where this clone's config dir is
 # shellcheck source=permissions.layers.operations.sh
 source "$(dirname "${BASH_SOURCE[0]}")/permissions.layers.operations.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/_permission.decision.lib.sh"
 
 # .what = append one auto-decision to a durable, reviewable audit trail.
 # .why  = G3 (auditable gate) — "why did the clone run that command?" must have
@@ -138,17 +139,13 @@ audit_decision() {
 #          delay the emit. whether claude-cli reads stdout incrementally or only
 #          at process exit is NOT proven — the reorder is harmless either way,
 #          not a proven latency win.
-# .safety = `reason` is sanitized with pure bash param expansion (no subprocess,
-#           so it stays off the critical path): backslash, double-quote, and
-#           newline/return are dropped. today every reason is an internal literal,
-#           but this clamps a future DYNAMIC value so it can never break the
-#           emitted JSON.
+# .safety = the json comes from emit_permission_decision (_permission.decision.lib.sh),
+#           which escapes each value in pure bash (no subprocess, so it stays off the
+#           critical path): a dynamic reason can never break the json, and is never altered
 emit_decision() {
   local behavior="$1" reason="$2"
-  reason="${reason//\\/}"; reason="${reason//\"/}"
-  reason="${reason//$'\n'/ }"; reason="${reason//$'\r'/ }"
   # emit FIRST — the latency-critical suppression
-  printf '%s\n' "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"$behavior\"},\"reasoning\":\"$reason\"}}"
+  emit_permission_decision behavior="$behavior" reason="$reason"
   # audit AFTER — a side record, off the critical path
   audit_decision "$behavior" "$reason"
 }
@@ -239,7 +236,7 @@ if is_request_from_subagent; then
       ;;
   esac
   SUBAGENT_MESSAGE="denied: this ${SUBAGENT_TOOL:-tool} call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. ${SUBAGENT_CURE} no paved path fits? report that gap in your final message rather than ask."
-  printf '%s\n' "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"deny\",\"message\":\"${SUBAGENT_MESSAGE}\",\"interrupt\":false}}}"
+  emit_permission_decision behavior=deny message="$SUBAGENT_MESSAGE" interrupt=false
   audit_decision "deny" "subagent request; no human to ask"
   exit 0
 fi

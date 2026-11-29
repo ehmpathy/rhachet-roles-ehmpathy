@@ -1,0 +1,21 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`pretooluse.forbid-worktree-askuser (acceptance) given: [case1] the bot calls EnterWorktree when: [t0] the linked hook reads the call then: the render matches snapshot 1`] = `
+"✋ ConstraintError: EnterWorktree is forbidden to the mechanic
+   └─ why: it moves this seat, its cwd and its hooks, into another tree
+
+🥥 did you know?
+   ├─ hand the work to a crew in its own tree
+   └─ rhx clone --help
+"
+`;
+
+exports[`pretooluse.forbid-worktree-askuser (acceptance) given: [case2] the bot calls AskUserQuestion when: [t0] the linked hook reads the call then: the render matches snapshot 1`] = `
+"✋ ConstraintError: AskUserQuestion is forbidden to the mechanic
+   └─ why: its modal parks the seat until a human answers, and an unattended seat waits for hours
+
+🥥 did you know?
+   ├─ ask in plain chat text: name the question and its options in your reply
+   └─ carry on with the work that does not wait on the answer
+"
+`;

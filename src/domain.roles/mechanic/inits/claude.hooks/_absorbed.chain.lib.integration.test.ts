@@ -1,5 +1,6 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
+import { MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
@@ -47,6 +48,7 @@ describe('_absorbed.chain.lib.sh', () => {
       self: string;
       stdin: string;
       args: string[];
+      env?: Record<string, string>;
     }) => {
       const result = spawnSync(
         'bash',
@@ -70,6 +72,7 @@ describe('_absorbed.chain.lib.sh', () => {
             CHECKS: input.checks.join('\n'),
             SELF: input.self,
             PAYLOAD: input.stdin,
+            ...input.env,
           },
         },
       );
@@ -83,7 +86,25 @@ describe('_absorbed.chain.lib.sh', () => {
     const readSeen = (name: string): string =>
       fs.readFileSync(path.join(tempDir, `${name}.seen`), 'utf-8');
 
-    return { genStub, runChain, readSeen };
+    // a slow check: it would outrun any window, so only the chain's bound can stop it
+    const slowCheck = path.join(tempDir, 'slow.sh');
+    fs.writeFileSync(slowCheck, '#!/usr/bin/env bash\nsleep 30\nexit 0\n');
+
+    // a PATH with every tool the chain and its checks call, save `timeout` (a bare macos)
+    const binNoTimeout = path.join(tempDir, 'bin-no-timeout');
+    fs.mkdirSync(binNoTimeout);
+    for (const tool of ['bash', 'cat', 'mktemp', 'rm', 'sleep']) {
+      const found = spawnSync('bash', ['-c', `type -P ${tool}`], {
+        encoding: 'utf-8',
+      }).stdout.trim();
+      if (!found)
+        throw new MalfunctionError(`fixture: ${tool} is absent on this host`, {
+          hint: `install ${tool}; the no-timeout PATH links each tool the chain calls`,
+        });
+      fs.symlinkSync(found, path.join(binNoTimeout, tool));
+    }
+
+    return { genStub, runChain, readSeen, slowCheck, binNoTimeout };
   });
 
   given('[case1] every check permits', () => {
@@ -287,6 +308,56 @@ describe('_absorbed.chain.lib.sh', () => {
         // a fault of the chain itself, no check's verdict: it owes both streams
         expect(result.stdout).toEqual(result.stderr);
       });
+    });
+  });
+
+  given('[case5] a check that would outrun the window', () => {
+    // a 2s window: the slow check must be stopped well before its own 30s end
+    const runSlow = (input: { path: string | null }) => {
+      const startedAt = Math.floor(Date.now() / 1000);
+      const began = Date.now();
+      const result = scene.runChain({
+        checks: [scene.slowCheck],
+        self: '',
+        stdin: '{}',
+        args: [],
+        env: {
+          ABSORBED_CHAIN_STARTED_AT: `${startedAt}`,
+          ABSORBED_CHAIN_DEADLINE: '2',
+          ...(input.path ? { PATH: input.path } : {}),
+        },
+      });
+      return { ...result, elapsedMs: Date.now() - began };
+    };
+
+    when('[t0] the host has `timeout`', () => {
+      const result = useBeforeAll(async () => runSlow({ path: null }));
+      then(
+        'the check is stopped inside the window, and the call blocks',
+        () => {
+          expect(result.code).toEqual(2);
+          expect(result.stderr).toContain(
+            '💥 MalfunctionError: probe stopped the absorbed check slow.sh at the end of its 2s window',
+          );
+          expect(result.elapsedMs).toBeLessThan(6000);
+        },
+      );
+    });
+
+    when('[t1] the host has no `timeout`', () => {
+      const result = useBeforeAll(async () =>
+        runSlow({ path: scene.binNoTimeout }),
+      );
+      then(
+        'the watchdog stops the check inside the window, and the call blocks, never a quiet permit',
+        () => {
+          expect(result.code).toEqual(2);
+          expect(result.stderr).toContain(
+            '💥 MalfunctionError: probe stopped the absorbed check slow.sh at the end of its 2s window',
+          );
+          expect(result.elapsedMs).toBeLessThan(6000);
+        },
+      );
     });
   });
 });

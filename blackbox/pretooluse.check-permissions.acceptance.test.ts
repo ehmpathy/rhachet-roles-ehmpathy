@@ -955,4 +955,100 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       });
     });
   });
+
+  given('[case22] a raw chmod, under the paved verb allow lines only', () => {
+    // the allow lines git.repo.chmod ships with; raw chmod is no longer an ask, it is refused
+    const repo = useBeforeAll(async () =>
+      genHookRepo({
+        slug: 'cp-raw-chmod',
+        allow: [
+          'Bash(rhx git.repo.chmod:*)',
+          'Bash(npx rhachet run --skill git.repo.chmod:*)',
+        ],
+      }),
+    );
+
+    when('[t0] the bot runs `chmod +x reef.sh`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'chmod +x reef.sh' }),
+      );
+
+      then('the gate blocks (exit 2) and names the paved verb', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('blocked: chmod +x reef.sh');
+        expect(res.stderr).toContain('paved alternatives for `chmod`');
+        expect(res.stderr).toContain('rhx git.repo.chmod --path <file> --exec on --mode apply');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot reruns the paved verb', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({
+          repo: repo.dir,
+          command: 'rhx git.repo.chmod --path reef.sh --exec on --mode apply',
+        }),
+      );
+
+      then('the command passes, silent', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toEqual({
+          code: 0,
+          stdout: '',
+          stderr: '',
+        });
+      });
+    });
+  });
+
+  given('[case23] a raw package install, under the paved verb allow lines only', () => {
+    const repo = useBeforeAll(async () =>
+      genHookRepo({
+        slug: 'cp-raw-install',
+        allow: [
+          'Bash(rhx set.package.install:*)',
+          'Bash(npx rhachet run --skill set.package.install:*)',
+        ],
+      }),
+    );
+
+    const RAW_INSTALLS = ['pnpm install reef-board', 'npm install reef-board'];
+    for (const command of RAW_INSTALLS) {
+      when(`[t0] the bot runs \`${command}\``, () => {
+        const res = useThen('the hook runs', async () =>
+          invokeBash({ repo: repo.dir, command }),
+        );
+
+        then('the gate blocks (exit 2) and names the paved install', () => {
+          expect(res.code).toBe(2);
+          expect(res.stderr).toContain(`blocked: ${command}`);
+          expect(res.stderr).toContain('rhx set.package.install --package <name>');
+        });
+
+        then('the render matches snapshot', () => {
+          expect(res.stderr).toMatchSnapshot();
+        });
+      });
+    }
+
+    when('[t1] the bot reruns the paved install', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({
+          repo: repo.dir,
+          command:
+            "rhx set.package.install --package reef-board --at 7.0.0 --for prod --reason 'surf'",
+        }),
+      );
+
+      then('the command passes, silent', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toEqual({
+          code: 0,
+          stdout: '',
+          stderr: '',
+        });
+      });
+    });
+  });
 });
