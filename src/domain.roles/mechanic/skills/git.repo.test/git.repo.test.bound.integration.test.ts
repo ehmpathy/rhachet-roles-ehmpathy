@@ -223,11 +223,10 @@ describe('git.repo.test.sh bound', () => {
         expect(result.calls[0]).toMatch(/(^| )420s /);
       });
 
-      then('the bound shows before the run', () => {
-        expect(result.run.stdout).toContain('bound: 420s (default)');
-        expect(result.run.stdout.indexOf('bound: 420s (default)')).toBeLessThan(
-          result.run.stdout.indexOf('inflight'),
-        );
+      then('the bound is not shown: it shows only on a cut', () => {
+        expect(result.run.stdout).not.toContain('bound');
+        expect(result.run.stdout).not.toContain('shell call');
+        expect(result.run.stderr).not.toContain('bound');
       });
 
       then('it passes as before: exit 0, no cut', () => {
@@ -267,19 +266,13 @@ describe('git.repo.test.sh bound', () => {
         then('stdout says woah, too slow, and names the default bound', () => {
           expect(result.run.stdout).toContain('⏱️ too slow');
           expect(result.run.stdout).toContain(
-            'woah, too slow — past the 420s bound (default)',
-          );
-        });
-
-        then('stdout names the 7 minute budget', () => {
-          expect(result.run.stdout).toContain(
-            'no call may pass the 7 minute budget (420s)',
+            'woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)',
           );
         });
 
         then('stdout names the owner and the next moves', () => {
           expect(result.run.stdout).toContain(
-            'this speed defect is yours to root cause',
+            'this speed defect is yours to root cause and repair',
           );
           expect(result.run.stdout).toContain('🥥 did you know?');
           expect(result.run.stdout).toContain('find why the lint tool is slow');
@@ -288,14 +281,14 @@ describe('git.repo.test.sh bound', () => {
           );
           expect(result.run.stdout).not.toContain('bisect it');
           expect(result.run.stdout).toContain(
-            'no call may run past 420s: make the suite fast, never the bound wide',
+            'no --what type may run past 420s: make the suite fast, never the bound wide',
           );
         });
 
         then('stderr carries the cut too, with its header', () => {
           expect(result.run.stderr).toContain('🐢 woah, too slow...');
           expect(result.run.stderr).toContain(
-            'this speed defect is yours to root cause',
+            'this speed defect is yours to root cause and repair',
           );
         });
 
@@ -347,7 +340,7 @@ describe('git.repo.test.sh bound', () => {
       then('the explicit bound replaces the default', () => {
         expect(result.calls[0]).toMatch(/(^| )7s /);
         expect(result.calls[0]).not.toMatch(/(^| )420s /);
-        expect(result.run.stdout).toContain('bound: 7s (--timeout)');
+        expect(result.run.stdout).not.toContain('bound');
       });
 
       then('the tree header echoes the explicit bound', () => {
@@ -375,7 +368,6 @@ describe('git.repo.test.sh bound', () => {
       then('it reads as --timeout 7', () => {
         expect(result.run.exitCode).toBe(0);
         expect(result.calls[0]).toMatch(/(^| )7s /);
-        expect(result.run.stdout).toContain('bound: 7s (--timeout)');
       });
 
       then('stdout matches snapshot', () => {
@@ -394,22 +386,15 @@ describe('git.repo.test.sh bound', () => {
         return { run, calls: getShimCalls({ log: shim.log }) };
       });
 
-      then(
-        'each child runs under what is left of the explicit bound, never more',
-        () => {
-          expect(result.run.exitCode).toBe(0);
-          expect(result.calls).toHaveLength(2);
-          expect(result.calls[0]).toMatch(/(^| )7s /);
-          const second = getShimBound({ call: result.calls[1]! });
-          expect(second).toBeGreaterThan(0);
-          expect(second).toBeLessThanOrEqual(7);
-        },
-      );
+      then('each type gets its own full explicit bound', () => {
+        expect(result.run.exitCode).toBe(0);
+        expect(result.calls).toHaveLength(2);
+        result.calls.forEach((call) => expect(getShimBound({ call })).toBe(7));
+      });
 
-      then('the bound reads as one for the whole call', () => {
-        expect(result.run.stdout).toContain(
-          'bound: 7s (--timeout), for the whole call, 2 of 2 types run',
-        );
+      then('no bound line is shown on a run that passes', () => {
+        expect(result.run.stdout).not.toContain('bound');
+        expect(result.run.stdout).not.toContain('whole call');
       });
 
       then('stdout matches snapshot', () => {
@@ -428,34 +413,16 @@ describe('git.repo.test.sh bound', () => {
         return { run, calls: getShimCalls({ log: shim.log }) };
       });
 
-      then('the two children share the one 420s default', () => {
+      then('each type gets its own full 420s default', () => {
         expect(result.calls).toHaveLength(2);
-        result.calls.forEach((call) => {
-          const bound = getShimBound({ call });
-          expect(bound).toBeGreaterThan(400);
-          expect(bound).toBeLessThanOrEqual(420);
-        });
+        result.calls.forEach((call) =>
+          expect(getShimBound({ call })).toBe(420),
+        );
       });
 
-      then(
-        'the caller is told the run-wide clock: the bound, plus slack per type',
-        () => {
-          expect(result.run.stdout).toContain(
-            'bound: 420s (default), for the whole call, 2 of 2 types run',
-          );
-          expect(result.run.stdout).toContain(
-            'let your shell call run past 480s, or its own clock ends this run first',
-          );
-          expect(result.run.stdout).not.toContain('run past 900s');
-        },
-      );
-
-      then('each type reads the bound as the call share, not its own', () => {
-        expect(
-          result.run.stdout.match(
-            /bound: 420s \(default\), shared by the whole call/g,
-          ),
-        ).toHaveLength(2);
+      then('no bound line is shown on a run that passes', () => {
+        expect(result.run.stdout).not.toContain('bound');
+        expect(result.run.stdout).not.toContain('shell call');
       });
 
       then('stdout matches snapshot', () => {
@@ -516,14 +483,9 @@ describe('git.repo.test.sh bound', () => {
           }),
         );
 
-        then('the clock figure counts only the type that runs a suite', () => {
-          expect(result.stdout).toContain(
-            'bound: 420s (default), for the whole call, 1 of 2 types run',
-          );
-          expect(result.stdout).toContain(
-            'let your shell call run past 450s, or its own clock ends this run first',
-          );
-          expect(result.stdout).not.toContain('run past 480s');
+        then('no bound line is shown: the preview runs no suite', () => {
+          expect(result.stdout).not.toContain('bound');
+          expect(result.stdout).not.toContain('shell call');
         });
 
         then('stdout matches snapshot', () => {
@@ -547,10 +509,10 @@ describe('git.repo.test.sh bound', () => {
 
         then('the child runs under the 420s default and is cut there', () => {
           expect(result.calls).toHaveLength(1);
-          expect(getShimBound({ call: result.calls[0]! })).toBeGreaterThan(400);
+          expect(getShimBound({ call: result.calls[0]! })).toBe(420);
           expect(result.run.exitCode).toBe(2);
           expect(result.run.stdout).toContain(
-            'woah, too slow — past the 420s bound (default), for the whole call',
+            'woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)',
           );
         });
 
@@ -773,12 +735,15 @@ describe('git.repo.test.sh bound', () => {
           () => {
             expect(result.run.exitCode).toBe(2);
             expect(result.run.stdout).toContain(
-              `✋ ConstraintError: --timeout ${label} is past the 420s max for any call`,
+              `✋ ConstraintError: --timeout ${label} is past the 7 minute budget (420s max per type)`,
             );
             expect(result.run.stdout).toContain(
               'a suite that needs more is too slow: fix its speed, never its bound',
             );
-            expect(result.run.stderr).toContain('past the 420s max');
+            expect(result.run.stdout).toContain(
+              'each --what type gets its own 420s, --what all included',
+            );
+            expect(result.run.stderr).toContain('420s max per type');
             expect(result.run.stdout).not.toContain('lets ride');
           },
         );
@@ -842,14 +807,16 @@ describe('git.repo.test.sh bound', () => {
           return { run, calls: getShimCalls({ log: shim.log }) };
         });
 
-        then('the second type runs under only what the first left', () => {
-          expect(result.run.exitCode).toBe(0);
-          expect(result.calls).toHaveLength(2);
-          expect(result.calls[0]).toMatch(/(^| )6s /);
-          const second = getShimBound({ call: result.calls[1]! });
-          expect(second).toBeGreaterThan(0);
-          expect(second).toBeLessThanOrEqual(3);
-        });
+        then(
+          'the second type still gets its own full 6s: the bound is per type',
+          () => {
+            expect(result.run.exitCode).toBe(0);
+            expect(result.calls).toHaveLength(2);
+            result.calls.forEach((call) =>
+              expect(getShimBound({ call })).toBe(6),
+            );
+          },
+        );
 
         then('stdout matches snapshot', () => {
           expect(
@@ -979,12 +946,12 @@ describe('git.repo.test.sh bound', () => {
           }),
         );
 
-        then('it is cut: exit 2, with the 7 minute budget named', () => {
+        then('it is cut: exit 2, with its own explicit bound named', () => {
           expect(result.exitCode).toBe(2);
-          expect(result.stdout).toContain('woah, too slow — past the 2s bound');
           expect(result.stdout).toContain(
-            'no call may pass the 7 minute budget (420s)',
+            'woah, too slow — past the 2s bound (--timeout)',
           );
+          expect(result.stdout).not.toContain('minute budget');
         });
 
         then(
@@ -1315,7 +1282,7 @@ describe('git.repo.test.sh bound', () => {
           'woah, too slow — past the 1s bound (--timeout)',
         );
         expect(result.stderr).toContain(
-          'this speed defect is yours to root cause',
+          'this speed defect is yours to root cause and repair',
         );
       });
 
@@ -1783,9 +1750,9 @@ describe('git.repo.test.sh bound', () => {
         }),
       );
 
-      then('it passes as on any host: exit 0, the bound shown', () => {
+      then('it passes as on any host: exit 0, no bound line', () => {
         expect(result.exitCode).toBe(0);
-        expect(result.stdout).toContain('bound: 420s (default)');
+        expect(result.stdout).not.toContain('bound');
         expect(result.stdout).toContain('🎉 passed');
       });
 

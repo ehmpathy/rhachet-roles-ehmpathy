@@ -1351,9 +1351,9 @@ module.exports = {
           'stdout says too slow, names the bound, and names the owner',
           () => {
             expect(result.stdout).toContain('woah, too slow');
-            expect(result.stdout).toContain('bound: 1s (--timeout)');
+            expect(result.stdout).toContain('past the 1s bound (--timeout)');
             expect(result.stdout).toContain(
-              'this speed defect is yours to root cause',
+              'this speed defect is yours to root cause and repair',
             );
             expect(result.stderr).toContain('woah, too slow');
           },
@@ -1380,7 +1380,8 @@ module.exports = {
           });
 
           expect(result.exitCode).toBe(0);
-          expect(result.stdout).toContain('bound: 10s (--timeout)');
+          // the bound shows only on a cut
+          expect(result.stdout).not.toContain('bound');
           // the run is not cut: no cut status, no cut error, on either stream
           expect(result.stdout).not.toContain('⏱️ too slow');
           expect(result.stdout).not.toContain('ConstraintError');

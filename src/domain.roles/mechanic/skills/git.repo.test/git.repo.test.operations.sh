@@ -21,12 +21,14 @@
 #         for the whole call, so every guard in this file is explicit
 ######################################################################
 
-# .what = the max bound, in seconds, for the whole of any call
-# .why  = a suite past 7 minutes holds a crew seat and a box core; no call may
-#         run longer, so --timeout may narrow the bound but never widen it
+# .what = the max bound, in seconds, for each --what type a call runs
+# .why  = a suite past 7 minutes holds a crew seat and a box core; no type may
+#         run longer, so --timeout may narrow the bound but never widen it.
+#         the bound is per type, never per call: cicd runs the types at once,
+#         so each (integration, acceptance, ...) may use its own 7 minutes
 GIT_REPO_TEST_BOUND_MAX=420
 
-# .what = the bound, in seconds, for a call with no --timeout: the max
+# .what = the bound, in seconds, for a type with no --timeout: the max
 GIT_REPO_TEST_BOUND_DEFAULT="$GIT_REPO_TEST_BOUND_MAX"
 
 # .what = grace, in seconds, between TERM and KILL once the bound fires
@@ -68,39 +70,20 @@ is_bound_valid() {
 
 ######################################################################
 # .what = whether a valid --timeout value sits above the max
-# .why  = the max holds for every call; a wider bound is refused at parse
+# .why  = the max holds for every type; a wider bound is refused at parse
 ######################################################################
 is_bound_above_max() {
   [[ "${1}" -gt "$GIT_REPO_TEST_BOUND_MAX" ]]
 }
 
 ######################################################################
-# .what = the bound as one label: `420s (default)` or `120s (--timeout)`
-# .why  = the bound and its source are one object (domain.terms/bound.md);
-#         one transformer keeps its three renders alike
-######################################################################
-get_bound_label() {
-  echo "${1}s (${2})"
-}
-
-######################################################################
-# .what = the seconds a caller's own clock must outlast, for a call of N runs
-# .why  = the bound holds for the whole call, so the suites share it; each run
-#         adds only its slack, the work outside the bound
-# usage: get_bound_shell_clock <seconds> <runs>
+# .what = the seconds a caller's own clock must outlast, for one type's run
+# .why  = a run may use its whole bound plus the slack; `--help` states it,
+#         so a caller sets its shell limit once, with no line on every run
+# usage: get_bound_shell_clock <seconds>
 ######################################################################
 get_bound_shell_clock() {
-  echo "$(( ${1} + ${2} * GIT_REPO_TEST_BOUND_CLOCK_SLACK ))"
-}
-
-######################################################################
-# .what = the seconds a call has left of its bound, since it began
-# .why  = the bound holds for the whole call; each type in turn gets only
-#         what the types before it left
-# usage: get_bound_left <seconds> <started_at_epoch>
-######################################################################
-get_bound_left() {
-  echo "$(( ${1} - ($(date +%s) - ${2}) ))"
+  echo "$(( ${1} + GIT_REPO_TEST_BOUND_CLOCK_SLACK ))"
 }
 
 ######################################################################

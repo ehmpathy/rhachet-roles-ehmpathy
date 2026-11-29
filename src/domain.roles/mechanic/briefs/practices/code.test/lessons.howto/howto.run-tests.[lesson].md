@@ -31,7 +31,7 @@ use `rhx git.repo.test` to run tests with automatic keyrack unlock, log capture,
 | `--scope` | regex pattern for jest's `--testPathPatterns` (optional) |
 | `--resnap` | set `RESNAP=true` to update snapshots (optional) |
 | `--thorough` | set `THOROUGH=true` for full test runs (optional) |
-| `--timeout` | bound in whole seconds for the whole call; default and max 420 (optional) |
+| `--timeout` | bound in whole seconds per `--what` type; default and max 420 (optional) |
 | `--` | separator for raw args passed to jest (optional) |
 
 ## .auto behaviors
@@ -40,15 +40,16 @@ use `rhx git.repo.test` to run tests with automatic keyrack unlock, log capture,
 - **log capture**: all output captured to `.log/role=mechanic/skill=git.repo.test/what=${TYPE}/`
 - **summary only**: terminal shows summary (stats, log paths), not raw jest output
 
-## .bound: 7 minutes per call, hard
+## .bound: 7 minutes per --what type, hard
 
-no call runs past 420s. `--timeout <secs>` may narrow the bound, never widen it: a value above 420 is refused at parse, exit 2. a call cut short prints `⏱️ too slow`, says "woah, too slow", and exits 2.
+no `--what` type runs past 420s. the bound is per type, never per call: cicd runs the types at once, so integration and acceptance each get up to 420s. `--timeout <secs>` may narrow the bound, never widen it: a value above 420 is refused at parse, exit 2. a type cut short prints `⏱️ too slow`, says "woah, too slow", and exits 2.
 
-- the slow suite is yours to root cause: Read the log, narrow with `--scope`, fix why it is slow
+- the slow suite is yours to root cause: the cut names the slowest suites; narrow with `--scope`, fix why it is slow
 - no suite earns a wider bound; a suite that needs more than 7 minutes is a speed defect
 - ctrl-c (or a kill of the skill) stops the suite at once; the bound is a cap, not a hold
-- `--what all` holds one bound for the whole call; each type runs under what the types before it left
-- a caller that runs the skill under its own time limit (an agent's shell call, a ci step) must allow more than the bound, or the caller's clock fires first and the "too slow" lesson never shows. the skill prints the figure under its `bound:` line: 450s for one type at the 420s default, plus 30s per extra type for `--what all`
+- `--what all` gives each type its own full 420s, in turn
+- the bound shows only on a cut: a run inside it prints no bound line (summary only)
+- a caller that runs the skill under its own time limit (an agent's shell call, a ci step) must allow more than 450s per type it runs (the bound plus 30s of slack; `--help` states it), or the caller's clock fires first and the "too slow" lesson never shows
 
 ## .scope is regex
 
@@ -131,7 +132,7 @@ logs are namespaced by test type to avoid overlap:
 | unit | pure logic, no i/o | no | < 30s | far under |
 | integration | db, apis, services | yes | 1-5 min | under; past 7 min is a speed defect to fix |
 | acceptance | full flows, contracts | yes | 1-10 min | past 7 min is a speed defect; split the run with `--scope` until each call fits |
-| all | lint → unit → integration → acceptance | yes | 5-15 min | the whole call shares one 420s bound; run slow types on their own |
+| all | lint → unit → integration → acceptance | yes | 5-15 min | each type gets its own 420s bound; run slow types on their own |
 
 typical durations are the figures this howto has long carried, not a measurement.
 

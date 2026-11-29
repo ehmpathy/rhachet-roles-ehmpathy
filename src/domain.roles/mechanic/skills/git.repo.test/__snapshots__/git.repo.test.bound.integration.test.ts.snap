@@ -4,8 +4,6 @@ exports[`git.repo.test.sh bound given: [case1] a fast suite, no --timeout when: 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -20,21 +18,18 @@ exports[`git.repo.test.sh bound given: [case2] a slow suite, no --timeout when: 
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what lint --mode apply
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -42,8 +37,6 @@ exports[`git.repo.test.sh bound given: [case2] a slow suite, no --timeout when: 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -51,14 +44,13 @@ exports[`git.repo.test.sh bound given: [case2] a slow suite, no --timeout when: 
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -66,8 +58,6 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t0] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply --timeout 7
-   ├─ bound: 7s (--timeout)
-   │  └─ let your shell call run past 37s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -82,8 +72,6 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t1] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 7
-   ├─ bound: 7s (--timeout)
-   │  └─ let your shell call run past 37s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -97,12 +85,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t1] 
 exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t2] --timeout 7 with --what lint,format (multi-mode) then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format --timeout 7
-   └─ bound: 7s (--timeout), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 67s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint --timeout 7
-   ├─ bound: 7s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -112,7 +95,6 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t2] 
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format --timeout 7
-   ├─ bound: 7s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -126,12 +108,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t2] 
 exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t3] no --timeout with --what lint,format (multi-mode) then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format
-   └─ bound: 420s (default), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 480s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -141,7 +118,6 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t3] 
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format
-   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -156,20 +132,18 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] 
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout), shared by the whole call
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout), for the whole call
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+   └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 
 🐚 git.repo.test --what lint,format --timeout 1
    └─ 🌙 not run: format (the call stopped at lint)
@@ -179,12 +153,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] 
 exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] multi-mode where the first type is cut short then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format --timeout 1
-   └─ bound: 1s (--timeout), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 61s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -192,14 +161,13 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] 
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout), for the whole call
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+   └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 
 🐚 git.repo.test --what lint,format --timeout 1
    └─ 🌙 not run: format (the call stopped at lint)
@@ -209,12 +177,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] 
 exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t5] multi-mode in plan mode, where a jest type only previews then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,unit
-   └─ bound: 420s (default), for the whole call, 1 of 2 types run
-      └─ let your shell call run past 450s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -237,12 +200,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t5] 
 exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t6] multi-mode with no --timeout, where the first type outlasts the default (c5) then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format
-   └─ bound: 420s (default), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 480s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -250,14 +208,13 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t6] 
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default), for the whole call
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+   └─ ✋ ConstraintError: woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 
 🐚 git.repo.test --what lint,format
    └─ 🌙 not run: format (the call stopped at lint)
@@ -564,21 +521,18 @@ exports[`git.repo.test.sh bound given: [case5] a slow suite that spawns its own 
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -586,8 +540,6 @@ exports[`git.repo.test.sh bound given: [case5] a slow suite that spawns its own 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -596,13 +548,12 @@ exports[`git.repo.test.sh bound given: [case5] a slow suite that spawns its own 
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -610,16 +561,13 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what unit --mode apply --resnap --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       ├─ slowest suites: none reported before the cut; Read the log
       ├─ fix why it is slow: shared setup, real waits, redundant calls
       └─ a cut skips jest teardown: a server the suite detached may still run
@@ -628,7 +576,7 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
    ├─ start with the slowest suites above: an unfinished one was in flight or queued at the cut
    ├─ or bisect it: rerun with --scope over half the files, then half again
    ├─ snapshots may be partly written: rerun --resnap once the suite is fast
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -636,8 +584,6 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
 "🐢 lets ride...
 
 🐚 git.repo.test --what unit --mode apply --resnap --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -646,8 +592,7 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       ├─ slowest suites: none reported before the cut; Read the log
       ├─ fix why it is slow: shared setup, real waits, redundant calls
       └─ a cut skips jest teardown: a server the suite detached may still run
@@ -656,7 +601,7 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
    ├─ start with the slowest suites above: an unfinished one was in flight or queued at the cut
    ├─ or bisect it: rerun with --scope over half the files, then half again
    ├─ snapshots may be partly written: rerun --resnap once the suite is fast
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -664,21 +609,18 @@ exports[`git.repo.test.sh bound given: [case9] a slow suite run by a stop hook w
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -686,8 +628,6 @@ exports[`git.repo.test.sh bound given: [case9] a slow suite run by a stop hook w
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -696,13 +636,12 @@ exports[`git.repo.test.sh bound given: [case9] a slow suite run by a stop hook w
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -710,8 +649,6 @@ exports[`git.repo.test.sh bound given: [case11] a fuse that cannot run the suite
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ 💥 malfunction (Xs)
    └─ log: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
@@ -728,8 +665,6 @@ exports[`git.repo.test.sh bound given: [case11] a fuse that cannot run the suite
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -748,8 +683,6 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --timeout 60
-   ├─ bound: 60s (--timeout)
-   │  └─ let your shell call run past 90s, or its own clock ends this run first
    ├─ status
    │  └─ 🌙 stopped by the caller
    └─ log
@@ -762,8 +695,6 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 60
-   ├─ bound: 60s (--timeout)
-   │  └─ let your shell call run past 90s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -778,7 +709,6 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --timeout 60
-   ├─ bound: 60s (--timeout), shared by the whole call
    ├─ status
    │  └─ 🌙 stopped by the caller
    └─ log
@@ -790,12 +720,7 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run when: [t2] SIGTERM to a multi-type run (--what lint,format) then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format --timeout 60
-   └─ bound: 60s (--timeout), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 120s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint --timeout 60
-   ├─ bound: 60s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -832,8 +757,6 @@ exports[`git.repo.test.sh bound given: [case13] the skill on a host with no fuse
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -842,13 +765,12 @@ exports[`git.repo.test.sh bound given: [case13] the skill on a host with no fuse
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -856,8 +778,6 @@ exports[`git.repo.test.sh bound given: [case13] the skill on a host with no fuse
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -872,8 +792,6 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ 💥 malfunction (Xs)
    └─ log: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
@@ -892,8 +810,6 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -914,8 +830,6 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ 💥 malfunction (Xs)
    └─ log: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
@@ -932,8 +846,6 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -952,11 +864,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply --timeout 421
-   └─ ✋ ConstraintError: --timeout 421 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 421 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint --mode apply --timeout 420
 "
 `;
@@ -965,11 +877,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply --timeout 421
-   └─ ✋ ConstraintError: --timeout 421 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 421 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint --mode apply --timeout 420
 "
 `;
@@ -978,11 +890,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply --timeout 480
-   └─ ✋ ConstraintError: --timeout 480 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 480 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint --mode apply --timeout 420
 "
 `;
@@ -991,11 +903,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply --timeout 480
-   └─ ✋ ConstraintError: --timeout 480 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 480 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint --mode apply --timeout 420
 "
 `;
@@ -1004,11 +916,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint,format --mode apply --timeout 900
-   └─ ✋ ConstraintError: --timeout 900 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 900 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint,format --mode apply --timeout 420
 "
 `;
@@ -1017,11 +929,11 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint,format --mode apply --timeout 900
-   └─ ✋ ConstraintError: --timeout 900 is past the 420s max for any call
+   └─ ✋ ConstraintError: --timeout 900 is past the 7 minute budget (420s max per type)
       └─ a suite that needs more is too slow: fix its speed, never its bound
 
 🥥 did you know?
-   ├─ the max holds for the whole call, every type and every scope
+   ├─ each --what type gets its own 420s, --what all included
    └─ rerun under the max: rhx git.repo.test --what lint,format --mode apply --timeout 420
 "
 `;
@@ -1029,12 +941,7 @@ exports[`git.repo.test.sh bound given: [case17] a --timeout past the 420s max wh
 exports[`git.repo.test.sh bound given: [case18] a multi-mode call whose first type spends part of the bound when: [t0] --what lint,format --timeout 6, lint takes 3s then: stdout matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint,format --timeout 6
-   └─ bound: 6s (--timeout), for the whole call, 2 of 2 types run
-      └─ let your shell call run past 66s, or its own clock ends this run first
-
 🐚 git.repo.test --what lint --timeout 6
-   ├─ bound: 6s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1044,7 +951,6 @@ exports[`git.repo.test.sh bound given: [case18] a multi-mode call whose first ty
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format --timeout 6
-   ├─ bound: 6s (--timeout), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1059,8 +965,6 @@ exports[`git.repo.test.sh bound given: [case19] a suite that exits 124 by itself
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --timeout 30
-   ├─ bound: 30s (--timeout)
-   │  └─ let your shell call run past 60s, or its own clock ends this run first
    ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
@@ -1074,8 +978,6 @@ exports[`git.repo.test.sh bound given: [case19] a suite that exits 124 by itself
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 30
-   ├─ bound: 30s (--timeout)
-   │  └─ let your shell call run past 60s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1091,21 +993,18 @@ exports[`git.repo.test.sh bound given: [case20] a host with gtimeout only, throu
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -1113,8 +1012,6 @@ exports[`git.repo.test.sh bound given: [case20] a host with gtimeout only, throu
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
-   ├─ bound: 1s (--timeout)
-   │  └─ let your shell call run past 31s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1123,13 +1020,12 @@ exports[`git.repo.test.sh bound given: [case20] a host with gtimeout only, throu
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -1137,16 +1033,13 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
 "🐢 woah, too slow...
 
 🐚 git.repo.test --what unit --mode apply --timeout 2
-   ├─ bound: 2s (--timeout)
-   │  └─ let your shell call run past 32s, or its own clock ends this run first
    ├─ status
    │  └─ ⏱️ too slow (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 2s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       ├─ slowest suites
       │  ├─ ⏳ src/a.test.js (unfinished at the cut)
       │  ├─ 12.4s src/b.test.js
@@ -1157,7 +1050,7 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
 🥥 did you know?
    ├─ start with the slowest suites above: an unfinished one was in flight or queued at the cut
    ├─ or bisect it: rerun with --scope over half the files, then half again
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;
 
@@ -1165,8 +1058,6 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
 "🐢 lets ride...
 
 🐚 git.repo.test --what unit --mode apply --timeout 2
-   ├─ bound: 2s (--timeout)
-   │  └─ let your shell call run past 32s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1175,8 +1066,7 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 2s bound (--timeout)
-      ├─ no call may pass the 7 minute budget (Xs)
-      ├─ this speed defect is yours to root cause
+      ├─ this speed defect is yours to root cause and repair
       ├─ slowest suites
       │  ├─ ⏳ src/a.test.js (unfinished at the cut)
       │  ├─ 12.4s src/b.test.js
@@ -1187,6 +1077,6 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
 🥥 did you know?
    ├─ start with the slowest suites above: an unfinished one was in flight or queued at the cut
    ├─ or bisect it: rerun with --scope over half the files, then half again
-   └─ no call may run past 420s: make the suite fast, never the bound wide
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
 "
 `;

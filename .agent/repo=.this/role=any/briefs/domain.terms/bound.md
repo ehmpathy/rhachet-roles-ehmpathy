@@ -6,7 +6,7 @@
 |---|---|---|---|
 | **bound** | dobj | `BOUND_SECONDS` + `BOUND_SOURCE` (`default` \| `--timeout`) | the most wall time a git.repo.test run may take before it is cut short |
 
-ops that compose it: `run_bounded`, `run_bounded_via_watchdog`, `is_bound_valid`, `get_bound_fuse` (`skills/git.repo.test/git.repo.test.operations.sh`). shown on every apply run as `bound: 420s (default)`.
+ops that compose it: `run_bounded`, `run_bounded_via_watchdog`, `is_bound_valid`, `get_bound_fuse` (`skills/git.repo.test/git.repo.test.operations.sh`). shown only on a cut, as `past the 420s bound (default: the 7 minute budget per --what type)`; a run inside its bound never names it.
 
 ## .the etymology
 
@@ -24,7 +24,7 @@ rejected:
 
 ## .the attributes
 
-- seconds — whole, positive (`is_bound_valid`), at most `GIT_REPO_TEST_BOUND_MAX` (420, `is_bound_above_max`); default `GIT_REPO_TEST_BOUND_DEFAULT` (the max). it holds for the whole call: in multi-mode each type gets what is left (`get_bound_left`)
+- seconds — whole, positive (`is_bound_valid`), at most `GIT_REPO_TEST_BOUND_MAX` (420, `is_bound_above_max`); default `GIT_REPO_TEST_BOUND_DEFAULT` (the max). it holds per `--what` type: in multi-mode each type gets its own full bound
 - source — `default` or `--timeout`
 - fuse — the tool that enforces it on this host: `timeout` · `gtimeout` · `watchdog` (`get_bound_fuse`). internal; never shown
 
@@ -38,7 +38,7 @@ rejected:
 ## .not to confuse
 
 - **halt** (`halt.md`) — the cutover's stop that waits on a human settle and resumes. a run cut short at its bound does not resume; it is not a halt in that sense, so published text says "cut short", not "a halt"
-- **bound, the participle of bind** — a "bound route" (`rhx route.bind`, `BOUND_ROUTE`) is a route tied to this branch. that word is an adjective of state; this term is a noun with a number (`bound: 420s`). the two never share a slot: a route is bound, a run has a bound. code keeps the noun's names qualified (`BOUND_SECONDS`, `BOUND_SOURCE`, `BOUND_OUTCOME`), never a bare `BOUND`. the overload is accepted over `timeout` (the flag's word, which reads as the event, not the cap) and `limit` (unscoped), both rejected above
+- **bound, the participle of bind** — a "bound route" (`rhx route.bind`, `BOUND_ROUTE`) is a route tied to this branch. that word is an adjective of state; this term is a noun with a number (`the 420s bound`). the two never share a slot: a route is bound, a run has a bound. code keeps the noun's names qualified (`BOUND_SECONDS`, `BOUND_SOURCE`, `BOUND_OUTCOME`), never a bare `BOUND`. the overload is accepted over `timeout` (the flag's word, which reads as the event, not the cap) and `limit` (unscoped), both rejected above
 
 ## .see also
 

@@ -24,9 +24,9 @@ options:
                         local = test against local server (test:acceptance:locally)
                         cloud = test against deployed service (test:acceptance)
                         note: --env test --against cloud is invalid
-  --timeout <secs>    bound in whole seconds for the whole call (default and max: 420)
-                        a call past it is cut short and exits 2: the slow suite is yours to root cause
-                        may only narrow the bound, e.g. --timeout 120
+  --timeout <secs>    bound per --what type, in whole seconds (default and max: 420, 7 minutes)
+                        may only narrow it, e.g. --timeout 120; past it: "woah, too slow", exit 2
+                        shown only on a cut; a caller's shell limit must outlast Xs per type
   --log <mode>        auto | always (default: auto)
                         auto = persist logs on failure only
                         always = persist logs on success and failure
@@ -95,8 +95,6 @@ exports[`git.repo.test.sh scope given: [case4] scope with --mode apply (executio
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/myfeature.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -228,8 +226,6 @@ exports[`git.repo.test.sh scope given: [case11] scope with name:// that matches 
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ ✋ constraint
    └─ error: no tests matched scope 'name://nonexistent'
@@ -246,8 +242,6 @@ exports[`git.repo.test.sh scope given: [case11] scope with name:// that matches 
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -284,8 +278,6 @@ exports[`git.repo.test.sh scope given: [case13] scope with path:// matches multi
    ├─ files
    │  ├─ src/feature-a.test.js
    │  └─ src/feature-b.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -308,8 +300,6 @@ exports[`git.repo.test.sh scope given: [case14] scope with name:// prefix --mode
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ ✋ constraint
    └─ error: no tests matched scope 'name://passes'
@@ -326,8 +316,6 @@ exports[`git.repo.test.sh scope given: [case14] scope with name:// prefix --mode
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -348,8 +336,6 @@ exports[`git.repo.test.sh scope given: [case15] scope with name:// prefix --mode
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -453,8 +439,6 @@ exports[`git.repo.test.sh scope given: [case19] stacked scopes: path + name in a
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/feature-a.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -476,8 +460,6 @@ exports[`git.repo.test.sh scope given: [case20] stacked scopes: path matches but
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/feature-a.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ ✋ constraint
    └─ error: no tests matched scope 'path://feature, name://nonexistent'
@@ -493,8 +475,6 @@ exports[`git.repo.test.sh scope given: [case20] stacked scopes: path matches but
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/feature-a.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -552,8 +532,6 @@ exports[`git.repo.test.sh scope given: [case23] stacked scopes: two name scopes 
    │  ├─ src/feature-a.test.js
    │  ├─ src/feature-b.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  └─ ✋ constraint
    └─ error: no tests matched scope 'name://feature-a, name://passes'
@@ -571,8 +549,6 @@ exports[`git.repo.test.sh scope given: [case23] stacked scopes: two name scopes 
    │  ├─ src/feature-a.test.js
    │  ├─ src/feature-b.test.js
    │  └─ src/other.test.js
-   ├─ bound: 420s (default)
-   │  └─ let your shell call run past 450s, or its own clock ends this run first
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__

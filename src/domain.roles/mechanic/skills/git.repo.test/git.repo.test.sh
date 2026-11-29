@@ -26,8 +26,8 @@
 #   git.repo.test.sh --what integration --mode apply --env prep  # unlock keyrack for prep, set CONFIG=prep
 #   git.repo.test.sh --what unit --mode apply --timeout 120  # narrow the bound
 #
-# bound: 420s for the whole call (also the max), or a lower --timeout <secs>;
-#   past it: "woah, too slow", exit 2
+# bound: 420s per --what type (also the max), or a lower --timeout <secs>;
+#   past it: "woah, too slow", exit 2. shown only on a cut
 #
 # acceptance requires --against local|cloud and --env test|prep|prod
 #   (cloud + prod = smoke test; cloud + test is invalid, test is not deployed)
@@ -59,7 +59,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_TOOLS_DIR="$SCRIPT_DIR/../claude.tools"
 source "$CLAUDE_TOOLS_DIR/output.sh"
 
-# source bound operations (run_bounded, stop_bounded_run, is_bound_valid, get_bound_label)
+# source bound operations (run_bounded, stop_bounded_run, is_bound_valid, get_bound_shell_clock)
 source "$SCRIPT_DIR/git.repo.test.operations.sh"
 
 ######################################################################
@@ -193,10 +193,7 @@ stop_run_on_abort() {
     print_tree_start "git.repo.test ${DISPLAY_ARGS:-}"
     [[ -n "${KEYRACK_STATUS:-}" ]] && print_tree_branch "keyrack" "$KEYRACK_STATUS"
     [[ -n "${SCOPE_PREVIEW_OUTPUT:-}" ]] && echo "$SCOPE_PREVIEW_OUTPUT"
-    if [[ "$in_status" == "true" ]]; then
-      print_bound_notice
-      echo "   ├─ status"
-    fi
+    [[ "$in_status" == "true" ]] && echo "   ├─ status"
     print_stop_on_abort "$in_status"
   } >&2
   return 0
@@ -622,7 +619,6 @@ LOG_MODE="auto"  # auto | always (auto = persist on failure; always = persist al
 MULTI_CHILD=false  # internal flag: set when invoked as child of multi-mode
 BOUND_SECONDS=""  # bound in seconds; empty = the default (GIT_REPO_TEST_BOUND_DEFAULT)
 BOUND_SOURCE="default"  # default | --timeout
-BOUND_LEFT=""  # internal: the seconds a multi-mode call has left; empty outside one
 ENV_NAME=""  # keyrack environment: test | prep | prod (default: test, required for acceptance)
 ENV_GIVEN=""  # the --env the caller passed, before any default; a rerun command echoes only this
 AGAINST=""  # test target: local | cloud (required for acceptance)
@@ -694,10 +690,6 @@ while [[ $# -gt 0 ]]; do
       MULTI_CHILD=true
       shift
       ;;
-    --_bound-left)
-      BOUND_LEFT="$2"
-      shift 2
-      ;;
     --timeout)
       # a value that is absent or another flag is no value: leave the flag to its own arm,
       # so the guard below names the real fault, not an "unknown argument" one flag later
@@ -742,9 +734,9 @@ while [[ $# -gt 0 ]]; do
       echo "                        local = test against local server (test:acceptance:locally)"
       echo "                        cloud = test against deployed service (test:acceptance)"
       echo "                        note: --env test --against cloud is invalid"
-      echo "  --timeout <secs>    bound in whole seconds for the whole call (default and max: ${GIT_REPO_TEST_BOUND_MAX})"
-      echo "                        a call past it is cut short and exits 2: the slow suite is yours to root cause"
-      echo "                        may only narrow the bound, e.g. --timeout 120"
+      echo "  --timeout <secs>    bound per --what type, in whole seconds (default and max: ${GIT_REPO_TEST_BOUND_MAX}, 7 minutes)"
+      echo "                        may only narrow it, e.g. --timeout 120; past it: \"woah, too slow\", exit 2"
+      echo "                        shown only on a cut; a caller's shell limit must outlast $(get_bound_shell_clock "$GIT_REPO_TEST_BOUND_MAX")s per type"
       echo "  --log <mode>        auto | always (default: auto)"
       echo "                        auto = persist logs on failure only"
       echo "                        always = persist logs on success and failure"
@@ -802,24 +794,21 @@ if [[ "$BOUND_SOURCE" == "--timeout" ]] && ! is_bound_valid "$BOUND_SECONDS"; th
   exit 2
 fi
 
-# a bound above the max is refused: no call may run past it
+# a bound above the max is refused: no type may run past it
 if [[ "$BOUND_SOURCE" == "--timeout" ]] && is_bound_above_max "$BOUND_SECONDS"; then
   {
     print_turtle_header "bummer dude..."
     print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --mode $MODE --timeout $BOUND_SECONDS"
-    echo "   └─ ✋ ConstraintError: --timeout $BOUND_SECONDS is past the ${GIT_REPO_TEST_BOUND_MAX}s max for any call"
+    echo "   └─ ✋ ConstraintError: --timeout $BOUND_SECONDS is past the 7 minute budget (${GIT_REPO_TEST_BOUND_MAX}s max per type)"
     echo "      └─ a suite that needs more is too slow: fix its speed, never its bound"
     echo ""
     echo "🥥 did you know?"
-    echo "   ├─ the max holds for the whole call, every type and every scope"
+    echo "   ├─ each --what type gets its own ${GIT_REPO_TEST_BOUND_MAX}s, --what all included"
     echo "   └─ rerun under the max: $(get_rerun_command "$GIT_REPO_TEST_BOUND_MAX")"
   } | emit_to_both
   exit 2
 fi
 [[ -z "$BOUND_SECONDS" ]] && BOUND_SECONDS="$GIT_REPO_TEST_BOUND_DEFAULT"
-
-# the fuse for this run: the whole bound, or what a multi-mode call has left of it
-BOUND_FUSE_SECONDS="${BOUND_LEFT:-$BOUND_SECONDS}"
 
 ######################################################################
 # parse scope patterns: uri format (path://foo, name://foo)
@@ -1422,7 +1411,7 @@ run_single_test() {
   #         redirect on this call: that would move the skill's own fd 1 for the whole
   #         call, so an abort trap that fires mid-run would write into the suite's log
   local exit_code=0
-  run_bounded --stdout "$temp_stdout" --stderr "$temp_stderr" "$BOUND_FUSE_SECONDS" nice -n 5 env "${env_vars[@]}" npm "${npm_args[@]}" || exit_code=$?
+  run_bounded --stdout "$temp_stdout" --stderr "$temp_stderr" "$BOUND_SECONDS" nice -n 5 env "${env_vars[@]}" npm "${npm_args[@]}" || exit_code=$?
 
   return $exit_code
 }
@@ -1580,10 +1569,7 @@ output_no_tests() {
     print_tree_start "git.repo.test $DISPLAY_ARGS"
     [[ -n "$KEYRACK_STATUS" ]] && print_tree_branch "keyrack" "$KEYRACK_STATUS"
     [[ -n "$SCOPE_PREVIEW_OUTPUT" ]] && echo "$SCOPE_PREVIEW_OUTPUT"
-    if [[ "$in_status" == "true" ]]; then
-      print_bound_notice
-      echo "   ├─ status"
-    fi
+    [[ "$in_status" == "true" ]] && echo "   ├─ status"
   fi
 
   if [[ "$has_scope" == "true" ]]; then
@@ -1608,29 +1594,6 @@ output_no_tests() {
   echo "🥥 did you know?"
   echo "   ├─ jest --changedSince may miss some file changes"
   echo "   └─ use --scope and --thorough to target tests directly"
-}
-
-######################################################################
-# .what = output a run cut short at its bound
-# .why  = the slow suite is the caller's defect: name the bound, the owner,
-#         and the next moves, so a cut teaches instead of a silent hold
-# usage: output_cut_at_bound <rel_stdout> <rel_stderr> <progressive>
-#   progressive = true  → continue the tree already on stdout
-#   progressive = false → the whole frame, header first (for stderr)
-######################################################################
-######################################################################
-# .what = the bound branch, and the caller's-clock line beneath it
-# .why  = one render for the bound wherever it shows, so the label and the
-#         clock figure cannot drift apart
-# .note = a multi-mode child prints the bound alone: its parent already gave
-#         the caller the run-wide clock figure, the sum over every type
-######################################################################
-print_bound_notice() {
-  # a multi-mode child runs under its call's one bound, never a bound of its own
-  [[ -n "$BOUND_LEFT" ]] && print_tree_branch "bound" "$(get_bound_label "$BOUND_SECONDS" "$BOUND_SOURCE"), shared by the whole call" && return 0
-  print_tree_branch "bound" "$(get_bound_label "$BOUND_SECONDS" "$BOUND_SOURCE")"
-  [[ "$MULTI_CHILD" == "true" ]] && return 0
-  echo "   │  └─ let your shell call run past $(get_bound_shell_clock "$BOUND_SECONDS" 1)s, or its own clock ends this run first"
 }
 
 ######################################################################
@@ -1699,6 +1662,25 @@ print_cut_suites() {
   done
 }
 
+######################################################################
+# .what = the bound a cut names, with its source
+# .why  = a default cut names the 7 minute budget per type; an explicit
+#         --timeout cut names the caller's own narrower bound, never the budget
+######################################################################
+get_cut_bound_label() {
+  [[ "$BOUND_SOURCE" == "--timeout" ]] && echo "${BOUND_SECONDS}s bound (--timeout)" && return 0
+  echo "${BOUND_SECONDS}s bound (default: the $((GIT_REPO_TEST_BOUND_MAX / 60)) minute budget per --what type)"
+}
+
+######################################################################
+# .what = output a run cut short at its bound
+# .why  = the slow suite is the caller's defect: name the bound, the owner,
+#         and the next moves, so a cut teaches instead of a silent hold
+# .note = the bound shows here, on a cut, and nowhere else (progressive disclosure)
+# usage: output_cut_at_bound <rel_stdout> <rel_stderr> <progressive>
+#   progressive = true  → continue the tree already on stdout
+#   progressive = false → the whole frame, header first (for stderr)
+######################################################################
 output_cut_at_bound() {
   local rel_stdout="$1"
   local rel_stderr="$2"
@@ -1710,7 +1692,6 @@ output_cut_at_bound() {
     print_tree_start "git.repo.test $DISPLAY_ARGS"
     [[ -n "$KEYRACK_STATUS" ]] && print_tree_branch "keyrack" "$KEYRACK_STATUS"
     [[ -n "$SCOPE_PREVIEW_OUTPUT" ]] && echo "$SCOPE_PREVIEW_OUTPUT"
-    print_bound_notice
     echo "   ├─ status"
   fi
 
@@ -1719,9 +1700,8 @@ output_cut_at_bound() {
   echo "   ├─ log"
   echo "   │  ├─ stdout: $rel_stdout"
   echo "   │  └─ stderr: $rel_stderr"
-  echo "   └─ ✋ ConstraintError: woah, too slow — past the ${BOUND_SECONDS}s bound (${BOUND_SOURCE})${BOUND_LEFT:+, for the whole call}"
-  echo "      ├─ no call may pass the $((GIT_REPO_TEST_BOUND_MAX / 60)) minute budget (${GIT_REPO_TEST_BOUND_MAX}s)"
-  echo "      ├─ this speed defect is yours to root cause"
+  echo "   └─ ✋ ConstraintError: woah, too slow — past the $(get_cut_bound_label)"
+  echo "      ├─ this speed defect is yours to root cause and repair"
   # only jest types run suites; lint, types, and format are one tool run
   [[ "$WHAT" != "lint" && "$WHAT" != "types" && "$WHAT" != "format" ]] && print_cut_suites
   get_cut_lessons_owner "$WHAT"
@@ -1730,7 +1710,7 @@ output_cut_at_bound() {
   echo ""
   echo "🥥 did you know?"
   get_cut_lessons_next "$WHAT"
-  echo "   └─ no call may run past ${GIT_REPO_TEST_BOUND_MAX}s: make the suite fast, never the bound wide"
+  echo "   └─ no --what type may run past ${GIT_REPO_TEST_BOUND_MAX}s: make the suite fast, never the bound wide"
 }
 
 ######################################################################
@@ -1767,38 +1747,6 @@ get_cut_lessons_next() {
 }
 
 ######################################################################
-# .what = how many of a multi-mode call's types run a suite under the bound
-# .why  = lint, types, and format always run; a jest type runs only in apply,
-#         and in plan mode only previews its files, under no bound
-######################################################################
-get_multi_bound_runs() {
-  local runs=0 test_type
-  for test_type in "${WHAT_TYPES[@]}"; do
-    if [[ "$MODE" == "apply" || "$test_type" == "lint" || "$test_type" == "types" || "$test_type" == "format" ]]; then
-      runs=$((runs + 1))
-    fi
-  done
-  echo "$runs"
-}
-
-######################################################################
-# .what = the cut a multi-mode call meets before a type starts
-# .why  = the types before it spent the whole bound; the type left over
-#         never runs, and the call ends as any cut does
-# usage: output_multi_cut_at_bound <test_type>
-######################################################################
-output_multi_cut_at_bound() {
-  print_tree_start "git.repo.test --what $1"
-  echo "   └─ ✋ ConstraintError: woah, too slow — past the ${BOUND_SECONDS}s bound (${BOUND_SOURCE}), for the whole call"
-  echo "      ├─ this speed defect is yours to root cause"
-  echo "      └─ the types before $1 spent the whole bound, so $1 never ran"
-  echo ""
-  echo "🥥 did you know?"
-  echo "   ├─ run one type at a time to see which one is slow"
-  echo "   └─ no call may run past ${GIT_REPO_TEST_BOUND_MAX}s: make the suite fast, never the bound wide"
-}
-
-######################################################################
 # .what = the types a multi-mode call never ran, once one type stopped it
 # .why  = the call header counts the types that would run; a stop must say
 #         which of them did not, or the count reads as a whole run
@@ -1828,17 +1776,6 @@ if [[ "$MULTI_MODE" == "true" ]]; then
   # emit turtle header once for multi-mode
   print_turtle_header "lets ride..."
 
-  # the bound holds for the whole call: the types share it, each gets what is left
-  # .note = only the types that run a suite count; a jest type in plan mode only previews
-  BOUND_RUNS=$(get_multi_bound_runs)
-  if [[ "$BOUND_RUNS" -gt 0 ]]; then
-    print_tree_start "git.repo.test $DISPLAY_ARGS"
-    echo "   └─ bound: $(get_bound_label "$BOUND_SECONDS" "$BOUND_SOURCE"), for the whole call, $BOUND_RUNS of ${#WHAT_TYPES[@]} types run"
-    echo "      └─ let your shell call run past $(get_bound_shell_clock "$BOUND_SECONDS" "$BOUND_RUNS")s, or its own clock ends this run first"
-    echo ""
-  fi
-  MULTI_STARTED_AT=$(date +%s)
-
   for test_type in "${WHAT_TYPES[@]}"; do
     # build args for this type
     type_args=("--what" "$test_type")
@@ -1850,15 +1787,8 @@ if [[ "$MULTI_MODE" == "true" ]]; then
     [[ "$THOROUGH" == "true" ]] && type_args+=("--thorough")
     [[ "$LOG_MODE" != "auto" ]] && type_args+=("--log" "$LOG_MODE")
     [[ -n "$WHEN" ]] && type_args+=("--when" "$WHEN")
-    # carry an explicit bound to each child; a child with none applies the default itself
+    # the bound is per type: each child gets its own full bound, explicit or default
     [[ "$BOUND_SOURCE" == "--timeout" ]] && type_args+=("--timeout" "$BOUND_SECONDS")
-    # each child runs under what the call has left of its bound
-    bound_left=$(get_bound_left "$BOUND_SECONDS" "$MULTI_STARTED_AT")
-    if [[ "$bound_left" -le 0 ]]; then
-      output_multi_cut_at_bound "$test_type" | emit_to_both
-      exit 2
-    fi
-    type_args+=("--_bound-left" "$bound_left")
     # pass --against and --env for acceptance tests (required by acceptance)
     if [[ "$test_type" == "acceptance" ]]; then
       [[ -n "$AGAINST" ]] && type_args+=("--against" "$AGAINST")
@@ -2024,10 +1954,6 @@ if [[ ${#SCOPES[@]} -gt 0 ]] && [[ "$WHAT" != "lint" ]]; then
   fi
 fi
 
-# show the bound before the run, so the fuse is known before it fires; and tell the
-# caller its own clock must outlast it, or the caller's clock ends the run first
-print_bound_notice
-
 # capture start time for total elapsed
 RUN_START_TIME=$(date +%s)
 
@@ -2181,8 +2107,7 @@ else
     if [[ -n "$SCOPE_PREVIEW_OUTPUT" ]]; then
       echo "$SCOPE_PREVIEW_OUTPUT"
     fi
-    # the same tree stdout drew: the bound, then the status branch the result closes
-    print_bound_notice
+    # the same tree stdout drew: the status branch the result closes
     echo "   ├─ status"
     if [[ "$IS_MALFUNCTION" == "true" ]]; then
       output_failure "$WHAT" "$REL_STDOUT_LOG" "$REL_STDERR_LOG" "true" "true" "$TOTAL_ELAPSED"

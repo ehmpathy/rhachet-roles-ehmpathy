@@ -27,7 +27,9 @@ any `--scope` pattern that matches zero tests is a domain invariant constraint e
 
 ## a run past its bound is cut short, as the caller's constraint
 
-every call is bounded as a whole: 420s by default, which is also the max, or a lower `--timeout <secs>`. past the bound, the whole suite process group dies, the run says "woah, too slow", and the exit is 2. no call may run past 420s.
+each `--what` type a call runs is bounded on its own: 420s (7 minutes) by default, which is also the max, or a lower `--timeout <secs>`. past the bound, the whole suite process group dies, the run says "woah, too slow", and the exit is 2. no type may run past 420s.
+
+the bound is per type, never per call. cicd runs the types at once, so integration and acceptance each get up to 420s. `--what all` gives each type its own 420s, in turn.
 
 ### .why
 
@@ -35,16 +37,18 @@ every call is bounded as a whole: 420s by default, which is also the max, or a l
 - a wider bound only hides a slow suite; the fix is its speed, so `--timeout` may narrow the bound, never widen it
 - the slow suite is the caller's code: a retry reruns just as slow, so the exit is 2 (caller fixes), never 1 (retry may help)
 - a cut that frees no process frees no core, so the bound signals the whole group
+- a budget belongs to one type's suites; one type's time must not shrink another's
 
 ### .rule
 
 | scenario | behavior |
 |----------|----------|
-| no `--timeout`, run past 420s | cut short, exit 2, `bound: 420s (default)` |
-| `--timeout N` (N ≤ 420), run past N | cut short, exit 2, `bound: Ns (--timeout)` |
+| no `--timeout`, run past 420s | cut short, exit 2, `past the 420s bound (default: the 7 minute budget per --what type)` |
+| `--timeout N` (N ≤ 420), run past N | cut short, exit 2, `past the Ns bound (--timeout)` |
 | `--timeout N`, N > 420 | exit 2 at parse; no suite runs; "fix its speed, never its bound" |
-| `--what all` | one bound for the whole call; each type runs under what the types before it left |
-| a jest type cut at the bound | the cut names the 7 minute budget and the slowest suites: those that never reported (in flight or queued) first, then those jest tagged past 5s, slowest first |
+| `--what all` (or `lint,format`) | each type gets its own full bound; one type's time never shrinks the next one's |
+| a run that ends inside its bound | no bound line on either stream: the bound shows only on a cut |
+| a jest type cut at the bound | the cut names the slowest suites: those that never reported (in flight or queued) first, then those jest tagged past 5s, slowest first |
 | `--timeout` not whole seconds (`5m`, `0`) | exit 2 at parse, in plan and apply; no suite runs |
 | host with no gnu `timeout` | `gtimeout`, else a bash watchdog; the bound still holds |
 | suite exits 124 by itself, inside its bound | not cut short; its own exit stands |
@@ -55,9 +59,16 @@ every call is bounded as a whole: 420s by default, which is also the max, or a l
 | host whose `timeout` is not gnu (busybox) | a probe (`--kill-after=1s 1s bash -c :`) rejects it; `gtimeout`, else the watchdog, takes over |
 | a suite child that detaches into its own session | it outlives the cut (the suite's own cleanup defect); the suite's stdout and stderr are files, so the caller's pipe still closes with the skill |
 
+### .no bound noise: the bound shows only on a cut
+
+a run that ends inside its bound prints no bound line, no clock figure, no budget note, on stdout or stderr. the caller needs the bound only once it bites, so the skill discloses it only then. this is main's progressive disclosure rule, `rule.require.pitofsuccess` #3 (hide until needed), and `howto.run-tests` (summary only). a line on every run churns every snapshot and fills every context for no gain.
+
+- shown: the cut (`⏱️ too slow`, the bound and its source, the slowest suites), the above-max refusal, `--help`
+- never shown: a `bound:` line, or a shell clock figure, on a run that ends inside its bound
+
 ### .the caller's own clock
 
-the skill's bound is not the only clock. a clone runs the skill inside its harness's shell call, which has its own limit (claude code's Bash tool: 2 min by default, 10 min max), and this skill may not run in the background. give the shell call a limit above the figure the skill prints (450000 ms for a single type under the 420s default; the bound plus 30s per type for `--what all`), or the harness kills the run first and the "too slow" lesson never shows. the 420s max sits inside claude code's 600s shell cap, so every legal call has a path through a clone's shell call.
+the skill's bound is not the only clock. a clone runs the skill inside its harness's shell call, which has its own limit (claude code's Bash tool: 2 min by default, 10 min max), and this skill may not run in the background. give the shell call a limit above 450s per type it runs (the bound plus 30s of slack; `--help` states it), or the harness kills the run first and the "too slow" lesson never shows. the 420s max sits inside claude code's 600s shell cap, so every single-type call has a path through a clone's shell call. run slow types in their own calls, as cicd does.
 
 when the skill itself is stopped (ctrl-c, a harness kill), its INT/TERM/HUP trap stops the suite's process group at once; the fuse runs the suite in its own group, so without the trap the suite would run on to the bound.
 

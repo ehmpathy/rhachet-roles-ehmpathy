@@ -11,4 +11,4 @@
 
 ## .verdict
 
-ruled by the wisher (seed S1): the bound holds for the whole call, 420s, hard. reworked: `get_bound_left` hands each multi-mode type what the call has left; [case3][t2]-[t3] and [case18] clamp it.
+RULED by the commander (seed S3): the bound is per `--what` type, 420s each, never one bound for the whole call. cicd runs the types at once, so integration and acceptance each get up to 420s; `--what all` gives each type its own 420s. this corrects the whole-call read of seed S1. reworked: `get_bound_left` removed; each multi-mode child gets the full bound; [case3][t2]-[t3] and [case18] clamp it (each child's fuse asked for the full bound).

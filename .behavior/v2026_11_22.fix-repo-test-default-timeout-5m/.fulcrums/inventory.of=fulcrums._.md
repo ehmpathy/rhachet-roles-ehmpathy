@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | F1 | halt exits 2 (constraint), not 1 | clean | RULED by the human: keep exit 2 (seed S2) | 100% |
 | F2 | one halt render for default and explicit bounds | clean | best-guess, awaits vision review | 90% |
-| F3 | multi-mode bound is per type, not total | clean | RULED by the wisher: one 420s bound for the whole call (seed S1); reworked | 100% |
+| F3 | multi-mode bound is per type, not total | clean | RULED by the commander: 420s per --what type, never per call (seed S3); reworked | 100% |
 | F4 | `--timeout` must be a positive integer, checked at parse | clean | best-guess, awaits vision review | 92% |
 | F5 | no opt-out value (`--timeout none`) | clean | best-guess, awaits vision review | 80% |
 | F6 | host without gnu `timeout`: fall back, never fail | clean | best-guess, awaits vision review | 75% |
@@ -19,7 +19,7 @@
 | F15 | the abort trap stays in the skill, not an `arm_bound_abort` | clean | disputed at execution review | 80% |
 | F16 | the caller's-clock figure is bound + a fixed slack | clean | disputed at execution review | 80% |
 | F17 | the line-start anchor on the no-tests check stays in this change | clean | disputed at execution review | 85% |
-| F18 | the two failures the ambient rhachet bump causes stay out of this wish | dirty | open, awaits CI | 85% |
+| F18 | the two failures the ambient rhachet bump causes stay out of this wish | dirty | settled by CI: pr #1455 run 46287065128 all green; the failures were the box-local bump's alone | 100% |
 | F19 | the pre-extant CI skip on play [case19] stays this round | clean | open | 75% |
 | F20 | the bound suite fails loud on a host with no gnu timeout or setsid, never skips | clean | disputed at verification review | 85% |
 | F21 | the [case12][t0] abort snapshot's log paths agree; no repair owed | clean | disputed at verification review | 95% |
