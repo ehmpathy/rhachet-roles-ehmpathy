@@ -23,6 +23,22 @@ describe('git.package.install.sh', () => {
   const scriptPath = path.join(__dirname, 'git.package.install.sh');
 
   /**
+   * .what = HOME and every dir pnpm reads its default store from, all inside the tree
+   * .why  = pnpm takes its default store from PNPM_HOME or XDG_DATA_HOME before HOME, so a
+   *         HOME pin alone lets a real run reach the human's shared store
+   *         (rule.require.hermetic-tests)
+   */
+  const asHermeticHomeEnv = (input: {
+    home: string;
+  }): Record<string, string> => ({
+    HOME: input.home,
+    PNPM_HOME: path.join(input.home, '.local', 'share', 'pnpm'),
+    XDG_DATA_HOME: path.join(input.home, '.local', 'share'),
+    XDG_CACHE_HOME: path.join(input.home, '.cache'),
+    XDG_CONFIG_HOME: path.join(input.home, '.config'),
+  });
+
+  /**
    * .what = a stub pnpm that records each call and acts per STUB_PNPM_OUTCOME
    * .why  = argv, env, cwd, and stdin bytes are what [i4] promises
    */
@@ -212,7 +228,7 @@ exec REAL_CP "$@"
       input: 'y\n',
       env: {
         ...process.env,
-        HOME: input.tree.home,
+        ...asHermeticHomeEnv({ home: input.tree.home }),
         GIT_PACKAGE_INSTALL_PNPM:
           input.pnpm ?? path.join(input.tree.bin, 'pnpm'),
         STUB_PNPM_RECORD: input.tree.record,
@@ -2517,7 +2533,11 @@ exec REAL_CP "$@"
             cwd: tree.root,
             encoding: 'utf-8',
             input: '',
-            env: { ...process.env, HOME: tree.home, ...env },
+            env: {
+              ...process.env,
+              ...asHermeticHomeEnv({ home: tree.home }),
+              ...env,
+            },
           },
         );
         if (setup.status !== 0)
