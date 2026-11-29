@@ -412,11 +412,19 @@ describe('pretooluse.forbid-terms.gerunds.sh', () => {
           cwd: genTempCwd(),
           stdio: ['pipe', 'pipe', 'pipe'],
         });
-        return { exitCode: spawned.status ?? 1, stderr: spawned.stderr ?? '' };
+        return {
+          exitCode: spawned.status ?? 1,
+          stdout: spawned.stdout ?? '',
+          stderr: spawned.stderr ?? '',
+        };
       });
 
       then('the hook exits 2 — it fails fast on absent input', () => {
         expect(result.exitCode).toEqual(2);
+      });
+
+      then('the same render reaches stdout, so neither stream drops it', () => {
+        expect(result.stdout).toEqual(result.stderr);
       });
 
       then('stderr says what went wrong', () => {
@@ -435,15 +443,9 @@ describe('pretooluse.forbid-terms.gerunds.sh', () => {
 
       then('the WHOLE message is snapshotted — a human contract', () => {
         // the twin of blocklist [case10]. the two fragment assertions above
-        // pass on a message whose lines were reordered or whose copy-paste
-        // example no longer parses.
-        //
-        // .note = `${BASH_SOURCE[0]}` is absolute and per-machine, so it is
-        //         masked rather than omitted — its presence and position are
-        //         part of the contract, only its prefix is not.
-        // .note = split/join, never String.replaceAll — the tsconfig lib target
-        //         predates es2021, so replaceAll does not typecheck here.
-        expect(result.stderr.split(hookPath).join('<hook>')).toMatchSnapshot();
+        // pass on a message whose lines were reordered.
+        // .note = the message names no machine path, so it is snapped as emitted
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });
@@ -1052,6 +1054,11 @@ describe('pretooluse.forbid-terms.gerunds.sh', () => {
           /💥 MalfunctionError: PreToolUse payload is not valid json \((jq: )?parse error/,
         );
         expect(result.stderr).toContain('the write stays blocked');
+      });
+
+      then('the same render reaches stdout, and its frame is snapped', () => {
+        expect(result.stdout).toEqual(result.stderr);
+        expect(asJqCauseMasked(result.stdout)).toMatchSnapshot();
       });
     });
   });

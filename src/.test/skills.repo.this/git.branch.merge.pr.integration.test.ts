@@ -464,6 +464,11 @@ describe('git.branch.merge.pr.sh', () => {
             args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'],
           });
           expect(stopped.code).toEqual(2);
+          // the conflict frame, with edits set aside, names the restore owed after the commit
+          expect(stopped.stdout).toContain(
+            're-apply the set-aside edits after the commit: rhx git.branch.merge.pr --pr 42 --restore',
+          );
+          expect(scene.asSnap(stopped.stdout)).toMatchSnapshot();
           const res = scene.run({ args: ['--abort'] });
           expect(res.code).toEqual(0);
           expect(res.stdout).toContain('local edits are still set aside');
@@ -473,6 +478,79 @@ describe('git.branch.merge.pr.sh', () => {
           expect(scene.asSnap(res.stdout)).toMatchSnapshot();
         },
       );
+    });
+
+    // .why = a stopped merge that git cannot abort must say so loud, never claim the branch is back
+    when('[t2] a stopped merge, and a git that cannot abort it', () => {
+      then('it names the fault as a malfunction, exit 1, on both streams', () => {
+        const scene = genScene({
+          slug: 'git-branch-merge-pr-abort-fault',
+          localCommit: true,
+        });
+        const stopped = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        expect(stopped.code).toEqual(2);
+        const gitReal = spawnSync('bash', ['-c', 'command -v git'], {
+          encoding: 'utf-8', // node api param name
+        }).stdout.trim();
+        if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+        fs.writeFileSync(
+          path.join(scene.gitDir, 'stub-bin', 'git'),
+          [
+            '#!/usr/bin/env bash',
+            'if [[ "${1:-} ${2:-}" == "merge --abort" ]]; then echo "fatal: index.lock is busy" >&2; exit 128; fi',
+            `exec "${gitReal}" "$@"`,
+            '',
+          ].join('\n'),
+          { mode: 0o755 },
+        );
+        const res = scene.run({ args: ['--abort'] });
+        expect(res.code).toEqual(1);
+        expect(res.stdout).toContain('💥 MalfunctionError: git could not abort the merge');
+        expect(res.stdout).toContain('fatal: index.lock is busy');
+        expect(res.stdout).not.toContain('merge aborted');
+        expect(res.stderr).toEqual(res.stdout);
+        expect(scene.isMergeInProgress()).toEqual(true);
+        expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+      });
+    });
+
+    // .why = restore reads the index before it writes; a failed read must halt before any write
+    when('[t3] edits set aside, and a git that cannot read the index at restore', () => {
+      then('it names the read fault as a malfunction, and keeps the patch', () => {
+        const scene = genScene({
+          slug: 'git-branch-merge-pr-restore-fault',
+          localCommit: true,
+        });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'ONE\ntwo\nthree\nfour\nfive!\n');
+        const stopped = scene.run({
+          args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'],
+        });
+        expect(stopped.code).toEqual(2);
+        expect(scene.run({ args: ['--abort'] }).code).toEqual(0);
+        const gitReal = spawnSync('bash', ['-c', 'command -v git'], {
+          encoding: 'utf-8', // node api param name
+        }).stdout.trim();
+        if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+        fs.writeFileSync(
+          path.join(scene.gitDir, 'stub-bin', 'git'),
+          [
+            '#!/usr/bin/env bash',
+            'if [[ "${1:-}" == "write-tree" ]]; then echo "fatal: index file corrupt" >&2; exit 128; fi',
+            `exec "${gitReal}" "$@"`,
+            '',
+          ].join('\n'),
+          { mode: 0o755 },
+        );
+        const res = scene.run({ args: ['--pr', '42', '--restore'] });
+        expect(res.code).toEqual(1);
+        expect(res.stdout).toContain('💥 MalfunctionError');
+        expect(res.stdout).toContain('fatal: index file corrupt');
+        expect(res.stderr).toEqual(res.stdout);
+        expect(
+          fs.existsSync(path.join(scene.gitDir, 'merge.pr.42.aside.patch')),
+        ).toEqual(true);
+        expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+      });
     });
   });
 

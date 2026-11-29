@@ -207,6 +207,38 @@ describe('git.stage.beside.sh', () => {
     });
   });
 
+  // .why = the local copy wins an overlap (`git merge-file --ours`); only an edit on the same
+  //        line as the local edit can prove it, since a disjoint pair merges alike either way
+  given('[case6] a box-local edit and the staged edit on the same line', () => {
+    when('[t0] begin, an edit to that line of the committed copy, then end', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-stage-beside-overlap' });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'one\ntwo\nthree\nfour\nfive-LOCAL\n');
+        const begin = scene.run({ args: ['begin', '--path', 'reef.md'] });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'one\ntwo\nthree\nfour\nfive-EDIT\n');
+        const end = scene.run({ args: ['end', '--path', 'reef.md'] });
+        const staged = spawnSync('git', ['show', ':reef.md'], {
+          cwd: scene.cwd,
+          encoding: 'utf-8', // node api param name
+        }).stdout;
+        const worktree = fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8');
+        return { begin, end, staged, worktree, cwd: scene.cwd };
+      });
+
+      then('the index has the edit alone', () => {
+        expect(result.begin.code).toEqual(0);
+        expect(result.end.code).toEqual(0);
+        expect(result.staged).toEqual('one\ntwo\nthree\nfour\nfive-EDIT\n');
+      });
+      then('the worktree keeps the local line: the local copy wins the overlap', () => {
+        expect(result.worktree).toEqual('one\ntwo\nthree\nfour\nfive-LOCAL\n');
+      });
+      then('the end render matches snapshot', () => {
+        expect(asSnap({ text: result.end.stdout, cwd: result.cwd })).toMatchSnapshot();
+      });
+    });
+  });
+
   given('[case5] a human asks for help', () => {
     when('[t0] --help', () => {
       then('it prints the usage, exit 0', () => {

@@ -997,7 +997,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
 
           expect(found.status).toBe(0);
           // exactly the repo that was blocked — not zero, not a near-miss
-          expect(found.stdout).toContain('found: 1 repo');
+          expect(found.stdout).toMatch(/found: 1 repo$/m); // the singular, as as_count_of renders one
           expect(found.stdout).toContain('(local)');
           expect(found.stdout).toContain(path.basename(repoPeer));
         } finally {
@@ -1051,7 +1051,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
             );
 
             expect(found.status).toBe(0);
-            expect(found.stdout).toContain('found: 1 repo');
+            expect(found.stdout).toMatch(/found: 1 repo$/m); // the singular, as as_count_of renders one
           } finally {
             cleanup();
           }

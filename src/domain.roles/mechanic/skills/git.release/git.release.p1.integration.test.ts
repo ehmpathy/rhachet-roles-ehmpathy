@@ -243,6 +243,7 @@ describe('git.release', () => {
           expect(result.stdout).toContain('feat(oceans): add reef protection');
           expect(result.stdout).not.toContain('all checks passed');
           expect(result.stdout).toContain('1 check(s) in progress');
+          expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
           expect(result.status).toEqual(0);
         } finally {
           cleanup();

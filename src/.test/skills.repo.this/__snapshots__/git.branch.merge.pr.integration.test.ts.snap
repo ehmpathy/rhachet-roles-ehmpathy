@@ -223,6 +223,23 @@ exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopp
 `;
 
 exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t1] a stopped merge, with local edits set aside then: it aborts, names the aside patch and the restore, and never claims the branch is whole 1`] = `
+"🐢 build on pr #42
+
+🐚 git.branch.merge.pr --pr 42
+   ├─ branch: turtle/build-on
+   ├─ merge:  origin/turtle/reef-fix @ <pr-oid8>
+   ├─ new commits: 1
+   ├─ mode: apply
+   ├─ set aside: 1 local edit(s)
+   ├─ ✋ ConstraintError: the merge stopped on conflicts
+   │  ├─ paths
+   │  │  └─ reef.md
+   │  └─ re-apply the set-aside edits after the commit: rhx git.branch.merge.pr --pr 42 --restore
+   └─ fix: settle each path, stage it (rhx git.stage.add), then commit (rhx git.commit.set); or undo (rhx git.branch.merge.pr --abort)
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t1] a stopped merge, with local edits set aside then: it aborts, names the aside patch and the restore, and never claims the branch is whole 2`] = `
 "🐢 merge aborted; the commits are back where they were, but local edits are still set aside
 
 🐚 git.branch.merge.pr --abort
@@ -231,6 +248,18 @@ exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopp
 🥥 did you know?
    ├─ restore puts the set-aside edits back into the worktree
    └─ rhx git.branch.merge.pr --pr 42 --restore
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t2] a stopped merge, and a git that cannot abort it then: it names the fault as a malfunction, exit 1, on both streams 1`] = `
+"💥 MalfunctionError: git could not abort the merge
+   └─ git said: fatal: index.lock is busy
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t3] edits set aside, and a git that cannot read the index at restore then: it names the read fault as a malfunction, and keeps the patch 1`] = `
+"💥 MalfunctionError: could not read the index before the restore; the patch is kept at <git-dir>/merge.pr.42.aside.patch
+   └─ git said: fatal: index file corrupt
 "
 `;
 

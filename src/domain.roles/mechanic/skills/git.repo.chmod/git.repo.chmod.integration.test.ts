@@ -152,7 +152,7 @@ describe('git.repo.chmod', () => {
 
     // .why = a plan on a bit already set once named an apply to run, as if apply would
     //        change the mode; the plan now says naught is owed, and names no apply
-    when('[t3b] plan on, with the bit already set', () => {
+    when('[t4] plan on, with the bit already set', () => {
       then('it says the mode is already set, and names no apply', () => {
         const res = run({
           cwd: root,
@@ -166,7 +166,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t4] apply off', () => {
+    when('[t5] apply off', () => {
       then('it clears the exec bit and reads it back', () => {
         const res = run({
           cwd: root,
@@ -179,7 +179,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t5] a numeric mode is given as --exec', () => {
+    when('[t6] a numeric mode is given as --exec', () => {
       then('it refuses, exit 2, and names the fix', () => {
         const res = run({
           cwd: root,
@@ -194,7 +194,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t6] --exec is absent', () => {
+    when('[t7] --exec is absent', () => {
       then('it refuses, exit 2', () => {
         const res = run({ cwd: root, args: ['--path', 'tool.sh'] });
         expect(res.status).toBe(2);
@@ -203,7 +203,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t7] --mode is neither plan nor apply', () => {
+    when('[t8] --mode is neither plan nor apply', () => {
       then('it refuses, exit 2', () => {
         const res = run({
           cwd: root,
@@ -218,7 +218,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t8] an unknown argument', () => {
+    when('[t9] an unknown argument', () => {
       then('it refuses, exit 2, and points to --help', () => {
         const res = run({
           cwd: root,
@@ -232,7 +232,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t9] --path is absent', () => {
+    when('[t10] --path is absent', () => {
       then('it refuses, exit 2, and names the flag', () => {
         const res = run({ cwd: root, args: ['--exec', 'on'] });
         expect(res.status).toBe(2);
@@ -241,7 +241,7 @@ describe('git.repo.chmod', () => {
       });
     });
 
-    when('[t10] git finds no repository', () => {
+    when('[t11] git finds no repository', () => {
       then('it refuses, exit 2, and changes naught', () => {
         const res = run({
           cwd: root,
@@ -365,7 +365,7 @@ describe('git.repo.chmod', () => {
     });
   });
 
-  given('[case4] a chmod that the system refuses', () => {
+  given('[case3] a chmod that the system refuses', () => {
     // .mock = chmod, a stub that answers EPERM
     // .why  = the test runs as the file's owner, so a real chmod never refuses; a root-owned file needs sudo
     // .real = case1 runs the real chmod, plan and apply
@@ -436,7 +436,7 @@ describe('git.repo.chmod', () => {
    *        live role skill with no exec bit, read from a worktree, sits outside the worktree root
    */
   given(
-    '[case3] a worktree whose .agent/repo=.this links into the main worktree',
+    '[case4] a worktree whose .agent/repo=.this links into the main worktree',
     () => {
       const main = genRepo({ slug: 'git-repo-chmod-main' });
       gitq({
@@ -529,7 +529,7 @@ describe('git.repo.chmod', () => {
         );
       });
 
-      when('[t6] the path through the link has a `..` segment', () => {
+      when('[t2] the path through the link has a `..` segment', () => {
         then(
           'it refuses, exit 2: the lexical path must sit under the link with no `..`',
           () => {
@@ -555,7 +555,7 @@ describe('git.repo.chmod', () => {
         );
       });
 
-      when('[t2] the .agent/repo=.this link points into a foreign repo', () => {
+      when('[t3] the .agent/repo=.this link points into a foreign repo', () => {
         then('it refuses, exit 2, and leaves the foreign file as is', () => {
           const res = run({
             cwd: worktreeFar,
@@ -569,7 +569,7 @@ describe('git.repo.chmod', () => {
       });
 
       when(
-        '[t3] a link of another name points into the same main worktree',
+        '[t4] a link of another name points into the same main worktree',
         () => {
           then(
             'it refuses, exit 2: only the .agent/repo=.this link is admitted',
@@ -601,7 +601,7 @@ describe('git.repo.chmod', () => {
         },
       );
 
-      when('[t4] a symlink behind the link escapes the main worktree', () => {
+      when('[t5] a symlink behind the link escapes the main worktree', () => {
         then('it refuses, exit 2, and leaves the target as is', () => {
           const res = run({
             cwd: worktree,
@@ -621,7 +621,7 @@ describe('git.repo.chmod', () => {
         });
       });
 
-      when('[t5] a directory through the link', () => {
+      when('[t6] a directory through the link', () => {
         then('it refuses, exit 2', () => {
           const res = run({
             cwd: worktree,

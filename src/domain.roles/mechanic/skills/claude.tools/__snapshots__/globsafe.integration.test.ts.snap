@@ -477,7 +477,7 @@ exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden s
 "
 `;
 
-exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden skip when: [t4b] --hidden, and one dir the walk cannot enter then: it halts, exit 1, names the dir, and never returns a partial list 1`] = `
+exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden skip when: [t5] --hidden, and one dir the walk cannot enter then: it halts, exit 1, names the dir, and never returns a partial list 1`] = `
 "🐢 bummer dude...
 
 🐚 globsafe

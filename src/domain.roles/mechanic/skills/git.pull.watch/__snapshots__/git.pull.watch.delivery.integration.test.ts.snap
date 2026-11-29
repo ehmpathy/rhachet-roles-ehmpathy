@@ -451,7 +451,7 @@ exports[`git.pull.watch delivery given: [case8d] github stops answers past the n
    └─ next: naught to do; no event is lost, and alerts resume within 1 min of github's return"
 `;
 
-exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t0b] github then refuses the held token, and every keyrack read faults then: get names the token-fault mark, in tree and json 1`] = `
+exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t1] github then refuses the held token, and every keyrack read faults then: get names the token-fault mark, in tree and json 1`] = `
 "🐢 heres the wave...
 
 🐚 git.pull.watch get
@@ -462,7 +462,7 @@ exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the 
 "
 `;
 
-exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t0b] github then refuses the held token, and every keyrack read faults then: get names the token-fault mark, in tree and json 2`] = `
+exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t1] github then refuses the held token, and every keyrack read faults then: get names the token-fault mark, in tree and json 2`] = `
 "{
   "daemons": [
     {
@@ -498,7 +498,7 @@ exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the 
 "
 `;
 
-exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t0b] github then refuses the held token, and every keyrack read faults then: the clone gets one note, with the cause and the check 1`] = `
+exports[`git.pull.watch delivery given: [case8e] keyrack itself faults past the note bound when: [t1] github then refuses the held token, and every keyrack read faults then: the clone gets one note, with the cause and the check 1`] = `
 "🐢 bummer dude...
 
 🐚 git.pull.watch — cannot read its github token

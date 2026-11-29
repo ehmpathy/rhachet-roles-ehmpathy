@@ -292,6 +292,8 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         );
       });
 
+      // .note = parsed, not raw: the payload is one json line, so a raw snap pins the reason as
+      //         one escaped string a reviewer cannot read; the parse fails loud on a bad emit
       then('the ask payload matches snapshot', () => {
         expect(JSON.parse(res.second.stdout)).toMatchSnapshot();
       });

@@ -120,3 +120,13 @@ exports[`git.stage.beside.sh given: [case5] a human asks for help when: [t0] --h
 "usage: rhx git.stage.beside begin|end --path <file> | repair --path <file> --blob <sha>
 "
 `;
+
+exports[`git.stage.beside.sh given: [case6] a box-local edit and the staged edit on the same line when: [t0] begin, an edit to that line of the committed copy, then end then: the end render matches snapshot 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside end
+   ├─ path: reef.md
+   ├─ staged: 1/1 lines (+/-)
+   └─ worktree = the local copy + the edit (the local copy wins an overlap); index = the staged edit
+"
+`;

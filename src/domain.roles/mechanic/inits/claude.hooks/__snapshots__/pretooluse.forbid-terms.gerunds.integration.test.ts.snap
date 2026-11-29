@@ -120,6 +120,11 @@ if this is intentional and absolutely unavoidable (e.g., library API requirement
 "
 `;
 
+exports[`pretooluse.forbid-terms.gerunds.sh given: [case18] the stdin PAYLOAD is present but unparseable json when: [t0] the hook runs then: the same render reaches stdout, and its frame is snapped 1`] = `
+"💥 MalfunctionError: PreToolUse payload is not valid json (jq: parse error: <cause>); the write stays blocked
+"
+`;
+
 exports[`pretooluse.forbid-terms.gerunds.sh given: [case19] the nudge file is VALID but the write to it cannot land when: [t0] a first write trips a gerund and the record cannot be stamped then: the WHOLE warn+block render is snapshotted 1`] = `
 "💥 MalfunctionError: HARDNUDGE record NOT saved — could not update the nudge file
     file:   <nudge-file>

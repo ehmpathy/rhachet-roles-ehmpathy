@@ -61,7 +61,8 @@ describe('permission gates parity (check-permissions vs decide-permissions)', ()
   const isAllowedByGate = (input: { command: string }): boolean => {
     const repo = genRepo();
     // the body alone: this suite compares the two allowlist matchers, not the forbid checks the
-    // fast head runs on doubt (pretooluse.check-permissions.head.integration.test.ts clamps those)
+    // fast head runs on doubt. the shipped head-on gate is pinned against the prior set, cold and
+    // warm, byte for byte, by pretooluse.check-permissions.head.integration.test.ts [case1]
     const result = spawnSync('bash', [gatePath], {
       cwd: repo.dir,
       env: {

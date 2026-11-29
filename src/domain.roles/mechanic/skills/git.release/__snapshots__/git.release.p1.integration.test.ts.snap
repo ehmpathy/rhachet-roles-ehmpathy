@@ -35,6 +35,18 @@ exports[`git.release given: [case1] release to main (plan mode) when: [t3] featu
 "
 `;
 
+exports[`git.release given: [case1] release to main (plan mode) when: [t4] checks inflight, and gh prints a hint on stderr then: reads the checks as inflight, never as all passed 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(oceans): add reef protection
+   ├─ 🐢 1 check(s) in progress
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+"
+`;
+
 exports[`git.release given: [case2] release to main (apply mode) when: [t0] PR with all checks passed then: shows cowabunga vibe and enables automerge 1`] = `
 "🐢 cowabunga!
 

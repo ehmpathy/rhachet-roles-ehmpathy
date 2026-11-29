@@ -1514,6 +1514,7 @@ exec /usr/bin/git "$@"
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('pr: pr #42 (created)');
           expect(result.stdout).not.toMatch(/pr #42\s*\n\s*1/);
+          expect(result.stdout).toMatchSnapshot();
         });
       },
     );

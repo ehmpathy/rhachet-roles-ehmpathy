@@ -1372,7 +1372,7 @@ describe('git.pull.watch delivery', () => {
     );
 
     when(
-      '[t0b] github then refuses the held token, and every keyrack read faults',
+      '[t1] github then refuses the held token, and every keyrack read faults',
       () => {
         const result = useThen('one token-fault note', async () => {
           scene.setStore((store) => {
@@ -1432,7 +1432,7 @@ describe('git.pull.watch delivery', () => {
       },
     );
 
-    when('[t1] keyrack answers again, with a failure from the fault', () => {
+    when('[t2] keyrack answers again, with a failure from the fault', () => {
       const result = useThen('reads resume', async () => {
         setCheckFailed({
           scene,

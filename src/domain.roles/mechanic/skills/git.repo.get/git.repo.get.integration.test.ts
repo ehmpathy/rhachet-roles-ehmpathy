@@ -2783,7 +2783,7 @@ describe('git.repo.get.sh', () => {
       });
     });
 
-    when('[t2b] --limit 08, zeros ahead of the digit', () => {
+    when('[t3] --limit 08, zeros ahead of the digit', () => {
       then('reads it as 8, never octal, as globsafe --head does', () => {
         const { homeDir, gitRoot, cleanup } = genTempDir();
         try {
@@ -2802,7 +2802,7 @@ describe('git.repo.get.sh', () => {
       });
     });
 
-    when('[t3] --limit 0', () => {
+    when('[t4] --limit 0', () => {
       then('refuses with exit 2 and names the valid values', () => {
         const { homeDir, cleanup } = genTempDir();
         try {
@@ -2820,7 +2820,7 @@ describe('git.repo.get.sh', () => {
       });
     });
 
-    when('[t4] --limit of 19 digits', () => {
+    when('[t5] --limit of 19 digits', () => {
       then('refuses with exit 2, never a wrapped count', () => {
         const { homeDir, cleanup } = genTempDir();
         try {

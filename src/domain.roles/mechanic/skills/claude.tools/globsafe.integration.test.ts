@@ -1117,7 +1117,7 @@ describe('globsafe.sh', () => {
 
     // .why = a --hidden list answers "what files are here?"; a dir the walk skipped must never
     //        read as a dir with no match
-    when('[t4b] --hidden, and one dir the walk cannot enter', () => {
+    when('[t5] --hidden, and one dir the walk cannot enter', () => {
       then(
         'it halts, exit 1, names the dir, and never returns a partial list',
         () => {
@@ -1142,7 +1142,7 @@ describe('globsafe.sh', () => {
       );
     });
 
-    when('[t5] 🟢 CONTROL — no hidden path would match', () => {
+    when('[t6] 🟢 CONTROL — no hidden path would match', () => {
       then('results carry no skipped branch and no hint', () => {
         const result = runInTempGitRepo({
           files: { ...TREE, '.hid/c.ts': 'x' },

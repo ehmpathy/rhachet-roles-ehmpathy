@@ -148,6 +148,11 @@ if this is intentional and absolutely unavoidable, retry the same operation.
 "
 `;
 
+exports[`pretooluse.forbid-terms.blocklist.sh given: [case22] the stdin PAYLOAD is present but unparseable json when: [t0] the hook runs then: the same render reaches stdout, and its frame is snapped 1`] = `
+"💥 MalfunctionError: PreToolUse payload is not valid json (jq: parse error: <cause>); the write stays blocked
+"
+`;
+
 exports[`pretooluse.forbid-terms.blocklist.sh given: [case23] a term that breaks ONLY the per-term grep, not the alternation when: [t1] a write trips the corrupted pattern, so the walk runs then: the WHOLE stderr reads as a maintainer would meet it 1`] = `
 "💥 MalfunctionError: blocklist term SKIPPED — it is not a valid regex: )swell(
     why:    it cannot compile as a regex, so this term guarded naught

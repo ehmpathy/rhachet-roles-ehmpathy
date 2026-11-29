@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
 /**
  * .what = integration tests for pretooluse.forbid-shouted-readme.sh
@@ -376,11 +376,13 @@ describe('pretooluse.forbid-shouted-readme.sh', () => {
     });
 
     when('[t2] malformed json (fail-open contract)', () => {
-      const result = spawnSync('bash', [scriptPath], {
-        encoding: 'utf-8',
-        input: '{ not valid json',
-        stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      const result = useBeforeAll(async () =>
+        spawnSync('bash', [scriptPath], {
+          encoding: 'utf-8',
+          input: '{ not valid json',
+          stdio: ['pipe', 'pipe', 'pipe'],
+        }),
+      );
 
       then('malformed json exits 0 with a loud warn on both streams', () => {
         expect(result.status).toBe(0);

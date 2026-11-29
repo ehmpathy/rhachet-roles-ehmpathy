@@ -189,7 +189,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t2b] the watch was stopped and set anew in the same second', () => {
+    when('[t3] the watch was stopped and set anew in the same second', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t2b' });
         const scene = genKeyDir(home);
@@ -216,7 +216,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t3] another process holds the key lock past the wait', () => {
+    when('[t4] another process holds the key lock past the wait', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t3' });
         const scene = genKeyDir(home);
@@ -237,7 +237,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t4] the record stands yet will not parse', () => {
+    when('[t5] the record stands yet will not parse', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t4' });
         const scene = genKeyDir(home);
@@ -258,7 +258,7 @@ describe('git.pull.watch.operations', () => {
       );
     });
 
-    when('[t5] the write itself faults', () => {
+    when('[t6] the write itself faults', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t5' });
         const scene = genKeyDir(home);
@@ -627,7 +627,7 @@ describe('git.pull.watch.operations', () => {
       },
     );
 
-    when('[t0b] the lock vanishes between its check and its stat', () => {
+    when('[t1] the lock vanishes between its check and its stat', () => {
       const result = useThen('the probe runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t0b' });
         const scene = genKeyDir(home);
@@ -657,7 +657,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t1] another reaper holds the reap guard', () => {
+    when('[t2] another reaper holds the reap guard', () => {
       const result = useThen('the reap runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t1' });
         const scene = genKeyDir(home);
@@ -685,7 +685,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t2] a lock whose owner died, and no other reaper', () => {
+    when('[t3] a lock whose owner died, and no other reaper', () => {
       const result = useThen('a take runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t2' });
         const scene = genKeyDir(home);

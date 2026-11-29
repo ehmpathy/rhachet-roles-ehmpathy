@@ -259,7 +259,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
     });
 
     when(
-      '[twindow] the doubt path runs on a host where each jq call is slow',
+      '[t0] the doubt path runs on a host where each jq call is slow',
       () => {
         const result = useBeforeAll(async () => {
           const startedAt = Date.now();
@@ -303,7 +303,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
 
     // .why = every split costs more per byte as the command grows; a ~32 KiB compound took ~22s
     //        through the doubt path and the body, past the harness kill, which reads as a permit
-    when('[tcap] a compound of thousands of allowed parts, past 8 KiB', () => {
+    when('[t1] a compound of thousands of allowed parts, past 8 KiB', () => {
       const result = useBeforeAll(async () => {
         const startedAt = Date.now();
         const run = scene.runOne({
@@ -327,7 +327,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
         },
       );
     });
-    when('[tcap8k] a compound just under 8 KiB of allowed parts', () => {
+    when('[t2] a compound just under 8 KiB of allowed parts', () => {
       const result = useBeforeAll(async () =>
         scene.runOne({
           hook: HOOK,
@@ -343,7 +343,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
       });
     });
 
-    when('[tnojq] the hook runs on a host with no jq', () => {
+    when('[t3] the hook runs on a host with no jq', () => {
       const result = useBeforeAll(async () =>
         scene.runOne({
           hook: HOOK,
@@ -368,7 +368,8 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
     });
 
     CASES.map((thisCase, index) =>
-      when(`[t${index}] ${thisCase.title}`, () => {
+      // the four named whens above take [t0]..[t3]
+      when(`[t${4 + index}] ${thisCase.title}`, () => {
         const result = useBeforeAll(async () => {
           const flags = thisCase.flags ?? [];
           // the prior set: each absorbed check (the gate modes only), then the body
@@ -515,14 +516,19 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
       return { cold, warm, edited };
     });
 
-    then('the cold and warm runs allow `git status`', () => {
-      expect(scene.cold.code).toEqual(0);
-      expect(scene.warm.code).toEqual(0);
-    });
+    when('[t0] the hook runs cold, warm, then after the settings edit', () => {
+      then('the cold and warm runs allow `git status`', () => {
+        expect(scene.cold.code).toEqual(0);
+        expect(scene.warm.code).toEqual(0);
+      });
 
-    then('the run after the edit blocks it: the cache was not trusted', () => {
-      expect(scene.edited.code).toEqual(2);
-      expect(scene.edited.stderr).toContain('git status');
+      then(
+        'the run after the edit blocks it: the cache was not trusted',
+        () => {
+          expect(scene.edited.code).toEqual(2);
+          expect(scene.edited.stderr).toContain('git status');
+        },
+      );
     });
   });
 

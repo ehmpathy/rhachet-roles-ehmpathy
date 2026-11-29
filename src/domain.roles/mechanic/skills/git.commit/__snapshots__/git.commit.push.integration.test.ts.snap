@@ -288,6 +288,22 @@ exports[`git.commit.push.sh given: [case18] CI watch reminder after successful p
 "
 `;
 
+exports[`git.commit.push.sh given: [case18a] gh pr create trails its url with hint lines when: [t0] the hint ends in a digit (an event name like ...submitted.v1) then: the pr number is read from the url alone 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #42 (created)
+   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
 exports[`git.commit.push.sh given: [case18b] an enrolled clone whose pr watch refuses when: [t0] push and pr creation succeed; the clone is not in this repo registry then: the push still succeeds, and the watch line names the refusal 1`] = `
 "🐢 cowabunga!
 
