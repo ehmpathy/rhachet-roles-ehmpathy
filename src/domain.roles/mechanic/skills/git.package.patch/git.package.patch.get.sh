@@ -171,7 +171,20 @@ done <<<"$ROWS"
 
 TOLERANCE="absent"
 is_patch_failure_tolerated "$REPO_ROOT" && TOLERANCE="set"
-[[ "$TOLERANCE" == "set" ]] || STALE_COUNT=$((STALE_COUNT + 1))
+
+# each repair owed: one per stale patch, plus one when the upgrade-safe keys are absent
+REPAIR_COUNT=$STALE_COUNT
+[[ "$TOLERANCE" == "set" ]] || REPAIR_COUNT=$((REPAIR_COUNT + 1))
+
+# .what = the cause of the repairs owed, in the words a crew acts on
+# .why  = an absent key with every patch applied is a config fault, never a stale patch;
+#         a headline that names the wrong cause could send a crew to del a patch that works
+as_repair_cause_text() {
+  local stale="$1" tolerance="$2"
+  [[ $stale -gt 0 && "$tolerance" != "set" ]] && echo "a stale patch no longer applies, and the upgrade-safe keys are absent" && return 0
+  [[ $stale -gt 0 ]] && echo "a stale patch no longer applies" && return 0
+  echo "the upgrade-safe keys are absent"
+}
 
 ######################################################################
 # render one patch: its state, where it lives, its note, and any repair
@@ -223,7 +236,7 @@ render_get_tree() {
 }
 
 # naught owed: the hook stays silent; by hand, a clean verdict
-if [[ $STALE_COUNT -eq 0 ]]; then
+if [[ $REPAIR_COUNT -eq 0 ]]; then
   [[ "$IS_HOOK" == "true" ]] && exit 0
   print_turtle_header "righteous!"
   print_tree_start "$ROOT_LABEL"
@@ -233,7 +246,9 @@ fi
 
 # a repair is owed: the hook nudges on stdout and lets the stop through
 if [[ "$IS_HOOK" == "true" ]]; then
-  print_turtle_header "heads up, a local patch needs repair"
+  HOOK_HEADER="heads up, a local patch needs repair"
+  [[ $STALE_COUNT -gt 0 ]] || HOOK_HEADER="heads up, the patch config needs repair"
+  print_turtle_header "$HOOK_HEADER"
   print_tree_start "$ROOT_LABEL"
   render_get_tree
   exit 0
@@ -243,7 +258,7 @@ fi
 BLOCK=$(
   print_turtle_header "bummer dude..."
   print_tree_start "$ROOT_LABEL"
-  echo "   ├─ ✋ ConstraintError: $STALE_COUNT repair(s) owed; a stale patch no longer applies"
+  echo "   ├─ ✋ ConstraintError: $REPAIR_COUNT repair(s) owed; $(as_repair_cause_text "$STALE_COUNT" "$TOLERANCE")"
   render_get_tree
 )
 REFUSAL_RENDERED="true"

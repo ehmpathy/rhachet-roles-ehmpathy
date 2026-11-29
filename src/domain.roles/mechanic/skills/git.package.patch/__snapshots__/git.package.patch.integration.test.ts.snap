@@ -921,6 +921,9 @@ exports[`git.package.patch.sh given: [case4] the dispatcher when: [t1] help is a
    │  ├─ get    each patch: apply state, why, upstream, and the repair if stale
    │  ├─ del    retire a patch: its entry, its file, and its note
    │  └─ help   show this usage
+   ├─ grant
+   │  ├─ a gated package needs a human grant before set will patch it
+   │  └─ rhx git.package.patch.uses --help
    └─ examples
       ├─ rhx git.package.patch set --package rhachet --mode apply
       ├─ rhx git.package.patch set --package rhachet --why 'keep the stop hook quiet on a clean tree' --upstream https://github.com/ehmpathy/rhachet/issues/580 --mode apply
@@ -1433,6 +1436,22 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
 "
 `;
 
+exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0, then an upgrade past it when: [t2.2] the upgrade-safe keys are stripped while the patch still applies then: by hand, it exits 2 and names the absent keys as the cause, never a stale patch 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch get
+   ├─ ✋ ConstraintError: 1 repair(s) owed; the upgrade-safe keys are absent
+   ├─ is-number@6.0.0: applied
+   │  ├─ patch: patches/is-number@6.0.0.patch
+   │  ├─ entry: pnpm-workspace.yaml
+   │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
+   │  ├─ upstream: https://github.com/jonschlinkert/is-number/issues/42
+   │  └─ who: test-fns <test-fns@test.local>, <date>
+   └─ upgrade-safe: no (pnpm-workspace.yaml lacks allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch fails pnpm install
+      └─ repair: add allowUnusedPatches: true + ignorePatchFailures: true to pnpm-workspace.yaml
+"
+`;
+
 exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0, then an upgrade past it when: [t4] get runs after the upgrade then: by hand, it exits 2 and names the stale patch with its repair 1`] = `
 "🐢 bummer dude...
 
@@ -1501,11 +1520,28 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
 "
 `;
 
+exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0, then an upgrade past it when: [t7] del runs again, and get after it then: del is a no-op 1`] = `
+"🐢 righteous!
+
+🐚 git.package.patch del
+   ├─ package: is-number
+   └─ state: no patch for is-number; naught changed
+"
+`;
+
+exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0, then an upgrade past it when: [t7] del runs again, and get after it then: get names no patch 1`] = `
+"🐢 crickets...
+
+🐚 git.package.patch get
+   └─ patches: none
+"
+`;
+
 exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with one patch in each stale state, and no upgrade-safe keys when: [t0] get runs then: it exits 2 and names each stale state with its repair, and the absent upgrade-safe keys 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch get
-   ├─ ✋ ConstraintError: 6 repair(s) owed; a stale patch no longer applies
+   ├─ ✋ ConstraintError: 6 repair(s) owed; a stale patch no longer applies, and the upgrade-safe keys are absent
    ├─ is-number@6.0.0: obsolete
    │  ├─ reason: the installed is-number@7.0.0 already holds this change
    │  ├─ patch: patches/is-number@6.0.0.patch
@@ -1643,6 +1679,15 @@ exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhr
 🥥 did you know?
    ├─ rerun with --mode apply to open it
    └─ rhx git.package.patch set --package rhachet-roles-bhrain@1.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t9] a human blocks it again then: the grant is withdrawn, its why kept, and begin refuses again 1`] = `
+"🐢 groovy, break time
+
+🐚 git.package.patch.uses block
+   ├─ package: rhachet-roles-bhrain
+   └─ grant: withdrawn; set refuses rhachet-roles-bhrain again
 "
 `;
 

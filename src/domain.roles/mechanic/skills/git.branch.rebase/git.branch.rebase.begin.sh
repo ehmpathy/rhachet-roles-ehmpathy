@@ -220,10 +220,14 @@ fi
 #         lists it, yet the rebase refuses to write over it
 UNSTAGED_FILES=$(get_unstaged_files_with_skip_worktree)
 if [[ -n "$UNSTAGED_FILES" && -z "$UNSTAGED" ]]; then
+  # a skip-worktree path reads clean in git status, so the refusal says why it is listed
+  SKIP_CHANGED_FILES=$(get_skip_worktree_changed_files)
   emit_both "$(
     print_turtle_header "hold up dude..."
     print_tree_start "git.branch.rebase begin"
     echo "   └─ ✋ ConstraintError: unstaged changes found"
+    [[ -z "$SKIP_CHANGED_FILES" ]] || \
+      echo "      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it: $(as_shell_words "$SKIP_CHANGED_FILES")"
     print_files_tree "      " "$UNSTAGED_FILES"
     print_coconut_hint "you can set them aside for the rebase; each is put back after" \
       "rhx git.branch.rebase begin --mode $MODE --unstaged ignore"

@@ -51,6 +51,15 @@ set_hardnudge_payload() {
     exit 2
   fi
 
+  # failfast: an absent jq is the cause, never the payload; name it before the parse blames the input
+  if ! type -P jq > /dev/null; then
+    {
+      echo "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked"
+      echo "  fix: install jq on this host, or put it on the PATH claude code starts hooks with"
+    } >&2
+    exit 2
+  fi
+
   # tool name and file path in ONE jq pass; a payload jq cannot parse blocks, loud
   # .why = a parse failure once left TOOL_NAME empty, so the tool gate below exited 0 —
   #        a permit on input the hook never read. check-permissions blocks the same way

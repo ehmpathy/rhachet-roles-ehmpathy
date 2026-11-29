@@ -230,7 +230,15 @@ is_request_from_subagent() {
 if is_request_from_subagent; then
   SUBAGENT_TOOL="$(printf '%s' "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null || echo '')"
   SUBAGENT_TOOL="${SUBAGENT_TOOL//[^A-Za-z0-9_.-]/}"
-  SUBAGENT_MESSAGE="denied: this ${SUBAGENT_TOOL:-tool} call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask."
+  # the cure names a path the subagent can take: a denied file tool means this path is not
+  # pre-approved, so another file tool call on it would be refused the same way
+  SUBAGENT_CURE="use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files."
+  case "$SUBAGENT_TOOL" in
+    Read|Edit|Write|MultiEdit|NotebookEdit)
+      SUBAGENT_CURE="a file tool reaches only the paths this seat pre-approves, and this path is not one of them; no file tool call on it will pass. use an rhx skill that reaches it (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or leave this file to the main seat."
+      ;;
+  esac
+  SUBAGENT_MESSAGE="denied: this ${SUBAGENT_TOOL:-tool} call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. ${SUBAGENT_CURE} no paved path fits? report that gap in your final message rather than ask."
   printf '%s\n' "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"deny\",\"message\":\"${SUBAGENT_MESSAGE}\",\"interrupt\":false}}}"
   audit_decision "deny" "subagent request; no human to ask"
   exit 0

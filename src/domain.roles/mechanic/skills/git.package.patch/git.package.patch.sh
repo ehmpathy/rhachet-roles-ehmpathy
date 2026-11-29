@@ -38,6 +38,9 @@ show_usage() {
   print_tree_child "get    each patch: apply state, why, upstream, and the repair if stale"
   print_tree_child "del    retire a patch: its entry, its file, and its note"
   print_tree_child "help   show this usage" false true
+  print_tree_branch "grant"
+  print_tree_child "a gated package needs a human grant before set will patch it" false false
+  print_tree_child "rhx git.package.patch.uses --help" false true
   print_tree_branch "examples" true
   print_tree_child "rhx git.package.patch set --package rhachet --mode apply" true false
   print_tree_child "rhx git.package.patch set --package rhachet --why 'keep the stop hook quiet on a clean tree' --upstream https://github.com/ehmpathy/rhachet/issues/580 --mode apply" true false

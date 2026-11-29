@@ -106,6 +106,9 @@ exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-num
    │  ├─ get    each patch: apply state, why, upstream, and the repair if stale
    │  ├─ del    retire a patch: its entry, its file, and its note
    │  └─ help   show this usage
+   ├─ grant
+   │  ├─ a gated package needs a human grant before set will patch it
+   │  └─ rhx git.package.patch.uses --help
    └─ examples
       ├─ rhx git.package.patch set --package rhachet --mode apply
       ├─ rhx git.package.patch set --package rhachet --why 'keep the stop hook quiet on a clean tree' --upstream https://github.com/ehmpathy/rhachet/issues/580 --mode apply

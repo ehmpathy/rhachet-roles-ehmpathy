@@ -58,6 +58,7 @@ REF=""
 TREE_NAME=""
 REFRESH="on"
 LIMIT=""
+LIMIT_GIVEN="false"
 IGNORED="exclude"
 
 while [[ $# -gt 0 ]]; do
@@ -104,13 +105,15 @@ while [[ $# -gt 0 ]]; do
       REFRESH="$2"
       shift 2
       ;;
+    # a value left off falls to the validation below, which names the valid ones
     --limit)
-      LIMIT="$2"
-      shift 2
+      LIMIT="${2:-}"
+      LIMIT_GIVEN="true"
+      shift $(( $# > 1 ? 2 : 1 ))
       ;;
     --ignored)
-      IGNORED="$2"
-      shift 2
+      IGNORED="${2:-}"
+      shift $(( $# > 1 ? 2 : 1 ))
       ;;
     --help|-h)
       echo "usage: rhx git.repo.get <subcommand> [options]"
@@ -177,9 +180,9 @@ export REFRESH
 # .why = a fixed 20 hid the answer behind "... N more" with no way to
 #        reach it. `all` renders every entry
 ######################################################################
-# refuse a value that is neither unset, `all`, nor a positive whole number
+# refuse a --limit whose value is neither `all` nor a positive whole number, an empty one included
 # .note = at most 18 digits: 19+ wrap negative in bash arithmetic, as globsafe --head guards
-if [[ -n "$LIMIT" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]{0,17}$ ]]; then
+if [[ "$LIMIT_GIVEN" == "true" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^[1-9][0-9]{0,17}$ ]]; then
   emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number of at most 18 digits, or 'all' (got: $LIMIT)"
   exit 2
 fi

@@ -1,5 +1,13 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone say refuses, for good when: [t0] a peer comments, and the daemon cannot say it then: get names the held count, its ticks, and its cause 1`] = `
+"🥥 did you know?
+   └─ a held alert waits for its clone; the clone hears it at its next stop
+      ├─ the next stop in that clone prints each held alert, oldest first, then clears it
+      └─ to see why the say refuses: rhx clone say --help
+"
+`;
+
 exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone say refuses, for good when: [t2] the next stop in the refused clone then: it exits 2 and prints the alert once on stderr, with why it waited 1`] = `
 "🐢 heads up dude...
 
@@ -10,5 +18,16 @@ exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone s
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/1220#issuecomment-901
    └─ next: rhx git.pull.comment get --which 1220 --in ehmpathy/surf-demo
 
+"
+`;
+
+exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t0] the watch skill beside the hook will not load then: it names the load fault, exits 0, and the alert still waits 1`] = `
+"💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load $HOME/hooks/../../skills/git.pull.watch/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox
+   └─ fix: repair the cause, or reinstall the mechanic role
+"
+`;
+
+exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t1] another taker owns the key lock past the wait then: it names the busy lock, exits 0, and the alert still waits 1`] = `
+"🐢 pr watch: alerts wait for you under vsurf; its lock is busy, so the next stop brings them
 "
 `;

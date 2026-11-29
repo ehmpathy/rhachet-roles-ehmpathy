@@ -151,8 +151,8 @@ describe('permissionrequest — composed control stack', () => {
   given('[case1] the seam is registered in the settings manifest', () => {
     when('[t0] the PermissionRequest hook block is read', () => {
       then('it registers the decider on every tool', () => {
-        // every tool, not Bash alone: a subagent's prompt is denied on any tool;
-        // the decider lifts a main-seat request that is not Bash, as before
+        // every tool, not Bash alone: a non-Bash request reaches the decider too, which denies
+        // a subagent's and lifts a main seat's to the human (decide-permissions [case99][t6])
         const parsed = JSON.parse(fs.readFileSync(SETTINGS, 'utf-8'));
         const entry = parsed?.hooks?.PermissionRequest?.[0];
         expect(entry?.matcher).toBe('*');

@@ -2090,7 +2090,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
     );
 
     when('[t6] the main seat sends a non-Bash request', () => {
-      then('it lifts, as before: no stdout', () => {
+      then('it lifts: no stdout, the human decides', () => {
         const result = decidePayload({
           tool_name: 'WebFetch',
           tool_input: { url: 'https://example.com' },
@@ -2116,6 +2116,27 @@ describe('permissionrequest.decide-permissions.sh', () => {
           expect(result.stdout).toMatchSnapshot();
         },
       );
+    });
+
+    describe.each([
+      'Read',
+      'Edit',
+      'Write',
+    ])('[t8] a %s call carries a top-level agent_id', (tool) => {
+      then('it is denied, and the cure names no file tool', () => {
+        const result = decidePayload({
+          tool_name: tool,
+          agent_id: 'agent-7f3e',
+          tool_input: { file_path: 'src/surfer.ts' },
+        });
+        const parsed = JSON.parse(result.stdout);
+        const message: string = parsed.hookSpecificOutput.decision.message;
+        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+        expect(message).toContain(`this ${tool} call`);
+        expect(message).toContain('no file tool call on it will pass');
+        expect(message).not.toContain('the Read, Edit, and Write tools');
+        expect(result.stdout).toMatchSnapshot();
+      });
     });
   });
 });

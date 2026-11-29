@@ -450,15 +450,31 @@ describe('pretooluse.forbid-on-write.sh', () => {
       });
     });
 
-    when('[t1] the hook runs with no jq on PATH', () => {
-      const result = useBeforeAll(async () =>
-        scene.runWithBin({
-          binDir: path.join(scene.sandbox.sceneDir, 'empty-bin'),
-        }),
-      );
-      then('it blocks: with no jq the head never proves a write clean', () => {
+    when('[t1] the hook runs with every program on PATH but jq', () => {
+      const result = useBeforeAll(async () => {
+        // link each program of the host PATH, first match wins, except jq: bash and the
+        // core utils stay, so a refusal names the absent jq and never an absent shell
+        const binDir = path.join(scene.sandbox.sceneDir, 'nojq-bin');
+        fs.mkdirSync(binDir, { recursive: true });
+        const namesLinked = new Set<string>(['jq']);
+        (process.env.PATH ?? '')
+          .split(':')
+          .filter((dir) => dir && fs.existsSync(dir))
+          .forEach((dir) =>
+            fs.readdirSync(dir).forEach((name) => {
+              if (namesLinked.has(name)) return;
+              namesLinked.add(name);
+              fs.symlinkSync(path.join(dir, name), path.join(binDir, name));
+            }),
+          );
+        return scene.runWithBin({ binDir });
+      });
+      then('it blocks, and the refusal names the absent jq', () => {
         expect(result.code).toEqual(2);
-        expect(result.stderr).not.toEqual('');
+        expect(result.stderr).toContain(
+          'PreToolUse hook requires jq, which was not found on PATH',
+        );
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });

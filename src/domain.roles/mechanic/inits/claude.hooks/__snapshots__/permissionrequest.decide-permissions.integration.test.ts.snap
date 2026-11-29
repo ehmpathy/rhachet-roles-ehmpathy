@@ -206,6 +206,21 @@ exports[`permissionrequest.decide-permissions.sh given: [case11] the audit-log p
 "
 `;
 
+exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent [t8] a Edit call carries a top-level agent_id then: it is denied, and the cure names no file tool 1`] = `
+"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this Edit call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. a file tool reaches only the paths this seat pre-approves, and this path is not one of them; no file tool call on it will pass. use an rhx skill that reaches it (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or leave this file to the main seat. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
+"
+`;
+
+exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent [t8] a Read call carries a top-level agent_id then: it is denied, and the cure names no file tool 1`] = `
+"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this Read call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. a file tool reaches only the paths this seat pre-approves, and this path is not one of them; no file tool call on it will pass. use an rhx skill that reaches it (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or leave this file to the main seat. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
+"
+`;
+
+exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent [t8] a Write call carries a top-level agent_id then: it is denied, and the cure names no file tool 1`] = `
+"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this Write call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. a file tool reaches only the paths this seat pre-approves, and this path is not one of them; no file tool call on it will pass. use an rhx skill that reaches it (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or leave this file to the main seat. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
+"
+`;
+
 exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent when: [t0] an unpaved Bash call carries a top-level agent_id then: it is denied, interrupt false, with the paved path named 1`] = `
 "{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this Bash call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
 "

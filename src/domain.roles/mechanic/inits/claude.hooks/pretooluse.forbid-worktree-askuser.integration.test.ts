@@ -84,13 +84,35 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
         expect(result.stderr).toMatchSnapshot();
       });
     });
+  });
 
-    when('[t1] stdin is empty', () => {
-      then('it fails closed, exit 2', () => {
-        const result = runHook({ stdin: '' });
+  given('[case4] input the hook cannot read a tool from', () => {
+    when('[t0] stdin is empty', () => {
+      then(
+        'it fails closed, exit 2, and names the empty input, not a registration',
+        () => {
+          const result = runHook({ stdin: '' });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(
+            '💥 MalfunctionError: pretooluse.forbid-worktree-askuser.sh received no input via stdin',
+          );
+          expect(result.stderr).not.toContain('register it');
+          expect(result.stdout).toEqual(result.stderr);
+          expect(result.stderr).toMatchSnapshot();
+        },
+      );
+    });
+
+    when('[t1] stdin has no tool_name', () => {
+      then('it fails closed, exit 2, and names the unreadable payload', () => {
+        const result = runHook({
+          stdin: '{"tool_input":{"name":"wave-report"}}',
+        });
         expect(result.exitCode).toBe(2);
-        expect(result.stderr).toContain('💥 MalfunctionError');
-        expect(result.stderr).toContain("tool: ''");
+        expect(result.stderr).toContain(
+          'could not read a tool_name from its input',
+        );
+        expect(result.stderr).not.toContain('register it');
         expect(result.stdout).toEqual(result.stderr);
         expect(result.stderr).toMatchSnapshot();
       });

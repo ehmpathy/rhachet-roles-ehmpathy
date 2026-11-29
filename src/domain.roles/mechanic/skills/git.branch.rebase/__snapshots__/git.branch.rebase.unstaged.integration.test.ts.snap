@@ -1573,3 +1573,78 @@ exports[`git.branch.rebase --unstaged given: [case38] a skip-worktree path with 
    └─ rhx git.commit.push
 "
 `;
+
+exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with a local edit, its only local change when: [t0] begin --mode apply, with no --unstaged choice then: it refuses, exit 2, lists the path, and says why a clean-read path is listed 1`] = `
+"🐢 hold up dude...
+
+🐚 git.branch.rebase begin
+   └─ ✋ ConstraintError: unstaged changes found
+      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it: package.json
+      └─ package.json
+
+🥥 did you know?
+   ├─ you can set them aside for the rebase; each is put back after
+   └─ rhx git.branch.rebase begin --mode apply --unstaged ignore
+"
+`;
+
+exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with a local edit, its only local change when: [t1] begin --mode plan --unstaged ignore then: the plan names the skip-worktree path among those set aside 1`] = `
+"🐢 heres the wave...
+
+🐚 git.branch.rebase begin --mode plan
+   ├─ rebase
+   │  ├─ target: origin/main
+   │  ├─ shape: replay
+   │  ├─ ahead: 1 commit
+   │  │  └─ HASH123 feat(reef): add feature
+   │  └─ behind: 2 commits
+   │     ├─ HASH123 chore(release): v1.1.0
+   │     └─ HASH123 chore(reef): main commit
+   ├─ unstaged (to set aside)
+   │  └─ would set aside, then put back
+   │     └─ package.json
+   └─ meter
+      ├─ rebase: spends no use; the held grant suffices
+      └─ push: held
+
+🥥 did you know?
+   ├─ this is a plan; apply it to rebase
+   └─ rhx git.branch.rebase begin --mode apply --unstaged ignore
+"
+`;
+
+exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with a local edit, its only local change when: [t2] the bit cannot be cleared as the path is set aside then: it fails loud as a malfunction, exit 1, and the local edit survives 1`] = `
+"🐢 bummer dude...
+
+🐚 git.branch.rebase begin --mode apply
+   └─ 💥 MalfunctionError: cannot clear the skip-worktree bit of the paths set aside
+      ├─ store kept: /tmp/TEST_REPO/work/.git/git.branch.rebase.aside
+      └─ error
+         ├─
+         │
+         │  fatal: stub refuses --no-skip-worktree
+         │
+         └─
+
+🥥 did you know?
+   ├─ each path the store records is whole; abort puts them back
+   └─ rhx git.branch.rebase abort
+"
+`;
+
+exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with a local edit, its only local change when: [t3] the bit cannot be set again as the path is put back then: it fails loud as a malfunction, exit 1, names the path, and keeps the set-aside copies 1`] = `
+"🐢 bummer dude...
+
+🐚 git.branch.rebase begin --mode apply
+   ├─ 💥 MalfunctionError: put-back failed for these paths
+   │  ├─ package.json
+   │  │  └─ error: fatal: stub refuses --skip-worktree
+   │  └─ store kept whole: /tmp/TEST_REPO/work/.git/git.branch.rebase.aside
+   ├─ rebase: complete ✓, the branch is rebased
+   └─ status: held paths not put back stay in the store
+
+🥥 did you know?
+   ├─ once what blocks each path is cleared, put back what is left; with no rebase in progress, abort only puts paths back
+   └─ rhx git.branch.rebase abort
+"
+`;

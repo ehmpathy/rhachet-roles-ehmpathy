@@ -1,6 +1,7 @@
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { given, then, useThen, when } from 'test-fns';
+import { genTempDir, given, then, useThen, when } from 'test-fns';
 
 import { genWatchTestScene } from '../../skills/git.pull.watch/__test_utils__/genWatchTestScene';
 import { waitForWatch } from '../../skills/git.pull.watch/__test_utils__/waitForWatch';
@@ -131,6 +132,12 @@ describe('stop.git-pull-watch-owed.sh', () => {
         expect(result.listedTree.stdout).toContain(
           'the clone hears it at its next stop',
         );
+        // the cure block alone: the tree above it carries ticks and times that vary per run
+        const cure = result.listedTree.stdout.slice(
+          result.listedTree.stdout.indexOf('🥥'),
+        );
+        expect(cure).toContain('🥥 did you know?');
+        expect(scene.asMasked(cure)).toMatchSnapshot();
         const watch = result.listedJson.daemons[0].watches[0];
         expect(watch.held).toEqual(1);
         expect(watch.heldTicks).toBeGreaterThanOrEqual(2);
@@ -198,6 +205,88 @@ describe('stop.git-pull-watch-owed.sh', () => {
           expect(result.stderr).toEqual('');
         },
       );
+    });
+  });
+
+  given('[case2] an owed alert the hook cannot reach', () => {
+    // .what = a temp HOME whose outbox has one owed alert of SERIAL, written by hand
+    const genOwedHome = () => {
+      const home = genTempDir({ slug: 'watch-owed-fault' });
+      const keyDir = path.join(
+        home,
+        '.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=surf',
+      );
+      const outbox = path.join(keyDir, 'outbox');
+      fs.mkdirSync(outbox, { recursive: true });
+      const entry = path.join(
+        outbox,
+        `pr1220.clone=${SERIAL}.1700000000.1.1.json`,
+      );
+      fs.writeFileSync(
+        entry,
+        JSON.stringify({
+          tries: 1,
+          cause: 'the say was withheld',
+          text: '🐚 pr watch\n   └─ so where are we at?',
+        }),
+      );
+      return { home, keyDir, entry };
+    };
+    const runHookAt = (input: { hook: string; home: string }) => {
+      const result = spawnSync('bash', [input.hook], {
+        encoding: 'utf-8', // node api param name
+        env: {
+          ...process.env,
+          HOME: input.home,
+          RHACHET_CLONE_SERIAL: SERIAL,
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      return {
+        status: result.status,
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+      };
+    };
+
+    when('[t0] the watch skill beside the hook will not load', () => {
+      then(
+        'it names the load fault, exits 0, and the alert still waits',
+        () => {
+          const { home, entry } = genOwedHome();
+          const hookDir = path.join(home, 'hooks');
+          fs.mkdirSync(hookDir, { recursive: true });
+          const hookCopy = path.join(hookDir, 'stop.git-pull-watch-owed.sh');
+          fs.copyFileSync(HOOK, hookCopy);
+          const result = runHookAt({ hook: hookCopy, home });
+          expect(result.status).toEqual(0);
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load',
+          );
+          expect(result.stdout).toContain('owed pr-watch alerts wait');
+          expect(fs.existsSync(entry)).toBe(true);
+          expect(result.stdout.split(home).join('$HOME')).toMatchSnapshot();
+        },
+      );
+    });
+
+    when('[t1] another taker owns the key lock past the wait', () => {
+      then('it names the busy lock, exits 0, and the alert still waits', () => {
+        const { home, keyDir, entry } = genOwedHome();
+        // a lock whose owner is this live test process: never reaped as stale
+        const lock = path.join(keyDir, 'daemon.lock');
+        fs.mkdirSync(lock);
+        fs.writeFileSync(path.join(lock, 'owner'), `${process.pid}\n`);
+        const result = runHookAt({ hook: HOOK, home });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toEqual('');
+        expect(result.stderr).toContain(
+          'alerts wait for you under vsurf; its lock is busy, so the next stop brings them',
+        );
+        expect(result.stderr).not.toContain('so where are we at?');
+        expect(fs.existsSync(entry)).toBe(true);
+        expect(result.stderr).toMatchSnapshot();
+      });
     });
   });
 });

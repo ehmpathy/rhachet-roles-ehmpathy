@@ -512,9 +512,9 @@ else
     else
       print_tree_branch "files" "$FILE_COUNT"
     fi
-    # a partial answer says so beside its count
+    # a partial answer says so beside its count; a floor, since the count never walks the pruned dirs
     if [[ "$HIDDEN_COUNT" -gt 0 ]]; then
-      print_tree_branch "skipped" "$HIDDEN_COUNT hidden path(s) also match"
+      print_tree_branch "skipped" "at least $HIDDEN_COUNT hidden path(s) also match"
     fi
     print_tree_leaf "found"
 

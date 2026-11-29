@@ -15,6 +15,8 @@
 #   ✔ blocks EnterWorktree and AskUserQuestion (exit 2), the fix named
 #   ✔ any other tool reaches it only by a registration defect: it fails
 #     closed with a MalfunctionError (exit 2), since it guards forbidden tools
+#   ✔ empty stdin, or stdin with no tool name, fails closed too, and names
+#     that cause, never a registration defect
 #   ✔ builtins only: reads the tool name from stdin, starts no process
 ######################################################################
 
@@ -36,6 +38,22 @@ IFS= read -r -d '' STDIN_INPUT || true
 TOOL_NAME=""
 RE_TOOL='"tool_name"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_.-]+)"'
 [[ "$STDIN_INPUT" =~ $RE_TOOL ]] && TOOL_NAME="${BASH_REMATCH[1]}"
+
+# no input, or input with no tool name: a harness fault, never a registration defect
+if [[ -z "${STDIN_INPUT//[[:space:]]/}" ]]; then
+  emit_both "💥 MalfunctionError: ${0##*/} received no input via stdin; the call stays blocked
+
+🥥 did you know?
+   └─ claude code pipes a PreToolUse payload on stdin; rerun the call, and if it repeats, the harness sends none: report it"
+  exit 2
+fi
+if [[ -z "$TOOL_NAME" ]]; then
+  emit_both "💥 MalfunctionError: ${0##*/} could not read a tool_name from its input; the call stays blocked
+
+🥥 did you know?
+   └─ the payload is not the PreToolUse json it expects; rerun the call, and if it repeats, report the payload shape"
+  exit 2
+fi
 
 case "$TOOL_NAME" in
   EnterWorktree)

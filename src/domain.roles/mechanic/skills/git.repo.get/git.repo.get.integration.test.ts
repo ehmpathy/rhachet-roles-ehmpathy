@@ -2535,10 +2535,51 @@ describe('git.repo.get.sh', () => {
           expect(result.stdout).toContain(
             "--ignored must be 'exclude' or 'include'",
           );
+          expect(result.stdout).toMatchSnapshot();
         } finally {
           cleanup();
         }
       });
+    });
+
+    when('[t2] --ignored or --limit with its value left off', () => {
+      then(
+        'refuses with exit 2 and names the valid values, never a raw shell error',
+        () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            // refresh 'on' appends no flag, so the bare flag stays last on the line
+            const ignored = runSkill(
+              'files --in testorg/short --tree feat/inflight --ignored',
+              { HOME: homeDir },
+              { refresh: 'on' },
+            );
+            const limit = runSkill(
+              'files --in testorg/short --limit',
+              { HOME: homeDir },
+              { refresh: 'on' },
+            );
+            expect(ignored.exitCode).toBe(2);
+            expect(ignored.stdout).toContain(
+              "--ignored must be 'exclude' or 'include'",
+            );
+            expect(limit.exitCode).toBe(2);
+            expect(limit.stdout).toContain('--limit');
+            expect(`${ignored.stdout}${ignored.stderr}`).not.toContain(
+              'unbound variable',
+            );
+            expect(`${limit.stdout}${limit.stderr}`).not.toContain(
+              'unbound variable',
+            );
+            expect({
+              ignored: ignored.stdout,
+              limit: limit.stdout,
+            }).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        },
+      );
     });
   });
 

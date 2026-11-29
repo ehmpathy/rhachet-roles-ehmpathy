@@ -1061,7 +1061,7 @@ describe('globsafe.sh', () => {
         expect({
           exitCode: result.exitCode,
           skipped: result.stdout.includes(
-            '├─ skipped: 1 hidden path(s) also match',
+            '├─ skipped: at least 1 hidden path(s) also match',
           ),
           namesTheFix: result.stdout.includes(
             "globsafe.sh --pattern '**/*.md' --hidden",
@@ -1144,12 +1144,15 @@ describe('globsafe.sh', () => {
         expect(result.stdout).toContain('src/reef.md');
         expect(result.stdout).toContain('node_modules/coral/readme.md');
       });
-      then('the hint counts only the hidden paths outside the three', () => {
-        // src/.notes/kelp.md and .agent/briefs/wave.md; never the pruned ones
-        expect(result.stdout).toContain(
-          '├─ skipped: 2 hidden path(s) also match',
-        );
-      });
+      then(
+        'the hint counts only the hidden paths outside the three, as a floor',
+        () => {
+          // src/.notes/kelp.md and .agent/briefs/wave.md; never the pruned ones
+          expect(result.stdout).toContain(
+            '├─ skipped: at least 2 hidden path(s) also match',
+          );
+        },
+      );
     });
 
     when('[t1] --hidden runs', () => {

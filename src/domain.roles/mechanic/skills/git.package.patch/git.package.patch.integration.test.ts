@@ -3395,6 +3395,61 @@ describe('git.package.patch.sh', () => {
         },
       );
 
+      when(
+        '[t2.2] the upgrade-safe keys are stripped while the patch still applies',
+        () => {
+          const result = useThen('get and the onStop hook run', async () => {
+            const workspacePath = path.join(scene.dir, 'pnpm-workspace.yaml');
+            const workspace = fs.readFileSync(workspacePath, 'utf-8');
+            fs.writeFileSync(
+              workspacePath,
+              workspace
+                .split('\n')
+                .filter(
+                  (line) =>
+                    !line.startsWith('allowUnusedPatches:') &&
+                    !line.startsWith('ignorePatchFailures:'),
+                )
+                .join('\n'),
+            );
+            const get = runSkill({ cwd: scene.dir, args: ['get'] });
+            const hook = runStopHook({ cwd: scene.dir });
+            fs.writeFileSync(workspacePath, workspace);
+            return { get, hook };
+          });
+
+          then(
+            'by hand, it exits 2 and names the absent keys as the cause, never a stale patch',
+            () => {
+              expect(result.get.exitCode).toEqual(2);
+              expect(result.get.stdout).toContain(
+                '✋ ConstraintError: 1 repair(s) owed; the upgrade-safe keys are absent',
+              );
+              expect(result.get.stdout).not.toContain(
+                'a stale patch no longer applies',
+              );
+              expect(result.get.stdout).toContain(
+                '├─ is-number@6.0.0: applied',
+              );
+              expectStableSnapshot({ result: result.get, dir: scene.dir });
+            },
+          );
+
+          then(
+            'the onStop hook names the config, not a patch, as what needs repair',
+            () => {
+              expect(result.hook.exitCode).toEqual(0);
+              expect(result.hook.stdout).toContain(
+                '🐢 heads up, the patch config needs repair',
+              );
+              expect(result.hook.stdout).not.toContain(
+                'a local patch needs repair',
+              );
+            },
+          );
+        },
+      );
+
       when('[t3] the package is upgraded past the patched version', () => {
         then('the install lands, with no patch failure', () => {
           const result = runPnpm({
@@ -3495,12 +3550,14 @@ describe('git.package.patch.sh', () => {
           expect(result.stdout).toContain(
             'no patch for is-number; naught changed',
           );
+          expect(result.stdout).toMatchSnapshot();
         });
 
         then('get names no patch', () => {
           const result = runSkill({ cwd: scene.dir, args: ['get'] });
           expect(result.exitCode).toEqual(0);
           expect(result.stdout).toContain('└─ patches: none');
+          expect(result.stdout).toMatchSnapshot();
         });
       });
     },
@@ -3931,6 +3988,8 @@ describe('git.package.patch.sh', () => {
             env: AS_HUMAN,
           });
           expect(blocked.exitCode).toEqual(0);
+          expect(blocked.stdout).toContain('grant: withdrawn');
+          expect(blocked.stdout).toMatchSnapshot();
           expect(readMeter().packages[GATED]).toMatchObject({
             allowed: false,
             why: GRANT_WHY,

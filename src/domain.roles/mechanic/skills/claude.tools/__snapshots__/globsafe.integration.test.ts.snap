@@ -448,7 +448,7 @@ exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden s
    ├─ pattern: **/*.md
    ├─ path: .
    ├─ files: 2
-   ├─ skipped: 1 hidden path(s) also match
+   ├─ skipped: at least 1 hidden path(s) also match
    └─ found
       ├─
       │

@@ -1002,6 +1002,41 @@ exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t0] 
 "
 `;
 
+exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t1] --ignored with a value it does not know then: refuses with exit 2 and names the valid values 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.get
+   └─ ✋ ConstraintError: --ignored must be 'exclude' or 'include' (got: some)
+
+🥥 did you know?
+   ├─ see every form git.repo.get takes, with examples
+   └─ rhx git.repo.get --help
+"
+`;
+
+exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t2] --ignored or --limit with its value left off then: refuses with exit 2 and names the valid values, never a raw shell error 1`] = `
+{
+  "ignored": "🐢 bummer dude...
+
+🐚 git.repo.get
+   └─ ✋ ConstraintError: --ignored must be 'exclude' or 'include' (got: )
+
+🥥 did you know?
+   ├─ see every form git.repo.get takes, with examples
+   └─ rhx git.repo.get --help
+",
+  "limit": "🐢 bummer dude...
+
+🐚 git.repo.get
+   └─ ✋ ConstraintError: --limit must be a positive whole number of at most 18 digits, or 'all' (got: )
+
+🥥 did you know?
+   ├─ see every form git.repo.get takes, with examples
+   └─ rhx git.repo.get --help
+",
+}
+`;
+
 exports[`git.repo.get.sh given: [case47] a worktree with more files than one list renders when: [t0] no --limit then: renders 20 and names --limit all for the rest 1`] = `
 "🐢 far out
 

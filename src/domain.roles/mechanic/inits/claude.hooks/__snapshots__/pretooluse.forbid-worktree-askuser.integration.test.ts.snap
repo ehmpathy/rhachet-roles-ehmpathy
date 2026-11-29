@@ -28,10 +28,18 @@ exports[`pretooluse.forbid-worktree-askuser.sh given: [case3] a tool the hook wa
 "
 `;
 
-exports[`pretooluse.forbid-worktree-askuser.sh given: [case3] a tool the hook was never registered for when: [t1] stdin is empty then: it fails closed, exit 2 1`] = `
-"💥 MalfunctionError: pretooluse.forbid-worktree-askuser.sh names no tool it knows (tool: ''); the call stays blocked
+exports[`pretooluse.forbid-worktree-askuser.sh given: [case4] input the hook cannot read a tool from when: [t0] stdin is empty then: it fails closed, exit 2, and names the empty input, not a registration 1`] = `
+"💥 MalfunctionError: pretooluse.forbid-worktree-askuser.sh received no input via stdin; the call stays blocked
 
 🥥 did you know?
-   └─ register it for EnterWorktree or AskUserQuestion only
+   └─ claude code pipes a PreToolUse payload on stdin; rerun the call, and if it repeats, the harness sends none: report it
+"
+`;
+
+exports[`pretooluse.forbid-worktree-askuser.sh given: [case4] input the hook cannot read a tool from when: [t1] stdin has no tool_name then: it fails closed, exit 2, and names the unreadable payload 1`] = `
+"💥 MalfunctionError: pretooluse.forbid-worktree-askuser.sh could not read a tool_name from its input; the call stays blocked
+
+🥥 did you know?
+   └─ the payload is not the PreToolUse json it expects; rerun the call, and if it repeats, report the payload shape
 "
 `;
