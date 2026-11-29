@@ -204,7 +204,11 @@ fast_config_file_is_plain() {
 # .note = sets FAST_CURRENT_REPO ("" when no repo contains the cwd), once.
 #         nonzero on doubt. git stops its walk at a filesystem boundary and
 #         this walk does not, so a cwd on a mount below another mount's repo
-#         reads as inside it: the one gap, accepted, as no harness seat has it
+#         reads as inside it: a gap, accepted, as no harness seat has it.
+#         a core.worktree in the global or system config, or one a GIT_CONFIG*
+#         seam injects, is not read: a second gap, accepted. seats set a
+#         GIT_CONFIG* seam often (a doubt on it would cost the head every call),
+#         and none sets core.worktree outside a repo's own config
 fast_find_current_repo() {
   [[ "$FAST_REPO_KNOWN" == true ]] && return 0
   [[ -z "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_CEILING_DIRECTORIES+x}${GIT_DISCOVERY_ACROSS_FILESYSTEM+x}${GIT_COMMON_DIR+x}" ]] || return 1

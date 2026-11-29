@@ -11,6 +11,10 @@ max observability:
 - stderr captures errors for log aggregation and error streams
 - both streams ensure output is never lost
 
+## .scope
+
+rhx skills and claude hooks. out of scope: the husky git hooks (`.husky/*`). git shows a git hook's stderr in the terminal, and the husky practice owns their shape.
+
 ## .pattern
 
 ### success: stdout only

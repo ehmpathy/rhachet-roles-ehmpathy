@@ -136,9 +136,11 @@ exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-num
 
 🐚 git.package.patch get
    ├─ usage
-   │  └─ rhx git.package.patch get [--when hook.onStop]
+   │  └─ rhx git.package.patch get [--when hook.onStop|install.guard]
    ├─ flags
-   │  └─ --when   (optional) hook.onStop: nudge only, always exit 0, silent when naught is owed
+   │  └─ --when (optional), the call site
+   │     ├─ hook.onStop     nudge only, always exit 0, silent when naught is owed
+   │     └─ install.guard   one tab-split line per unsaved edit, for set.package.install
    ├─ states
    │  ├─ applied        the installed copy holds the patch
    │  ├─ unapplied      the entry is recorded, but pnpm has not applied it yet
