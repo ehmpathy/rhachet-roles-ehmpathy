@@ -1,0 +1,42 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.repo.get, via rhachet given: [case1] a cloned repo with one worktree of 25 untracked files and gitignored scratch when: [t0] files --tree --paths src/many/* --limit 3 then: it lists 3 and names the 22 left 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.get
+
+🐢 far out
+
+🐚 git.repo.get files
+   ├─ repo: testorg/reef (local)
+   ├─ tree: feat/tide (inflight)
+   ├─ paths: src/many/*
+   │
+   ├─ src/many/wave00.ts
+   ├─ src/many/wave01.ts
+   ├─ src/many/wave02.ts
+   ├─ ... 22 more (--limit all to see every one)
+   │
+   └─ found: 25 files
+"
+`;
+
+exports[`git.repo.get, via rhachet given: [case1] a cloned repo with one worktree of 25 untracked files and gitignored scratch when: [t1] lines --tree --ignored include --words swellSymbol then: it searches the gitignored scratch note, never node_modules 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.get
+
+🐢 far out
+
+🐚 git.repo.get lines
+   ├─ repo: testorg/reef (local)
+   ├─ tree: feat/tide (inflight)
+   ├─ words: swellSymbol
+   ├─ radius: 21
+   │
+   ├─ scratch.local
+   │  ├─
+   │  │ >    1: export const swellSymbol = "plan";
+   │  └─
+   │
+   └─ found: 1 matches
+"
+`;

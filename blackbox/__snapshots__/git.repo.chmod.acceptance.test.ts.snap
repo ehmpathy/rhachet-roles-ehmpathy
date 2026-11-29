@@ -1,0 +1,52 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic role linked and one repo-local skill when: [t0] the crew plans the exec bit on its skill then: it plans: names the mode now and after, and changes naught 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.chmod
+
+🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: .agent/repo=.this/role=any/skills/reef.tide.sh
+   ├─ exec: on
+   ├─ mode: plan
+   ├─ now:  644
+   ├─ after: 755
+   └─ plan only; naught changed
+
+🥥 did you know?
+   └─ rhx git.repo.chmod --path .agent/repo=.this/role=any/skills/reef.tide.sh --exec on --mode apply
+"
+`;
+
+exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic role linked and one repo-local skill when: [t1] the crew applies the exec bit then: it sets the bit and reads it back 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.chmod
+
+🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: .agent/repo=.this/role=any/skills/reef.tide.sh
+   ├─ exec: on
+   ├─ mode: apply
+   ├─ now:  644
+   ├─ after: 755
+   └─ applied; read back: 755
+"
+`;
+
+exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic role linked and one repo-local skill when: [t2] the crew names a file outside the repo then: it refuses, exit 2, and leaves the file as is 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.chmod
+
+🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is outside the repo root: <outside>/far.sh
+      └─ repo root: <repo>; path: <outside>/far.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;

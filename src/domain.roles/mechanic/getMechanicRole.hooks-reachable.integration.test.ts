@@ -66,6 +66,42 @@ describe('getMechanicRole · every registered hook is reachable', () => {
     );
 
   /**
+   * .what = the hooks a rhachet dispatch manifest registers, one entry per manifest line
+   * .why = a newer `rhx init --hooks` writes one dispatcher per event into settings.json
+   *        (`bash ./node_modules/rhachet/bin/hooks.dispatch.sh <manifest> <event>`) and
+   *        the real hooks into the manifest it names. the hooks claude code runs are the
+   *        manifest's, so a walk of settings.json alone would read none of this role's
+   * .note = a manifest line is `\x1f`-split, in the order rhachet's hooks.dispatch.sh
+   *         reads it: event, matcher, timeout, author, kind, path, frame, args, command,
+   *         when; a `#` line is a comment
+   */
+  const asAllDispatchedHooks = (input: {
+    hooks: { command: string; author: string; event: string }[];
+  }): { command: string; author: string; event: string }[] => {
+    const manifests = [
+      ...new Set(
+        input.hooks
+          .map(
+            (hook) =>
+              /hooks\.dispatch\.sh\s+(\S+\.manifest)\b/.exec(hook.command)?.[1],
+          )
+          .filter((each): each is string => !!each),
+      ),
+    ];
+    return manifests.flatMap((manifest) =>
+      readFileSync(path.join(repoRoot, manifest), 'utf-8')
+        .split('\n')
+        .filter((line) => line.length > 0 && !line.startsWith('#'))
+        .map((line) => line.split('\x1f'))
+        .map((fields) => ({
+          event: fields[0] ?? '',
+          author: fields[3] ?? '',
+          command: fields[8] ?? '',
+        })),
+    );
+  };
+
+  /**
    * .what = of the given registered hooks, the ones THIS role authored
    * .why = settings.json also carries hooks from other role packages
    *        (bhuild/behaver, ehmpathy/architect, …) whose source this repo does
@@ -255,11 +291,16 @@ describe('getMechanicRole · every registered hook is reachable', () => {
       // .note = wrapped in an object, never handed back as a bare array —
       //         useBeforeAll returns a proxy, and `.length` on a proxied array
       //         reads undefined
-      const registry = useBeforeAll(async () => ({
-        hooks: asAllRegisteredHooks({
+      // .note = settings.json hooks plus each dispatch manifest's hooks: inline or
+      //         dispatched, the walk reads every hook claude code runs
+      const registry = useBeforeAll(async () => {
+        const inline = asAllRegisteredHooks({
           settings: JSON.parse(readFileSync(settingsPath, 'utf-8')),
-        }),
-      }));
+        });
+        return {
+          hooks: [...inline, ...asAllDispatchedHooks({ hooks: inline })],
+        };
+      });
 
       then('at least one hook is registered', () => {
         expect(registry.hooks.length).toBeGreaterThan(0);
