@@ -726,7 +726,7 @@ describe('git.repo.get.sh', () => {
 
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('far out');
-          expect(result.stdout).toMatch(/\d+ lines/);
+          expect(result.stdout).toMatch(/\(1 line\)/);
           expect(result.stdout).toContain('1:');
           expect(result.stdout).toMatchSnapshot();
         } finally {
@@ -2913,7 +2913,7 @@ describe('git.repo.get.sh', () => {
             expect(result.exitCode).toBe(0);
             expect(result.stdout).toContain('— 2 matches');
             expect(result.stdout).toContain(
-              '└─ ... 1 more matches (--limit all to see every one)',
+              '└─ ... 1 more match (--limit all to see every one)',
             );
             expect(result.stdout).not.toContain('src/utils.ts');
             // the one file shown is not the last of its repo, so its connector stays open

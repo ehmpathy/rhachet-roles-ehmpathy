@@ -196,6 +196,7 @@ describe('git.repo.get, via rhachet', () => {
         expect(result.stdout).toContain(
           "--limit must be a positive whole number of at most 18 digits, or 'all'",
         );
+        expect(asMasked(result.stdout)).toMatchSnapshot();
       });
     });
 
@@ -220,6 +221,7 @@ describe('git.repo.get, via rhachet', () => {
         expect(result.stdout).toContain(
           '... 2980 more (--limit all to see every one)',
         );
+        expect(asMasked(result.stdout)).toMatchSnapshot();
       });
     });
   });

@@ -27,8 +27,8 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t1] plan by d
    ├─ file: tool.sh
    ├─ exec: on
    ├─ mode: plan
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ plan only; naught changed
 
 🥥 did you know?
@@ -43,8 +43,8 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t3] apply on 
    ├─ file: tool.sh
    ├─ exec: on
    ├─ mode: apply
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ applied; read back: 755
 "
 `;
@@ -56,7 +56,7 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t3b] plan on,
    ├─ file: tool.sh
    ├─ exec: on
    ├─ mode: plan
-   ├─ now:  755
+   ├─ before: 755
    └─ already 755; naught to apply
 "
 `;
@@ -68,8 +68,8 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t4] apply off
    ├─ file: tool.sh
    ├─ exec: off
    ├─ mode: apply
-   ├─ now:  755
-   ├─ after: 644
+   ├─ before: 755
+   ├─ after:  644
    └─ applied; read back: 644
 "
 `;
@@ -244,8 +244,8 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
    ├─ via:  .agent/repo=.this, into the main worktree <main> (same git common dir)
    ├─ exec: on
    ├─ mode: plan
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ plan only; naught changed
 
 🥥 did you know?
@@ -261,8 +261,8 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
    ├─ via:  .agent/repo=.this, into the main worktree <main> (same git common dir)
    ├─ exec: on
    ├─ mode: apply
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ applied; read back: 755
 "
 `;
@@ -331,15 +331,21 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
 "
 `;
 
-exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t1] a chmod that claims success but keeps no write then: the read-back names the gap as a malfunction on both streams, exit 1 1`] = `
-"🐢 sweet
+exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t0] apply on then: it names the fault as a malfunction on both streams, exit 1 1`] = `
+"🐢 bummer dude...
 
 🐚 git.repo.chmod
-   ├─ file: tool.sh
-   ├─ exec: on
-   ├─ mode: apply
-   ├─ now:  644
-🐢 bummer dude...
+   └─ 💥 MalfunctionError: could not set mode 755 on tool.sh
+      └─ chmod said: chmod: cannot set the mode of '<repo>/tool.sh': Operation not permitted
+
+🥥 did you know?
+   ├─ check the file's mount and owner, then rerun
+   └─ rhx git.repo.chmod --path <file> --exec on|off --mode apply
+"
+`;
+
+exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t1] a chmod that claims success but keeps no write then: the read-back names the gap as a malfunction on both streams, exit 1 1`] = `
+"🐢 bummer dude...
 
 🐚 git.repo.chmod
    └─ 💥 MalfunctionError: read-back differs: wanted 755, read 644 for tool.sh

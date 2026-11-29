@@ -174,8 +174,8 @@ describe('check.secrets.sh', () => {
       { shape: 'slack token', key: ['xo', 'xb-', 'reefwave1234'].join('') },
       { shape: 'stripe secret key', key: ['sk', '_live_', 'wave'.repeat(5)].join('') },
     ];
-    SHAPE_CASES.forEach((each) =>
-      when(`[t0] the key is a ${each.shape}`, () => {
+    SHAPE_CASES.forEach((each, index) =>
+      when(`[t${index}] the key is a ${each.shape}`, () => {
         then('it halts, exit 2, names that shape, and never echoes the key', () => {
           const result = runHookOnStaged({
             slug: 'check-secrets-shape',

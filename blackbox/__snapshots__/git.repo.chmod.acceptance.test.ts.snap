@@ -10,8 +10,8 @@ exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic rol
    ├─ file: .agent/repo=.this/role=any/skills/reef.tide.sh
    ├─ exec: on
    ├─ mode: plan
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ plan only; naught changed
 
 🥥 did you know?
@@ -29,8 +29,8 @@ exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic rol
    ├─ file: .agent/repo=.this/role=any/skills/reef.tide.sh
    ├─ exec: on
    ├─ mode: apply
-   ├─ now:  644
-   ├─ after: 755
+   ├─ before: 644
+   ├─ after:  755
    └─ applied; read back: 755
 "
 `;

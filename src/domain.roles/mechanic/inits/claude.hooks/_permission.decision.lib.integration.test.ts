@@ -43,8 +43,8 @@ const HOSTILE_VALUES = [
 
 describe('_permission.decision.lib.sh', () => {
   given('[case1] a deny with a message and interrupt', () => {
-    for (const hostile of HOSTILE_VALUES) {
-      when(`[t0] the message contains ${hostile.name}`, () => {
+    HOSTILE_VALUES.forEach((hostile, index) => {
+      when(`[t${index}] the message contains ${hostile.name}`, () => {
         then('the line parses as json and the message is unaltered', () => {
           const stdout = runEmit({
             args: [
@@ -67,12 +67,12 @@ describe('_permission.decision.lib.sh', () => {
           });
         });
       });
-    }
+    });
   });
 
   given('[case2] an allow with a reason', () => {
-    for (const hostile of HOSTILE_VALUES) {
-      when(`[t0] the reason contains ${hostile.name}`, () => {
+    HOSTILE_VALUES.forEach((hostile, index) => {
+      when(`[t${index}] the reason contains ${hostile.name}`, () => {
         then('the line parses as json and the reason is unaltered', () => {
           const stdout = runEmit({
             args: ['behavior=allow', `reason=${hostile.value}`],
@@ -86,6 +86,6 @@ describe('_permission.decision.lib.sh', () => {
           });
         });
       });
-    }
+    });
   });
 });

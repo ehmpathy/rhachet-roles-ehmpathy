@@ -37,6 +37,58 @@ exports[`git.repo.get, via rhachet given: [case1] a cloned repo with one worktre
    │  │ >    1: export const swellSymbol = "plan";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
+"
+`;
+
+exports[`git.repo.get, via rhachet given: [case1] a cloned repo with one worktree of 25 untracked files and gitignored scratch when: [t2] files --limit 0 then: it refuses, exit 2, and names the valid values 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.get
+
+🐢 bummer dude...
+
+🐚 git.repo.get
+   └─ ✋ ConstraintError: --limit must be a positive whole number of at most 18 digits, or 'all' (got: 0)
+
+🥥 did you know?
+   ├─ see every form git.repo.get takes, with examples
+   └─ rhx git.repo.get --help
+"
+`;
+
+exports[`git.repo.get, via rhachet given: [case1] a cloned repo with one worktree of 25 untracked files and gitignored scratch when: [t3] files --tree over a list larger than the pipe buffer, default cap then: it lists the first 20, names the rest, and exits 0, never 141 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.repo.get
+
+🐢 far out
+
+🐚 git.repo.get files
+   ├─ repo: testorg/reef (local)
+   ├─ tree: feat/tide (inflight)
+   ├─ paths: src/swell/*
+   │
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0000.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0001.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0002.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0003.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0004.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0005.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0006.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0007.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0008.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0009.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0010.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0011.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0012.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0013.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0014.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0015.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0016.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0017.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0018.ts
+   ├─ src/swell/a-long-file-name-past-the-pipe-buffer-0019.ts
+   ├─ ... 2980 more (--limit all to see every one)
+   │
+   └─ found: 3000 files
 "
 `;

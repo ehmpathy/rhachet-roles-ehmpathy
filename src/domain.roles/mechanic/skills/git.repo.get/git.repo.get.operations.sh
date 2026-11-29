@@ -48,6 +48,17 @@ LIMIT_PER_REPO_N="${LIMIT_PER_REPO_N:-10}"
 IGNORED="${IGNORED:-exclude}"
 
 ######################################################################
+# as_count_of — a count and its noun, singular when the count is one
+# args: count, the singular noun, the plural noun
+# .why = a render reads "1 match", never "1 matches"
+######################################################################
+as_count_of() {
+  local count=$(( $1 ))
+  [[ "$count" == "1" ]] && { printf '%s %s' "$count" "$2"; return 0; }
+  printf '%s %s' "$count" "$3"
+}
+
+######################################################################
 # get_git_root — return root directory for local git clones
 ######################################################################
 get_git_root() {
@@ -1220,7 +1231,7 @@ cmd_repos() {
     done
 
     echo "   │"
-    print_tree_branch "found: $count repos" true
+    print_tree_branch "found: $(as_count_of "$count" repo repos)" true
   fi
 }
 
@@ -1410,7 +1421,7 @@ cmd_files_multi() {
       echo "   │"
     done
 
-    print_tree_branch "found: $total_files files in $repos_with_files repos" true
+    print_tree_branch "found: $(as_count_of "$total_files" file files) in $(as_count_of "$repos_with_files" repo repos)" true
   fi
 }
 
@@ -1572,7 +1583,7 @@ cmd_files() {
   fi
 
   echo "   │"
-  print_tree_branch "found: $count files" true
+  print_tree_branch "found: $(as_count_of "$count" file files)" true
 }
 
 ######################################################################
@@ -1727,7 +1738,7 @@ cmd_lines_multi() {
 
       local repo_count
       repo_count=$(echo "$matches" | wc -l)
-      echo "   ├─ $slug ($source) — $repo_count matches"
+      echo "   ├─ $slug ($source) — $(as_count_of "$repo_count" match matches)"
 
       # collect unique files and their line counts
       local files_in_repo
@@ -1767,12 +1778,12 @@ cmd_lines_multi() {
 
       if [[ $repo_count -gt $LIMIT_N ]]; then
         echo "   │  │"
-        echo "   │  └─ ... $((repo_count - LIMIT_N)) more matches (--limit all to see every one)"
+        echo "   │  └─ ... $(as_count_of "$((repo_count - LIMIT_N))" 'more match' 'more matches') (--limit all to see every one)"
       fi
       echo "   │"
     done
 
-    print_tree_branch "found: $total_matches matches in $repos_with_matches repos" true
+    print_tree_branch "found: $(as_count_of "$total_matches" match matches) in $(as_count_of "$repos_with_matches" repo repos)" true
   fi
 }
 
@@ -1962,7 +1973,7 @@ cmd_lines() {
 
       echo "   │  └─"
       echo "   │"
-      print_tree_branch "found: $match_count matches" true
+      print_tree_branch "found: $(as_count_of "$match_count" match matches)" true
     fi
   else
     # read mode - need a specific file
@@ -2069,7 +2080,7 @@ cmd_lines() {
     print_tree_result_header "far out" "lines" "$source" "$tree_path" "$ref"
     print_tree_branch "paths: $PATHS_GLOB"
     echo "   │"
-    echo "   ├─ $PATHS_GLOB ($line_count lines)"
+    echo "   ├─ $PATHS_GLOB ($(as_count_of "$line_count" line lines))"
     echo "   │  ├─"
 
     # show content with line numbers

@@ -135,7 +135,7 @@ exports[`git.repo.get.sh given: [case8] lines search in local repo when: [t0] --
    │  │ >    1: export const hello = "world";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -153,7 +153,7 @@ exports[`git.repo.get.sh given: [case9] lines search with custom radius when: [t
    │  │ >    1: export const hello = "world";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -177,7 +177,7 @@ exports[`git.repo.get.sh given: [case11] lines read file when: [t0] --paths src/
    ├─ ref: origin/main
    ├─ paths: src/index.ts
    │
-   ├─ src/index.ts (1 lines)
+   ├─ src/index.ts (1 line)
    │  ├─
    │  │     1: export const hello = "world";
    │  └─
@@ -254,19 +254,19 @@ exports[`git.repo.get.sh given: [case14] lines across repos when: [t0] --repos w
    ├─ repos: testorg/*
    ├─ words: hello
    │
-   ├─ testorg/a (local) — 1 matches
+   ├─ testorg/a (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/medium-name (local) — 1 matches
+   ├─ testorg/medium-name (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/short (local) — 1 matches
+   ├─ testorg/short (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/very-long-repo-name (local) — 1 matches
+   ├─ testorg/very-long-repo-name (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
@@ -281,23 +281,23 @@ exports[`git.repo.get.sh given: [case14] lines across repos when: [t1] --words o
    ├─ repos: */*
    ├─ words: hello
    │
-   ├─ otherorg/another-repo (local) — 1 matches
+   ├─ otherorg/another-repo (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/a (local) — 1 matches
+   ├─ testorg/a (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/medium-name (local) — 1 matches
+   ├─ testorg/medium-name (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/short (local) — 1 matches
+   ├─ testorg/short (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
-   ├─ testorg/very-long-repo-name (local) — 1 matches
+   ├─ testorg/very-long-repo-name (local) — 1 match
    │  └─ src/index.ts
    │  │  >    1: export const hello = "world";
    │
@@ -476,7 +476,7 @@ exports[`git.repo.get.sh given: [case19] lines with custom --ref when: [t0] --re
    │  │ >    1: export const hello = "world";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -586,7 +586,7 @@ exports[`git.repo.get.sh given: [case25] lines read with --tree (inflight state)
    ├─ ref: origin/main
    ├─ paths: src/index.ts
    │
-   ├─ src/index.ts (1 lines)
+   ├─ src/index.ts (1 line)
    │  ├─
    │  │     1: export const hello = "world";
    │  └─
@@ -609,7 +609,7 @@ exports[`git.repo.get.sh given: [case26] lines search with --tree when: [t0] --w
    │  │ >    2: export const inflightOnly = "wip";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -706,7 +706,7 @@ exports[`git.repo.get.sh given: [case31] a BRAND-NEW file in the worktree (untra
    │  │ >    1: export const brandNewSymbol = "fresh";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -752,7 +752,7 @@ exports[`git.repo.get.sh given: [case31] a BRAND-NEW file in the worktree (untra
    ├─ tree: feat/inflight (inflight)
    ├─ paths: src/brandNew.ts
    │
-   ├─ src/brandNew.ts (1 lines)
+   ├─ src/brandNew.ts (1 line)
    │  ├─
    │  │     1: export const brandNewSymbol = "fresh";
    │  └─
@@ -969,7 +969,7 @@ exports[`git.repo.get.sh given: [case45] --ignored include on a worktree with gi
    │  │ >    1: export const scratchSymbol = "plan";
    │  └─
    │
-   └─ found: 1 matches
+   └─ found: 1 match
 "
 `;
 
@@ -981,7 +981,7 @@ exports[`git.repo.get.sh given: [case45] --ignored include on a worktree with gi
    ├─ tree: feat/inflight (inflight)
    ├─ paths: scratch.local
    │
-   ├─ scratch.local (1 lines)
+   ├─ scratch.local (1 line)
    │  ├─
    │  │     1: export const scratchSymbol = "plan";
    │  └─
@@ -1151,25 +1151,25 @@ exports[`git.repo.get.sh given: [case49] --limit and --ignored include past the 
    │  ├─ src/index.ts
    │  │  >    1: export const hello = "world";
    │  │
-   │  └─ ... 1 more matches (--limit all to see every one)
+   │  └─ ... 1 more match (--limit all to see every one)
    │
    ├─ testorg/medium-name (local) — 2 matches
    │  ├─ src/index.ts
    │  │  >    1: export const hello = "world";
    │  │
-   │  └─ ... 1 more matches (--limit all to see every one)
+   │  └─ ... 1 more match (--limit all to see every one)
    │
    ├─ testorg/short (local) — 2 matches
    │  ├─ src/index.ts
    │  │  >    1: export const hello = "world";
    │  │
-   │  └─ ... 1 more matches (--limit all to see every one)
+   │  └─ ... 1 more match (--limit all to see every one)
    │
    ├─ testorg/very-long-repo-name (local) — 2 matches
    │  ├─ src/index.ts
    │  │  >    1: export const hello = "world";
    │  │
-   │  └─ ... 1 more matches (--limit all to see every one)
+   │  └─ ... 1 more match (--limit all to see every one)
    │
    └─ found: 8 matches in 4 repos
 "
@@ -1185,6 +1185,6 @@ exports[`git.repo.get.sh given: [case49] --limit and --ignored include past the 
    │
    ├─ scratch.local
    │
-   └─ found: 1 files
+   └─ found: 1 file
 "
 `;

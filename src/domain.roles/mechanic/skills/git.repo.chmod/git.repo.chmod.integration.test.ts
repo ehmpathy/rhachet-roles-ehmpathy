@@ -393,12 +393,14 @@ describe('git.repo.chmod', () => {
             '💥 MalfunctionError: could not set mode 755',
           );
           expect(res.stdout).toContain('Operation not permitted');
-          // stdout carries the plan tree, then the fault; stderr carries the fault alone
-          expect(res.stderr).toContain(
-            '💥 MalfunctionError: could not set mode 755',
-          );
-          expect(res.stdout).toContain(res.stderr.trim());
+          // a fault renders one frame, the same on both streams; no plan tree precedes it
+          expect(res.stderr).toEqual(res.stdout);
+          expect(res.stdout).not.toContain('🐢 sweet');
           expect(modeOf({ path: file })).toBe(0o644);
+          // chmod names the file by its absolute temp path; mask it
+          expect(
+            res.stdout.split(realpathSync(root)).join('<repo>'),
+          ).toMatchSnapshot();
         },
       );
     });
@@ -420,7 +422,8 @@ describe('git.repo.chmod', () => {
           expect(res.stdout).toContain(
             '💥 MalfunctionError: read-back differs: wanted 755, read 644 for tool.sh',
           );
-          expect(res.stderr).toContain('read-back differs');
+          expect(res.stderr).toEqual(res.stdout);
+          expect(res.stdout).not.toContain('🐢 sweet');
           expect(modeOf({ path: file })).toBe(0o644);
           expect(res.stdout).toMatchSnapshot();
         },

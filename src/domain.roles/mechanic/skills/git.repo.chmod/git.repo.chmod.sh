@@ -190,24 +190,29 @@ fi
 # the mode after
 AFTER=$(as_mode_with_exec "$NOW" "$EXEC")
 
-echo "🐢 sweet"
-echo ""
-echo "🐚 $SKILL"
-echo "   ├─ file: $REL"
-[[ -n "$VIA_LINK" ]] && echo "   ├─ via:  .agent/repo=.this, into the main worktree $VIA_LINK (same git common dir)"
-echo "   ├─ exec: $EXEC"
-echo "   ├─ mode: $RUN_MODE"
-echo "   ├─ now:  $NOW"
+# the tree head, shared by plan and apply
+print_head() {
+  echo "🐢 sweet"
+  echo ""
+  echo "🐚 $SKILL"
+  echo "   ├─ file: $REL"
+  [[ -n "$VIA_LINK" ]] && echo "   ├─ via:  .agent/repo=.this, into the main worktree $VIA_LINK (same git common dir)"
+  echo "   ├─ exec: $EXEC"
+  echo "   ├─ mode: $RUN_MODE"
+  echo "   ├─ before: $NOW"
+}
 
 # a plan on a bit already set has naught to apply, so it names no apply to run
 if [[ "$RUN_MODE" == "plan" && "$AFTER" == "$NOW" ]]; then
+  print_head
   echo "   └─ already $NOW; naught to apply"
   exit 0
 fi
 
 # plan stops here
 if [[ "$RUN_MODE" == "plan" ]]; then
-  echo "   ├─ after: $AFTER"
+  print_head
+  echo "   ├─ after:  $AFTER"
   echo "   └─ plan only; naught changed"
   echo ""
   echo "🥥 did you know?"
@@ -215,11 +220,12 @@ if [[ "$RUN_MODE" == "plan" ]]; then
   exit 0
 fi
 
-# apply, then read back
+# apply, then read back; the tree prints only once the write is kept, so a fault renders one frame
 if [[ "$AFTER" != "$NOW" ]]; then
   CHMOD_ERR=$(chmod "$AFTER" "$ABS" 2>&1) || malfunction "could not set mode $AFTER on $REL" "chmod said: $CHMOD_ERR"
 fi
 READ=$(stat -c '%a' "$ABS")
 [[ "$READ" == "$AFTER" ]] || malfunction "read-back differs: wanted $AFTER, read $READ for $REL" "the filesystem did not keep the write"
-echo "   ├─ after: $AFTER"
+print_head
+echo "   ├─ after:  $AFTER"
 echo "   └─ applied; read back: $READ"

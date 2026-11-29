@@ -72,6 +72,10 @@ describe('permissionrequest.decide-permissions subagent deny (acceptance)', () =
           'a file tool reaches only the paths this seat pre-approves',
         );
       });
+
+      then('the decision matches snapshot', () => {
+        expect(JSON.parse(res.stdout)).toMatchSnapshot();
+      });
     });
   });
 });
