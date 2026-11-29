@@ -2201,16 +2201,88 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
       then(
         'a raw pull edit or comment is steered to the git.pull verbs',
         () => {
-          const offerFor = (head: string): string[] =>
-            inventory.entries.find((entry) => entry.heads.includes(head))
+          const offerFor = (input: { head: string }): string[] =>
+            inventory.entries.find((entry) => entry.heads.includes(input.head))
               ?.alternatives ?? [];
-          expect(offerFor('gh pr edit')).toEqual([
+          expect(offerFor({ head: 'gh pr edit' })).toEqual([
             'rhx git.pull.title set --from ./.temp/title.md',
             'rhx git.pull.description set --from ./.temp/body.md',
           ]);
-          expect(offerFor('gh pr comment')).toEqual([
+          expect(offerFor({ head: 'gh pr comment' })).toEqual([
             'rhx git.pull.comment set --key <name> --from <file>',
           ]);
+        },
+      );
+
+      then(
+        'a raw pnpm install is steered to git.package.install, npm heads keep npm ci, no pnpm head is offered npm ci',
+        () => {
+          // clamp: `npm ci` fails in a pnpm tree, so no pnpm head may offer it
+          const offerFor = (input: { head: string }): string[] =>
+            inventory.entries.find((entry) => entry.heads.includes(input.head))
+              ?.alternatives ?? [];
+          // `pnpm install <pkg>` adds a package, so the add verb rides beside the install verb
+          const pnpmInstallOffer = [
+            'rhx git.package.install --mode apply',
+            'rhx git.package.install --mode apply --lock refresh',
+            "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'",
+          ];
+          expect(offerFor({ head: 'pnpm install' })).toEqual(pnpmInstallOffer);
+          expect(offerFor({ head: 'pnpm i' })).toEqual(pnpmInstallOffer);
+          expect(offerFor({ head: 'npm install' })).toContain('npm ci');
+          expect(offerFor({ head: 'pnpm add' })).not.toContain(
+            'rhx git.package.install --mode apply',
+          );
+          expect(offerFor({ head: 'pnpm add' })).not.toContain('npm ci');
+          expect(offerFor({ head: 'pnpm add' }).join('\n')).toContain(
+            'rhx set.package.install',
+          );
+        },
+      );
+
+      then(
+        'the hook refuses a raw pnpm install, and names git.package.install',
+        () => {
+          // the role's own shape: rhx paved, `pnpm install` under ask
+          const result = runHook({
+            command: 'pnpm install',
+            settings: {
+              allow: ['Bash(rhx:*)'],
+              ask: ['Bash(pnpm install:*)'],
+            },
+            clearNudges: true,
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(
+            'paved alternatives for `pnpm install`',
+          );
+          expect(result.stderr).toContain(
+            'rhx git.package.install --mode apply',
+          );
+          expect(result.stderr).not.toContain('npm ci');
+          expect(
+            asSnapshotSafe({ text: result.stderr, tempDir: result.tempDir }),
+          ).toMatchSnapshot();
+        },
+      );
+
+      then(
+        'the hook offers the add verb beside the install verb for `pnpm install <pkg>`',
+        () => {
+          const result = runHook({
+            command: 'pnpm install zod',
+            settings: {
+              allow: ['Bash(rhx:*)'],
+              ask: ['Bash(pnpm install:*)'],
+            },
+            clearNudges: true,
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(
+            'rhx git.package.install --mode apply',
+          );
+          expect(result.stderr).toContain('rhx set.package.install');
+          expect(result.stderr).not.toContain('npm ci');
         },
       );
 
