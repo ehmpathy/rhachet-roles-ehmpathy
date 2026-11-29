@@ -115,7 +115,14 @@ if [[ "$RESTORE" == "true" ]]; then
    └─ the patch above names each local edit; reapply them by hand, then delete the patch"
     printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 2
   }
-  [[ -n "$LEFT_PATHS" ]] && git reset -q "$LEFT_INDEX_TREE" -- "${LEFT_LIST[@]}"
+  # the reset keeps the local edits unstaged; if it fails they sit staged, so say so, patch kept
+  if [[ -n "$LEFT_PATHS" ]]; then
+    LEFT_RESET=$(git reset -q "$LEFT_INDEX_TREE" -- "${LEFT_LIST[@]}" 2>&1) || {
+      LEFT_FAULT="💥 MalfunctionError: the local edits re-applied, but git could not unstage them; unstage them before the commit, the patch is kept at $LEFT_PATCH
+   └─ git said: $LEFT_RESET"
+      printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
+    }
+  fi
   rm -f "$LEFT_PATCH"
   echo "🐢 restored ${#LEFT_LIST[@]} local edit(s) from pr #$PR's aside patch"
   exit 0
