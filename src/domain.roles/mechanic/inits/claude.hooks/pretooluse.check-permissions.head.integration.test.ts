@@ -231,8 +231,50 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
           );
         return binDir;
       };
-      return { runOne, cacheDir, genBinDirSansJq };
+      // a bin dir whose jq sleeps 2s before each call: every absorbed check turns slow, as on a
+      // loaded host, so the doubt path would outrun the 10s window if aught were unbounded
+      const genBinDirSlowJq = (): string => {
+        const binDir = path.join(tempDir, 'slowjq-bin');
+        if (fs.existsSync(binDir)) return binDir;
+        fs.mkdirSync(binDir, { recursive: true });
+        const realJq = spawnSync('bash', ['-c', 'type -P jq'], {
+          encoding: 'utf-8',
+        }).stdout.trim();
+        if (!realJq) throw new Error('fixture: no jq on the host PATH to wrap');
+        fs.writeFileSync(
+          path.join(binDir, 'jq'),
+          `#!/bin/bash\nsleep 2\nexec "${realJq}" "$@"\n`,
+          { mode: 0o755 },
+        );
+        return binDir;
+      };
+      return { runOne, cacheDir, genBinDirSansJq, genBinDirSlowJq };
     });
+
+    when(
+      '[twindow] the doubt path runs on a host where each jq call is slow',
+      () => {
+        const result = useBeforeAll(async () => {
+          const startedAt = Date.now();
+          const run = scene.runOne({
+            hook: HOOK,
+            stdin: asPayload({ command: 'echo surf 2>&1' }),
+            flags: [],
+            head: 'on',
+            pathDirs: `${scene.genBinDirSlowJq()}:${process.env.PATH ?? ''}`,
+          });
+          return { run, elapsedMs: Date.now() - startedAt };
+        });
+        then(
+          'it blocks, exit 2, and ends well inside the 10s harness window, never a kill read as a permit',
+          () => {
+            expect(result.run.code).toEqual(2);
+            expect(result.elapsedMs).toBeLessThan(9000);
+            expect(result.run.stderr).toContain('window');
+          },
+        );
+      },
+    );
 
     when('[tnojq] the hook runs on a host with no jq', () => {
       const result = useBeforeAll(async () =>

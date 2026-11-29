@@ -2589,7 +2589,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           });
           expect(result.exitCode).toBe(2);
           expect(result.stderr).toContain(
-            '💥 MalfunctionError: permission check exceeded 0s timeout',
+            '💥 MalfunctionError: permission check ran out of time (its 0s budget',
           );
         });
       });
@@ -2912,7 +2912,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
             variant.stream === 'stdout' ? result.stdout : result.stderr;
           expect(text.length).toBeGreaterThan(0);
           // a timeout render is a load artifact everywhere but its own variant; never snap it
-          expect(text.includes('permission check exceeded')).toBe(
+          expect(text.includes('permission check ran out of time')).toBe(
             variant.slug === 'malfunction: allow check timeout',
           );
           expect(
@@ -4502,14 +4502,20 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
     () => {
       // 🔴 each phase once fit only its own budget (allow check 4s, search 3s, lock ~2s), so
       //    together they could stack toward the 10s kill, which the harness reads as a permit.
-      //    the late phases now check a whole-hook deadline. the copy is told it started earlier
-      const hookSourceAged = (input: { seconds: number }): string =>
-        fs
-          .readFileSync(scriptPath, 'utf-8')
-          .replace(
-            "printf -v HOOK_STARTED_AT '%(%s)T' -1",
-            `printf -v HOOK_STARTED_AT '%(%s)T' -1; HOOK_STARTED_AT=$(( HOOK_STARTED_AT - ${input.seconds} ))`,
+      //    the late phases now check a whole-hook deadline. the copy is told, once its allow check
+      //    has run inside its own window, that the earlier phases spent `seconds` of the window
+      const hookSourceAged = (input: { seconds: number }): string => {
+        const source = fs.readFileSync(scriptPath, 'utf-8');
+        const anchor = 'set_blocked_parts output="$BLOCKED_OUTPUT"';
+        if (!source.includes(anchor))
+          throw new Error(
+            `fixture: ${anchor} no longer marks the end of the allow check; move the age shift`,
           );
+        return source.replace(
+          anchor,
+          `HOOK_STARTED_AT=$(( HOOK_STARTED_AT - ${input.seconds} )); ${anchor}`,
+        );
+      };
 
       when('[t0] 7s have passed when the search would start', () => {
         then('the part is left unsearched, never ranked', () => {
@@ -4628,15 +4634,17 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
         '[t2] the head started 7s before the body, on the doubt path',
         () => {
           then(
-            'the body counts from the head: the part is left unsearched',
+            'the body counts from the head: past the allow window, the call stays blocked',
             () => {
               const result = runBodyWithHeadStart({
                 ago: 7,
                 command: 'gti status',
               });
               expect(result.exitCode).toBe(2);
+              // a fresh SECONDS=0 in the child would grant a full allow budget here, past the
+              // time the absorbed checks already spent
               expect(result.stderr).toContain(
-                'not searched — the candidate search ran out of time',
+                "permission check ran out of time (its 4s budget, or the hook's 6s window)",
               );
             },
           );

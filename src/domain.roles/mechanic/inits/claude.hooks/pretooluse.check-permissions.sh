@@ -327,6 +327,10 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
     ABSORBED_CHAIN_SELF="$FAST_HOOK_SELF"
     ABSORBED_CHAIN_STDIN="$STDIN_INPUT"
     ABSORBED_CHAIN_LABEL=check-permissions
+    # 🔴 the absorbed checks and the body share one 10s window: no check begins past 5s, so the
+    #    body's own whole-window deadlines (allow 6s, rank 5s, lock 7s) still end inside it
+    ABSORBED_CHAIN_STARTED_AT="$CHECK_PERMISSIONS_STARTED_AT"
+    ABSORBED_CHAIN_DEADLINE=5
     run_absorbed_chain "$@"
   }
 
@@ -404,6 +408,7 @@ HOOK_STARTED_AT_HEAD="${CHECK_PERMISSIONS_STARTED_AT:-}"
 if [[ "$HOOK_STARTED_AT_HEAD" =~ ^[0-9]{1,18}$ ]] && (( HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD >= 0 && HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD < 10 )); then
   HOOK_STARTED_AT="$HOOK_STARTED_AT_HEAD"
 fi
+ALLOW_DEADLINE=6
 RANK_DEADLINE=5
 LOCK_DEADLINE=7
 
@@ -854,8 +859,10 @@ get_blocked_parts() {
     # skip empty parts
     [[ -z "$part" ]] && continue
 
-    # failfast timeout check
-    if [[ $SECONDS -ge $FAILFAST_TIMEOUT ]]; then
+    # failfast timeout check: the check's own budget, and the whole window it shares
+    # .why = on the doubt path this body runs after the absorbed checks; a fresh SECONDS=0
+    #        alone would grant it a full budget past the time they spent
+    if [[ $SECONDS -ge $FAILFAST_TIMEOUT ]] || is_past_hook_deadline deadline="$ALLOW_DEADLINE"; then
       echo "__FAILFAST_TIMEOUT__"
       return 0
     fi
@@ -915,7 +922,7 @@ fi
 if is_timeout_output output="$BLOCKED_OUTPUT"; then
   TIMEOUT_CONSEQUENCE="the command stays blocked; retry"
   [[ "$MODE" == "LOOKUP" ]] && TIMEOUT_CONSEQUENCE="the lookup has no answer; run it again"
-  print_to_both "💥 MalfunctionError: permission check exceeded ${FAILFAST_TIMEOUT}s timeout — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
+  print_to_both "💥 MalfunctionError: permission check ran out of time (its ${FAILFAST_TIMEOUT}s budget, or the hook's ${ALLOW_DEADLINE}s window) — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
   exit 2
 fi
 

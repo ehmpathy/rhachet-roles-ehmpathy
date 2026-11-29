@@ -12,6 +12,8 @@
 #   ABSORBED_CHAIN_SELF   the merged hook's own body to run last (head off), or empty
 #   ABSORBED_CHAIN_STDIN  the payload
 #   ABSORBED_CHAIN_LABEL  the hook name the malfunction lines name
+#   ABSORBED_CHAIN_STARTED_AT  (optional) the merged hook's start, epoch seconds
+#   ABSORBED_CHAIN_DEADLINE    (optional) seconds past the start by which every check must begin
 #   $@                    args for the self body
 #
 # guarantee:
@@ -20,14 +22,42 @@
 #   - else a crash: its stderr; its code (the merged hook's trap then keeps the call closed)
 #   - else every stdout, in order; exit 0
 #   - an absent absorbed hook blocks, loud
+#   - with a window given: no check begins past the deadline, and an absorbed check runs under a
+#     timeout of the window left (where `timeout` exists); a spent window blocks, loud
+#
+# 🔴 .note = the harness kills a PreToolUse hook at its registered timeout, and claude code reads a
+#            killed PreToolUse hook as a permit. the absorbed checks once each had a window of their
+#            own; merged, they share one, so the chain must stop itself before the harness does
 #
 # .note = sourced, never run. it runs only on the doubt path, so its forks (mktemp, rm) and
 #         its parse cost a clean call naught
 ######################################################################
 
+# the seconds of the chain's window left; empty when no window was given
+# .note = printf %()T reads the clock in-shell, at zero forks
+get_chain_window_left() {
+  CHAIN_WINDOW_LEFT=""
+  [[ "${ABSORBED_CHAIN_STARTED_AT:-}" =~ ^[0-9]{1,18}$ && "${ABSORBED_CHAIN_DEADLINE:-}" =~ ^[0-9]{1,3}$ ]] || return 0
+  local now
+  printf -v now '%(%s)T' -1
+  CHAIN_WINDOW_LEFT=$(( ABSORBED_CHAIN_DEADLINE - (now - ABSORBED_CHAIN_STARTED_AT) ))
+}
+
+# block, loud, once the window is spent: a check begun past it could outrun the harness kill
+# .note = named arg `scratch=`, removed before the exit
+fail_if_chain_window_spent() {
+  local scratch=""
+  local "$@"
+  get_chain_window_left
+  [[ -z "$CHAIN_WINDOW_LEFT" || "$CHAIN_WINDOW_LEFT" -gt 0 ]] && return 0
+  rm -rf "$scratch"
+  printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL ran out of its ${ABSORBED_CHAIN_DEADLINE}s window before every check ran; the call stays blocked — retry once the host is less loaded" >&2
+  exit 2
+}
+
 run_absorbed_chain() {
   local scratch hook i rc text json="" crash_code=0 blocked=false
-  local -a codes=() errs=() outs=()
+  local -a codes=() errs=() outs=() bound=()
   scratch="$(mktemp -d)" || {
     printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not make a scratch dir; the call stays blocked — retry once" >&2
     exit 2
@@ -38,11 +68,21 @@ run_absorbed_chain() {
       printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not find the absorbed check $hook; the call stays blocked — reinstall the mechanic role" >&2
       exit 2
     fi
+    fail_if_chain_window_spent scratch="$scratch"
+    # bound the check by the window left, so one slow check cannot eat the harness window
+    bound=()
+    [[ -n "$CHAIN_WINDOW_LEFT" ]] && type -P timeout > /dev/null && bound=(timeout "${CHAIN_WINDOW_LEFT}s")
     rc=0
-    bash "$hook" <<< "$ABSORBED_CHAIN_STDIN" > "$scratch/${#codes[@]}.out" 2> "$scratch/${#codes[@]}.err" || rc=$?
+    ${bound[@]+"${bound[@]}"} bash "$hook" <<< "$ABSORBED_CHAIN_STDIN" > "$scratch/${#codes[@]}.out" 2> "$scratch/${#codes[@]}.err" || rc=$?
+    # a check the timeout stopped never gave its verdict: it blocks, and says why
+    if [[ ${#bound[@]} -gt 0 && "$rc" == 124 ]]; then
+      printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL stopped the absorbed check ${hook##*/} at the end of its ${ABSORBED_CHAIN_DEADLINE}s window; the call stays blocked — retry once the host is less loaded" >> "$scratch/${#codes[@]}.err"
+      rc=2
+    fi
     codes+=("$rc")
   done
   if [[ -n "$ABSORBED_CHAIN_SELF" ]]; then
+    fail_if_chain_window_spent scratch="$scratch"
     rc=0
     MECHANIC_HOOK_FAST_HEAD=off bash "$ABSORBED_CHAIN_SELF" "$@" <<< "$ABSORBED_CHAIN_STDIN" > "$scratch/${#codes[@]}.out" 2> "$scratch/${#codes[@]}.err" || rc=$?
     codes+=("$rc")
