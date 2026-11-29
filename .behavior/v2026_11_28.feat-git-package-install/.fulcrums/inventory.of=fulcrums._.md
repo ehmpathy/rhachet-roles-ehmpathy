@@ -32,3 +32,4 @@
 | F28 | the practice `.gitignore` keeps the tree pnpm store out of git; the verb does not check it | clean | open; dream caught | 75% |
 | F29 | the verb keeps each install log, unswept | clean | open | 80% |
 | F30 | a plan reads the tree without the install claim | clean | open | 80% |
+| F31 | the ci acceptance job installs pnpm, as the integration job does | clean | open | 85% |
