@@ -184,9 +184,10 @@ for file in "${FILES[@]}"; do
     exit 2
   fi
 
-  # guard: file must exist, unless it is a conflict settled by its delete
-  # (a modify/delete conflict is settled by removal; the stage records it)
-  if [[ ! -e "$abs_path" ]] && [[ -z "$(git -C "$REPO_ROOT" ls-files -u -- "$abs_path" 2> /dev/null)" ]]; then
+  # guard: file must exist, unless the index tracks it: a tracked path deleted
+  # from disk is a change to stage (the deletion), as is a modify/delete
+  # conflict settled by removal; only a path neither on disk nor tracked is a typo
+  if [[ ! -e "$abs_path" && ! -L "$abs_path" ]] && [[ -z "$(git -C "$REPO_ROOT" ls-files -- "$abs_path" 2> /dev/null)" ]]; then
     emit_both "$(
       print_turtle_header "hold up dude..."
       print_tree_start "git.stage.add"

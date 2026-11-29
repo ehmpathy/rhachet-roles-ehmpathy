@@ -37,6 +37,11 @@ const SKILL_PATH = path.resolve(
  * .why = isolate tests from real github api
  *
  * .note = uses shared infra from .test/infra/
+ * .mock = gh, git (freshness only, on demand), and rhachet, as executables first on PATH
+ * .why  = a real release merges prs, runs ci, and pushes tags: it would mutate a live repo,
+ *         and could not reach scenarios like "ci failed after a rebase" on demand
+ * .real = the full .mock/.why/.real block in `.test/infra/mockGh.ts`; the real gh, keyrack,
+ *         and git remote run in `git.commit/external.contracts.integration.test.ts`
  */
 const setupTestEnv = (
   mockResponses: Record<string, string>,

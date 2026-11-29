@@ -2747,6 +2747,9 @@ describe('git.branch.rebase --unstaged', () => {
       };
 
       // .what = a git on PATH that refuses one update-index flag, and runs the real git for all else
+      // .mock = git, one flag only; every other call execs the real git
+      // .why  = a real git refuses `update-index --skip-worktree` on no schedule a test can call up
+      // .real = every other case in this suite runs the real git end to end
       const genGitBitStub = (input: { baseDir: string; flag: string }) => {
         const realGit = spawnSync('bash', ['-c', 'command -v git'], {
           encoding: 'utf-8', // node api param name
@@ -2883,6 +2886,51 @@ describe('git.branch.rebase --unstaged', () => {
           },
         );
       });
+
+      // .why = the skip-worktree read ran in a bare $(...) under set -e, so a blob read
+      //        fault ended begin with one stderr line and an empty stdout
+      when(
+        '[t4] the index blob of the skip-worktree path cannot be read',
+        () => {
+          then(
+            'it fails loud on both streams as a malfunction, exit 1, and names the path',
+            () => {
+              const { workDir, baseDir } = genSkipScene();
+              try {
+                const headBefore = git({
+                  cwd: workDir,
+                  args: ['rev-parse', 'HEAD'],
+                });
+                const result = runRebase({
+                  workDir,
+                  args: ['begin', '--mode', 'apply'],
+                  env: genGitBitStub({ baseDir, flag: ':package.json' }),
+                });
+                expect(result.status).toBe(1);
+                expect(result.stdout).toContain(
+                  '💥 MalfunctionError: could not read the index; naught changed',
+                );
+                expect(result.stdout).toContain(
+                  'could not read the index blob of the skip-worktree path package.json',
+                );
+                expect(result.stdout).toContain(
+                  'rhx git.branch.rebase begin --mode plan',
+                );
+                expect(result.stderr).toEqual(result.stdout);
+                expect(git({ cwd: workDir, args: ['rev-parse', 'HEAD'] })).toBe(
+                  headBefore,
+                );
+                expect(readFile({ workDir, file: 'package.json' })).toBe(
+                  '{ "version": "0.0.0-local" }\n',
+                );
+                expect(asStableOutput(result.stdout)).toMatchSnapshot();
+              } finally {
+                fs.rmSync(baseDir, { recursive: true, force: true });
+              }
+            },
+          );
+        },
+      );
     },
   );
 });

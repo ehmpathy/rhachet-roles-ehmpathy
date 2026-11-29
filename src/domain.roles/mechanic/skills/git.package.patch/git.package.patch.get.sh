@@ -125,6 +125,10 @@ say_hook_read_fault() {
 # .what = in install-guard mode, name a read fault on stderr, then exit 1
 # .why  = the caller reads stdout as edit lines; a fault must reach it as a
 #         nonzero exit with its cause, never as an empty list
+# .note = stderr alone, on purpose: --when install.guard is a machine
+#         protocol, not a human render. a fault on stdout would read as an
+#         edit line. the caller (set.package.install) renders the fault on
+#         both streams for the human (rule.require.skill-output-streams)
 ######################################################################
 say_guard_read_fault() {
   printf '💥 MalfunctionError: %s (%s)\n' "$1" "${2%%$'\n'*}" >&2

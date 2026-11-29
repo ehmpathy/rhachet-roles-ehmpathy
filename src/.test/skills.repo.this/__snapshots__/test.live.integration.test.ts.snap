@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`test.live.sh given: [case1] a call for usage when: [t0] --help then: it prints usage, flags, and a paved example, exit 0 1`] = `
+"🐢 heres the wave...
+
+🐚 test.live
+   ├─ usage
+   │  └─ rhx test.live --mechanism github --scope path://<suite> [--scope name://<case>]
+   ├─ flags
+   │  ├─ --mechanism (required): the live service a suite gates on; one of: github
+   │  └─ --scope (required, repeats): passed to git.repo.test as given
+   └─ examples
+      └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+"
+`;

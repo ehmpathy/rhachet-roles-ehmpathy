@@ -222,7 +222,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
    └─ ✋ ConstraintError: git identity spans several lines; the note needs a one-line who
 
 🥥 did you know?
-   └─ git config user.name '<name>' && git config user.email '<email>'
+   └─ ask your human to set a one-line git user.name and user.email for this repo, then rerun this seal
 "
 `;
 
@@ -233,7 +233,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
    └─ ✋ ConstraintError: git identity absent; the note needs a who
 
 🥥 did you know?
-   └─ git config user.name '<name>' && git config user.email '<email>'
+   └─ ask your human to set a one-line git user.name and user.email for this repo, then rerun this seal
 "
 `;
 
@@ -395,7 +395,7 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 
 🥥 did you know?
    ├─ install it first
-   └─ pnpm install
+   └─ ask your human to run pnpm install
 "
 `;
 
@@ -1339,7 +1339,7 @@ exports[`git.package.patch.sh given: [case7c] a sealed patch whose manifest or l
    └─ ✋ ConstraintError: patches/is-number@7.0.0.patch and its note are present, but the lockfile record is absent, so pnpm does not apply it
 
 🥥 did you know?
-   ├─ run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
+   ├─ ask your human to run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
    └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
 "
 `;
@@ -1351,7 +1351,7 @@ exports[`git.package.patch.sh given: [case7c] a sealed patch whose manifest or l
    └─ ✋ ConstraintError: patches/is-number@7.0.0.patch and its note are present, but the entry record is absent, so pnpm does not apply it
 
 🥥 did you know?
-   ├─ restore the patchedDependencies entry "is-number@7.0.0": "patches/is-number@7.0.0.patch" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then run pnpm install, then rerun this same set
+   ├─ restore the patchedDependencies entry "is-number@7.0.0": "patches/is-number@7.0.0.patch" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then ask your human to run pnpm install, then rerun this same set
    └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
 "
 `;
@@ -1363,7 +1363,7 @@ exports[`git.package.patch.sh given: [case7c] a sealed patch whose manifest or l
    └─ ✋ ConstraintError: patches/is-number@7.0.0.patch is present, but no patchedDependencies entry names it, so pnpm would open is-number@7.0.0 without it and a reseal would drop its edits
 
 🥥 did you know?
-   └─ restore the patchedDependencies entry "is-number@7.0.0": "patches/is-number@7.0.0.patch" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then run pnpm install, then rerun this set
+   └─ restore the patchedDependencies entry "is-number@7.0.0": "patches/is-number@7.0.0.patch" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then ask your human to run pnpm install, then rerun this set
 "
 `;
 

@@ -186,7 +186,7 @@ fi
 if [[ "$MANIFEST" != "none" ]]; then
   INSTALL_OUT=$(set_install_via_pnpm "$REPO_ROOT") || refuse_malfunction "$ROOT_LABEL" \
     "the entry, patch, and note are gone, but the reinstall failed; pnpm-lock.yaml may still name $PATCH_REL" \
-    "$INSTALL_OUT" "fix the cause, then run pnpm install"$'\n'"pnpm install"
+    "$INSTALL_OUT" "fix the cause, then ask your human to run pnpm install"
   CHANGED+=("pnpm-lock.yaml")
 fi
 

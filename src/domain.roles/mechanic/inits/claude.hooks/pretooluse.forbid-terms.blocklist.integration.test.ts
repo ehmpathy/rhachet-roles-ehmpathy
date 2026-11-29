@@ -483,8 +483,10 @@ describe('pretooluse.forbid-terms.blocklist.sh', () => {
       //         caller to guess the payload shape, and a hook is invoked by
       //         hand exactly when a prior step already went wrong.
       then('stderr names the fix, not the symptom alone', () => {
-        expect(result.stderr).toContain('fix:');
-        expect(result.stderr).toContain('tool_name');
+        expect(result.stderr).toContain('🥥 did you know?');
+        expect(result.stderr).toContain(
+          'a by-hand run pipes {tool_name, tool_input} as json on stdin',
+        );
       });
 
       then('the WHOLE message is snapshotted — a human contract', () => {

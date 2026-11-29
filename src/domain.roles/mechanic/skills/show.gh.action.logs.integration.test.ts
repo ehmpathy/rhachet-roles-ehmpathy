@@ -36,6 +36,7 @@ describe('show.gh.action.logs.sh', () => {
     }
 
     // create fake bin dir with gh mock
+    // .mock = gh, per case; see the file header for .why and .real (case8, the real github)
     const fakeBinDir = path.join(tempDir, '.fakebin');
     fs.mkdirSync(fakeBinDir, { recursive: true });
     fs.writeFileSync(path.join(fakeBinDir, 'gh'), args.ghMock);

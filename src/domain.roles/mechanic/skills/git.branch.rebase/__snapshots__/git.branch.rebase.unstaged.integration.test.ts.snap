@@ -1648,3 +1648,22 @@ exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with 
    └─ rhx git.branch.rebase abort
 "
 `;
+
+exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with a local edit, its only local change when: [t4] the index blob of the skip-worktree path cannot be read then: it fails loud on both streams as a malfunction, exit 1, and names the path 1`] = `
+"🐢 bummer dude...
+
+🐚 git.branch.rebase begin
+   └─ 💥 MalfunctionError: could not read the index; naught changed
+      └─ error
+         ├─
+         │
+         │  fatal: stub refuses :package.json
+         │  💥 MalfunctionError: could not read the index blob of the skip-worktree path package.json
+         │
+         └─
+
+🥥 did you know?
+   ├─ another git may lock the index; once it is free, rerun
+   └─ rhx git.branch.rebase begin --mode plan
+"
+`;

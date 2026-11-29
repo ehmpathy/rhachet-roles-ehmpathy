@@ -199,7 +199,7 @@ as_seal_apply_cmd() {
 as_install_cmd() {
   local root="$1" name="$2"
   if is_dependency_declared "$root" "$name"; then
-    echo "pnpm install"
+    echo "ask your human to run pnpm install"
     return 0
   fi
   echo "rhx set.package.install --package $(as_shell_arg "$name") --at <version> --for prod --reason '<why>'"
@@ -901,10 +901,10 @@ get_sealed_patch_gap() {
 as_sealed_patch_gap_hint() {
   local gap="$1" spec="$2" patch_rel="$3"
   if [[ "$gap" == "entry" ]]; then
-    echo "restore the patchedDependencies entry \"$spec\": \"$patch_rel\" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then run pnpm install"
+    echo "restore the patchedDependencies entry \"$spec\": \"$patch_rel\" in pnpm-workspace.yaml or package.json#pnpm (often a checkout of the file from before the rebase), then ask your human to run pnpm install"
     return 0
   fi
-  echo "run pnpm install, so pnpm-lock.yaml records $patch_rel"
+  echo "ask your human to run pnpm install, so pnpm-lock.yaml records $patch_rel"
 }
 
 ######################################################################
@@ -1090,7 +1090,7 @@ as_patch_repair() {
   name=$(as_package_name "$spec")
   case "$state" in
     unapplied)
-      echo "pnpm install"
+      echo "ask your human to run pnpm install"
       ;;
     underapplied)
       echo "$(as_open_cmd "$name@$target" "")   # then redo the edits and seal"

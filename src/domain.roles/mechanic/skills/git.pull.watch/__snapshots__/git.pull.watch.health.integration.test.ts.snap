@@ -13,7 +13,7 @@ exports[`git.pull.watch read health given: [case1] two clones, each on its own p
 🥥 did you know?
    └─ a read fault holds the cursors of that pr; alerts resume at its next good read, within 1 min
       ├─ a pr with no good read for the idle ttl ends its watch, with a note that names its last fault
-      └─ each fault line is in the daemon log: cat <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=<key>/daemon.log
+      └─ each fault line is in the daemon log: <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=<key>/daemon.log
 "
 `;
 
@@ -69,6 +69,6 @@ exports[`git.pull.watch read health given: [case4] a live pr whose head is gone:
 🥥 did you know?
    └─ a read fault holds the cursors of that pr; alerts resume at its next good read, within 1 min
       ├─ a pr with no good read for the idle ttl ends its watch, with a note that names its last fault
-      └─ each fault line is in the daemon log: cat <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=<key>/daemon.log
+      └─ each fault line is in the daemon log: <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=<key>/daemon.log
 "
 `;

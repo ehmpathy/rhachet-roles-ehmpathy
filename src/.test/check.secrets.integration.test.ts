@@ -195,6 +195,9 @@ describe('check.secrets.sh', () => {
     when('[t0] the hook runs', () => {
       const result = useBeforeAll(async () => {
         // a grep on PATH that faults as a bad regex does (exit 2)
+        // .mock = grep, a stub that exits 2
+        // .why  = the hook's patterns are fixed and valid, so the real grep never faults on them
+        // .real = case1-6 run the real grep
         const binDir = genTempDir({ slug: 'check-secrets-grep-stub' });
         fs.writeFileSync(
           path.join(binDir, 'grep'),

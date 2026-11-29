@@ -346,6 +346,7 @@ exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t1
       └─ the filesystem did not keep the write
 
 🥥 did you know?
-   └─ check the file's mount and owner, then rerun
+   ├─ check the file's mount and owner, then rerun
+   └─ rhx git.repo.chmod --path <file> --exec on|off --mode apply
 "
 `;

@@ -366,6 +366,9 @@ describe('git.repo.chmod', () => {
   });
 
   given('[case4] a chmod that the system refuses', () => {
+    // .mock = chmod, a stub that answers EPERM
+    // .why  = the test runs as the file's owner, so a real chmod never refuses; a root-owned file needs sudo
+    // .real = case1 runs the real chmod, plan and apply
     const root = genRepo({ slug: 'git-repo-chmod-eperm' });
     const file = join(root, 'tool.sh');
     writeFileSync(file, '#!/bin/sh\n', { mode: 0o644 });

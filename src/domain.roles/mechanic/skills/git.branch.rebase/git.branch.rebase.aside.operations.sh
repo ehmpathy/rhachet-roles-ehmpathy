@@ -244,6 +244,46 @@ get_unstaged_files_with_skip_worktree() {
 }
 
 ######################################################################
+# print an index read malfunction (naught changed yet) to both streams
+# args: label= (the command tree root), error= (the cause)
+# .note = the caller owns the exit
+######################################################################
+print_index_read_failure() {
+  local label error
+  read_named_args "$@"
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    print_tree_start "$label"
+    echo "   └─ 💥 MalfunctionError: could not read the index; naught changed"
+    echo "      └─ error"
+    print_git_output_tree "${error:-no cause given}" | sed 's/^/   /'
+    print_coconut_hint "another git may lock the index; once it is free, rerun" \
+      "rhx git.branch.rebase begin --mode plan"
+  )"
+}
+
+######################################################################
+# set a var to the stdout of an index read, or halt with its render
+# args: label= (the command tree root), into= (the var to set),
+#       via= (the read: a function that takes no args)
+# .why  = a read in $(...) under set -e dies with its stderr alone; this
+#         runs in the caller's shell, so a fault reaches both streams as a
+#         malfunction tree, exit 1
+######################################################################
+set_index_read_or_halt() {
+  local label into via err_file out
+  read_named_args "$@"
+  err_file=$(mktemp)
+  out=$("$via" 2> "$err_file") || {
+    print_index_read_failure label="$label" error="$(cat "$err_file")"
+    rm -f "$err_file"
+    exit 1
+  }
+  rm -f "$err_file"
+  printf -v "$into" '%s' "$out"
+}
+
+######################################################################
 # get the paths of a list whose index entry has the skip-worktree bit
 # args: paths= (newline list, repo-root relative; non-empty)
 # returns: newline-separated subset of paths
@@ -305,7 +345,8 @@ set_paths_aside() {
   # a skip-worktree path: record it, then clear its bit, so the reset below
   # writes the index blob and the rebase can write main's copy over it
   local skipped
-  skipped=$(get_skip_worktree_paths_of paths="$(printf '%s\n' "${processed[@]}")")
+  skipped=$(get_skip_worktree_paths_of paths="$(printf '%s\n' "${processed[@]}")" 2>&1) \
+    || { print_aside_set_failure label="$label" what="cannot read the skip-worktree bits of the paths set aside" error="$skipped"; exit 1; }
   if [[ -n "$skipped" ]]; then
     local skips=()
     mapfile -t skips <<< "$skipped"

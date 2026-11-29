@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import { asDispatched, type HookRun } from './__test_utils__/asDispatched';
+import { asDispatched, type HookRun } from '@src/.test/asDispatched';
 
 /**
  * .what = parity of the merged check-permissions (fast head on) with the hooks it replaced
@@ -233,6 +233,9 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
       };
       // a bin dir whose jq sleeps 2s before each call: every absorbed check turns slow, as on a
       // loaded host, so the doubt path would outrun the 10s window if aught were unbounded
+      // .mock = jq, a 2s sleep in front of the real jq; the jq-less bin dir drops it outright
+      // .why  = a slow host and an absent jq cannot be called up on demand with the real jq on PATH
+      // .real = every other case in this suite runs the real jq
       const genBinDirSlowJq = (): string => {
         const binDir = path.join(tempDir, 'slowjq-bin');
         if (fs.existsSync(binDir)) return binDir;

@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import { asDispatched, type HookRun } from './__test_utils__/asDispatched';
+import { asDispatched, type HookRun } from '@src/.test/asDispatched';
 
 /**
  * .what = parity of pretooluse.forbid-on-write with the three write checks it replaced
@@ -434,6 +434,9 @@ describe('pretooluse.forbid-on-write.sh', () => {
 
     when('[t0] the hook runs with a jq stub as the one program on PATH', () => {
       const result = useBeforeAll(async () => {
+        // .mock = jq, a stub that marks a file and fails
+        // .why  = the claim is that the fast head starts no process; only a marker can prove a non-call
+        // .real = every other case in this suite runs the real jq
         const binDir = path.join(scene.sandbox.sceneDir, 'stub-bin');
         const marker = path.join(scene.sandbox.sceneDir, 'jq.ran');
         fs.mkdirSync(binDir, { recursive: true });

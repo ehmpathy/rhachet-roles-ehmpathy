@@ -5,8 +5,8 @@
 when a paved tool fails you, fix that tool. never pave a twin beside it under a new name.
 
 a **twin** is a second skill that does the paved tool's job by another path: `test.acceptance.prebuilt`
-beside `git.repo.test --what acceptance`, `deploy.fast` beside `deploy`, `release.manual` beside
-`git.release`. each name reads as a synonym of the paved one, and none says which to reach for.
+beside `git.repo.test --what acceptance`, `surfreport.fast` beside `surfreport`, `release.manual`
+beside `git.release`. each name reads as a synonym of the paved one, and none says which to reach for.
 
 ## .why
 

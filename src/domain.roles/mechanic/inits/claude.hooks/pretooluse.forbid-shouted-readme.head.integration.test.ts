@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import type { HookRun } from './__test_utils__/asDispatched';
+import type { HookRun } from '@src/.test/asDispatched';
 
 /**
  * .what = parity of forbid-shouted-readme with its fast head on and off
@@ -230,6 +230,9 @@ describe('pretooluse.forbid-shouted-readme.sh · fast head', () => {
 
     when('[t1] a jq stub as the one program on PATH', () => {
       const result = useBeforeAll(async () => {
+        // .mock = jq, a stub that marks a file and fails
+        // .why  = the claim is that the fast head starts no process; only a marker can prove a non-call
+        // .real = [t0] and every other case in this suite run the real jq
         const binDir = path.join(scene.tempDir, 'stub-bin');
         const marker = path.join(scene.tempDir, 'jq.ran');
         fs.mkdirSync(binDir, { recursive: true });

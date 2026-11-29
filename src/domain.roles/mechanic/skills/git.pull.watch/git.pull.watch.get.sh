@@ -204,7 +204,7 @@ CURES=()
 # a daemon that is stale, wedged, or gone leaves its watches unserved; each names its own log
 while IFS=$'\t' read -r key state log; do
   [[ -n "$key" ]] || continue
-  CURES+=("daemon v$key is $state; it serves no watch"$'\n'"1. read why it stopped: cat $log"$'\n'"2. start a fresh one: rhx git.pull.watch set --which <n> --mode apply")
+  CURES+=("daemon v$key is $state; it serves no watch"$'\n'"1. read why it stopped: $log"$'\n'"2. start a fresh one: rhx git.pull.watch set --which <n> --mode apply")
 done < <(jq -r '.[] | select(.state == "stale" or .state == "wedged" or .state == "absent") | [.key, .state, (.home | sub("/bin$"; "/daemon.log"))] | @tsv' <<<"$DAEMONS")
 
 # a live daemon that is paused reads naught until its token is back; a stale or absent
@@ -221,13 +221,13 @@ fi
 
 # a pr whose reads fail keeps its cursors; name where the cause is logged
 if [[ "$(jq 'any(.[].watches[]; (.readFault // null) != null)' <<<"$DAEMONS")" == "true" ]]; then
-  CURES+=("a read fault holds the cursors of that pr; alerts resume at its next good read, within $(as_watch_minutes_ceil "${WATCH_POLL_MAX_SECONDS:-1800}") min"$'\n'"a pr with no good read for the idle ttl ends its watch, with a note that names its last fault"$'\n'"each fault line is in the daemon log: cat $(jq -r '[.[] | select(any(.watches[]; (.readFault // null) != null))][0].home | sub("/bin$"; "/daemon.log")' <<<"$DAEMONS")")
+  CURES+=("a read fault holds the cursors of that pr; alerts resume at its next good read, within $(as_watch_minutes_ceil "${WATCH_POLL_MAX_SECONDS:-1800}") min"$'\n'"a pr with no good read for the idle ttl ends its watch, with a note that names its last fault"$'\n'"each fault line is in the daemon log: $(jq -r '[.[] | select(any(.watches[]; (.readFault // null) != null))][0].home | sub("/bin$"; "/daemon.log")' <<<"$DAEMONS")")
 fi
 
 # a record that does not parse holds its watch; name the file and the cure
 UNREADABLE="$(get_watch_unreadable_record_path "$DAEMONS")"
 if [[ -n "$UNREADABLE" ]]; then
-  CURES+=("a watch record that does not parse is held, never served"$'\n'"1. read it: cat $UNREADABLE"$'\n'"2. rewrite it from its clone: rhx git.pull.watch set --which <n> --mode apply")
+  CURES+=("a watch record that does not parse is held, never served"$'\n'"1. read it: $UNREADABLE"$'\n'"2. rewrite it from its clone: rhx git.pull.watch set --which <n> --mode apply")
 fi
 
 [[ ${#CURES[@]} -eq 0 ]] || print_watch_coconut_cures "${CURES[@]}"

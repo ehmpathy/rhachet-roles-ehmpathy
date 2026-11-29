@@ -45,9 +45,11 @@ set_hardnudge_payload() {
     # both streams: a constraint the caller fixes (rule.require.skill-output-streams)
     local no_input
     no_input="✋ ConstraintError: PreToolUse hook received no input via stdin
-  why: claude code pipes {tool_name, tool_input} as json on stdin
-  fix: pipe a payload, e.g.
-       echo '{\"tool_name\":\"Write\",\"tool_input\":{\"content\":\"…\"}}' | $0"
+   └─ why: this run had no payload on stdin
+
+🥥 did you know?
+   ├─ a by-hand run pipes {tool_name, tool_input} as json on stdin
+   └─ inside claude code, make the Write or Edit call again; it pipes the payload"
     printf '%s\n' "$no_input" || true
     printf '%s\n' "$no_input" >&2 || true
     exit 2

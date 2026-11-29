@@ -197,10 +197,10 @@ WHO_EMAIL=$(get_git_config_value "$REPO_ROOT" user.email 2>&1) \
   || refuse_malfunction "$ROOT_LABEL" "git could not read user.email" "$WHO_EMAIL"
 [[ -n "$WHO_NAME" && -n "$WHO_EMAIL" ]] || refuse_constraint "$ROOT_LABEL" \
   "git identity absent; the note needs a who" \
-  "git config user.name '<name>' && git config user.email '<email>'"
+  "ask your human to set a one-line git user.name and user.email for this repo, then rerun this seal"
 [[ "$WHO_NAME$WHO_EMAIL" != *$'\n'* ]] || refuse_constraint "$ROOT_LABEL" \
   "git identity spans several lines; the note needs a one-line who" \
-  "git config user.name '<name>' && git config user.email '<email>'"
+  "ask your human to set a one-line git user.name and user.email for this repo, then rerun this seal"
 WHO=$(as_git_identity --name "$WHO_NAME" --email "$WHO_EMAIL")
 
 ######################################################################

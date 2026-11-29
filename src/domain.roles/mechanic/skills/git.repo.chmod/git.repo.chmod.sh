@@ -57,7 +57,8 @@ malfunction() {
       └─ $detail
 
 🥥 did you know?
-   └─ check the file's mount and owner, then rerun"
+   ├─ check the file's mount and owner, then rerun
+   └─ rhx git.repo.chmod --path <file> --exec on|off --mode apply"
   echo "$frame"
   echo "$frame" >&2
   exit 1

@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import type { HookRun } from './__test_utils__/asDispatched';
+import type { HookRun } from '@src/.test/asDispatched';
 
 /**
  * .what = parity of forbid-planmode with its fast head on and off

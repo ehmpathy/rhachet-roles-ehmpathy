@@ -9,8 +9,8 @@
 #         paved git.repo.test, which unlocks the test keyrack itself
 #
 # usage:
-#   test.live.sh --mechanism github --scope path://git.pull.watch.github.real
-#   test.live.sh --mechanism github --scope path://<suite> --scope name://case4
+#   rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+#   rhx test.live --mechanism github --scope path://<suite> --scope name://case4
 #
 # guarantee:
 #   - sets TEST_LIVE to the one named mechanism, then runs
@@ -31,7 +31,7 @@ refuse() {
   block="✋ ConstraintError: $1
 
 🥥 did you know?
-   └─ test.live.sh --mechanism github --scope path://git.pull.watch.github.real"
+   └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real"
   printf '%s\n' "$block"
   printf '%s\n' "$block" >&2
   exit 2

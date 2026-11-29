@@ -70,7 +70,7 @@ clone; get is open. `get` and `del` read every patch, gated or not.
 every `get` checks each patch against the installed tree with `git apply --check`, which writes
 naught, and exits 2 when a repair is owed.
 
-states: `applied` · `unapplied` (run `pnpm install`) · `underapplied` (the version moved, or a hunk
+states: `applied` · `unapplied` (ask your human to run `pnpm install`; no paved restore exists yet) · `underapplied` (the version moved, or a hunk
 no longer fits: re-open on the new version, or `del` if upstream fixed it) · `obsolete` (the
 installed version already holds the change: `del`) · `unused` · `unbacked` · `unrecorded`.
 

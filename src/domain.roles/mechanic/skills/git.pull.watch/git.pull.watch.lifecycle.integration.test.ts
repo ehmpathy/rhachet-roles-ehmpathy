@@ -776,7 +776,7 @@ describe('git.pull.watch lifecycle', () => {
           'start a fresh one: rhx git.pull.watch set --which <n> --mode apply',
         );
         expect(result.tree.stdout).toMatch(
-          /read why it stopped: cat .*daemon\.log/,
+          /read why it stopped: .*daemon\.log/,
         );
         // the read comes first: the cure is a list of numbered steps, not a choice
         expect(result.tree.stdout).toContain(
