@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = the seal phase of set: seal an open edit dir into a patch via
-#         pnpm patch-commit, and write the LOCAL PATCH note beside it
+#         pnpm patch-commit, and write the local patch note beside it
 # .note = reached via git.package.patch.set.sh, which routes here when the
 #         call carries --why or --upstream
 #

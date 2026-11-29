@@ -693,7 +693,7 @@ describe('git.package.patch.sh', () => {
         then(
           'it is refused with ConstraintError, exit 2; no forged line lands',
           () => {
-            // clamp: a newline in the who would forge a line in the LOCAL PATCH note
+            // clamp: a newline in the who would forge a line in the local patch note
             const forged = spawnSync(
               'git',
               ['config', 'user.name', 'Reef Tester\n- why: forged'],

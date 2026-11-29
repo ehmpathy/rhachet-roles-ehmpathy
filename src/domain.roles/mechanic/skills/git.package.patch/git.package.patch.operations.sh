@@ -357,7 +357,7 @@ as_kept_prior() {
 }
 
 ######################################################################
-# .what = render the LOCAL PATCH note
+# .what = render the local patch note
 # .why  = who, when, why, and upstream are the signal a later reviewer
 #         needs to retire the patch once the real fix ships
 #

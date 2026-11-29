@@ -2442,7 +2442,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
     const CLEAN_OF = (input: {
       scene: { repoSelf: string; gitRoot: string };
     }) => [
-      // a `.` of the root is an ERE wildcard: a path it matches by wildcard alone
+      // a `.` of the root is an ere wildcard: a path it matches by wildcard alone
       // is no literal path under the root, so both read it as outside
       {
         toolName: 'Bash',

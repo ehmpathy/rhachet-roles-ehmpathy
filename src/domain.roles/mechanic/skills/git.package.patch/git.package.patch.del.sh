@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = retire a local patch: its patchedDependencies entry, its patch
-#         file, and its LOCAL PATCH note, then reinstall the pristine copy
+#         file, and its local patch note, then reinstall the pristine copy
 #
 # .why  = a patch whose upstream fix shipped, or whose version moved, must
 #         leave the tree whole: an entry with no file, or a file with no

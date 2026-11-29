@@ -371,6 +371,40 @@ describe('git.branch.merge.pr.sh', () => {
         expect(result.patchLeft).toEqual(false);
       });
     });
+
+    // .why = the reset is what keeps the local edit out of the merge commit; a failed reset
+    //        must never read as `restored`, or the next commit sweeps the edit in
+    when('[t2] apply with --unstaged aside, and a git that cannot reset', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-aside-reset-fault' });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'ONE\ntwo\nthree\nfour\nfive\n');
+        const gitReal = spawnSync('bash', ['-c', 'command -v git'], { encoding: 'utf-8' }).stdout.trim();
+        if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+        fs.writeFileSync(
+          path.join(scene.gitDir, 'stub-bin', 'git'),
+          [
+            '#!/usr/bin/env bash',
+            'if [[ "${1:-}" == "reset" ]]; then echo "fatal: index.lock is busy" >&2; exit 128; fi',
+            `exec "${gitReal}" "$@"`,
+            '',
+          ].join('\n'),
+          { mode: 0o755 },
+        );
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'] });
+        return {
+          res,
+          patchLeft: fs.existsSync(path.join(scene.gitDir, 'merge.pr.42.aside.patch')),
+        };
+      });
+
+      then('it names the staged edit as a malfunction, exit 2, on both streams, and keeps the patch', () => {
+        expect(result.res.code).toEqual(2);
+        expect(result.res.stdout).not.toContain('restored:');
+        expect(result.res.stdout).toContain('git could not unstage them; unstage them before the commit');
+        expect(result.res.stderr).toContain('git could not unstage them');
+        expect(result.patchLeft).toEqual(true);
+      });
+    });
   });
 
   given('[case8] --abort, with and without a stopped merge', () => {

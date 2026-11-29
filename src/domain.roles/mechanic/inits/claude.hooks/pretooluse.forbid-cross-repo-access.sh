@@ -79,7 +79,7 @@ print_coconut_hint() {
   done
 }
 
-# read JSON from stdin, with a builtin; end newlines cut, as `$(cat)` cuts them
+# read json from stdin, with a builtin; end newlines cut, as `$(cat)` cuts them
 STDIN_INPUT=""
 IFS= read -r -d '' STDIN_INPUT || true
 STDIN_INPUT="${STDIN_INPUT%"${STDIN_INPUT##*[!$'\n']}"}"
@@ -282,14 +282,14 @@ fast_path_is_clean() {
 }
 
 # .what = the Bash candidates, as the body's extractor reads them: each match
-#         of the root as an ERE (so a `.` in it is a wildcard, as in grep),
+#         of the root as an ere (so a `.` in it is a wildcard, as in grep),
 #         then `/` and a path; the forms the body rewrites or expands doubt
 # .note = a match a wildcard made is no literal path under the root, so it
 #         reads as outside the root, here and in the body alike
 fast_bash_is_clean() {
   local cmd="$1" rest match
   [[ "$cmd" != *"~/"* && "$cmd" != *HOME* && "$cmd" != *GIT_REPO_ROOT* ]] || return 1
-  # a root with an ERE special but `.` may not compile alike in bash and grep
+  # a root with an ere special but `.` may not compile alike in bash and grep
   [[ "$FAST_GIT_ROOT" != *[][\(\)\*+?{}\|^\$\\]* ]] || return 1
   local re="(${FAST_GIT_ROOT})/[A-Za-z0-9._/-]+"
   rest="$cmd"

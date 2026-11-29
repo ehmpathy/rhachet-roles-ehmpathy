@@ -3,7 +3,7 @@
 ## .what
 
 `git.package.patch` patches a dependency inside this tree, through one pre-approved verb. it
-wraps `pnpm patch` + `pnpm patch-commit`, and it writes a LOCAL PATCH note beside the patch:
+wraps `pnpm patch` + `pnpm patch-commit`, and it writes a local patch note beside the patch:
 who, when, why, and where the upstream fix is queued.
 
 reach for it, never raw `pnpm patch`. a raw call is a novel shell command the harness must judge

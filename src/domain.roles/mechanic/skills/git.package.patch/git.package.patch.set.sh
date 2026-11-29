@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = set a local patch on a dependency: open its edit dir, then
-#         seal the edits into a patch + a LOCAL PATCH note
+#         seal the edits into a patch + a local patch note
 #
 # .why  = one verb for the write half of the lifecycle; the motive flags
 #         tell the two phases apart, so a crew never picks a phase name:

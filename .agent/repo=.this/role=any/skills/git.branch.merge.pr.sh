@@ -267,9 +267,21 @@ restore_aside() {
   [[ $# -eq 0 ]] && return 0
   # the index as the merge left it: `apply --3way` stages the local edits, and a reset of
   # those paths to HEAD would drop the pr's own change to them from the merge commit
-  index_tree=$(git write-tree)
+  # errexit is off in a function its caller guards with ||, so each git step is checked here
+  index_tree=$(git write-tree) && [[ -n "$index_tree" ]] || {
+    fault="   ├─ 💥 MalfunctionError: git could not record the merge index; the local edits stay aside, patch kept at $patch"
+    printf '%s\n' "$fault"
+    printf '%s\n' "$fault" >&2
+    return 2
+  }
   if git apply --3way "$patch" > /dev/null; then
-    git reset -q "$index_tree" -- "$@"
+    # the reset keeps the local edits out of the merge commit; if it fails they are staged
+    git reset -q "$index_tree" -- "$@" || {
+      fault="   ├─ 💥 MalfunctionError: the local edits re-applied, but git could not unstage them; unstage them before the commit, patch kept at $patch"
+      printf '%s\n' "$fault"
+      printf '%s\n' "$fault" >&2
+      return 2
+    }
     rm -f "$patch"
     echo "   ├─ restored: $# local edit(s)"
     return 0

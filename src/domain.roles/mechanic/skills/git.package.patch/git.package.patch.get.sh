@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = get each local patch the tree holds: its apply state against
-#         the installed tree, its LOCAL PATCH note, and the repair for
+#         the installed tree, its local patch note, and the repair for
 #         each one that no longer applies
 #
 # .why  = a patch is a fork; a reader must see what is patched, why, where
