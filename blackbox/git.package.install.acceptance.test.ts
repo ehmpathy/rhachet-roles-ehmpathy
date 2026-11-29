@@ -91,6 +91,12 @@ const runVerb = (input: {
     env: {
       ...process.env,
       HOME: input.tree.home,
+      // pnpm reads its default store dir from these before HOME; pin them into the tree, so
+      // no run reaches the human's shared store (rule.require.hermetic-tests)
+      PNPM_HOME: path.join(input.tree.home, '.local', 'share', 'pnpm'),
+      XDG_DATA_HOME: path.join(input.tree.home, '.local', 'share'),
+      XDG_CACHE_HOME: path.join(input.tree.home, '.cache'),
+      XDG_CONFIG_HOME: path.join(input.tree.home, '.config'),
       npm_config_update_notifier: 'false',
       // corepack keeps its pnpm under the real HOME; the tree's HOME has none
       COREPACK_HOME:
@@ -116,12 +122,16 @@ const asSnap = (input: { text: string; root: string }): string =>
     .replace(/\d{8}T\d{6}Z(\.\d+)?/g, '<stamp>')
     .replace(/\b\d+(\.\d+)?m?s\b/g, '<time>');
 
-// the storeDir a real pnpm wrote into the tree's .modules.yaml
-const readStoreDir = (input: { root: string }): string =>
+// one top-level line a real pnpm wrote into the tree's .modules.yaml
+const readModulesLine = (input: { root: string; key: string }): string =>
   fs
     .readFileSync(path.join(input.root, 'node_modules', '.modules.yaml'), 'utf-8')
     .split('\n')
-    .find((line) => line.startsWith('storeDir:')) ?? '';
+    .find((line) => line.startsWith(`${input.key}:`)) ?? '';
+
+// the storeDir a real pnpm wrote into the tree's .modules.yaml
+const readStoreDir = (input: { root: string }): string =>
+  readModulesLine({ root: input.root, key: 'storeDir' });
 
 describe('git.package.install (acceptance)', () => {
   given('[case1] a fresh tree, its first day, on real pnpm', () => {
@@ -257,6 +267,87 @@ describe('git.package.install (acceptance)', () => {
       });
       then('the refusal matches its snapshot', () => {
         expect(asSnap({ text: journey.stale.stdout, root: journey.tree.root })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case2] a live tree on the pnpm default store moves to its own, on real pnpm', () => {
+    // the tree's HOME is its own, so pnpm's default store lands inside the tree, never the human's
+    const journey = useBeforeAll(async () => {
+      const tree = genJourneyTree({ slug: 'gpi-acceptance-store-move' });
+      const birth = runVerb({ tree, args: ['--mode', 'apply', '--lock', 'refresh'] });
+      const storeAfterBirth = readStoreDir({ root: tree.root });
+      const refused = runVerb({ tree, args: ['--mode', 'apply', '--store', 'tree'] });
+      const storeAfterRefusal = readStoreDir({ root: tree.root });
+      const moved = runVerb({
+        tree,
+        args: ['--mode', 'apply', '--store', 'tree', '--purge', 'allow'],
+      });
+      const storeAfterMove = readStoreDir({ root: tree.root });
+      return { tree, birth, storeAfterBirth, refused, storeAfterRefusal, moved, storeAfterMove };
+    });
+
+    when('[t0] the kept birth runs on a fresh tree', () => {
+      then('it links the pnpm default store, under the tree HOME', () => {
+        expect(journey.birth.code).toBe(0);
+        expect(journey.storeAfterBirth).toContain(journey.tree.home);
+      });
+    });
+
+    when('[t1] --store tree runs with no consent (vision case=3)', () => {
+      then('[i1] it refuses before pnpm runs, and names --purge allow', () => {
+        expect(journey.refused.code).toBe(2);
+        expect(journey.refused.stderr).toContain('--purge allow');
+        expect(journey.storeAfterRefusal).toEqual(journey.storeAfterBirth);
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(asSnap({ text: journey.refused.stdout, root: journey.tree.root })).toMatchSnapshot();
+      });
+    });
+
+    when('[t2] --store tree --purge allow runs, with no tty (vision case=4)', () => {
+      then('[i4] the purge runs headless and the tree links its own store', () => {
+        expect(journey.moved.code).toBe(0);
+        expect(journey.storeAfterMove).toContain(`${journey.tree.root}/.temp/pnpm.store`);
+      });
+      then('the move matches its snapshot', () => {
+        expect(asSnap({ text: journey.moved.stdout, root: journey.tree.root })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case3] a live tree whose node-linker moves, on real pnpm (vision case=21)', () => {
+    const journey = useBeforeAll(async () => {
+      const tree = genJourneyTree({ slug: 'gpi-acceptance-linker-move' });
+      const birth = runVerb({
+        tree,
+        args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree'],
+      });
+      fs.writeFileSync(path.join(tree.root, '.npmrc'), 'node-linker=hoisted\n');
+      const refused = runVerb({ tree, args: ['--mode', 'apply'] });
+      const linkerAfterRefusal = readModulesLine({ root: tree.root, key: 'nodeLinker' });
+      const moved = runVerb({ tree, args: ['--mode', 'apply', '--purge', 'allow'] });
+      const linkerAfterMove = readModulesLine({ root: tree.root, key: 'nodeLinker' });
+      return { tree, birth, refused, linkerAfterRefusal, moved, linkerAfterMove };
+    });
+
+    when('[t0] the bare apply runs with no consent', () => {
+      then('[i1] it refuses before pnpm runs, and names --purge allow', () => {
+        expect(journey.birth.code).toBe(0);
+        expect(journey.refused.code).toBe(2);
+        expect(journey.refused.stdout).toContain('node-linker');
+        expect(journey.refused.stderr).toContain('--purge allow');
+        expect(journey.linkerAfterRefusal).toContain('isolated');
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(asSnap({ text: journey.refused.stdout, root: journey.tree.root })).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the apply runs with --purge allow', () => {
+      then('[i4] the relink runs headless onto the hoisted layout', () => {
+        expect(journey.moved.code).toBe(0);
+        expect(journey.linkerAfterMove).toContain('hoisted');
       });
     });
   });

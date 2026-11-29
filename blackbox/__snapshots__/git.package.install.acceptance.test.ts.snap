@@ -140,3 +140,49 @@ exports[`git.package.install (acceptance) given: [case1] a fresh tree, its first
          └─ rhx git.package.install --mode apply --lock refresh
 "
 `;
+
+exports[`git.package.install (acceptance) given: [case2] a live tree on the pnpm default store moves to its own, on real pnpm when: [t1] --store tree runs with no consent (vision case=3) then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ linked today: <tree>/.temp/home/.local/share/pnpm/store/v10
+   └─ ✋ ConstraintError: a store move would purge node_modules
+      ├─ why: pnpm must remove and relink node_modules to move its store
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --store tree --purge allow
+"
+`;
+
+exports[`git.package.install (acceptance) given: [case2] a live tree on the pnpm default store moves to its own, on real pnpm when: [t2] --store tree --purge allow runs, with no tty (vision case=4) then: the move matches its snapshot 1`] = `
+"🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — a store move would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install (acceptance) given: [case3] a live tree whose node-linker moves, on real pnpm (vision case=21) when: [t0] the bare apply runs with no consent then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → <tree>/.temp/pnpm.store/v10 (linked today)
+   ├─ nodeLinker: isolated → hoisted
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: pnpm relinks node_modules from scratch when its node-linker moves
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
