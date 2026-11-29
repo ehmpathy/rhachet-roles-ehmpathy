@@ -2560,6 +2560,10 @@ describe('git.repo.get.sh', () => {
                   { HOME: homeDir },
                 );
                 expect(result.exitCode).toBe(2);
+                // the link lifts to its ignored target, so the gitignored guard is the one that refuses
+                expect(result.stdout).toContain(
+                  '--paths names a gitignored file',
+                );
                 expect(result.stdout).not.toContain('scratchSymbol');
               } finally {
                 cleanup();

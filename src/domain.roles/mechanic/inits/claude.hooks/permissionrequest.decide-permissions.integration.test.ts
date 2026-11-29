@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
 import { getOneRepoSettingsPath } from '../../../../.test/getOneRepoSettingsPath';
 
@@ -2136,25 +2136,28 @@ describe('permissionrequest.decide-permissions.sh', () => {
       );
     });
 
-    describe.each([
-      'Read',
-      'Edit',
-      'Write',
-    ])('[t8] a %s call carries a top-level agent_id', (tool) => {
-      then('it is denied, and the cure names no file tool', () => {
-        const result = decidePayload({
-          tool_name: tool,
-          agent_id: 'agent-7f3e',
-          tool_input: { file_path: 'src/surfer.ts' },
-        });
-        const parsed = JSON.parse(result.stdout);
-        const message: string = parsed.hookSpecificOutput.decision.message;
-        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
-        expect(message).toContain(`this ${tool} call`);
-        expect(message).toContain('no file tool call on it will pass');
-        expect(message).not.toContain('the Read, Edit, and Write tools');
-        expect(parsed).toMatchSnapshot();
-      });
-    });
+    for (const [index, tool] of ['Read', 'Edit', 'Write'].entries()) {
+      when(
+        `[t${8 + index}] a call to ${tool} carries a top-level agent_id`,
+        () => {
+          const result = useBeforeAll(async () =>
+            decidePayload({
+              tool_name: tool,
+              agent_id: 'agent-7f3e',
+              tool_input: { file_path: 'src/surfer.ts' },
+            }),
+          );
+          then('it is denied, and the cure names no file tool', () => {
+            const parsed = JSON.parse(result.stdout);
+            const message: string = parsed.hookSpecificOutput.decision.message;
+            expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+            expect(message).toContain(`this ${tool} call`);
+            expect(message).toContain('no file tool call on it will pass');
+            expect(message).not.toContain('the Read, Edit, and Write tools');
+            expect(parsed).toMatchSnapshot();
+          });
+        },
+      );
+    }
   });
 });

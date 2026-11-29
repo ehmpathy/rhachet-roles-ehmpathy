@@ -326,15 +326,16 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
 
 🥥 did you know?
    └─ install jq on this host, or put it on the PATH claude code starts hooks with"
-      printf '%s\n' "$no_jq"
-      printf '%s\n' "$no_jq" >&2
+      # framed as the body frames each render (print_framed): a blank line before and after
+      printf '\n%s\n\n' "$no_jq"
+      printf '\n%s\n\n' "$no_jq" >&2
       exit 2
     fi
     # shellcheck source=_absorbed.chain.lib.sh
     source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
       local crash="💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role"
-      printf '%s\n' "$crash"
-      printf '%s\n' "$crash" >&2
+      printf '\n%s\n\n' "$crash"
+      printf '\n%s\n\n' "$crash" >&2
       exit 2
     }
     ABSORBED_CHAIN_HOOKS=()
@@ -364,8 +365,8 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
 
 🥥 did you know?
    └─ split it into smaller calls, or move a long body into a file and pass its path"
-    printf '%s\n' "$too_large"
-    printf '%s\n' "$too_large" >&2
+    printf '\n%s\n\n' "$too_large"
+    printf '\n%s\n\n' "$too_large" >&2
     exit 2
   }
 

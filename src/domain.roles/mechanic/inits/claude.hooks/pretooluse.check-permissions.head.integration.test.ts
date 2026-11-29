@@ -280,6 +280,24 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
             expect(result.run.stderr).toContain('window');
           },
         );
+        // .note = which of the three stops fires first rides on host speed; the snapshot masks
+        //         only that choice, so the label, the class, and the fix stay pinned
+        const WINDOW_STOP =
+          /check-permissions (ran out of its \d+s window before every check ran|stopped the absorbed check \S+ at the end of its \d+s window|stopped its own body at the end of its \d+s window)/;
+        then(
+          'the window-stop render names the real hook and one of its three stops',
+          () => {
+            expect(result.run.stderr).toMatch(WINDOW_STOP);
+          },
+        );
+        then('the window-stop render matches its snapshot', () => {
+          expect(
+            result.run.stderr.replace(
+              WINDOW_STOP,
+              'check-permissions <window stop>',
+            ),
+          ).toMatchSnapshot();
+        });
       },
     );
 

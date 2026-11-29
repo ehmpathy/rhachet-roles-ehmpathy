@@ -32,6 +32,10 @@
 #   - blocks Read/Edit/Write/Grep/Glob into another repo under the root
 #   - blocks Bash commands that name another repo's path, outside a
 #     payload (a heredoc body, a message value, text piped to @stdin)
+#   - allows a lone `rhx git.repo.get` call that names a peer path: it is
+#     the sanctioned reader, and reads origin/main, never the clone
+#   - a `{...}` payload that is not json, with no peer path in its text,
+#     exits 0 in silence (the fast head reads it as clean)
 #   - every block names the exact git.repo.get command to run instead
 ######################################################################
 
@@ -435,7 +439,7 @@ fi
 #         -m tolerates a path whose leaf does not exist yet, which is
 #         exactly the Write-a-new-file case.
 #
-# .why = it emits an EMPTY string and returns nonzero when realpath cannot
+# .why = it emits an empty string and returns nonzero when realpath cannot
 #        expand the path, rather than a fallback to the raw string. this
 #        gate judges containment by prefix, and a raw `~/git/../etc/passwd`
 #        does not carry the `$GIT_ROOT/` prefix its canonical form would
@@ -1216,7 +1220,7 @@ if [[ "$TOOL_NAME" == "Bash" ]]; then
   # a lone git.repo.get call is the sanctioned reader this hook's every block
   # names; to gate it on a path in its args would refuse the redirect itself
   #
-  # .why = admitted ONLY as one bare command: a chain (; && || |), a subshell,
+  # .why = admitted only as one bare command: a chain (; && || |), a subshell,
   #        a backtick, or a redirect could smuggle a raw read in beside it, so
   #        those still scan
   # .why = single-quoted args are inert to the shell, and a --words regex like
@@ -1272,7 +1276,7 @@ if [[ "$TOOL_NAME" == "Bash" ]]; then
     #        passed ungated. narrower than the accepted "arbitrary variable"
     #        gap below, because this name is one the hook itself depends on.
     #
-    # .why = added ONLY when the var is actually set. when it is unset, bash
+    # .why = added only when the var is actually set. when it is unset, bash
     #        expands `$GIT_REPO_ROOT/org/repo` to `/org/repo` — a path that
     #        never touches the root at all. to fold it anyway would invent a
     #        candidate the caller never named, and block a reach that is not

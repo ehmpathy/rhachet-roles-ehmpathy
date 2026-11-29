@@ -397,6 +397,7 @@ describe('sessionstart.git-pull-watch.sh', () => {
           then('it exits 0 and says naught', () => {
             expect(result.hook.status).toEqual(0);
             expect(result.hook.stdout).toEqual('');
+            expect(result.hook.stderr).toEqual('');
           });
           then('it spawns no daemon: none would serve these records', () => {
             expect(result.pids).toEqual([]);
@@ -917,6 +918,7 @@ describe('sessionstart.git-pull-watch.sh', () => {
         then('it spawns naught and says naught: the day ends quiet', () => {
           expect(result.hook.status).toEqual(0);
           expect(result.hook.stdout).toEqual('');
+          expect(result.hook.stderr).toEqual('');
           expect(result.pids).toEqual([]);
         });
         then('the day held two notes: the 404 end, then the merge', () => {

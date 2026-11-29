@@ -17,7 +17,9 @@ set -uo pipefail
 
 HOOK_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$HOOK_DIR" == "${BASH_SOURCE[0]}" ]] && HOOK_DIR="."
-GET_SH="$HOOK_DIR/../../skills/git.package.patch/git.package.patch.get.sh"
+# the role dir, resolved, so a fault names a real path, never a `../../` walk
+PKG_DIR="$(cd -P "$HOOK_DIR/../.." 2>/dev/null && pwd)" || PKG_DIR="$HOOK_DIR/../.."
+GET_SH="$PKG_DIR/skills/git.package.patch/git.package.patch.get.sh"
 
 # .note = a hook never fails the stop: an absent skill is named, then exit 0
 [[ -f "$GET_SH" ]] || {

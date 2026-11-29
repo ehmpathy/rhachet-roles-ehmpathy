@@ -42,7 +42,7 @@ exports[`git.repo.chmod, via rhachet given: [case1] a repo with the mechanic rol
 🐢 bummer dude...
 
 🐚 git.repo.chmod
-   └─ ✋ ConstraintError: path is outside the repo root: <outside>/far.sh
+   └─ ✋ ConstraintError: path is outside the repo root
       └─ repo root: <repo>; path: <outside>/far.sh
 
 🥥 did you know?

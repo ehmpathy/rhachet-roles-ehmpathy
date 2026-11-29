@@ -1708,6 +1708,14 @@ exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with 
 "
 `;
 
+exports[`git.package.patch.sh given: [case12] a repo with no patch at all when: [t2] the hook runs from a role install whose patch skill is absent then: the render matches its snapshot 1`] = `
+"💥 MalfunctionError: stop.git-package-patch.sh could not find <role>/skills/git.package.patch/git.package.patch.get.sh; local patches go unchecked
+
+🥥 did you know?
+   └─ ask your human to run rhx init at the repo root, in their own shell
+"
+`;
+
 exports[`git.package.patch.sh given: [case12b] a repo whose package.json names patches but will not parse when: [t0] the onStop hook runs then: it never fails the stop, and names the read fault on both streams 1`] = `
 "💥 MalfunctionError: git.package.patch get could not read the patch entries
 

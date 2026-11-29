@@ -18,12 +18,12 @@ TIMESTAMPS_LOCK_EXPECTED='afea02deb1cb378e08af49b86070c37cacd5b032'
 # the hook under lock; $0 is the hook dir whether sourced by pre-commit or run direct
 TIMESTAMPS_LOCK_HOOK="$(dirname -- "$0")/check.timestamps.sh"
 
-# halt with the revert instruction
 # the blob id of an index entry line ("<mode> <blob> <stage>\t<path>"); empty if none
 as_blob_of_index_entry() {
   printf '%s\n' "$1" | awk '{ print $2 }'
 }
 
+# halt with the revert instruction
 timestamps_lock_halt() {
   printf '✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook, zero exceptions — remove all timestamps\n' >&2
   printf '   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak\n' >&2
@@ -46,16 +46,24 @@ timestamps_lock_malfunction() {
 [ -f "$TIMESTAMPS_LOCK_HOOK" ] || timestamps_lock_halt 'absent' 'on disk'
 
 # halt when git cannot hash the hook on disk; a read fault never reads as "the hook was changed"
+# args: $1 = what git said, shown under its own label so the frame opens on 💥
 timestamps_lock_malfunction_disk() {
   printf '💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk, so the lock cannot verify it\n' >&2
   printf '   ├─ found: unreadable (on disk)\n' >&2
+  printf '   ├─ git said: %s\n' "${1:-no cause given}" >&2
   printf '   ├─ why: a failed read halts the commit, never reads as "changed"\n' >&2
   printf '   └─ fix: check the file is readable and git works here (git status names the fault), then commit again\n' >&2
   exit 1
 }
 
-# halt if the hook on disk differs
-TIMESTAMPS_LOCK_DISK=$(git hash-object -- "$TIMESTAMPS_LOCK_HOOK") || timestamps_lock_malfunction_disk
+# halt if the hook on disk differs; git's own words go into the frame, never raw above it
+TIMESTAMPS_LOCK_DISK_SAID=$(mktemp)
+TIMESTAMPS_LOCK_DISK=$(git hash-object -- "$TIMESTAMPS_LOCK_HOOK" 2> "$TIMESTAMPS_LOCK_DISK_SAID") || {
+  TIMESTAMPS_LOCK_DISK_CAUSE=$(tr '\n' ' ' < "$TIMESTAMPS_LOCK_DISK_SAID")
+  rm -f "$TIMESTAMPS_LOCK_DISK_SAID"
+  timestamps_lock_malfunction_disk "${TIMESTAMPS_LOCK_DISK_CAUSE% }"
+}
+rm -f "$TIMESTAMPS_LOCK_DISK_SAID"
 [ "$TIMESTAMPS_LOCK_DISK" = "$TIMESTAMPS_LOCK_EXPECTED" ] || timestamps_lock_halt "$TIMESTAMPS_LOCK_DISK" 'on disk'
 
 # halt if the hook in the index differs (a staged edit, then a revert on disk, still commits the edit)

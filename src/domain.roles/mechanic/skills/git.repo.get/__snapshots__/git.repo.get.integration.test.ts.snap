@@ -1049,7 +1049,7 @@ exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t2] 
   "ignored": "🐢 bummer dude...
 
 🐚 git.repo.get
-   └─ ✋ ConstraintError: --ignored must be 'exclude' or 'include' (got: )
+   └─ ✋ ConstraintError: --ignored must be 'exclude' or 'include' (the value was left off)
 
 🥥 did you know?
    ├─ see every form git.repo.get takes, with examples
@@ -1058,7 +1058,7 @@ exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t2] 
   "limit": "🐢 bummer dude...
 
 🐚 git.repo.get
-   └─ ✋ ConstraintError: --limit must be a positive whole number of at most 18 digits, or 'all' (got: )
+   └─ ✋ ConstraintError: --limit must be a positive whole number of at most 18 digits, or 'all' (the value was left off)
 
 🥥 did you know?
    ├─ see every form git.repo.get takes, with examples

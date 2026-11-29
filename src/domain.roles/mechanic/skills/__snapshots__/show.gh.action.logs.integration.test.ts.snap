@@ -17,7 +17,7 @@ exports[`show.gh.action.logs.sh given: [case1] logs are immediately available wh
    ├─ result: ⛈️  failure
    └─ created: <created>
 
-⛈️  1 failed job(s)
+⛈️  1 failed job
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ┃ ⛈️  test-unit
@@ -50,7 +50,7 @@ exports[`show.gh.action.logs.sh given: [case2] logs are delayed (github slow) wh
    ├─ result: ⛈️  failure
    └─ created: <created>
 
-⛈️  1 failed job(s)
+⛈️  1 failed job
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ┃ ⛈️  test-unit
@@ -85,7 +85,7 @@ exports[`show.gh.action.logs.sh given: [case3] logs never become available when:
    ├─ result: ⛈️  failure
    └─ created: <created>
 
-⛈️  1 failed job(s)
+⛈️  1 failed job
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ┃ ⛈️  test-unit
@@ -120,7 +120,6 @@ exports[`show.gh.action.logs.sh given: [case4] constraint errors when: [t1] no r
 {
   "exitCode": 2,
   "stdout": "🐢 let's see!
-
 
 🌴 branch
    └─ feature/empty
@@ -159,7 +158,7 @@ exports[`show.gh.action.logs.sh given: [case6] logs carry ansi color codes, as j
    ├─ result: ⛈️  failure
    └─ created: <created>
 
-⛈️  1 failed job(s)
+⛈️  1 failed job
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ┃ ⛈️  test-unit
@@ -192,7 +191,7 @@ exports[`show.gh.action.logs.sh given: [case7] a ready log whose own text names 
    ├─ result: ⛈️  failure
    └─ created: <created>
 
-⛈️  1 failed job(s)
+⛈️  1 failed job
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ┃ ⛈️  test-unit

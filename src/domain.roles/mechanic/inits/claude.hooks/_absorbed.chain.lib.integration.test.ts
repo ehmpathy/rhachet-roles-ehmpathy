@@ -364,6 +364,9 @@ describe('_absorbed.chain.lib.sh', () => {
         // a fault of the chain itself, no check's verdict: it owes both streams
         expect(result.stdout).toEqual(result.stderr);
       });
+      then('the absent-check render matches its snapshot', () => {
+        expect(result.stderr).toMatchSnapshot();
+      });
     });
   });
 
@@ -398,6 +401,9 @@ describe('_absorbed.chain.lib.sh', () => {
           expect(result.elapsedMs).toBeLessThan(6000);
         },
       );
+      then('the slow-check render matches its snapshot', () => {
+        expect(result.stderr).toMatchSnapshot();
+      });
     });
 
     when('[t1] the host has no `timeout`', () => {
@@ -454,6 +460,9 @@ describe('_absorbed.chain.lib.sh', () => {
       });
       then('the body grandchild is stopped with it', () => {
         expect(result.isGrandchildGone).toEqual(true);
+      });
+      then('the slow-body render matches its snapshot', () => {
+        expect(result.stderr).toMatchSnapshot();
       });
     });
 

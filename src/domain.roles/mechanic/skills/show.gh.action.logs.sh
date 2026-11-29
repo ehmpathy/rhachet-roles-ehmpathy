@@ -152,7 +152,6 @@ else
   RUNS_JSON=$(eval "$LIST_CMD")
 
   if [[ "$RUNS_JSON" == "[]" ]]; then
-    echo ""
     echo "🌴 branch"
     echo "   └─ $BRANCH"
     echo ""
@@ -261,7 +260,9 @@ fi
 
 # count jobs
 JOB_COUNT=$(echo "$JOB_IDS" | wc -l | tr -d ' ')
-echo "⛈️  $JOB_COUNT failed job(s)"
+JOB_NOUN="jobs"
+[[ "$JOB_COUNT" -eq 1 ]] && JOB_NOUN="job"
+echo "⛈️  $JOB_COUNT failed $JOB_NOUN"
 echo ""
 
 # view logs

@@ -171,7 +171,7 @@ if ! within "$ABS" "$REPO_ROOT" && ! via_this_link "$ABS"; then
   if [[ -L "$PATH_IN" ]]; then
     refuse "symlink resolves outside the repo: $PATH_IN" "repo root: $REPO_ROOT; target: $ABS" "name a file inside the repo root, or the symlink's in-repo target"
   fi
-  refuse "path is outside the repo root: $PATH_IN" "repo root: $REPO_ROOT; path: $ABS" "name a file inside the repo root"
+  refuse "path is outside the repo root" "repo root: $REPO_ROOT; path: $ABS" "name a file inside the repo root"
 fi
 
 # refuse a directory or a non-regular file

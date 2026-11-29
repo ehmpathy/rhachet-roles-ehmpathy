@@ -152,7 +152,7 @@ exports[`git.repo.chmod given: [case2] a path that must be refused when: [t0] th
 "🐢 bummer dude...
 
 🐚 git.repo.chmod
-   └─ ✋ ConstraintError: path is outside the repo root: <outside>/far.sh
+   └─ ✋ ConstraintError: path is outside the repo root
       └─ repo root: <root>; path: <outside>/far.sh
 
 🥥 did you know?
@@ -271,7 +271,7 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
 "🐢 bummer dude...
 
 🐚 git.repo.chmod
-   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=.this/role=director/skills/tool.sh
+   └─ ✋ ConstraintError: path is outside the repo root
       └─ repo root: <worktreeFar>; path: <foreign>/.agent/repo=.this/role=director/skills/tool.sh
 
 🥥 did you know?
@@ -284,7 +284,7 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
 "🐢 bummer dude...
 
 🐚 git.repo.chmod
-   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=other/role=director/skills/tool.sh
+   └─ ✋ ConstraintError: path is outside the repo root
       └─ repo root: <worktree>; path: <main>/.agent/repo=.this/role=director/skills/tool.sh
 
 🥥 did you know?
@@ -322,7 +322,7 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
 "🐢 bummer dude...
 
 🐚 git.repo.chmod
-   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=.this/role=director/skills/../skills/tool.sh
+   └─ ✋ ConstraintError: path is outside the repo root
       └─ repo root: <worktree>; path: <main>/.agent/repo=.this/role=director/skills/tool.sh
 
 🥥 did you know?

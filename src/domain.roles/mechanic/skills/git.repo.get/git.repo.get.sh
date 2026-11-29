@@ -184,7 +184,8 @@ export REFRESH
 # .note = at most 18 significant digits: 19+ wrap negative in bash arithmetic. zeros ahead of
 #         the first digit are accepted and dropped, as globsafe --head does, so `08` reads as 8
 if [[ "$LIMIT_GIVEN" == "true" && "$LIMIT" != "all" && ! "$LIMIT" =~ ^0*[1-9][0-9]{0,17}$ ]]; then
-  emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number of at most 18 digits, or 'all' (got: $LIMIT)"
+  LIMIT_GOT="got: $LIMIT"; [[ -z "$LIMIT" ]] && LIMIT_GOT="the value was left off"
+  emit_usage_refusal --skill git.repo.get --message "--limit must be a positive whole number of at most 18 digits, or 'all' ($LIMIT_GOT)"
   exit 2
 fi
 [[ "$LIMIT_GIVEN" == "true" && "$LIMIT" != "all" ]] && LIMIT="$((10#$LIMIT))"
@@ -202,7 +203,8 @@ export LIMIT_N LIMIT_PER_REPO_N
 #        with --tree; to accept and drop it would surprise the caller
 ######################################################################
 if [[ "$IGNORED" != "exclude" && "$IGNORED" != "include" ]]; then
-  emit_usage_refusal --skill git.repo.get --message "--ignored must be 'exclude' or 'include' (got: $IGNORED)"
+  IGNORED_GOT="got: $IGNORED"; [[ -z "$IGNORED" ]] && IGNORED_GOT="the value was left off"
+  emit_usage_refusal --skill git.repo.get --message "--ignored must be 'exclude' or 'include' ($IGNORED_GOT)"
   exit 2
 fi
 if [[ "$IGNORED" == "include" && -z "$TREE_NAME" ]]; then

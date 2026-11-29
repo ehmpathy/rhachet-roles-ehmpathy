@@ -183,6 +183,7 @@ describe('sessionstart.git-pull-watch, via the linked role', () => {
       then('it exits 0 and says naught', () => {
         expect(result.code).toBe(0);
         expect(result.stdout).toEqual('');
+        expect(result.stderr).toEqual('');
       });
       then('it spawns no daemon', () => {
         const pids = fs

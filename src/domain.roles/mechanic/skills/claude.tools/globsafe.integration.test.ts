@@ -1068,7 +1068,7 @@ describe('globsafe.sh', () => {
         expect({
           exitCode: result.exitCode,
           skipped: result.stdout.includes(
-            '├─ skipped: at least 1 hidden path(s) also match',
+            '├─ skipped: at least 1 hidden path also matches',
           ),
           namesTheFix: result.stdout.includes(
             "globsafe.sh --pattern '**/*.md' --hidden",
@@ -1086,11 +1086,13 @@ describe('globsafe.sh', () => {
           files: { '.behavior/wish.md': 'x', 'b/two.ts': 'x' },
           globsafeArgs: ['--pattern', '**/*.md'],
         });
+        // the walk prunes a hidden dir at its first match, so the count is a floor
         expect(
           result.stdout.includes(
-            'files: 0 — none in the walked trees, but 1 hidden path(s) match',
+            'files: 0 — none in the walked trees, but at least 1 hidden path matches',
           ),
         ).toBe(true);
+        expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
       });
     });
 
@@ -1130,7 +1132,7 @@ describe('globsafe.sh', () => {
           });
           expect(result.exitCode).toEqual(1);
           expect(result.stdout).toContain(
-            'could not enter 1 dir(s) under the pattern',
+            'could not enter 1 dir under the pattern',
           );
           expect(result.stdout).toContain('dir: locked');
           expect(result.stdout).not.toContain('a/one.md');
@@ -1183,7 +1185,7 @@ describe('globsafe.sh', () => {
         () => {
           // src/.notes/kelp.md and .agent/briefs/wave.md; never the pruned ones
           expect(result.stdout).toContain(
-            '├─ skipped: at least 2 hidden path(s) also match',
+            '├─ skipped: at least 2 hidden paths also match',
           );
         },
       );

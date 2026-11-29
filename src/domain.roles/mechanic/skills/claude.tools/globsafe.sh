@@ -411,7 +411,10 @@ done < <(expand_all)
 
 # a walk that skipped a dir would return a partial list as if whole: halt, loud
 if [[ -n "$WALK_FAULTS" && -s "$WALK_FAULTS" ]]; then
-  emit_refusal_with_hint "error: could not enter $(wc -l < "$WALK_FAULTS") dir(s) under the pattern; the list would be partial
+  WALK_FAULT_COUNT=$(wc -l < "$WALK_FAULTS")
+  WALK_FAULT_NOUN="dirs"
+  [[ "$WALK_FAULT_COUNT" -eq 1 ]] && WALK_FAULT_NOUN="dir"
+  emit_refusal_with_hint "error: could not enter $WALK_FAULT_COUNT $WALK_FAULT_NOUN under the pattern; the list would be partial
 $(sed 's/^/   dir: /' "$WALK_FAULTS")" \
     "check each dir is readable, or narrow --path past it" \
     "rhx globsafe --pattern '<glob>' --path <readable-dir> --hidden"
@@ -494,6 +497,9 @@ print_hidden_skips_hint() {
 }
 
 HIDDEN_COUNT=${#HIDDEN_SKIPPED[@]}
+# the count reads as words: "1 hidden path matches", "3 hidden paths match"
+HIDDEN_NOUN="paths"; HIDDEN_VERB="match"
+[[ "$HIDDEN_COUNT" -eq 1 ]] && { HIDDEN_NOUN="path"; HIDDEN_VERB="matches"; }
 
 if [[ "$OUTPUT_MODE" == "pipeable" ]]; then
   # pipeable mode: just file paths, no vibes
@@ -505,7 +511,7 @@ else
   if [[ $FILE_COUNT -eq 0 ]]; then
     print_globsafe_header "crickets..."
     if [[ "$HIDDEN_COUNT" -gt 0 ]]; then
-      print_tree_leaf "files: 0 — none in the walked trees, but $HIDDEN_COUNT hidden path(s) match"
+      print_tree_leaf "files: 0 — none in the walked trees, but at least $HIDDEN_COUNT hidden $HIDDEN_NOUN $HIDDEN_VERB"
       print_hidden_skips_hint
     else
       print_tree_leaf "files: 0"
@@ -534,7 +540,7 @@ else
     fi
     # a partial answer says so beside its count; a floor, since the count never walks the pruned dirs
     if [[ "$HIDDEN_COUNT" -gt 0 ]]; then
-      print_tree_branch "skipped" "at least $HIDDEN_COUNT hidden path(s) also match"
+      print_tree_branch "skipped" "at least $HIDDEN_COUNT hidden $HIDDEN_NOUN also $HIDDEN_VERB"
     fi
     print_tree_leaf "found"
 

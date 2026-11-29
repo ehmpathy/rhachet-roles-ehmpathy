@@ -1,17 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whose allowlist paves a few commands when: [tcap] a compound of thousands of allowed parts, past 8 KiB then: it refuses loud on both streams, exit 2, well inside the 10s window 1`] = `
-"✋ ConstraintError: this command is too large for the permission check (31998 bytes, past 8192)
+"
+✋ ConstraintError: this command is too large for the permission check (31998 bytes, past 8192)
 
 🥥 did you know?
    └─ split it into smaller calls, or move a long body into a file and pass its path
+
 "
 `;
 
 exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whose allowlist paves a few commands when: [tnojq] the hook runs on a host with no jq then: it blocks, exit 2, and names the absent jq, never a bad payload 1`] = `
-"💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
+"
+💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
 
 🥥 did you know?
    └─ install jq on this host, or put it on the PATH claude code starts hooks with
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whose allowlist paves a few commands when: [twindow] the doubt path runs on a host where each jq call is slow then: the window-stop render matches its snapshot 1`] = `
+"💥 MalfunctionError: check-permissions <window stop>; the call stays blocked — retry once the host is less loaded
 "
 `;

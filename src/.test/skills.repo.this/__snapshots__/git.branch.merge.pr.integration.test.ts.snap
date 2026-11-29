@@ -31,6 +31,11 @@ exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one co
 "
 `;
 
+exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one commit ahead when: [t1] apply, then abort then: the abort render matches its snapshot 1`] = `
+"🐢 merge aborted; the branch is back where it was
+"
+`;
+
 exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one commit ahead when: [t2] --help then: it prints the usage, exit 0 1`] = `
 "usage: rhx git.branch.merge.pr --pr <n> [--mode plan|apply] [--unstaged aside] | --pr <n> --restore | --abort
 "
@@ -219,6 +224,8 @@ exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopp
 
 exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t1] a stopped merge, with local edits set aside then: it aborts, names the aside patch and the restore, and never claims the branch is whole 1`] = `
 "🐢 merge aborted; the commits are back where they were, but local edits are still set aside
+
+🐚 git.branch.merge.pr --abort
    └─ set aside: <git-dir>/merge.pr.42.aside.patch
 
 🥥 did you know?

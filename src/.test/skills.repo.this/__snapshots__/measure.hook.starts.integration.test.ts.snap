@@ -115,23 +115,22 @@ exports[`measure.hook.starts.sh given: [case4] a hook run whose trace records no
 `;
 
 exports[`measure.hook.starts.sh given: [case5] a human asks for help when: [t0] --help then: the help matches the snapshot 1`] = `
-"######################################################################
-# .what = count the process starts and forks a hook run, or a live process, costs
-#
-# .why  = a hook on a hot path pays per start; a claim "fewer processes"
-#         needs a count, not a guess (rule.require.count-starts-with-strace)
-#
-# usage:
-#   rhx measure.hook.starts --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
-#   rhx measure.hook.starts --hook <path> --stdin-from <payload.json>   # a payload a hook would refuse on the command line
-#   rhx measure.hook.starts --pid <pid> --seconds <n>                   # a live process (a daemon), over a window
-#
-# guarantee:
-#   - a hook runs once under strace -f, with stdin and env as given
-#   - a pid is traced for --seconds, children included, then let go
-#   - prints execve (starts) and clone/fork (forks) counts, and the programs started
-#   - read only: writes the trace to a temp file, removes it after
-#   - exit 2 with the fix if strace, the hook, or the pid is absent
-######################################################################
+"🐢 measure.hook.starts — count the process starts and forks a hook run, or a live process, costs
+
+🐚 usage
+   ├─ rhx measure.hook.starts --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
+   ├─ rhx measure.hook.starts --hook <path> --stdin-from <payload.json>
+   └─ rhx measure.hook.starts --pid <pid> --seconds <n>
+
+🐚 inputs
+   ├─ --hook        the hook to run once under strace -f
+   ├─ --stdin       the payload on its stdin (default: empty)
+   ├─ --stdin-from  a file whose text is the payload (one a hook would refuse on the command line)
+   ├─ --env         KEY=VAL set for the hook run; repeat as needed
+   ├─ --pid         a live process (a daemon) to trace, children included
+   └─ --seconds     how long to trace --pid
+
+🐚 output
+   └─ execve (starts) and clone/fork (forks) counts, and the programs started; read only
 "
 `;

@@ -3896,6 +3896,53 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toEqual('');
       });
     });
+
+    when(
+      '[t2] the hook runs from a role install whose patch skill is absent',
+      () => {
+        const result = useBeforeAll(async () => {
+          const roleDir = genTempDir({ slug: 'git-package-patch-stop-absent' });
+          const hookDir = path.join(roleDir, 'inits', 'claude.hooks');
+          fs.mkdirSync(hookDir, { recursive: true });
+          const hookCopy = path.join(hookDir, 'stop.git-package-patch.sh');
+          fs.copyFileSync(
+            path.join(
+              __dirname,
+              '../../inits/claude.hooks/stop.git-package-patch.sh',
+            ),
+            hookCopy,
+          );
+          const run = spawnSync('bash', [hookCopy], {
+            cwd: scene.dir,
+            encoding: 'utf-8', // node api param name
+            input: '{"hook_event_name":"Stop"}',
+            timeout: 60_000,
+          });
+          return {
+            exitCode: run.status ?? 1,
+            stdout: run.stdout ?? '',
+            stderr: run.stderr ?? '',
+            roleReal: fs.realpathSync(roleDir),
+          };
+        });
+        then(
+          'it never fails the stop, and names the absent skill by its real path',
+          () => {
+            expect(result.exitCode).toEqual(0);
+            expect(result.stdout).toContain(
+              `could not find ${result.roleReal}/skills/git.package.patch/git.package.patch.get.sh`,
+            );
+            expect(result.stdout).not.toContain('../');
+            expect(result.stderr).toEqual(result.stdout);
+          },
+        );
+        then('the render matches its snapshot', () => {
+          expect(
+            result.stdout.split(result.roleReal).join('<role>'),
+          ).toMatchSnapshot();
+        });
+      },
+    );
   });
 
   given(

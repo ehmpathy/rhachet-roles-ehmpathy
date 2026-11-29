@@ -178,6 +178,10 @@ describe('git.branch.merge.pr.sh', () => {
         expect(result.aborted.stdout).toContain('merge aborted');
         expect(result.mergeAfterAbort).toEqual(false);
       });
+
+      then('the abort render matches its snapshot', () => {
+        expect(result.scene.asSnap(result.aborted.stdout)).toMatchSnapshot();
+      });
     });
 
     when('[t2] --help', () => {

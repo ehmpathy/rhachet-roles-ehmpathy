@@ -116,6 +116,11 @@ export const ROLE_MECHANIC: Role = Role.build({
           timeout: 'PT30S',
           filter: { what: 'Write|Edit', when: 'before' },
         },
+        // .note = PT10S, not a sum like forbid-on-write: the four Bash checks it absorbed are
+        //         short syntax reads, and the chain bounds itself inside this window — each check
+        //         must begin by 5s and every run ends by 8s, or the call is blocked loud. so a slow
+        //         box meets a fail-closed refusal before the 10s kill could fail it open
+        //         (_absorbed.chain.windows test pins begin-by < end-by < this timeout)
         {
           command: asHookCommand('pretooluse.check-permissions'),
           timeout: 'PT10S',

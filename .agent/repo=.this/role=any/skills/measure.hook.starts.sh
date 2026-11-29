@@ -60,7 +60,24 @@ while [[ $# -gt 0 ]]; do
     --env) ENV_PAIRS+=("${2:-}"); shift $(( $# > 1 ? 2 : 1 )) ;;
     --skill|--repo|--role) shift $(( $# > 1 ? 2 : 1 )) ;; # forwarded by rhx; not ours
     --help | -h)
-      sed -n '2,19p' "$0"
+      printf '%s\n' \
+        "🐢 measure.hook.starts — count the process starts and forks a hook run, or a live process, costs" \
+        "" \
+        "🐚 usage" \
+        "   ├─ rhx measure.hook.starts --hook <path> [--stdin '<json>'] [--env KEY=VAL]..." \
+        "   ├─ rhx measure.hook.starts --hook <path> --stdin-from <payload.json>" \
+        "   └─ rhx measure.hook.starts --pid <pid> --seconds <n>" \
+        "" \
+        "🐚 inputs" \
+        "   ├─ --hook        the hook to run once under strace -f" \
+        "   ├─ --stdin       the payload on its stdin (default: empty)" \
+        "   ├─ --stdin-from  a file whose text is the payload (one a hook would refuse on the command line)" \
+        "   ├─ --env         KEY=VAL set for the hook run; repeat as needed" \
+        "   ├─ --pid         a live process (a daemon) to trace, children included" \
+        "   └─ --seconds     how long to trace --pid" \
+        "" \
+        "🐚 output" \
+        "   └─ execve (starts) and clone/fork (forks) counts, and the programs started; read only"
       exit 0
       ;;
     *)

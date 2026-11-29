@@ -158,4 +158,102 @@ describe('git.branch.rebase.aside.operations.sh', () => {
       });
     });
   });
+
+  // .why = each skip-worktree read feeds its `ls-files -v` through a process substitution; a
+  //        failed ls-files must fail the read, never hand back an empty list as "no skip path"
+  given('[case4] a skip-worktree edit whose `ls-files -v` git refuses', () => {
+    const scene = useBeforeAll(async () => {
+      const dir = genRepo({ slug: 'rebase-aside-lsfiles-fault' });
+      gitq({ cwd: dir, args: ['update-index', '--skip-worktree', 'tide.md'] });
+      fs.writeFileSync(path.join(dir, 'tide.md'), 'high\n');
+      const binDir = genTempDir({ slug: 'rebase-aside-lsfiles-stub' });
+      const gitReal = spawnSync('bash', ['-c', 'command -v git'])
+        .stdout.toString()
+        .trim();
+      if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+      fs.writeFileSync(
+        path.join(binDir, 'git'),
+        `#!/usr/bin/env bash\n[[ " $* " == *" ls-files -v -z"* ]] && { echo "fatal: index file corrupt" >&2; exit 128; }\nexec "${gitReal}" "$@"\n`,
+        { mode: 0o755 },
+      );
+      return {
+        dir,
+        env: {
+          ...process.env,
+          PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
+        },
+      };
+    });
+    const runFn = (input: { call: string }) => {
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          `set -uo pipefail; source "${OPS}"; rc=0; ${input.call} || rc=$?; echo "rc=$rc"`,
+        ],
+        { cwd: scene.dir, env: scene.env, encoding: 'utf-8' }, // node api param name
+      );
+      return { stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+    };
+
+    when('[t0] the changed-files read runs', () => {
+      then(
+        'it fails, never an empty list read as no skip-worktree path',
+        () => {
+          const result = runFn({ call: 'get_skip_worktree_changed_files' });
+          expect(result.stdout).not.toContain('rc=0');
+          expect(result.stdout).toMatch(/rc=[1-9]/);
+        },
+      );
+    });
+
+    when('[t1] the skip-worktree bits of a named list are read', () => {
+      then('it fails, never an empty subset', () => {
+        const result = runFn({
+          call: 'get_skip_worktree_paths_of paths=tide.md',
+        });
+        expect(result.stdout).toMatch(/rc=[1-9]/);
+      });
+    });
+
+    when(
+      '[t2] begin sets the path aside and its skip-worktree bits cannot be read',
+      () => {
+        const result = useBeforeAll(async () => {
+          const call = spawnSync(
+            'bash',
+            [
+              '-c',
+              `set -uo pipefail; source "${OPS}"; aside=$(get_aside_dir); mkdir -p "$aside"; touch "$aside/paths"; set_paths_aside label="git.branch.rebase begin" paths=tide.md`,
+            ],
+            { cwd: scene.dir, env: scene.env, encoding: 'utf-8' }, // node api param name
+          );
+          return {
+            stdout: call.stdout ?? '',
+            stderr: call.stderr ?? '',
+            code: call.status ?? 1,
+          };
+        });
+        then(
+          'it halts with exit 1 and names the read that failed, on both streams',
+          () => {
+            expect(result.code).toEqual(1);
+            expect(result.stdout).toContain(
+              'cannot read the skip-worktree bits of the paths set aside',
+            );
+            expect(result.stdout).toContain('fatal: index file corrupt');
+            expect(result.stderr).toEqual(result.stdout);
+          },
+        );
+        then('the render matches its snapshot', () => {
+          expect(
+            result.stdout.replace(
+              /\S*rebase-aside-lsfiles-fault\.[0-9a-f]+/g,
+              '<repo>',
+            ),
+          ).toMatchSnapshot();
+        });
+      },
+    );
+  });
 });

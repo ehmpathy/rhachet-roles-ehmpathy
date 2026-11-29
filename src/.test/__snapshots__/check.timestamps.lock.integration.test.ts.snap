@@ -36,9 +36,9 @@ exports[`check.timestamps.lock.sh given: [case5] the git index cannot be read wh
 `;
 
 exports[`check.timestamps.lock.sh given: [case6] git cannot hash the hook on disk when: [t0] the lock runs then: it halts as a malfunction, exit 1, and never says the hook was changed 1`] = `
-"fatal: unable to hash
-💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk, so the lock cannot verify it
+"💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk, so the lock cannot verify it
    ├─ found: unreadable (on disk)
+   ├─ git said: fatal: unable to hash
    ├─ why: a failed read halts the commit, never reads as "changed"
    └─ fix: check the file is readable and git works here (git status names the fault), then commit again
 "

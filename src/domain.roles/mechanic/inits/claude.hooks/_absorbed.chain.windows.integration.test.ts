@@ -76,8 +76,8 @@ const getRegisteredWindowOfHook = (input: { hook: string }): number => {
 
 describe('_absorbed.chain windows', () => {
   given('[case1] every merged hook of the mechanic role', () => {
-    for (const hook of MERGED_HOOKS) {
-      when(`[t0] ${hook} is read beside its registry entry`, () => {
+    for (const [index, hook] of MERGED_HOOKS.entries()) {
+      when(`[t${index}] ${hook} is read beside its registry entry`, () => {
         then('its begin-by sits before its end-by', () => {
           const beginBy = getDeclaredSecondsOfHook({
             hook,

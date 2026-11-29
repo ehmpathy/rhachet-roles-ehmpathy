@@ -209,6 +209,8 @@ $(print_said --stem '   ' --label 'git said' --text "$ABORT_OUT")"
     exit 0
   fi
   echo "🐢 merge aborted; the commits are back where they were, but local edits are still set aside"
+  echo ""
+  echo "🐚 git.branch.merge.pr --abort"
   ABORT_RESTORES=()
   for index in "${!ABORT_ASIDE[@]}"; do
     each="${ABORT_ASIDE[$index]}"
