@@ -460,6 +460,39 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
     });
   });
 
+  given('[case21] a raw `pnpm install`, steered to the headless verb', () => {
+    const repo = useBeforeAll(async () => genHookRepo({ slug: 'cp-pnpm-install' }));
+
+    when('[t0] the bot runs `pnpm install`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm install' }),
+      );
+
+      then('it blocks, and names the verb as the paved alternative', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('─ paved alternatives for `pnpm install`\n');
+        expect(res.stderr).toContain('rhx git.package.install --mode apply');
+        expect(res.stderr).toContain('rhx git.package.install --mode apply --lock refresh');
+        expect(res.stderr).not.toContain('npm ci');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot runs the short head `pnpm i`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm i' }),
+      );
+
+      then('it blocks, and names the verb too', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('rhx git.package.install --mode apply');
+      });
+    });
+  });
+
   given('[case7] a command whose only near words are weak fits', () => {
     const repo = useBeforeAll(async () => genHookRepo({ slug: 'cp-weak' }));
 

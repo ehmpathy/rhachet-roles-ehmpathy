@@ -80,8 +80,10 @@ inputs:
   --force    a pass-through to `pnpm install --force`; it grants no consent
 
 examples:
-  rhx git.package.install
-  rhx git.package.install --mode apply
+  rhx git.package.install                                   # plan
+  rhx git.package.install --mode apply                      # a live tree, lock frozen
+  rhx git.package.install --mode apply --store tree --birth # a fresh tree, its own store
+  rhx git.package.install --mode apply --lock refresh       # a lock behind package.json
   rhx git.package.install --mode apply --store tree --purge allow
 EOF
 }
