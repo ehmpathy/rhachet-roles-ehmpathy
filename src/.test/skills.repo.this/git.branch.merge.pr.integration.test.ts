@@ -723,6 +723,16 @@ describe('git.branch.merge.pr.sh', () => {
           expect(res.stdout).toMatch(/├─ github: [0-9a-f]{40}\n/);
         });
 
+        // the live render, with the real head oid and the temp paths masked: pr #1180 is merged,
+        // so its head ref is fixed, and the temp repo never fetches, so `local:` is always absent
+        then('the live refusal matches snapshot', () => {
+          expect(
+            res.stdout
+              .replace(/[0-9a-f]{40}/g, '<head-oid>')
+              .replace(/\/\S*git-branch-merge-pr-live[^\s/]*/g, '<cwd>'),
+          ).toMatchSnapshot();
+        });
+
         then('it refuses the stale local ref with exit 2, never a malfunction', () => {
           expect(res.code).toEqual(2);
           expect(res.stdout).not.toContain('MalfunctionError');

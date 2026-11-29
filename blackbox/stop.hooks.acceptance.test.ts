@@ -169,4 +169,47 @@ describe('the mechanic Stop hooks, via the linked role', () => {
       });
     });
   });
+
+  given('[case4] a repo whose patch entry names a patch file that is absent', () => {
+    const scene = useBeforeAll(async () => {
+      const dir = await genTestDir({ slug: 'stop-hooks-acceptance-patch-unbacked' });
+      fs.writeFileSync(
+        path.join(dir, 'package.json'),
+        JSON.stringify(
+          {
+            name: 'surf-shop',
+            version: '0.0.0',
+            pnpm: {
+              patchedDependencies: {
+                'is-odd@3.0.1': 'patches/is-odd@3.0.1.patch',
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      );
+      return { dir };
+    });
+
+    when('[t0] the clone stops', () => {
+      const result = useThen('the patch stop hook runs', async () =>
+        invokeHook({
+          hookName: 'stop.git-package-patch.sh',
+          stdin: STOP_PAYLOAD,
+          cwd: scene.dir,
+        }),
+      );
+      then('it exits 0, so the stop is never blocked', () => {
+        expect(result.code).toBe(0);
+      });
+      then('it nudges the clone to repair the patch, with the command', () => {
+        expect(result.stdout).toContain('is-odd@3.0.1: unbacked');
+        expect(result.stdout).toContain('rhx git.package.patch');
+      });
+      then('the nudge matches snapshot', () => {
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+  });
 });

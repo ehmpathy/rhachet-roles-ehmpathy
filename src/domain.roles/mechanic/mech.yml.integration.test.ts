@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { given, then, when } from 'test-fns';
+import { given, then, useBeforeAll, when } from 'test-fns';
 import { parse } from 'yaml';
 
 import { ROLE_MECHANIC } from './getMechanicRole';
@@ -15,13 +15,6 @@ import { ROLE_MECHANIC } from './getMechanicRole';
  */
 describe('mech.yml', () => {
   const mechPath = path.join(__dirname, 'mech.yml');
-  // .note = yaml parse returns unknown; the cast reads the file as nested records, and each
-  //         assertion below reads its keys apart, so a shape drift shows as a red key list
-  const mech = parse(fs.readFileSync(mechPath, 'utf-8')) as Record<
-    string,
-    Record<string, Record<string, unknown>>
-  >;
-  const lines = Object.entries(mech.hook ?? {});
 
   const KEYS_ROOT = ['breach', 'hook', 'cron', 'daemon', 'skill'];
   const KEYS_LINE = [
@@ -58,24 +51,34 @@ describe('mech.yml', () => {
     })),
   );
 
-  // the declared hooks, as their mech lines restate them
-  const hooksOfLines = lines.map(([, line]) => {
-    const [event, matcher] = String(line.on).split(' ');
-    return {
-      event,
-      run: line.run,
-      matcher: matcher ?? null,
-      when: line.when ?? null,
-      timeoutSeconds: line.timeout,
-    };
-  });
-
   given('[case1] the mechanic mech.yml', () => {
+    // the act: read and parse the file, then restate each line in the shape a declared hook takes
+    const scene = useBeforeAll(async () => {
+      // .note = yaml parse returns unknown; the cast reads the file as nested records, and each
+      //         assertion below reads its keys apart, so a shape drift shows as a red key list
+      const mech = parse(fs.readFileSync(mechPath, 'utf-8')) as Record<
+        string,
+        Record<string, Record<string, unknown>>
+      >;
+      const lines = Object.entries(mech.hook ?? {});
+      const hooksOfLines = lines.map(([, line]) => {
+        const [event, matcher] = String(line.on).split(' ');
+        return {
+          event,
+          run: line.run,
+          matcher: matcher ?? null,
+          when: line.when ?? null,
+          timeoutSeconds: line.timeout,
+        };
+      });
+      return { mech, lines, hooksOfLines };
+    });
+
     when('[t0] its keys are read', () => {
       then(
         'the root names only the sections and caps the contract admits',
         () => {
-          const rootUnknown = Object.keys(mech).filter(
+          const rootUnknown = Object.keys(scene.mech).filter(
             (key) => !KEYS_ROOT.includes(key) && !key.startsWith('max.'),
           );
           expect(rootUnknown).toEqual([]);
@@ -83,14 +86,14 @@ describe('mech.yml', () => {
       );
 
       then('the file has a hook section with at least one line', () => {
-        expect(lines.length).toBeGreaterThan(0);
+        expect(scene.lines.length).toBeGreaterThan(0);
       });
 
       then(
         'every timeout, declared and restated, is a whole number of seconds',
         () => {
           // a NaN equals a NaN under toEqual, so a malformed timeout on both sides would compare clean
-          const timeoutsMalformed = [...hooksDeclared, ...hooksOfLines]
+          const timeoutsMalformed = [...hooksDeclared, ...scene.hooksOfLines]
             .filter((hook) => !Number.isInteger(hook.timeoutSeconds))
             .map((hook) => `${hook.event} ${hook.run}`);
           expect(timeoutsMalformed).toEqual([]);
@@ -98,7 +101,7 @@ describe('mech.yml', () => {
       );
 
       then('each line names only the keys the contract admits', () => {
-        const keysUnknown = lines.flatMap(([name, line]) =>
+        const keysUnknown = scene.lines.flatMap(([name, line]) =>
           Object.keys(line)
             .filter((key) => !KEYS_LINE.includes(key))
             .map((key) => `${name}.${key}`),
@@ -109,7 +112,7 @@ describe('mech.yml', () => {
       then(
         'each `on:` names a rhachet event word, never a claude event',
         () => {
-          const eventsUnknown = hooksOfLines
+          const eventsUnknown = scene.hooksOfLines
             .map((hook) => hook.event)
             .filter(
               (event) =>
@@ -128,16 +131,16 @@ describe('mech.yml', () => {
         () => {
           const asKey = (hook: { event: unknown; run: unknown }) =>
             `${hook.event} ${hook.run}`;
-          expect(hooksOfLines.map(asKey).sort()).toEqual(
+          expect(scene.hooksOfLines.map(asKey).sort()).toEqual(
             hooksDeclared.map(asKey).sort(),
           );
-          expect(hooksOfLines).toHaveLength(hooksDeclared.length);
+          expect(scene.hooksOfLines).toHaveLength(hooksDeclared.length);
         },
       );
 
       then('each line restates its hook matcher, moment, and timeout', () => {
         const byRun = new Map(hooksDeclared.map((hook) => [hook.run, hook]));
-        hooksOfLines.forEach((hook) =>
+        scene.hooksOfLines.forEach((hook) =>
           expect(hook).toEqual(byRun.get(String(hook.run))),
         );
       });
@@ -147,7 +150,7 @@ describe('mech.yml', () => {
       then(
         'it is inert: no line drops, replaces, denies, or declares a cost bound',
         () => {
-          const lever = lines
+          const lever = scene.lines
             .filter(
               ([, line]) =>
                 line.drop !== undefined ||
@@ -166,7 +169,7 @@ describe('mech.yml', () => {
       then(
         'every tool gate is marked safety, so a quarantine marker never skips it',
         () => {
-          const gatesUnmarked = lines
+          const gatesUnmarked = scene.lines
             .filter(([, line]) => String(line.on).startsWith('onTool'))
             .filter(([, line]) => line.safety !== true)
             .map(([name]) => name);
@@ -177,7 +180,7 @@ describe('mech.yml', () => {
       then(
         'no boot, talk, or stop line is marked safety; each may be skipped',
         () => {
-          const markedOffGate = lines
+          const markedOffGate = scene.lines
             .filter(([, line]) => !String(line.on).startsWith('onTool'))
             .filter(([, line]) => line.safety === true)
             .map(([name]) => name);
@@ -186,7 +189,7 @@ describe('mech.yml', () => {
       );
 
       then('each line says why it exists', () => {
-        const whyAbsent = lines
+        const whyAbsent = scene.lines
           .filter(([, line]) => !String(line.why ?? '').trim())
           .map(([name]) => name);
         expect(whyAbsent).toEqual([]);

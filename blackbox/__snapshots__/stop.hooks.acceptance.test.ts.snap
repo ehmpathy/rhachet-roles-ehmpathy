@@ -5,3 +5,19 @@ exports[`the mechanic Stop hooks, via the linked role given: [case1] a clone wit
    └─ surfer-kai commented: so where are we at?
 "
 `;
+
+exports[`the mechanic Stop hooks, via the linked role given: [case4] a repo whose patch entry names a patch file that is absent when: [t0] the clone stops then: the nudge matches snapshot 1`] = `
+"🐢 heads up, a local patch needs repair
+
+🐚 git.package.patch get
+   ├─ is-odd@3.0.1: unbacked
+   │  ├─ reason: the entry names patches/is-odd@3.0.1.patch, which is absent
+   │  ├─ patch: patches/is-odd@3.0.1.patch
+   │  ├─ entry: package.json
+   │  ├─ note: absent
+   │  └─ repair
+   │     └─ rhx git.package.patch del --package is-odd@3.0.1 --mode apply
+   └─ upgrade-safe: no (pnpm-workspace.yaml lacks allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch fails pnpm install
+      └─ repair: add allowUnusedPatches: true + ignorePatchFailures: true to pnpm-workspace.yaml
+"
+`;
