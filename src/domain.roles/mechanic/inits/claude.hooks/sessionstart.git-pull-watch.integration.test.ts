@@ -455,12 +455,17 @@ describe('sessionstart.git-pull-watch.sh', () => {
               ).toHaveLength(1);
             },
           );
-          then('the watch of the other key stays, for that key', () => {
-            const left = scene.getAllWatchRecords();
-            expect(left).toHaveLength(1);
-            expect(left[0]!.key).toMatch(/^5\.5\.5\+/);
-            expect(left[0]!.record.pr).toEqual(312);
-          });
+          then(
+            'the live daemon takes the orphan of the other key, then ends it: no clone lives at its root (#1563)',
+            () => {
+              // a key with no live daemon is older than any, so the one daemon of the box takes it
+              const left = scene.getAllWatchRecords();
+              expect(left.filter((one) => /^5\.5\.5\+/.test(one.key))).toEqual(
+                [],
+              );
+              expect(left).toEqual([]);
+            },
+          );
         },
       );
 

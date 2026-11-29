@@ -48,7 +48,7 @@ exports[`git.pull.watch delivery given: [case7] an alert due while the clone is 
 exports[`git.pull.watch delivery given: [case7] an alert due while the clone is busy, at a modal, then free when: [t1] the clone frees up; the next try is taken then: the alert is delivered once, marked as held 1`] = `
 "🐢 bummer dude...
 
-🐚 git.pull.watch — ci failed on #1220 (held <n> ticks; you were busy)
+🐚 git.pull.watch — ci failed on #1220 (held <n> tries; you were busy)
    ├─ pr: ehmpathy/surf-demo#1220
    ├─ check: test-integration (failure)
    ├─ head: sha-122
@@ -88,13 +88,13 @@ exports[`git.pull.watch delivery given: [case7c] a pr that merges while the clon
 exports[`git.pull.watch delivery given: [case7c] a pr that merges while the clone is busy when: [t1] the clone frees up; the next try is taken then: the closure is delivered once, marked as held 1`] = `
 "🐢 cowabunga!
 
-🐚 git.pull.watch — #1220 merged; watch ended (held <n> ticks; you were busy)"
+🐚 git.pull.watch — #1220 merged; watch ended (held <n> tries; you were busy)"
 `;
 
 exports[`git.pull.watch delivery given: [case7d] a failure and a merge in one tick, while the clone is busy when: [t0] the alert is held a tick, then the clone frees up then: the events lead, the closure follows, one held mark atop 1`] = `
 "🐢 bummer dude...
 
-🐚 git.pull.watch — ci failed on #1220 (held <n> ticks; you were busy)
+🐚 git.pull.watch — ci failed on #1220 (held <n> tries; you were busy)
    ├─ pr: ehmpathy/surf-demo#1220
    ├─ check: test-unit (failure)
    ├─ head: sha-122

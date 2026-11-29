@@ -621,15 +621,39 @@ set_watch_outbox_entry_held() {
   drop_watch_lock "$KEY_DIR"
 }
 
+# .what = the name of the in-memory variable that holds an outbox entry's next try tick
+# .why  = bash 3 (macos) has no assoc array; one variable per entry, named from its file
+as_watch_outbox_rest_var() {
+  local base="${1##*/}"
+  echo "WATCH_ENTRY_REST_${base//[^a-zA-Z0-9]/_}"
+}
+
+# .what = after a refused try, rest the entry: the gap doubles per try from the third, up to 32 ticks
+# .why  = tries 1 and 2 retry at the next tick, so a brief busy screen costs naught; past
+#         that, a screen that keeps its refusal costs one child per gap, not one per tick
+# usage: set_watch_outbox_entry_rest <rest_var> <tries>
+set_watch_outbox_entry_rest() {
+  local rest_var="$1" tries="$2" step
+  [[ $tries -ge 3 ]] || return 0
+  step=$((tries - 2))
+  [[ $step -gt 5 ]] && step=5
+  printf -v "$rest_var" '%s' "$((TICKS_DONE + (1 << step)))"
+}
+
 # .what = deliver each outbox entry, oldest first; drop the watches whose clone died
 # .why  = a refused alert waits for the clone, never forced (F8); oldest first
 #         keeps the clone's read in the order events happened
 # .note = a watch marked ended is deleted once its outbox is empty
 set_watch_outbox_drained() {
-  local entry stem record root serial watch_id text tries rc held="" held_cause=""
+  local entry stem record root serial watch_id text tries rc held="" held_cause="" rest_var
   # .note = the entries ride fd 4, so no read in the loop can drain them from stdin
   while IFS= read -r -u 4 entry; do
     [[ -f "$entry" ]] || continue
+    # a held alert past its second refusal rests between tries (#1563): each try is a node
+    # `clone say` child, and a screen that refused it refuses the same each tick. the rest
+    # lives in memory, so a rested entry costs no read, and a restarted daemon tries each once
+    rest_var="$(as_watch_outbox_rest_var "$entry")"
+    [[ ${!rest_var:-0} -gt $TICKS_DONE ]] && continue
     stem="$(as_watch_record_stem_of_outbox_entry "$entry")"
     record="$(as_watch_record_path "$KEY_DIR" "$stem.json")"
     # an entry whose watch is gone has no clone to reach
@@ -644,6 +668,7 @@ set_watch_outbox_drained() {
     # a clone that held one alert this tick holds the rest too: its later alerts
     # wait in order, and a wedged clone costs one bound per tick, not one per alert
     if [[ $'\n'"$held"$'\n' == *$'\n'"$serial"$'\n'* ]]; then
+      set_watch_outbox_entry_rest "$rest_var" "$((tries + 1))"
       set_watch_outbox_entry_held "$entry" "$((tries + 1))" "$held_cause"
       continue
     fi
@@ -664,8 +689,9 @@ set_watch_outbox_drained() {
     held="$held"$'\n'"$serial"
     held_cause="$WATCH_SAY_CAUSE"
     tries=$((tries + 1))
+    set_watch_outbox_entry_rest "$rest_var" "$tries"
     set_watch_outbox_entry_held "$entry" "$tries" "$held_cause"
-    [[ $((tries % 10)) -eq 0 ]] && log_watch "alert for $stem held $tries ticks"
+    [[ $((tries % 10)) -eq 0 ]] && log_watch "alert for $stem held $tries tries"
   done 4< <(get_all_watch_outbox_entries)
 
   # a watch that ended leaves once its last alert is out
@@ -1003,12 +1029,22 @@ set_watch_record_stolen() {
 # .note = "this key would serve it" is `is_watch_record_servable_by_key`, the rule the
 #         SessionStart hook counts by, so a record the hook spawned a daemon for is a
 #         record this pass takes
+# .note = one daemon per box (#1563): a key dir whose daemon is older than this one hands over
+#         every watch, not only the servable ones, and its daemon is then retired by
+#         stop_watch_daemon_pid; the root-gone reap and the unreadable hold still come first
 set_watch_records_stolen() {
-  local dir record root slug watch_id
+  local dir record root slug watch_id other older
   # each pass reads each root's key afresh, once
   WATCH_ROOT_KEY_MEMO=""
   while IFS= read -r dir; do
     [[ -n "$dir" && "$dir" != "$KEY_DIR" ]] || continue
+    other="$(as_watch_key_from_dir "$dir")"
+    # a dir with no record and no daemon needs no judgment
+    if ! has_watch_records_in "$dir" && [[ ! -f "$dir/daemon.pid" ]]; then
+      continue
+    fi
+    older=false
+    is_watch_key_older "$other" "$dir" && older=true
     while IFS= read -r record; do
       [[ -n "$record" ]] || continue
       root="" slug="" watch_id=""
@@ -1024,10 +1060,64 @@ set_watch_records_stolen() {
           || log_watch "lock of $dir timed out; $(basename "$record") stays until the next tick"
         continue
       fi
-      is_watch_record_servable_by_key "$record" "$KEY" || continue
+      [[ "$older" == true ]] || is_watch_record_servable_by_key "$record" "$KEY" || continue
       set_watch_record_stolen "$record" "$root" "$slug" "$watch_id"
     done < <(get_all_watch_records "$dir")
+    # an older daemon left with no record is retired: one daemon per box
+    [[ "$older" == true ]] && set_watch_daemon_retired_if_idle "$dir" "$other"
   done < <(get_all_watch_key_dirs)
+  return 0
+}
+
+# .what = stop the daemon of an older key dir once it holds no watch, and clear its pid record
+# .why  = an older daemon with zero watches would exit at its own next tick, but a daemon of
+#         older code may never run that exit; four such daemons held one box at 212 births in 10s
+# .note = stop_watch_daemon_pid signals only a pid the probe proves is that key's daemon (F11)
+set_watch_daemon_retired_if_idle() {
+  local dir="$1" key="$2" pid
+  has_watch_records_in "$dir" && return 0
+  pid="$(get_watch_daemon_pid "$dir")"
+  [[ -n "$pid" ]] || return 0
+  is_watch_daemon_pid "$pid" "$key" || return 0
+  log_watch "retire daemon pid $pid of v$key: its watches are taken"
+  stop_watch_daemon_pid "$pid" "$key"
+  take_watch_lock "$dir" || { log_watch "lock of $dir timed out; its pid record clears next tick"; return 0; }
+  [[ "$(get_watch_daemon_pid "$dir")" == "$pid" ]] && rm -f "$dir/daemon.pid"
+  drop_watch_lock "$dir"
+  return 0
+}
+
+# .what = is the daemon of another key older than this one? 0 yes (this one takes over) · 1 no
+# .why  = one daemon per box: the newer takes the watches of the older, and the older exits.
+#         order: a dev build (0.0.0) outranks a release; else the higher version; at one
+#         version, the later boot. a key with no live daemon is older than any
+# .note = a pid that `ps` cannot name counts as live (F11), so the order decides
+# usage: is_watch_key_older <other_key> <other_key_dir>
+is_watch_key_older() {
+  local other="$1" other_dir="$2" pid rc=0 other_ver="${1%%+*}" mine_ver="${KEY%%+*}" top boot_other boot_mine
+  pid="$(get_watch_daemon_pid "$other_dir")"
+  [[ -n "$pid" ]] || return 0
+  is_watch_daemon_pid "$pid" "$other" || rc=$?
+  [[ $rc -eq 1 ]] && return 0
+  if [[ "$other_ver" != "$mine_ver" ]]; then
+    [[ "$other_ver" == "0.0.0" ]] && return 1
+    [[ "$mine_ver" == "0.0.0" ]] && return 0
+    top="$(printf '%s\n%s\n' "$other_ver" "$mine_ver" | LC_ALL=C sort -V | tail -n1)"
+    [[ "$top" == "$mine_ver" ]]
+    return
+  fi
+  boot_other="$(jq -r '.bootedAt // ""' "$other_dir/daemon.pid" 2>/dev/null)"
+  boot_mine="$(jq -r '.bootedAt // ""' "$KEY_DIR/daemon.pid" 2>/dev/null)"
+  [[ "$boot_other" < "$boot_mine" ]]
+}
+
+# .what = does one key dir hold any watch record? no fork
+has_watch_records_in() {
+  local file
+  for file in "$1/watches"/*.json; do
+    [[ -f "$file" ]] && return 0
+  done
+  return 1
 }
 
 ######################################################################

@@ -349,9 +349,11 @@ as_watch_token_fault_text() {
 
 # .what = mark an alert as held, on its first 🐚 root line
 # .why  = a clone told the alert waited reads it as late, not as new
+# .note = the count is of refused tries, not ticks: past the second try, an entry rests
+#         between tries (set_watch_outbox_entry_rest), so ticks would overstate it
 as_watch_alert_text_held() {
   local text="$1" tries="$2"
-  printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; you were busy)" \
+  printf '%s\n' "$text" | awk -v mark=" (held $tries tries; you were busy)" \
     '!done && /^🐚 / { print $0 mark; done = 1; next } { print }'
   return 0
 }

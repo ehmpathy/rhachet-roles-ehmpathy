@@ -168,7 +168,7 @@ describe('git.pull.watch delivery', () => {
         then('the alert is delivered once, marked as held', () => {
           expect(result.says).toHaveLength(1);
           expect(result.says[0]!.text).toMatch(
-            /ci failed on #1220 \(held \d+ ticks; you were busy\)/,
+            /ci failed on #1220 \(held \d+ tries; you were busy\)/,
           );
           expect(result.says[0]!.text).toContain(
             'check: test-integration (failure)',
@@ -176,7 +176,7 @@ describe('git.pull.watch delivery', () => {
           expect(
             scene
               .asMasked(result.says[0]!.text)
-              .replace(/held \d+ ticks/, 'held <n> ticks'),
+              .replace(/held \d+ tries/, 'held <n> tries'),
           ).toMatchSnapshot();
         });
         then('the outbox is clear', () => {
@@ -189,6 +189,60 @@ describe('git.pull.watch delivery', () => {
             }).stdout,
           );
           expect(listed.daemons[0].watches[0].held).toEqual(0);
+        });
+      });
+    },
+  );
+
+  given(
+    '[case7e] a clone that withholds every try for many ticks (#1563)',
+    () => {
+      const scene = genWatchTestScene({
+        slug: 'watch-case7e',
+        repos: ['surf-demo'],
+        store: {},
+      });
+      scene.setStore((store) => {
+        store.clones[scene.roots['surf-demo']!] = [
+          {
+            serial: SERIAL_A,
+            slug: 'mechanic',
+            reachState: 'LIVE',
+            say: 'withheld',
+          },
+        ];
+      });
+      setPrOpen({ scene, repo: 'ehmpathy/surf-demo', pr: '1220' });
+      afterAll(() => scene.stopAllDaemons());
+
+      when('[t0] the alert is held for ten ticks', () => {
+        const result = useThen('the held alert backs off', async () => {
+          scene.runSkill({
+            verb: 'set',
+            args: ['--which', '1220', '--mode', 'apply'],
+            root: scene.roots['surf-demo']!,
+            serial: SERIAL_A,
+          });
+          await scene.waitForPrimed();
+          setCheckFailed({ scene, pr: '1220', id: 91, name: 'test-unit' });
+          await waitForWatch({
+            label: 'first withheld try',
+            check: () => scene.getSays().length >= 1,
+            scene,
+          });
+          await scene.waitForDaemonTicks({ ticks: 10 });
+          return { says: scene.getSays() };
+        });
+        then('it tries less than once per tick past its third try', () => {
+          // one try per tick would make 11; a doubled gap from try 3 makes about 5
+          expect(result.says.length).toBeGreaterThanOrEqual(3);
+          expect(result.says.length).toBeLessThanOrEqual(7);
+        });
+        then('each try was withheld, and none forced', () => {
+          expect(result.says.every((say) => say.verdict === 'withheld')).toBe(
+            true,
+          );
+          expect(result.says.every((say) => !say.force)).toBe(true);
         });
       });
     },
@@ -279,12 +333,12 @@ describe('git.pull.watch delivery', () => {
       then('the closure is delivered once, marked as held', () => {
         expect(result.says).toHaveLength(1);
         expect(result.says[0]!.text).toMatch(
-          /#1220 merged; watch ended \(held \d+ ticks; you were busy\)/,
+          /#1220 merged; watch ended \(held \d+ tries; you were busy\)/,
         );
         expect(
           scene
             .asMasked(result.says[0]!.text)
-            .replace(/held \d+ ticks/, 'held <n> ticks'),
+            .replace(/held \d+ tries/, 'held <n> tries'),
         ).toMatchSnapshot();
       });
     });
@@ -350,7 +404,7 @@ describe('git.pull.watch delivery', () => {
           expect(
             scene
               .asMasked(result.says[0]!.text)
-              .replace(/held \d+ ticks/, 'held <n> ticks'),
+              .replace(/held \d+ tries/, 'held <n> tries'),
           ).toMatchSnapshot();
         });
       });
