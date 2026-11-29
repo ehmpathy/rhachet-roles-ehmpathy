@@ -23,7 +23,10 @@ GET_SH="$PKG_DIR/skills/git.package.patch/git.package.patch.get.sh"
 
 # .note = a hook never fails the stop: an absent skill is named, then exit 0
 [[ -f "$GET_SH" ]] || {
-  ABSENT="💥 MalfunctionError: ${0##*/} could not find $GET_SH; local patches go unchecked
+  ABSENT="🐢 bummer dude...
+
+🐚 stop.git-package-patch
+   └─ 💥 MalfunctionError: could not find $GET_SH; local patches go unchecked
 
 🥥 did you know?
    └─ ask your human to run rhx init at the repo root, in their own shell"

@@ -564,4 +564,67 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
       },
     );
   });
+
+  given('[case5] a role install whose absorbed chain lib is absent', () => {
+    const scene = useBeforeAll(async () => {
+      // a copy of the hook dir with every shell file but the chain lib, as a partial install leaves it
+      const hooksDir = genTempDir({ slug: 'check-permissions-head-nochain' });
+      fs.readdirSync(HOOKS_DIR)
+        .filter((name) => name.endsWith('.sh'))
+        .filter((name) => name !== '_absorbed.chain.lib.sh')
+        .forEach((name) =>
+          fs.copyFileSync(
+            path.join(HOOKS_DIR, name),
+            path.join(hooksDir, name),
+          ),
+        );
+      const repoDir = genTempDir({
+        slug: 'check-permissions-head-nochain-repo',
+        git: true,
+      });
+      fs.mkdirSync(path.join(repoDir, '.claude'), { recursive: true });
+      fs.writeFileSync(
+        path.join(repoDir, '.claude', 'settings.json'),
+        JSON.stringify({ permissions: { allow: ALLOW } }),
+      );
+      return { hooksDir, repoDir };
+    });
+
+    when('[t0] a doubt-shaped command reaches the chain', () => {
+      const res = useBeforeAll(async () => {
+        const { CLAUDE_CONFIG_DIR: _configDir, ...envRest } = process.env;
+        const result = spawnSync(
+          'bash',
+          [path.join(scene.hooksDir, 'pretooluse.check-permissions.sh')],
+          {
+            cwd: scene.repoDir,
+            input: asPayload({ command: 'echo $(ls)' }),
+            encoding: 'utf-8', // node api param name
+            env: { ...envRest, HOME: path.join(scene.repoDir, 'home') },
+          },
+        );
+        return {
+          code: result.status ?? 1,
+          stdout: result.stdout ?? '',
+          stderr: result.stderr ?? '',
+        };
+      });
+
+      then('it exits 2: the command stays blocked', () => {
+        expect(res.code).toEqual(2);
+      });
+
+      then('it names the absent lib and the reinstall, on both streams', () => {
+        expect(res.stdout).toContain('check-permissions could not load');
+        expect(res.stdout).toContain('reinstall the mechanic role');
+        expect(res.stderr).toEqual(res.stdout);
+      });
+
+      then('the render matches snapshot', () => {
+        expect(
+          res.stdout.split(scene.hooksDir).join('<hooks>'),
+        ).toMatchSnapshot();
+      });
+    });
+  });
 });

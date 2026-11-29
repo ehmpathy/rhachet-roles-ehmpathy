@@ -24,3 +24,10 @@ exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whos
 
 "
 `;
+
+exports[`pretooluse.check-permissions.sh · fast head given: [case5] a role install whose absorbed chain lib is absent when: [t0] a doubt-shaped command reaches the chain then: the render matches snapshot 1`] = `
+"
+💥 MalfunctionError: check-permissions could not load <hooks>/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role
+
+"
+`;

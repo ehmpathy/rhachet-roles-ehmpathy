@@ -8,12 +8,12 @@
 #         - avoid context-switching to browser
 #
 # usage:
-#   show.gh.action.logs.sh --flow "test"                # failed logs from latest test run
-#   show.gh.action.logs.sh --flow "ci" --full           # show full logs (not just failed)
-#   show.gh.action.logs.sh --flow "test" --scope "unit" # filter to jobs matching "unit"
-#   show.gh.action.logs.sh --run-id 12345678            # view specific run by id
-#   show.gh.action.logs.sh --flow "test" --watch        # watch in-progress run
-#   show.gh.action.logs.sh --flow "test" --web          # open in browser instead
+#   rhx show.gh.action.logs --flow "test"                # failed logs from latest test run
+#   rhx show.gh.action.logs --flow "ci" --full           # show full logs (not just failed)
+#   rhx show.gh.action.logs --flow "test" --scope "unit" # filter to jobs matching "unit"
+#   rhx show.gh.action.logs --run-id 12345678            # view specific run by id
+#   rhx show.gh.action.logs --flow "test" --watch        # watch in-progress run
+#   rhx show.gh.action.logs --flow "test" --web          # open in browser instead
 #
 # guarantee:
 #   - uses gh cli (must be authenticated)
@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --help|-h)
-      echo "usage: show.gh.action.logs.sh --flow <name> [options]"
+      echo "usage: rhx show.gh.action.logs --flow <name> [options]"
       echo ""
       echo "required:"
       echo "  --flow, -f <name>       workflow name (e.g., 'test', 'ci')"
@@ -96,7 +96,7 @@ done
 # require flow unless run-id specified
 if [[ -z "$FLOW" && -z "$RUN_ID" ]]; then
   echo "✋ error: --flow is required"
-  echo "   usage: show.gh.action.logs.sh --flow <name> [options]"
+  echo "   usage: rhx show.gh.action.logs --flow <name> [options]"
   echo "   run with --help for more info"
   exit 2
 fi

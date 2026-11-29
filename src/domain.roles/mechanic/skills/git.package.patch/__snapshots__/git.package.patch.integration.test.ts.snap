@@ -1527,7 +1527,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
 "🐢 bummer dude...
 
 🐚 git.package.patch get
-   ├─ ✋ ConstraintError: 1 repair(s) owed; the upgrade-safe keys are absent
+   ├─ ✋ ConstraintError: 1 repair owed; the upgrade-safe keys are absent
    ├─ is-number@6.0.0: applied
    │  ├─ patch: patches/is-number@6.0.0.patch
    │  ├─ entry: pnpm-workspace.yaml
@@ -1543,7 +1543,7 @@ exports[`git.package.patch.sh given: [case10] a sealed patch on is-number@6.0.0,
 "🐢 bummer dude...
 
 🐚 git.package.patch get
-   ├─ ✋ ConstraintError: 1 repair(s) owed; a stale patch no longer applies
+   ├─ ✋ ConstraintError: 1 repair owed; a stale patch no longer applies
    ├─ is-number@6.0.0: underapplied
    │  ├─ reason: the patch targets is-number@6.0.0, but is-number@7.0.0 is installed; it fits 7.0.0, but pnpm skips it
    │  ├─ patch: patches/is-number@6.0.0.patch
@@ -1628,7 +1628,7 @@ exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with 
 "🐢 bummer dude...
 
 🐚 git.package.patch get
-   ├─ ✋ ConstraintError: 6 repair(s) owed; a stale patch no longer applies, and the upgrade-safe keys are absent
+   ├─ ✋ ConstraintError: 6 repairs owed; a stale patch no longer applies, and the upgrade-safe keys are absent
    ├─ is-number@6.0.0: obsolete
    │  ├─ reason: the installed is-number@7.0.0 already holds this change
    │  ├─ patch: patches/is-number@6.0.0.patch
@@ -1709,7 +1709,10 @@ exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with 
 `;
 
 exports[`git.package.patch.sh given: [case12] a repo with no patch at all when: [t2] the hook runs from a role install whose patch skill is absent then: the render matches its snapshot 1`] = `
-"💥 MalfunctionError: stop.git-package-patch.sh could not find <role>/skills/git.package.patch/git.package.patch.get.sh; local patches go unchecked
+"🐢 bummer dude...
+
+🐚 stop.git-package-patch
+   └─ 💥 MalfunctionError: could not find <role>/skills/git.package.patch/git.package.patch.get.sh; local patches go unchecked
 
 🥥 did you know?
    └─ ask your human to run rhx init at the repo root, in their own shell
@@ -1717,7 +1720,10 @@ exports[`git.package.patch.sh given: [case12] a repo with no patch at all when: 
 `;
 
 exports[`git.package.patch.sh given: [case12b] a repo whose package.json names patches but will not parse when: [t0] the onStop hook runs then: it never fails the stop, and names the read fault on both streams 1`] = `
-"💥 MalfunctionError: git.package.patch get could not read the patch entries
+"🐢 bummer dude...
+
+🐚 git.package.patch get
+   └─ 💥 MalfunctionError: git.package.patch get could not read the patch entries
 
 🥥 did you know?
    ├─ run it by hand to see the fault

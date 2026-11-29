@@ -3530,7 +3530,7 @@ describe('git.package.patch.sh', () => {
             () => {
               expect(result.get.exitCode).toEqual(2);
               expect(result.get.stdout).toContain(
-                '✋ ConstraintError: 1 repair(s) owed; the upgrade-safe keys are absent',
+                '✋ ConstraintError: 1 repair owed; the upgrade-safe keys are absent',
               );
               expect(result.get.stdout).not.toContain(
                 'a stale patch no longer applies',

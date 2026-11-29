@@ -110,7 +110,7 @@ trap 'on_exit_render_crash "$ROOT_LABEL"' EXIT
 say_hook_read_fault() {
   local block
   block=$(
-    echo "💥 MalfunctionError: $1"
+    printf '%s\n' "🐢 bummer dude..." "" "🐚 git.package.patch get" "   └─ 💥 MalfunctionError: $1"
     print_coconut_hint "run it by hand to see the fault" "rhx git.package.patch get"
   )
   emit_to_both_streams "$block"
@@ -288,11 +288,13 @@ if [[ "$IS_HOOK" == "true" ]]; then
   exit 0
 fi
 
-# by hand: a constraint, on both streams
+# by hand: a constraint, on both streams; one repair reads singular
+REPAIR_NOUN="repairs"
+[[ "$REPAIR_COUNT" == "1" ]] && REPAIR_NOUN="repair"
 BLOCK=$(
   print_turtle_header "bummer dude..."
   print_tree_start "$ROOT_LABEL"
-  echo "   ├─ ✋ ConstraintError: $REPAIR_COUNT repair(s) owed; $(as_repair_cause_text "$STALE_COUNT" "$TOLERANCE")"
+  echo "   ├─ ✋ ConstraintError: $REPAIR_COUNT $REPAIR_NOUN owed; $(as_repair_cause_text "$STALE_COUNT" "$TOLERANCE")"
   render_get_tree
 )
 REFUSAL_RENDERED="true"
