@@ -15,9 +15,9 @@
 #
 # guarantee:
 #   - refuses an absent --why, or an --upstream that is not a link
-#   - tags only our own orgs: an --upstream must sit in an org the git token is a member
-#     of (gh api user/memberships/orgs); a package whose repo is in one owes an --upstream,
-#     a third-party package owes none, and its note records why
+#   - tags only our own orgs: an --upstream must sit in a home org, one cloned under
+#     ~/git/<org>/ (GIT_REPO_ROOT overrides ~/git); a package whose repo is in one owes an
+#     --upstream, a third-party package owes none, and its note records why
 #   - refuses when git identity is absent (the note needs a who)
 #   - refuses an --edit-dir outside the tree (literal, .., or symlink)
 #   - refuses an edit dir that holds another package or version than --package names
@@ -50,7 +50,7 @@ show_usage() {
   print_tree_branch "flags"
   print_tree_child "--package    (required) the dependency whose edit dir to seal"
   print_tree_child "--why        (required) why the patch is needed, one line; or @stdin to pipe it"
-  print_tree_child "--upstream   (our own packages) the issue or pr where the real fix is queued, in an org the git token is a member of; a third-party package takes none"
+  print_tree_child "--upstream   (our own packages) the issue or pr where the real fix is queued, in an org cloned under ~/git/; a third-party package takes none"
   print_tree_child "--edit-dir   (optional) the dir begin opened; default $EDIT_DIR_BASE_REL/<name>@<version>; must sit inside the tree"
   print_tree_child "--mode       (optional) plan (default) previews; apply seals" false true
   print_tree_branch "examples" true
@@ -317,7 +317,7 @@ fi
   "open one first"$'\n'"$(as_open_cmd "$PACKAGE_NAME" "$EDIT_DIR_ARG")"
 
 ######################################################################
-# gate 7.1: upstream org — tag only an org the git token is a member of
+# gate 7.1: upstream org — tag only a home org, one cloned under ~/git/<org>/
 # .why  = an upstream link sends a crew to file there; a third party's
 #         tracker is never ours to fill, so only our own orgs are tagged
 ######################################################################
@@ -325,22 +325,15 @@ REPOSITORY=$(get_package_repository "$REPO_ROOT" "$PACKAGE_NAME" "$PACKAGE_VERSI
   || refuse_malfunction "$ROOT_LABEL" "the package.json of $PACKAGE_NAME@$PACKAGE_VERSION cannot be read" "$REPOSITORY"
 PACKAGE_ORG=$(as_github_org_of_repository "$REPOSITORY")
 UPSTREAM_ORG=$(as_github_org_of_link "$UPSTREAM")
-MEMBER_ORGS=""
-if [[ -n "$UPSTREAM" || -n "$PACKAGE_ORG" ]]; then
-  MEMBER_ORGS=$(get_all_member_orgs) || refuse_constraint "$ROOT_LABEL" \
-    "could not read the orgs the git token is a member of; the upstream rule needs them" \
-    "check the token gh uses, and that it may read org memberships, then rerun this set"$'\n'"gh auth refresh --scopes read:org" \
-    "gh: $(as_last_line "$MEMBER_ORGS")"
-fi
 
 # an upstream given must sit in one of our orgs
-[[ -z "$UPSTREAM" ]] || is_org_listed "$UPSTREAM_ORG" "$MEMBER_ORGS" || refuse_constraint "$ROOT_LABEL" \
-  "--upstream is in ${UPSTREAM_ORG:-no github org}, which the git token is not a member of; we tag only our own orgs" \
-  "$(as_upstream_org_fix "$PACKAGE_ORG" "$MEMBER_ORGS")"$'\n'"$(as_seal_apply_cmd "$PACKAGE_NAME@$PACKAGE_VERSION" "$EDIT_DIR_ARG" "$WHY" "$(as_upstream_hint_for "$PACKAGE_ORG" "$MEMBER_ORGS")")" \
+[[ -z "$UPSTREAM" ]] || is_home_org "$UPSTREAM_ORG" || refuse_constraint "$ROOT_LABEL" \
+  "--upstream is in ${UPSTREAM_ORG:-no github org}, which is not cloned under ~/git/; we tag only our own orgs" \
+  "$(as_upstream_org_fix "$PACKAGE_ORG")"$'\n'"$(as_seal_apply_cmd "$PACKAGE_NAME@$PACKAGE_VERSION" "$EDIT_DIR_ARG" "$WHY" "$(as_upstream_hint_for "$PACKAGE_ORG")")" \
   "given: $UPSTREAM"
 
 # a package whose own repo is one of ours owes its upstream there
-if is_org_listed "$PACKAGE_ORG" "$MEMBER_ORGS"; then
+if is_home_org "$PACKAGE_ORG"; then
   [[ -n "$UPSTREAM" ]] || refuse_constraint "$ROOT_LABEL" "--upstream is required" \
     "add --upstream '<issue-url>' — an issue or pr url in $PACKAGE_ORG, where the real fix is queued"$'\n'"$UPSTREAM_FIX_CMD"
 fi
@@ -349,7 +342,7 @@ fi
 NOTE_UPSTREAM="$UPSTREAM"
 UPSTREAM_HINT="$UPSTREAM"
 if [[ -z "$UPSTREAM" ]]; then
-  NOTE_UPSTREAM=$(as_upstream_none "$PACKAGE_ORG")
+  NOTE_UPSTREAM=$(as_upstream_none)
   UPSTREAM_HINT="@none"
 fi
 

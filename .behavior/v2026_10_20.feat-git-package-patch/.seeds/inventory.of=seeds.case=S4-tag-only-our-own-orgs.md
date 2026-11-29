@@ -8,9 +8,9 @@
 
 ## .settled
 
-- an upstream link is tagged only in an org the git token is an active member of
+- an upstream link is tagged only in one of our own orgs
 - a third party's tracker is never tagged, so no crew files an issue there to earn a link
-- membership is read from the token itself, never from a list a crew could widen by hand
+- which orgs are ours is read from a record, never a list a crew types; S5 names the record
 
 ## .landed
 

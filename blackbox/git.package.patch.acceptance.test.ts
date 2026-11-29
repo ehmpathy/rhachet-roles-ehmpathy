@@ -15,9 +15,10 @@ import { genTestDir } from './.test/invokeHook';
  */
 
 const REPO_ROOT = path.join(__dirname, '..');
-// is-number is a third party (jonschlinkert); its upstream is a tracker issue in our own org
+// is-number is a third party; its upstream is a tracker issue in our own org
 const UPSTREAM = 'https://github.com/ehmpathy/reef/issues/42';
-const UPSTREAM_THIRD_PARTY = 'https://github.com/jonschlinkert/is-number/issues/42';
+// a fake third party: an org absent from the home git root
+const UPSTREAM_THIRD_PARTY = 'https://github.com/ehm-beaver/reef/issues/42';
 const WHY = 'reef fix: treat a numeric string with whitespace as not a number';
 const EDIT_DIR_REL = 'node_modules/.pnpm_patches/is-number@7.0.0';
 const PATCH_REL = 'patches/is-number@7.0.0.patch';
@@ -105,27 +106,16 @@ const genSealRepo = async (input: {
 };
 
 /**
- * .what = a bin dir whose gh answers the token's org memberships with ehmpathy alone
- * .mock = gh api user/memberships/orgs
- * .why = the ci token is an actions installation token, which cannot read a user's org
- *        memberships, so a real call would refuse every seal that names an upstream
- * .real = any seal run by a crew whose gh is logged in
+ * .what = a home git root whose only org is ehmpathy, with one cloned repo
+ * .why = the seal reads ~/git/<org>/ to decide which orgs are ours; the suite points
+ *        GIT_REPO_ROOT here, so the host's own clones never decide a case
  */
-const getFakeGhBinDir = (() => {
+const getHomeGitRoot = (() => {
   const memo: { dir: string | null } = { dir: null };
   return (): string => {
     if (memo.dir) return memo.dir;
-    const dir = genTempDir({ slug: 'gpp-acceptance-fake-gh' });
-    fs.writeFileSync(
-      path.join(dir, 'gh'),
-      [
-        '#!/usr/bin/env bash',
-        '[[ "$*" == "api --method GET user/memberships/orgs "* ]] || { echo "fake gh: unexpected call: $*" >&2; exit 1; }',
-        'echo ehmpathy',
-        '',
-      ].join('\n'),
-    );
-    fs.chmodSync(path.join(dir, 'gh'), 0o755);
+    const dir = genTempDir({ slug: 'gpp-acceptance-home-git' });
+    fs.mkdirSync(path.join(dir, 'ehmpathy', 'reef', '.git'), { recursive: true });
     memo.dir = dir;
     return dir;
   };
@@ -148,9 +138,10 @@ const runViaRhachet = (input: {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: {
         ...process.env,
-        PATH: [input.pnpmBinDir, getFakeGhBinDir(), process.env.PATH ?? '']
-          .filter((each) => !!each)
-          .join(path.delimiter),
+        PATH: input.pnpmBinDir
+          ? `${input.pnpmBinDir}${path.delimiter}${process.env.PATH ?? ''}`
+          : process.env.PATH,
+        GIT_REPO_ROOT: getHomeGitRoot(),
       },
       timeout: 300_000,
     },
@@ -244,7 +235,7 @@ describe('git.package.patch (acceptance)', () => {
       then('it is refused as a constraint, exit 2, on both streams: we tag only our own orgs', () => {
         expect(res.code).toBe(2);
         expect(res.stdout).toContain(
-          '✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs',
+          '✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs',
         );
         expect(res.stderr).toContain('we tag only our own orgs');
         expect(res.stdout).toContain('drop --upstream');

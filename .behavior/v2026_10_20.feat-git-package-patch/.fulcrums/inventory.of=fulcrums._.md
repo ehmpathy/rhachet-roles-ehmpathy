@@ -22,4 +22,4 @@
 | F18 | the acceptance seam proves each render shape once (exit 0, 2, 1; stderr frame; lost record); the full catalog and fault-only malfunction branches stay at integration | clean | open | 85% |
 | F19 | set picks open vs seal by `--why`/`--upstream`; get keeps check's exit 2; the human meter stays its own `uses` skill | clean | open | 85% |
 | F20 | the twin-tool rule boots as a cue inside scouts-honor, its full text as a ref, to fit the 30k cap | clean | open | 80% |
-| F21 | an upstream must sit in an org the git token is a member of; our own package owes one, a third party seals with none | clean | open | 85% |
+| F21 | an upstream must sit in a home org (cloned under `~/git/<org>/`); our own package owes one, a third party seals with none | clean | open | 85% |

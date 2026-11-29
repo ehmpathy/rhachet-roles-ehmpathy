@@ -39,7 +39,7 @@ show_usage() {
   print_tree_branch "flags"
   print_tree_child "--package    (required) the dependency, bare or @<version>"
   print_tree_child "--why        (seal) why the patch exists; @stdin reads it from a pipe"
-  print_tree_child "--upstream   (seal) the http(s) link where the upstream fix is queued; only in an org the git token is a member of, so a third-party package takes none"
+  print_tree_child "--upstream   (seal) the http(s) link where the upstream fix is queued; only in an org cloned under ~/git/, so a third-party package takes none"
   print_tree_child "--edit-dir   (optional) an in-tree dir; default node_modules/.pnpm_patches/<name>@<version>"
   print_tree_child "--mode       (optional) plan (default) or apply" false true
   print_tree_branch "examples" true

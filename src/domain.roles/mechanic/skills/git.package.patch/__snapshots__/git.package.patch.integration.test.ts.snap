@@ -78,8 +78,8 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 "🐢 bummer dude...
 
 🐚 git.package.patch set
-   ├─ ✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs
-   └─ given: https://github.com/jonschlinkert/is-number/issues/42
+   ├─ ✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs
+   └─ given: https://github.com/ehm-beaver/reef/issues/42
 
 🥥 did you know?
    ├─ this package is a third party: drop --upstream, and the note records none
@@ -107,16 +107,16 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 "
 `;
 
-exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t3.4] set (seal) runs while gh cannot read the token org memberships then: it is refused with the scope fix, exit 2, and writes naught 1`] = `
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t3.4] set (seal) runs where ~/git/ehmpathy is a lone repo, not an org of repos then: the upstream org is not a home org, so it is refused, exit 2, and writes naught 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch set
-   ├─ ✋ ConstraintError: could not read the orgs the git token is a member of; the upstream rule needs them
-   └─ gh: HTTP 403: Resource not accessible by integration
+   ├─ ✋ ConstraintError: --upstream is in ehmpathy, which is not cloned under ~/git/; we tag only our own orgs
+   └─ given: https://github.com/ehmpathy/reef/issues/42
 
 🥥 did you know?
-   ├─ check the token gh uses, and that it may read org memberships, then rerun this set
-   └─ gh auth refresh --scopes read:org
+   ├─ this package is a third party: drop --upstream, and the note records none
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --mode apply
 "
 `;
 
@@ -243,8 +243,8 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
    └─ ✋ ConstraintError: --upstream is required
 
 🥥 did you know?
-   ├─ add --upstream '<issue-url>' — an issue or pr url in jonschlinkert, where the real fix is queued
-   └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream '<issue-url>' --mode apply
+   ├─ add --upstream '<issue-url>' — an issue or pr url in ehmpathy, where the real fix is queued
+   └─ rhx git.package.patch set --package reef-wave --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream '<issue-url>' --mode apply
 "
 `;
 
@@ -689,7 +689,7 @@ exports[`git.package.patch.sh given: [case1b] a pnpm repo with is-number, a thir
    │  ├─ who: test-fns <test-fns@test.local>
    │  ├─ when: <date>
    │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
-   │  └─ upstream: none — jonschlinkert is not one of our orgs; we tag only our own
+   │  └─ upstream: none — its repo is not in one of our orgs; we tag only our own
    ├─ edit dir: removed
    ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
    └─ changed, stage all of these
@@ -1067,7 +1067,7 @@ exports[`git.package.patch.sh given: [case4] the dispatcher when: [t4] a subcomm
    ├─ flags
    │  ├─ --package    (required) the dependency, bare or @<version>
    │  ├─ --why        (seal) why the patch exists; @stdin reads it from a pipe
-   │  ├─ --upstream   (seal) the http(s) link where the upstream fix is queued; only in an org the git token is a member of, so a third-party package takes none
+   │  ├─ --upstream   (seal) the http(s) link where the upstream fix is queued; only in an org cloned under ~/git/, so a third-party package takes none
    │  ├─ --edit-dir   (optional) an in-tree dir; default node_modules/.pnpm_patches/<name>@<version>
    │  └─ --mode       (optional) plan (default) or apply
    └─ examples

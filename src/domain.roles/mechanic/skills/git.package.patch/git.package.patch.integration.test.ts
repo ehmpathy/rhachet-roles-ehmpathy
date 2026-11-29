@@ -21,37 +21,25 @@ import {
  */
 describe('git.package.patch.sh', () => {
   const scriptPath = path.join(__dirname, 'git.package.patch.sh');
-  // is-number is a third party (jonschlinkert); its upstream is a tracker issue in our own org
+  // is-number is a third party; its upstream is a tracker issue in our own org
   const UPSTREAM = 'https://github.com/ehmpathy/reef/issues/42';
-  const UPSTREAM_THIRD_PARTY =
-    'https://github.com/jonschlinkert/is-number/issues/42';
-  const WHY =
-    'reef fix: treat a numeric string with whitespace as not a number';
+  // a fake third party: an org absent from the home git root
+  const UPSTREAM_THIRD_PARTY = 'https://github.com/ehm-beaver/reef/issues/42';
 
   /**
-   * .what = put a gh on the suite's PATH that answers the token's org memberships
-   * .mock = gh api user/memberships/orgs
-   * .why = the ci token is an actions installation token, which cannot read a user's
-   *        org memberships, so a real call would refuse every seal; the orgs are
-   *        named per case via REEF_GH_ORGS (default: ehmpathy), and REEF_GH_FAIL
-   *        makes the call fail as gh does when the token lacks the scope
-   * .real = any seal run by a crew whose gh is logged in; the parse of gh's own
-   *         --jq output is the only part the fake skips
+   * .what = a home git root whose only org is ehmpathy, with one cloned repo
+   * .why = the seal reads ~/git/<org>/ to decide which orgs are ours; the suite
+   *        points GIT_REPO_ROOT here, so the host's own clones never decide a case
    */
-  const setFakeGhMemberOrgs = (input: { binDir: string }): void => {
-    const ghPath = path.join(input.binDir, 'gh');
-    fs.writeFileSync(
-      ghPath,
-      [
-        '#!/usr/bin/env bash',
-        '[[ "$*" == "api --method GET user/memberships/orgs "* ]] || { echo "fake gh: unexpected call: $*" >&2; exit 1; }',
-        '[[ -z "${REEF_GH_FAIL:-}" ]] || { echo "HTTP 403: Resource not accessible by integration" >&2; exit 1; }',
-        'printf "%s\\n" ${REEF_GH_ORGS:-ehmpathy}',
-        '',
-      ].join('\n'),
-    );
-    fs.chmodSync(ghPath, 0o755);
+  const genHomeGitRoot = (): string => {
+    const root = genTempDir({ slug: 'git-package-patch-home-git' });
+    fs.mkdirSync(path.join(root, 'ehmpathy', 'reef', '.git'), {
+      recursive: true,
+    });
+    return root;
   };
+  const WHY =
+    'reef fix: treat a numeric string with whitespace as not a number';
 
   /**
    * .what = install this repo's pinned pnpm into a temp tools dir
@@ -83,11 +71,12 @@ describe('git.package.patch.sh', () => {
         stderr: install.stderr ?? null,
         hint: 'check that the npm registry is reachable from this host',
       });
-    const binDir = path.join(toolsDir, 'node_modules', '.bin');
-    setFakeGhMemberOrgs({ binDir });
-    return binDir;
+    return path.join(toolsDir, 'node_modules', '.bin');
   };
-  const tools = useBeforeAll(async () => ({ binDir: genPnpmToolsBinDir() }));
+  const tools = useBeforeAll(async () => ({
+    binDir: genPnpmToolsBinDir(),
+    homeGitRoot: genHomeGitRoot(),
+  }));
 
   /**
    * .what = run the skill in a dir, with an optional env override
@@ -109,6 +98,7 @@ describe('git.package.patch.sh', () => {
         env: {
           ...process.env,
           PATH: `${tools.binDir}${path.delimiter}${process.env.PATH ?? ''}`,
+          GIT_REPO_ROOT: tools.homeGitRoot,
           ...input.env,
         },
         timeout: 180_000,
@@ -426,7 +416,7 @@ describe('git.package.patch.sh', () => {
         then('it names the org and the rule, and writes naught', () => {
           expect(result.exitCode).toEqual(2);
           expect(result.stdout).toContain(
-            '✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs',
+            '✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs',
           );
           expect(result.stderr).toContain('we tag only our own orgs');
           expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
@@ -468,11 +458,18 @@ describe('git.package.patch.sh', () => {
     );
 
     when(
-      '[t3.4] set (seal) runs while gh cannot read the token org memberships',
+      '[t3.4] set (seal) runs where ~/git/ehmpathy is a lone repo, not an org of repos',
       () => {
         then(
-          'it is refused with the scope fix, exit 2, and writes naught',
+          'the upstream org is not a home org, so it is refused, exit 2, and writes naught',
           () => {
+            // a lone repo at ~/git/<name> is no org (rhachet-roles-bhuild#488)
+            const loneRoot = genTempDir({
+              slug: 'git-package-patch-home-git-lone',
+            });
+            fs.mkdirSync(path.join(loneRoot, 'ehmpathy', '.git'), {
+              recursive: true,
+            });
             const result = runSkill({
               cwd: scene.dir,
               args: [
@@ -486,17 +483,11 @@ describe('git.package.patch.sh', () => {
                 '--mode',
                 'apply',
               ],
-              env: { REEF_GH_FAIL: '1' },
+              env: { GIT_REPO_ROOT: loneRoot },
             });
             expect(result.exitCode).toEqual(2);
             expect(result.stdout).toContain(
-              '✋ ConstraintError: could not read the orgs the git token is a member of',
-            );
-            expect(result.stdout).toContain(
-              'gh auth refresh --scopes read:org',
-            );
-            expect(result.stdout).toContain(
-              'gh: HTTP 403: Resource not accessible by integration',
+              '✋ ConstraintError: --upstream is in ehmpathy, which is not cloned under ~/git/; we tag only our own orgs',
             );
             expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(
               false,
@@ -752,11 +743,25 @@ describe('git.package.patch.sh', () => {
       '[t7] set (seal) runs with --upstream absent, for a package of ours',
       () => {
         then('it is refused with ConstraintError, exit 2', () => {
-          // the token is a member of is-number's org here, so is-number is ours and owes an upstream
+          // an on-disk package whose own repo sits in ehmpathy, a home org: it owes an upstream
+          const dir = genTempDir({ slug: 'git-package-patch-ours', git: true });
+          fs.writeFileSync(
+            path.join(dir, 'package.json'),
+            JSON.stringify({ name: 'reef-fixture', version: '1.0.0' }),
+          );
+          const pkgDir = path.join(dir, 'node_modules', 'reef-wave');
+          fs.mkdirSync(pkgDir, { recursive: true });
+          fs.writeFileSync(
+            path.join(pkgDir, 'package.json'),
+            JSON.stringify({
+              name: 'reef-wave',
+              version: '1.0.0',
+              repository: 'git+https://github.com/ehmpathy/reef-wave.git',
+            }),
+          );
           const result = runSkill({
-            cwd: scene.dir,
-            args: ['set', '--package', 'is-number', '--why', WHY],
-            env: { REEF_GH_ORGS: 'ehmpathy jonschlinkert' },
+            cwd: dir,
+            args: ['set', '--package', 'reef-wave', '--why', WHY],
           });
           expect(result.exitCode).toEqual(2);
           expect(result.stdout).toContain(
@@ -766,9 +771,11 @@ describe('git.package.patch.sh', () => {
           expect(result.stdout).toContain(
             `--why '${WHY}' --upstream '<issue-url>' --mode apply`,
           );
-          expect(result.stdout).toContain("add --upstream '<issue-url>'");
+          expect(result.stdout).toContain(
+            "add --upstream '<issue-url>' — an issue or pr url in ehmpathy",
+          );
           expect(
-            asStableOutput({ stdout: result.stdout, dir: scene.dir }),
+            asStableOutput({ stdout: result.stdout, dir }),
           ).toMatchSnapshot();
         });
       },
@@ -1655,10 +1662,10 @@ describe('git.package.patch.sh', () => {
               'utf-8',
             );
             expect(note).toContain(
-              '- upstream: none — jonschlinkert is not one of our orgs; we tag only our own',
+              '- upstream: none — its repo is not in one of our orgs; we tag only our own',
             );
             expect(result.stdout).toContain(
-              'upstream: none — jonschlinkert is not one of our orgs; we tag only our own',
+              'upstream: none — its repo is not in one of our orgs; we tag only our own',
             );
             expectStableSnapshot({ result, dir: scene.dir });
           },

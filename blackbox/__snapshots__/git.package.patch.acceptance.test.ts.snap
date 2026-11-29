@@ -25,8 +25,8 @@ exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-num
 🐢 bummer dude...
 
 🐚 git.package.patch set
-   ├─ ✋ ConstraintError: --upstream is in jonschlinkert, which the git token is not a member of; we tag only our own orgs
-   └─ given: https://github.com/jonschlinkert/is-number/issues/42
+   ├─ ✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs
+   └─ given: https://github.com/ehm-beaver/reef/issues/42
 
 🥥 did you know?
    ├─ this package is a third party: drop --upstream, and the note records none

@@ -169,38 +169,42 @@ get_package_repository() {
 }
 
 ######################################################################
-# .what = print the orgs the git token is an active member of, one per
-#         line, lowercase
-# .why  = "ours" is decided by the token's own memberships, never a list
-#         a crew could widen by hand
-# .note = gh's own error prints and returns 2, never an empty list
+# .what = the root that holds the home orgs' clones: ~/git, or GIT_REPO_ROOT
+# .note = the same root git.repo.get reads
 ######################################################################
-get_all_member_orgs() {
-  local out
-  out=$(gh api --method GET user/memberships/orgs --paginate \
-    --jq '.[] | select(.state == "active") | .organization.login' 2>&1) || { echo "$out"; return 2; }
-  echo "${out,,}"
+get_home_git_root() {
+  echo "${GIT_REPO_ROOT:-$HOME/git}"
 }
 
 ######################################################################
-# .what = decide whether an org is in a newline list of orgs
+# .what = decide whether an org is a home org: cloned under ~/git/<org>/
+# .why  = mirrors the dispatcher's rule (rhachet-roles-bhuild#488): the clone
+#         dirs under ~/git/ are the record of the orgs we work in, a fact the
+#         tool can read, never a list that drifts. an org absent from it is a
+#         third party, and a third party's tracker is never ours to tag
+# .note = <org> must hold a cloned repo; a lone repo at ~/git/<name> is no org
+# .note = github orgs are case-blind, so the match is too
 ######################################################################
-is_org_listed() {
-  local org="$1" orgs="$2" each
+is_home_org() {
+  local org="$1" root dir name
   [[ -n "$org" ]] || return 1
-  while IFS= read -r each; do
-    [[ "$each" == "$org" ]] && return 0
-  done <<<"$orgs"
+  root=$(get_home_git_root)
+  for dir in "$root"/*/; do
+    [[ -d "$dir" ]] || continue
+    name=$(basename "$dir")
+    [[ "${name,,}" == "$org" ]] || continue
+    [[ -n "$(find "$dir" -mindepth 2 -maxdepth 2 -name .git -print -quit 2>/dev/null)" ]] && return 0
+  done
   return 1
 }
 
 ######################################################################
-# .what = the fix line for an upstream outside our orgs
+# .what = the fix line for an upstream outside the home orgs
 # .why  = our own package owes an issue in its org; a third party owes none
 ######################################################################
 as_upstream_org_fix() {
-  local package_org="$1" member_orgs="$2"
-  if is_org_listed "$package_org" "$member_orgs"; then
+  local package_org="$1"
+  if is_home_org "$package_org"; then
     echo "queue the fix in $package_org, then name that issue or pr as --upstream"
     return 0
   fi
@@ -208,11 +212,11 @@ as_upstream_org_fix() {
 }
 
 ######################################################################
-# .what = the upstream a fix hint carries after an upstream outside our orgs
+# .what = the upstream a fix hint carries after an upstream outside the home orgs
 ######################################################################
 as_upstream_hint_for() {
-  local package_org="$1" member_orgs="$2"
-  is_org_listed "$package_org" "$member_orgs" && return 0
+  local package_org="$1"
+  is_home_org "$package_org" && return 0
   echo "@none"
 }
 
@@ -221,9 +225,7 @@ as_upstream_hint_for() {
 # .why  = the note still says why no upstream is named: we tag only our own orgs
 ######################################################################
 as_upstream_none() {
-  local org="$1"
-  [[ -n "$org" ]] && { echo "none — $org is not one of our orgs; we tag only our own"; return 0; }
-  echo "none — its repo names no github org of ours; we tag only our own"
+  echo "none — its repo is not in one of our orgs; we tag only our own"
 }
 
 ######################################################################

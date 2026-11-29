@@ -40,10 +40,10 @@ then stage every file the seal lists: the patch, the note, the manifest entry, t
 
 - plan first: each phase previews by default; `--mode apply` acts
 - `--why` is required to seal; pipe a long why via `--why @stdin`
-- tag only our own orgs: an `--upstream` must be a github link in an org the git token is a member
-  of (`gh api user/memberships/orgs`). a package whose repo sits in one owes an `--upstream` there;
-  a third-party package owes none, and an upstream in a third party's org is refused, so we never
-  pollute a tracker that is not ours
+- tag only our own orgs: an `--upstream` must be a github link in a home org, one cloned under
+  `~/git/<org>/` (the dispatcher's rule, rhachet-roles-bhuild#488). a package whose repo sits in one
+  owes an `--upstream` there; a third-party package owes none, and an upstream in a third party's
+  org is refused, so we never pollute a tracker that is not ours
 - the edit dir stays inside the tree, never the live install, the patches dir, or the shared store
 - several installed versions: name one, `--package <name>@<version>`
 - a rerun is safe: the same seal over a sealed patch is a no-op; a lost manifest or lockfile record
