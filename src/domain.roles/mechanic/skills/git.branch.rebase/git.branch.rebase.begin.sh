@@ -231,9 +231,15 @@ if [[ -n "$UNSTAGED_FILES" && -z "$UNSTAGED" ]]; then
     print_turtle_header "hold up dude..."
     print_tree_start "git.branch.rebase begin"
     echo "   └─ ✋ ConstraintError: unstaged changes found"
-    [[ -z "$SKIP_CHANGED_FILES" ]] || \
+    # with a why, the paths nest under a files label, as the include refusal below renders them
+    if [[ -z "$SKIP_CHANGED_FILES" ]]; then
+      print_files_tree "      " "$UNSTAGED_FILES"
+    fi
+    if [[ -n "$SKIP_CHANGED_FILES" ]]; then
       echo "      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it${SKIP_NAMED}"
-    print_files_tree "      " "$UNSTAGED_FILES"
+      echo "      └─ files"
+      print_files_tree "         " "$UNSTAGED_FILES"
+    fi
     print_coconut_hint "you can set them aside for the rebase; each is put back after" \
       "rhx git.branch.rebase begin --mode $MODE --unstaged ignore"
   )"

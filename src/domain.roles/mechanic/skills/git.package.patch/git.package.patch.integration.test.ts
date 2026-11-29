@@ -133,10 +133,14 @@ describe('git.package.patch.sh', () => {
     const at = lines.findIndex((line) => line.endsWith('└─ detail'));
     if (at < 0) return input.stdout;
     const tail = lines.slice(at + 1);
-    const rest = tail.filter((line) => !line.startsWith('         '));
+    const rest = tail.filter((line) => !line.startsWith('      '));
     return [
       ...lines.slice(0, at + 1),
-      '         <verbatim detail>',
+      '      ├─',
+      '      │',
+      '      │  <verbatim detail>',
+      '      │',
+      '      └─',
       ...rest,
     ].join('\n');
   };

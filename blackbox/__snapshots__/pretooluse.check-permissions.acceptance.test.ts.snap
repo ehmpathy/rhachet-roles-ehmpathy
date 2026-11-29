@@ -704,10 +704,9 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw pack
 "
 ✋ ConstraintError: this command is not paved
    ├─ blocked: pnpm install reef-board
-   ├─ to add a package, run set.package.install. to restore the lockfile's set: in a package-lock.json repo, run npm ci; a pnpm-lock.yaml repo has no paved restore yet, so ask your human to run pnpm install --frozen-lockfile
+   ├─ to add a package, run set.package.install. a pnpm repo has no paved restore yet; to restore the lockfile's set, ask your human to run pnpm install --frozen-lockfile
    └─ paved alternatives for \`pnpm install\`
-      ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
-      └─ npm ci
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
 
 🐚 pave what recurs
    ├─ you will use it again? pave it
@@ -727,7 +726,7 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw pack
 "
 ✋ ConstraintError: this command is not paved
    ├─ blocked: npm install reef-board
-   ├─ to add a package, run set.package.install. to restore the lockfile's set: in a package-lock.json repo, run npm ci; a pnpm-lock.yaml repo has no paved restore yet, so ask your human to run pnpm install --frozen-lockfile
+   ├─ to add a package, run set.package.install. to restore the lockfile's set, run npm ci
    ├─ paved alternatives for \`npm install\`
    │  ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
    │  └─ npm ci

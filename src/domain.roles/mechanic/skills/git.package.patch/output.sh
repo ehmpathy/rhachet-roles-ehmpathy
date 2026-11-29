@@ -140,8 +140,9 @@ emit_to_both_streams() {
   printf '%s\n' "$1" >&2
 }
 
-# the indent that sets a detail block under its "└─ detail" branch
-DETAIL_INDENT="         "
+# the guide that sets a verbatim detail block inside its "└─ detail" branch, as the
+# family frames verbatim output: an open `├─`, a `│` guide per line, a close `└─`
+DETAIL_INDENT="      │  "
 
 ######################################################################
 # .what = prefix every line of a block with an indent
@@ -174,7 +175,11 @@ refuse_malfunction() {
     print_tree_start "$root"
     echo "   ├─ 💥 MalfunctionError: $message"
     echo "   └─ detail"
+    echo "      ├─"
+    echo "      │"
     as_indented_block "$detail" "$DETAIL_INDENT"
+    echo "      │"
+    echo "      └─"
     if [[ -n "$hint" ]]; then
       local hint_lines
       mapfile -t hint_lines <<<"$hint"

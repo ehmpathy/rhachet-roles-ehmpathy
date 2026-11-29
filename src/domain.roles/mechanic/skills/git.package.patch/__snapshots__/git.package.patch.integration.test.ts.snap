@@ -1113,7 +1113,11 @@ exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb ref
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: could not read the installed versions of is-number
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 "
 `;
 
@@ -1196,7 +1200,11 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: the patch landed but its note could not be written
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause, then rerun this set to write it
@@ -1210,7 +1218,11 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch failed
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
@@ -1224,7 +1236,11 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch-commit failed
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 "
 `;
 
@@ -1256,7 +1272,11 @@ exports[`git.package.patch.sh given: [case6] a pnpm repo where pnpm itself fails
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: the edit dir's package.json cannot be read
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 "
 `;
 
@@ -1288,7 +1308,11 @@ exports[`git.package.patch.sh given: [case7] a pnpm repo whose seal install fail
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch-commit failed after it recorded the entry; patches/is-number@7.0.0.patch is kept so the entry holds
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
@@ -1302,7 +1326,11 @@ exports[`git.package.patch.sh given: [case7] a pnpm repo whose seal install fail
 🐚 git.package.patch del
    ├─ 💥 MalfunctionError: the entry, patch, and note are gone, but the reinstall failed; pnpm-lock.yaml may still name patches/is-number@7.0.0.patch
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 
 🥥 did you know?
    └─ fix the cause, then ask your human to run pnpm install
@@ -1315,7 +1343,11 @@ exports[`git.package.patch.sh given: [case7b] a pnpm repo whose .npmrc sets lock
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: the patch landed at patches/is-number@7.0.0.patch, but pnpm-lock.yaml does not record it after a reinstall; is lockfile=false set? the edit dir stays open
    └─ detail
-         <verbatim detail>
+      ├─
+      │
+      │  <verbatim detail>
+      │
+      └─
 
 🥥 did you know?
    ├─ fix the cause, then rerun this same set
@@ -1857,7 +1889,11 @@ exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhr
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: the grant meter .meter/git.package.patch.uses.jsonc cannot be read
    └─ detail
-         jq: parse error: Invalid numeric literal at line 1, column 7
+      ├─
+      │
+      │  jq: parse error: Invalid numeric literal at line 1, column 7
+      │
+      └─
 
 🥥 did you know?
    ├─ a human repairs or removes the meter, then grants again

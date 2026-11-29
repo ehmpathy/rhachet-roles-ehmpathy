@@ -1580,7 +1580,8 @@ exports[`git.branch.rebase --unstaged given: [case39] a skip-worktree path with 
 🐚 git.branch.rebase begin
    └─ ✋ ConstraintError: unstaged changes found
       ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it
-      └─ package.json
+      └─ files
+         └─ package.json
 
 🥥 did you know?
    ├─ you can set them aside for the rebase; each is put back after
