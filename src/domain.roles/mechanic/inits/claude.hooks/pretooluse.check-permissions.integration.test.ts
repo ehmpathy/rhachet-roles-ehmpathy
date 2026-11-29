@@ -2620,11 +2620,13 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
             () => {
               // clamp: the budget once counted from process start, so a loaded host timed out
               //        a trivial allowed command (a false block)
+              // .why = a 2s budget and a 3s startup: the startup outruns the budget, so a
+              //        budget counted from process start blocks, while the whole-hook deadline
+              //        (6s from start) leaves 3s of margin, so a loaded host never trips it
               const result = runHookCopy({
-                hookSource: hookSourceLive.replace(
-                  'STDIN_INPUT=$(cat)',
-                  'STDIN_INPUT=$(cat)\nsleep 5',
-                ),
+                hookSource: hookSourceLive
+                  .replace('FAILFAST_TIMEOUT=4', 'FAILFAST_TIMEOUT=2')
+                  .replace('STDIN_INPUT=$(cat)', 'STDIN_INPUT=$(cat)\nsleep 3'),
                 command: 'git status',
                 allow: ['Bash(git status:*)'],
                 flags: [],
