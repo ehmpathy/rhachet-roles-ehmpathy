@@ -2548,5 +2548,89 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
         }
       });
     });
+
+    // .why = a worktree's .git is a file, and its repo is found through gitdir and commondir; the
+    //        head walks that by hand, so a wrong lookup there could judge a peer read clean
+    when('[t2] a cwd inside a worktree of the current repo', () => {
+      const genWorktreeScene = () => {
+        const scene = genScene();
+        const worktree = path.join(
+          scene.gitRoot,
+          'testorg',
+          '_worktrees',
+          'self-repo.vlad.feat-y',
+        );
+        runGit(['worktree', 'add', '-b', 'feat/y', worktree], scene.repoSelf);
+        const gitFile = fs.readFileSync(path.join(worktree, '.git'), 'utf-8');
+        if (!gitFile.startsWith('gitdir:'))
+          throw new Error(
+            `fixture: ${worktree}/.git is no gitdir file, so the commondir path is not exercised`,
+          );
+        return { ...scene, worktree };
+      };
+      const CLEAN_IN_TREE = (input: { worktree: string }) => [
+        {
+          toolName: 'Read',
+          toolInput: { file_path: `${input.worktree}/src/index.ts` },
+        },
+        { toolName: 'Read', toolInput: { file_path: 'src/index.ts' } },
+        {
+          toolName: 'Write',
+          toolInput: {
+            file_path: `${input.worktree}/src/new.ts`,
+            content: 'x',
+          },
+        },
+        {
+          toolName: 'Bash',
+          toolInput: { command: `cat ${input.worktree}/src/index.ts` },
+        },
+      ];
+
+      then('a clean call there exits 0, silent, through the head alone', () => {
+        const scene = genWorktreeScene();
+        try {
+          for (const payload of CLEAN_IN_TREE(scene)) {
+            const both = runBoth({ ...payload, ...scene, cwd: scene.worktree });
+            expect({ payload, ...both.on }).toEqual({
+              payload,
+              exitCode: 0,
+              stdout: '',
+              stderr: '',
+              tools: [],
+            });
+          }
+        } finally {
+          scene.cleanup();
+        }
+      });
+
+      then(
+        'a peer read from there blocks, and matches the body byte for byte',
+        () => {
+          const scene = genWorktreeScene();
+          try {
+            for (const payload of BLOCKED({ scene })) {
+              const both = runBoth({
+                ...payload,
+                ...scene,
+                cwd: scene.worktree,
+              });
+              expect({ payload, exitCode: both.on.exitCode }).toEqual({
+                payload,
+                exitCode: 2,
+              });
+              expect({ payload, ...both.on, tools: null }).toEqual({
+                payload,
+                ...both.off,
+                tools: null,
+              });
+            }
+          } finally {
+            scene.cleanup();
+          }
+        },
+      );
+    });
   });
 });

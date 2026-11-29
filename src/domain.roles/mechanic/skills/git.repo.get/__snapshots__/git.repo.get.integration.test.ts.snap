@@ -990,6 +990,36 @@ exports[`git.repo.get.sh given: [case45] --ignored include on a worktree with gi
 "
 `;
 
+exports[`git.repo.get.sh given: [case45] --ignored include on a worktree with gitignored scratch when: [t5] files --tree --ignored include --words with a --paths glob that matches no file then: no candidate means no search: node_modules never surfaces 1`] = `
+"🐢 crickets...
+
+🐚 git.repo.get files
+   ├─ repo: testorg/short (local)
+   ├─ tree: feat/inflight (inflight)
+   ├─ paths: nomatch.*
+   ├─ words: scratchSymbol
+   │
+   └─ found: 0 files
+"
+`;
+
+exports[`git.repo.get.sh given: [case45] --ignored include on a worktree with gitignored scratch when: [t6] lines --tree --ignored include --paths names a file inside node_modules then: read mode refuses it, exit 2, as list and search skip it 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.get lines
+   ├─ repo: testorg/short (local)
+   ├─ tree: feat/inflight
+   └─ ✋ ConstraintError: --paths names a file inside node_modules
+
+   "node_modules/reef/index.js" sits in node_modules, which --ignored include never
+   lets in: list and search skip it the same way.
+
+🥥 did you know?
+   ├─ read a dependency's own source at its repo
+   └─ rhx git.repo.get lines --in <org>/<dependency> --paths '<file>'
+"
+`;
+
 exports[`git.repo.get.sh given: [case46] --ignored that cannot apply when: [t0] --ignored include with no --tree then: refuses with exit 2 and names --tree 1`] = `
 "🐢 bummer dude...
 

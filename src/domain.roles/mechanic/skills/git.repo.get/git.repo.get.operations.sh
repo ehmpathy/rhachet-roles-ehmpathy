@@ -518,6 +518,42 @@ is_path_within_tree() {
 }
 
 ######################################################################
+# is_path_under_node_modules — does a repo-relative path pass through a node_modules dir?
+# args: path
+# .why = under --ignored include, list and search exclude node_modules by
+#        pathspec, so read must refuse it by the same rule
+######################################################################
+is_path_under_node_modules() {
+  [[ "/$1/" == */node_modules/* ]]
+}
+
+######################################################################
+# fail_path_under_node_modules — --paths named a file inside node_modules
+# args: subcommand repo_slug tree_name paths_glob
+######################################################################
+fail_path_under_node_modules() {
+  local subcommand="$1"
+  local repo_slug="$2"
+  local tree_name="$3"
+  local paths_glob="$4"
+
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    print_tree_start "git.repo.get $subcommand"
+    print_tree_branch "repo: $repo_slug (local)"
+    print_tree_branch "tree: $tree_name"
+    print_tree_constraint "--paths names a file inside node_modules"
+    echo ""
+    echo "   \"$paths_glob\" sits in node_modules, which --ignored include never"
+    echo "   lets in: list and search skip it the same way."
+    print_coconut_hint \
+      "read a dependency's own source at its repo" \
+      "rhx git.repo.get lines --in <org>/<dependency> --paths '<file>'"
+  )"
+  exit 2
+}
+
+######################################################################
 # fail_path_gitignored — --paths named a file git was told to ignore
 # args: subcommand repo_slug tree_name paths_glob
 ######################################################################
@@ -1469,8 +1505,12 @@ cmd_files() {
 
   # filter by words if specified (content search)
   if [[ -n "$WORDS_PATTERN" ]]; then
-    local found_files
-    if [[ -n "$tree_path" ]]; then
+    local found_files=""
+    # no candidate files => no search: a grep with an empty pathspec would scan the whole
+    # tree, node_modules too under --ignored include, past the --paths filter
+    if [[ -z "${files:-}" ]]; then
+      found_files=""
+    elif [[ -n "$tree_path" ]]; then
       # no ref => git grep searches the live worktree files on disk;
       # --untracked so a brand-new file is searched, not skipped
       local ignored_flag=()
@@ -1955,6 +1995,10 @@ cmd_lines() {
       # all three modes at once, so one flag keeps one sense
       if [[ "${IGNORED:-exclude}" != "include" ]] && is_path_gitignored_in_tree "$tree_path" "$PATHS_GLOB"; then
         fail_path_gitignored "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
+      fi
+      # under --ignored include, node_modules stays unread, as list and search keep it out by pathspec
+      if [[ "${IGNORED:-exclude}" == "include" ]] && is_path_under_node_modules "$PATHS_GLOB"; then
+        fail_path_under_node_modules "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
       fi
 
       # .why = a `|| true` here would turn an unreadable file into an empty

@@ -11,14 +11,30 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  */
 const OPS = path.join(__dirname, 'git.branch.rebase.aside.operations.sh');
 
+/**
+ * .what = run one fixture git command; throw on a nonzero exit, so a half-built fixture never
+ *         reaches an assertion
+ */
+const gitq = (input: { cwd: string; args: string[] }): string => {
+  const result = spawnSync('git', input.args, {
+    cwd: input.cwd,
+    encoding: 'utf-8', // node api param name
+  });
+  if (result.status !== 0)
+    throw new Error(
+      `fixture git ${input.args.join(' ')} failed in ${input.cwd} (exit ${result.status}): ${result.stderr}`,
+    );
+  return result.stdout ?? '';
+};
+
 const genRepo = (input: { slug: string }): string => {
   const dir = genTempDir({ slug: input.slug, git: true });
   fs.writeFileSync(path.join(dir, 'reef.md'), 'calm\n');
   fs.writeFileSync(path.join(dir, 'tide.md'), 'low\n');
-  spawnSync('git', ['add', '.'], { cwd: dir });
-  spawnSync(
-    'git',
-    [
+  gitq({ cwd: dir, args: ['add', '.'] });
+  gitq({
+    cwd: dir,
+    args: [
       '-c',
       'user.name=Test Human',
       '-c',
@@ -27,8 +43,7 @@ const genRepo = (input: { slug: string }): string => {
       '-qm',
       'init',
     ],
-    { cwd: dir },
-  );
+  });
   return dir;
 };
 
@@ -52,18 +67,35 @@ describe('git.branch.rebase.aside.operations.sh', () => {
         const result = useBeforeAll(async () => {
           const dir = genRepo({ slug: 'rebase-aside-read' });
           fs.writeFileSync(path.join(dir, 'reef.md'), 'swell\n');
-          spawnSync('git', ['update-index', '--skip-worktree', 'tide.md'], {
+          gitq({
             cwd: dir,
+            args: ['update-index', '--skip-worktree', 'tide.md'],
           });
           fs.writeFileSync(path.join(dir, 'tide.md'), 'high\n');
-          return runRead({ cwd: dir });
+          // the marker git reports for tide.md: `S` is skip-worktree, `H` a plain tracked file
+          const marker = gitq({
+            cwd: dir,
+            args: ['ls-files', '-v', 'tide.md'],
+          }).trim();
+          // a plain diff never names a skip-worktree path, so only the skip read can find tide.md
+          const plainDiff = gitq({
+            cwd: dir,
+            args: ['diff', '--name-only'],
+          }).trim();
+          return { read: runRead({ cwd: dir }), marker, plainDiff };
         });
+        then(
+          'the fixture has tide.md as skip-worktree, hidden from a plain diff',
+          () => {
+            expect(result.marker).toEqual('S tide.md');
+            expect(result.plainDiff).toEqual('reef.md');
+          },
+        );
         then('it lists each path once, exit 0', () => {
-          expect(result.code).toEqual(0);
-          expect(result.stdout.split('\n').filter(Boolean).sort()).toEqual([
-            'reef.md',
-            'tide.md',
-          ]);
+          expect(result.read.code).toEqual(0);
+          expect(result.read.stdout.split('\n').filter(Boolean).sort()).toEqual(
+            ['reef.md', 'tide.md'],
+          );
         });
       });
     },

@@ -1,4 +1,5 @@
 import { spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
@@ -530,4 +531,39 @@ describe('pretooluse.forbid-on-write.sh', () => {
       });
     },
   );
+
+  given('[case7] the three absorbed hooks the head mirrors by hand', () => {
+    // .note = fast_is_write_clean restates the scan grammar of each of these three (the gerund
+    //         split, the term shapes, the tmp gate and the fields it reads); a pin per file means
+    //         a hook edit cannot land while the head's twin goes stale. the term lists are data the
+    //         head reads at run time, so they stay unpinned.
+    //         on red: confirm fast_is_write_clean still covers each refusal, then re-pin
+    then(
+      'each file still has the content fast_is_write_clean was checked against',
+      () => {
+        const pinOf = (name: string): string =>
+          createHash('sha256')
+            .update(fs.readFileSync(path.join(HOOKS_DIR, name)))
+            .digest('hex');
+        expect({
+          'pretooluse.forbid-terms.gerunds.sh': pinOf(
+            'pretooluse.forbid-terms.gerunds.sh',
+          ),
+          'pretooluse.forbid-terms.blocklist.sh': pinOf(
+            'pretooluse.forbid-terms.blocklist.sh',
+          ),
+          'pretooluse.forbid-tmp-writes.sh': pinOf(
+            'pretooluse.forbid-tmp-writes.sh',
+          ),
+        }).toEqual({
+          'pretooluse.forbid-terms.gerunds.sh':
+            'f3916f9c53deed44b1607d361286189c9fbfbc3981f4185a4337036805687ada',
+          'pretooluse.forbid-terms.blocklist.sh':
+            'f3c02b7a5026845c5096d7b77facedf130a05f1b84d28ba93e8c1db30a5e47a3',
+          'pretooluse.forbid-tmp-writes.sh':
+            'f209b565a9a83cdcc5e1173415341f88ab98ffc1bad441f23f4c47bb8637bbfb',
+        });
+      },
+    );
+  });
 });
