@@ -402,7 +402,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
       └─ let your shell call run past 540s, or its own clock ends this run first
 
 🐚 git.repo.test --what lint --mode apply
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -412,7 +412,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what unit --mode apply
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -427,7 +427,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
 
 🐚 git.repo.test --what integration --mode apply
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -442,7 +442,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
 
 🐚 git.repo.test --what acceptance --mode apply --against local --env test
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -454,7 +454,6 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -462,13 +461,16 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t1] --
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stderr.log
    └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: unit integration acceptance (the call stopped at lint)
 "
 `;
 
@@ -476,7 +478,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t2] --
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --mode apply
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
@@ -487,6 +489,9 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t2] --
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
    └─ tip: Read the log for full test output and failure details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: integration acceptance (the call stopped at unit)
 "
 `;
 
@@ -495,7 +500,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t3] --
 
 🐚 git.repo.test --what integration --mode apply
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
@@ -506,6 +511,9 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t3] --
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
    └─ tip: Read the log for full test output and failure details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: acceptance (the call stopped at integration)
 "
 `;
 
@@ -514,7 +522,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t4] --
 
 🐚 git.repo.test --what acceptance --mode apply --against local --env test
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
@@ -948,7 +956,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
       └─ let your shell call run past 540s, or its own clock ends this run first
 
 🐚 git.repo.test --what lint --mode apply --thorough
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -958,7 +966,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what unit --mode apply --thorough
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -973,7 +981,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
 
 🐚 git.repo.test --what integration --mode apply --thorough
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -988,7 +996,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
 
 🐚 git.repo.test --what acceptance --mode apply --thorough --against local --env test
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1000,7 +1008,6 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -1012,7 +1019,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
       └─ let your shell call run past 540s, or its own clock ends this run first
 
 🐚 git.repo.test --what lint --mode apply --resnap
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1022,7 +1029,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what unit --mode apply --resnap
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1037,7 +1044,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
 
 🐚 git.repo.test --what integration --mode apply --resnap
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1052,7 +1059,7 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
 
 🐚 git.repo.test --what acceptance --mode apply --resnap --against local --env test
    ├─ keyrack: unlocked ehmpath/test
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1064,7 +1071,6 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 

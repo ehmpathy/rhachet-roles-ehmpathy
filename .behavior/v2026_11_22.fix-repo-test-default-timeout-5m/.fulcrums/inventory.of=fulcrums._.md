@@ -2,7 +2,7 @@
 
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
-| F1 | halt exits 2 (constraint), not 1 | clean | best-guess, awaits vision review | 85% |
+| F1 | halt exits 2 (constraint), not 1 | clean | RULED by the human: keep exit 2 (seed S2) | 100% |
 | F2 | one halt render for default and explicit bounds | clean | best-guess, awaits vision review | 90% |
 | F3 | multi-mode bound is per type, not total | clean | RULED by the wisher: one 420s bound for the whole call (seed S1); reworked | 100% |
 | F4 | `--timeout` must be a positive integer, checked at parse | clean | best-guess, awaits vision review | 92% |
@@ -23,5 +23,7 @@
 | F19 | the pre-extant CI skip on play [case19] stays this round | clean | open | 75% |
 | F20 | the bound suite fails loud on a host with no gnu timeout or setsid, never skips | clean | disputed at verification review | 85% |
 | F21 | the [case12][t0] abort snapshot's log paths agree; no repair owed | clean | disputed at verification review | 95% |
+| F22 | the two no-tests renders draw two states (pre-run vs in-run), not one state twice | clean | disputed at verification review | 85% |
+| F23 | process-level claims stay asserted, not snapshotted; the sanitizer's masks stay | clean | disputed at verification review | 85% |
 
 entries: `inventory.of=fulcrums.case=F1-halt-exit-code.md` … `case=F21-abort-snap-log-paths-agree.md`.

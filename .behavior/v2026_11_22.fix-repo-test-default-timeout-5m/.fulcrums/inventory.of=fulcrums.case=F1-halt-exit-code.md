@@ -5,4 +5,4 @@
 - rework: clean. one literal in the halt branch, one snapshot, one assertion
 - confidence: 85%. a caller somewhere may branch on exit 1 for a timeout; none found in this repo
 - where: `git.repo.test.sh:1717`
-- verdict: open
+- verdict: RULED by the human, 2026-11-29: keep exit 2 for a cut at the bound, as the approved vision and the commander's order say (seed S2). the dispute at verification review (i005, i006 r012) closes on this verdict

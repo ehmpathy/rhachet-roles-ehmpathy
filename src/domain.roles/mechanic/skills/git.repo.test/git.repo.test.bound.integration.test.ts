@@ -271,6 +271,12 @@ describe('git.repo.test.sh bound', () => {
           );
         });
 
+        then('stdout names the 7 minute budget', () => {
+          expect(result.run.stdout).toContain(
+            'no call may pass the 7 minute budget (420s)',
+          );
+        });
+
         then('stdout names the owner and the next moves', () => {
           expect(result.run.stdout).toContain(
             'this speed defect is yours to root cause',
@@ -444,6 +450,14 @@ describe('git.repo.test.sh bound', () => {
         },
       );
 
+      then('each type reads the bound as the call share, not its own', () => {
+        expect(
+          result.run.stdout.match(
+            /bound: 420s \(default\), shared by the whole call/g,
+          ),
+        ).toHaveLength(2);
+      });
+
       then('stdout matches snapshot', () => {
         expect(sanitizeOutput({ output: result.run.stdout })).toMatchSnapshot();
       });
@@ -466,6 +480,14 @@ describe('git.repo.test.sh bound', () => {
           'woah, too slow — past the 1s bound (--timeout)',
         );
         expect(result.calls).toHaveLength(1);
+      });
+
+      then('both streams name the type that never ran', () => {
+        [result.run.stdout, result.run.stderr].forEach((stream) =>
+          expect(stream).toContain(
+            '🌙 not run: format (the call stopped at lint)',
+          ),
+        );
       });
 
       then('stdout matches snapshot', () => {
@@ -534,6 +556,9 @@ describe('git.repo.test.sh bound', () => {
 
         then('the parent stops there: the second type never runs', () => {
           expect(result.run.stdout).not.toContain('--what format');
+          expect(result.run.stdout).toContain(
+            '🌙 not run: format (the call stopped at lint)',
+          );
         });
 
         then('stdout matches snapshot', () => {
@@ -546,25 +571,81 @@ describe('git.repo.test.sh bound', () => {
   });
 
   given('[case4] a --timeout the skill cannot read', () => {
-    const cases: Array<{ label: string; mode: string; timeoutArgs: string[] }> =
-      [
-        { label: '5m', mode: 'apply', timeoutArgs: ['--timeout', '5m'] },
-        { label: '0', mode: 'apply', timeoutArgs: ['--timeout', '0'] },
-        { label: 'abc', mode: 'apply', timeoutArgs: ['--timeout', 'abc'] },
-        { label: '5m', mode: 'plan', timeoutArgs: ['--timeout', '5m'] },
-        { label: '(no value)', mode: 'apply', timeoutArgs: ['--timeout'] },
-        {
-          label: '(followed by another flag)',
-          mode: 'apply',
-          timeoutArgs: ['--timeout', '--resnap'],
-        },
-        { label: '420s', mode: 'apply', timeoutArgs: ['--timeout', '420s'] },
-        { label: '1.5', mode: 'apply', timeoutArgs: ['--timeout', '1.5'] },
-        { label: '007', mode: 'apply', timeoutArgs: ['--timeout', '007'] },
-        { label: '-5', mode: 'apply', timeoutArgs: ['--timeout', '-5'] },
-        { label: '=-5', mode: 'apply', timeoutArgs: ['--timeout=-5'] },
-      ];
-    cases.forEach(({ label, mode, timeoutArgs }, index) => {
+    // rerunBound = the bound the hint reruns with: the one the value meant, or none
+    const cases: Array<{
+      label: string;
+      mode: string;
+      timeoutArgs: string[];
+      rerunBound: string | null;
+    }> = [
+      {
+        label: '5m',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '5m'],
+        rerunBound: '300',
+      },
+      {
+        label: '0',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '0'],
+        rerunBound: null,
+      },
+      {
+        label: 'abc',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', 'abc'],
+        rerunBound: null,
+      },
+      {
+        label: '5m',
+        mode: 'plan',
+        timeoutArgs: ['--timeout', '5m'],
+        rerunBound: '300',
+      },
+      {
+        label: '(no value)',
+        mode: 'apply',
+        timeoutArgs: ['--timeout'],
+        rerunBound: null,
+      },
+      {
+        label: '(followed by another flag)',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '--resnap'],
+        rerunBound: null,
+      },
+      {
+        label: '420s',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '420s'],
+        rerunBound: null,
+      },
+      {
+        label: '1.5',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '1.5'],
+        rerunBound: null,
+      },
+      {
+        label: '007',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '007'],
+        rerunBound: '7',
+      },
+      {
+        label: '-5',
+        mode: 'apply',
+        timeoutArgs: ['--timeout', '-5'],
+        rerunBound: null,
+      },
+      {
+        label: '=-5',
+        mode: 'apply',
+        timeoutArgs: ['--timeout=-5'],
+        rerunBound: null,
+      },
+    ];
+    cases.forEach(({ label, mode, timeoutArgs, rerunBound }, index) => {
       when(`[t${index}] --timeout ${label} --mode ${mode}`, () => {
         const result = useThen('it runs', async () => {
           const shim = genTimeoutShim();
@@ -583,6 +664,21 @@ describe('git.repo.test.sh bound', () => {
           );
           expect(result.run.stderr).toContain(
             '--timeout must be whole seconds',
+          );
+        });
+
+        then('the header and the rerun hint carry the same mode', () => {
+          expect(result.run.stdout).toContain(
+            `git.repo.test --what lint --mode ${mode} --timeout`,
+          );
+          expect(result.run.stdout).toContain(
+            `rerun: rhx git.repo.test --what lint --mode ${mode}${rerunBound ? ` --timeout ${rerunBound}` : ''}\n`,
+          );
+        });
+
+        then('the rerun hint never guesses the max', () => {
+          expect(result.run.stdout).not.toContain(
+            'rerun: rhx git.repo.test --what lint --mode apply --timeout 420',
           );
         });
 
@@ -687,6 +783,18 @@ describe('git.repo.test.sh bound', () => {
           },
         );
 
+        then('it reads as a bad flag, not a slow run: naught ran', () => {
+          expect(result.run.stdout).toContain('🐢 bummer dude...');
+          expect(result.run.stdout).not.toContain('woah, too slow');
+          expect(result.run.stdout).toContain(
+            `git.repo.test --what ${what} --mode apply --timeout ${label}`,
+          );
+        });
+
+        then('stderr matches snapshot', () => {
+          expect(result.run.stderr).toMatchSnapshot();
+        });
+
         then('no suite runs', () => {
           expect(result.calls).toHaveLength(0);
           ['lint.marker', 'format.marker'].forEach((marker) =>
@@ -741,6 +849,170 @@ describe('git.repo.test.sh bound', () => {
           const second = getShimBound({ call: result.calls[1]! });
           expect(second).toBeGreaterThan(0);
           expect(second).toBeLessThanOrEqual(3);
+        });
+
+        then('stdout matches snapshot', () => {
+          expect(
+            sanitizeOutput({ output: result.run.stdout }),
+          ).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given(
+    '[case19] a suite that exits 124 by itself, through the skill (c23)',
+    () => {
+      when('[t0] `rhx git.repo.test --what lint` whose lint exits 124', () => {
+        const result = useThen('it runs', async () =>
+          runInTempGitRepo({
+            scripts: { 'test:lint': 'exit 124' },
+            gitRepoTestArgs: ['--what', 'lint', '--timeout', '30'],
+          }),
+        );
+
+        then('it reads as a failed suite, not a cut', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('✋ failed');
+          expect(result.stdout).not.toContain('too slow');
+          expect(result.stderr).not.toContain('too slow');
+        });
+
+        then('stdout matches snapshot', () => {
+          expect(sanitizeOutput({ output: result.stdout })).toMatchSnapshot();
+        });
+
+        then('stderr matches snapshot', () => {
+          expect(sanitizeOutput({ output: result.stderr })).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given('[case20] a host with gtimeout only, through the skill (c24)', () => {
+    /**
+     * .what = a PATH with no `timeout`, plus a `gtimeout` that logs its argv,
+     *         then runs the host's gnu timeout, as macos + coreutils would
+     */
+    const genPathWithGtimeoutOnly = (): { path: string; log: string } => {
+      const bin = genPathWithoutFuseTools();
+      const log = path.join(bin, 'gtimeout.argv.log');
+      fs.writeFileSync(
+        path.join(bin, 'gtimeout'),
+        [
+          '#!/usr/bin/env bash',
+          `echo "$*" >> "${log}"`,
+          `exec "${getToolPath({ tool: 'timeout' })}" "$@"`,
+          '',
+        ].join('\n'),
+      );
+      fs.chmodSync(path.join(bin, 'gtimeout'), 0o755);
+      return { path: bin, log };
+    };
+
+    when('[t0] a slow lint under --timeout 1', () => {
+      const result = useThen('it runs', async () => {
+        const host = genPathWithGtimeoutOnly();
+        const run = runInTempGitRepo({
+          scripts: { 'test:lint': 'sleep 20' },
+          gitRepoTestArgs: ['--what', 'lint', '--timeout', '1'],
+          path: host.path,
+        });
+        return { run, calls: getShimCalls({ log: host.log }) };
+      });
+
+      then('gtimeout holds the bound', () => {
+        expect(result.calls).toHaveLength(1);
+        expect(result.calls[0]).toMatch(/(^| )1s /);
+      });
+
+      then('the skill cuts the run: woah, too slow, exit 2', () => {
+        expect(result.run.exitCode).toBe(2);
+        expect(result.run.stdout).toContain(
+          'woah, too slow — past the 1s bound (--timeout)',
+        );
+      });
+
+      then('stdout matches snapshot', () => {
+        expect(sanitizeOutput({ output: result.run.stdout })).toMatchSnapshot();
+      });
+
+      then('stderr matches snapshot', () => {
+        expect(sanitizeOutput({ output: result.run.stderr })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given(
+    '[case21] a jest suite cut at the bound names the slowest suites',
+    () => {
+      when('[t0] two suites reported slow, one never reported', () => {
+        const result = useThen('it runs', async () =>
+          runInTempGitRepo({
+            scripts: {
+              // jest tags a suite with its time past 5s; src/a never reports
+              'test:unit': [
+                'echo "PASS src/d.test.js"',
+                'echo "PASS src/c.test.js (6.1 s)" >&2',
+                'echo "FAIL src/b.test.js (12.4 s)" >&2',
+                'sleep 20',
+              ].join('; '),
+            },
+            files: {
+              'jest.unit.config.js':
+                "module.exports = { testMatch: ['**/*.test.js'] };\n",
+              // --listTests lists every suite in scope
+              'node_modules/.bin/jest': [
+                '#!/usr/bin/env bash',
+                'for f in a b c d; do echo "$PWD/src/$f.test.js"; done',
+                '',
+              ].join('\n'),
+            },
+            gitRepoTestArgs: [
+              '--what',
+              'unit',
+              '--mode',
+              'apply',
+              '--timeout',
+              '2',
+            ],
+          }),
+        );
+
+        then('it is cut: exit 2, with the 7 minute budget named', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('woah, too slow — past the 2s bound');
+          expect(result.stdout).toContain(
+            'no call may pass the 7 minute budget (420s)',
+          );
+        });
+
+        then(
+          'the unfinished suite leads, then the slow ones, slowest first',
+          () => {
+            [result.stdout, result.stderr].forEach((stream) =>
+              expect(stream).toContain(
+                [
+                  '      ├─ slowest suites',
+                  '      │  ├─ ⏳ src/a.test.js (unfinished at the cut)',
+                  '      │  ├─ 12.4s src/b.test.js',
+                  '      │  └─ 6.1s src/c.test.js',
+                ].join('\n'),
+              ),
+            );
+          },
+        );
+
+        then('a suite that reported fast is left out', () => {
+          expect(result.stdout).not.toContain('src/d.test.js');
+        });
+
+        then('stdout matches snapshot', () => {
+          expect(sanitizeOutput({ output: result.stdout })).toMatchSnapshot();
+        });
+
+        then('stderr matches snapshot', () => {
+          expect(sanitizeOutput({ output: result.stderr })).toMatchSnapshot();
         });
       });
     },
@@ -1381,7 +1653,7 @@ describe('git.repo.test.sh bound', () => {
 
         then('the stop closes the open tree, with the log paths', () => {
           expect(result.stdout).toContain(
-            '└─ 🌙 stopped by the caller, before the run began',
+            '├─ 🌙 stopped by the caller, before the run began\n   └─ log\n',
           );
           expect(result.stdout).not.toContain('├─ status');
         });

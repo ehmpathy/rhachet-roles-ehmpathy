@@ -44,6 +44,7 @@ every call is bounded as a whole: 420s by default, which is also the max, or a l
 | `--timeout N` (N ≤ 420), run past N | cut short, exit 2, `bound: Ns (--timeout)` |
 | `--timeout N`, N > 420 | exit 2 at parse; no suite runs; "fix its speed, never its bound" |
 | `--what all` | one bound for the whole call; each type runs under what the types before it left |
+| a jest type cut at the bound | the cut names the 7 minute budget and the slowest suites: those that never reported (in flight or queued) first, then those jest tagged past 5s, slowest first |
 | `--timeout` not whole seconds (`5m`, `0`) | exit 2 at parse, in plan and apply; no suite runs |
 | host with no gnu `timeout` | `gtimeout`, else a bash watchdog; the bound still holds |
 | suite exits 124 by itself, inside its bound | not cut short; its own exit stands |

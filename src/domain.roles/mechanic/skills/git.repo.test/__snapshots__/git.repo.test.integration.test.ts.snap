@@ -182,7 +182,7 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
       └─ let your shell call run past 480s, or its own clock ends this run first
 
 🐚 git.repo.test --what types
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -192,7 +192,7 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format
-   ├─ bound: 420s (default)
+   ├─ bound: 420s (default), shared by the whole call
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -200,7 +200,6 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -254,6 +253,7 @@ exports[`git.repo.test.sh given: [case22] --timeout flag when: [t0] \`rhx git.re
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
    └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
+      ├─ no call may pass the 7 minute budget (Xs)
       ├─ this speed defect is yours to root cause
       └─ find why the lint tool is slow: the files it scans, its config, its cache
 

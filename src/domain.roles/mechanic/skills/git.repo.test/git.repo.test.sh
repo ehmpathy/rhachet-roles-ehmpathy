@@ -217,7 +217,8 @@ print_stop_on_abort() {
     echo "      └─ stderr: $rel_stderr"
     return 0
   fi
-  echo "   └─ 🌙 stopped by the caller, before the run began"
+  echo "   ├─ 🌙 stopped by the caller, before the run began"
+  echo "   └─ log"
   echo "      ├─ stdout: $rel_stdout"
   echo "      └─ stderr: $rel_stderr"
 }
@@ -765,7 +766,19 @@ done
 # usage: get_rerun_command <seconds>
 ######################################################################
 get_rerun_command() {
-  echo "rhx git.repo.test${WHAT:+ --what $WHAT}${AGAINST:+ --against $AGAINST}${ENV_GIVEN:+ --env $ENV_GIVEN}${MODE:+ --mode $MODE} --timeout $1"
+  echo "rhx git.repo.test${WHAT:+ --what $WHAT}${AGAINST:+ --against $AGAINST}${ENV_GIVEN:+ --env $ENV_GIVEN}${MODE:+ --mode $MODE}${1:+ --timeout $1}"
+}
+
+######################################################################
+# .what = the bound a bad --timeout most likely meant, or empty for none
+# .why  = a rerun hint must not guess wide: `5m` meant 300, `007` meant 7;
+#         any other bad value names no bound, so the rerun omits --timeout
+# usage: get_bound_meant <value>
+######################################################################
+get_bound_meant() {
+  [[ "$1" =~ ^([1-9][0-9]*)m$ ]] && echo "$((BASH_REMATCH[1] * 60))" && return 0
+  [[ "$1" =~ ^0+([1-9][0-9]*)$ ]] && echo "${BASH_REMATCH[1]}" && return 0
+  return 0
 }
 
 ######################################################################
@@ -775,15 +788,14 @@ get_rerun_command() {
 if [[ "$BOUND_SOURCE" == "--timeout" ]] && ! is_bound_valid "$BOUND_SECONDS"; then
   {
     print_turtle_header "bummer dude..."
-    print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --timeout ${BOUND_SECONDS:-(empty)}"
+    print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --mode $MODE --timeout ${BOUND_SECONDS:-(empty)}"
     echo "   └─ ✋ ConstraintError: --timeout must be whole seconds, e.g. --timeout 120"
     echo ""
     echo "🥥 did you know?"
-    # a value in minutes (`5m`) is the likeliest slip: name its seconds form, and rerun with it
-    bound_fix="$GIT_REPO_TEST_BOUND_DEFAULT"
-    [[ "$BOUND_SECONDS" =~ ^([1-9][0-9]*)m$ ]] && bound_fix=$((BASH_REMATCH[1] * 60)) &&
-      echo "   ├─ in seconds, $BOUND_SECONDS is --timeout $bound_fix"
-    is_bound_above_max "$bound_fix" && bound_fix="$GIT_REPO_TEST_BOUND_MAX"
+    # a value in minutes (`5m`) or with lead zeros (`007`) names the bound it meant; rerun with that
+    bound_fix=$(get_bound_meant "$BOUND_SECONDS")
+    [[ -n "$bound_fix" ]] && is_bound_above_max "$bound_fix" && bound_fix="$GIT_REPO_TEST_BOUND_MAX"
+    [[ -n "$bound_fix" ]] && echo "   ├─ in whole seconds, $BOUND_SECONDS reads as --timeout $bound_fix"
     echo "   ├─ --timeout narrows the bound, up to the ${GIT_REPO_TEST_BOUND_MAX}s max; omit it for the ${GIT_REPO_TEST_BOUND_DEFAULT}s default"
     echo "   └─ rerun: $(get_rerun_command "$bound_fix")"
   } | emit_to_both
@@ -793,8 +805,8 @@ fi
 # a bound above the max is refused: no call may run past it
 if [[ "$BOUND_SOURCE" == "--timeout" ]] && is_bound_above_max "$BOUND_SECONDS"; then
   {
-    print_turtle_header "woah, too slow..."
-    print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --timeout $BOUND_SECONDS"
+    print_turtle_header "bummer dude..."
+    print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --mode $MODE --timeout $BOUND_SECONDS"
     echo "   └─ ✋ ConstraintError: --timeout $BOUND_SECONDS is past the ${GIT_REPO_TEST_BOUND_MAX}s max for any call"
     echo "      └─ a suite that needs more is too slow: fix its speed, never its bound"
     echo ""
@@ -1614,9 +1626,77 @@ output_no_tests() {
 #         the caller the run-wide clock figure, the sum over every type
 ######################################################################
 print_bound_notice() {
+  # a multi-mode child runs under its call's one bound, never a bound of its own
+  [[ -n "$BOUND_LEFT" ]] && print_tree_branch "bound" "$(get_bound_label "$BOUND_SECONDS" "$BOUND_SOURCE"), shared by the whole call" && return 0
   print_tree_branch "bound" "$(get_bound_label "$BOUND_SECONDS" "$BOUND_SOURCE")"
   [[ "$MULTI_CHILD" == "true" ]] && return 0
   echo "   │  └─ let your shell call run past $(get_bound_shell_clock "$BOUND_SECONDS" 1)s, or its own clock ends this run first"
+}
+
+######################################################################
+# .what = the suites a cut run reported slow, slowest first: `<secs>s <path>`
+# .why  = a cut names the slow suites, so the caller knows where to look
+# .note = jest tags a suite with its time only past its slow threshold (5s);
+#         a suite with no tag reported fast, so it is left out
+# usage: get_cut_suites_slow <log>...
+######################################################################
+get_cut_suites_slow() {
+  grep -hE '^(PASS|FAIL) ' "$@" 2>/dev/null \
+    | sed -nE 's/^(PASS|FAIL) (.* )?([^ ]+\.(tsx?|jsx?)) \(([0-9.]+) s\)$/\5 \3/p' \
+    | sort -rn -k1,1 \
+    | awk '{ print $1 "s " $2 }' || true
+}
+
+######################################################################
+# .what = the suites in scope that never reported before the cut
+# .why  = the suite the cut stopped never prints a result line, so the
+#         slowest suite hides here: in flight, or queued behind one
+# usage: get_cut_suites_unfinished <files_absolute> <log>...
+######################################################################
+get_cut_suites_unfinished() {
+  local files="$1" file rel reported
+  shift
+  reported=$(grep -hE '^(PASS|FAIL) ' "$@" 2>/dev/null || true)
+  while IFS= read -r file; do
+    [[ -z "$file" ]] && continue
+    rel="${file#"$REPO_ROOT"/}"
+    grep -qF -- " $rel" <<< "$reported" || echo "$rel"
+  done <<< "$files"
+  return 0
+}
+
+######################################################################
+# .what = the slowest suites branch of a cut: unfinished first, then the slow
+# .why  = the caller's first move on a cut is to find the slow suite; the cut
+#         names it so no log read is owed to start
+# usage: print_cut_suites (reads CUT_SUITES_UNFINISHED, CUT_SUITES_SLOW)
+######################################################################
+print_cut_suites() {
+  local -a rows=()
+  local line count_unfinished=0
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    count_unfinished=$((count_unfinished + 1))
+    [[ $count_unfinished -le 3 ]] && rows+=("⏳ $line (unfinished at the cut)")
+  done <<< "$CUT_SUITES_UNFINISHED"
+  [[ $count_unfinished -gt 3 ]] && rows+=("⏳ +$((count_unfinished - 3)) more unfinished")
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    [[ ${#rows[@]} -ge 6 ]] && break
+    rows+=("$line")
+  done <<< "$CUT_SUITES_SLOW"
+
+  # a cut before any suite reported, with no file list, names none
+  if [[ ${#rows[@]} -eq 0 ]]; then
+    echo "      ├─ slowest suites: none reported before the cut; Read the log"
+    return 0
+  fi
+  echo "      ├─ slowest suites"
+  local i
+  for i in "${!rows[@]}"; do
+    [[ $i -lt $((${#rows[@]} - 1)) ]] && echo "      │  ├─ ${rows[$i]}" && continue
+    echo "      │  └─ ${rows[$i]}"
+  done
 }
 
 output_cut_at_bound() {
@@ -1640,7 +1720,10 @@ output_cut_at_bound() {
   echo "   │  ├─ stdout: $rel_stdout"
   echo "   │  └─ stderr: $rel_stderr"
   echo "   └─ ✋ ConstraintError: woah, too slow — past the ${BOUND_SECONDS}s bound (${BOUND_SOURCE})${BOUND_LEFT:+, for the whole call}"
+  echo "      ├─ no call may pass the $((GIT_REPO_TEST_BOUND_MAX / 60)) minute budget (${GIT_REPO_TEST_BOUND_MAX}s)"
   echo "      ├─ this speed defect is yours to root cause"
+  # only jest types run suites; lint, types, and format are one tool run
+  [[ "$WHAT" != "lint" && "$WHAT" != "types" && "$WHAT" != "format" ]] && print_cut_suites
   get_cut_lessons_owner "$WHAT"
 
   # the next moves
@@ -1677,7 +1760,7 @@ get_cut_lessons_next() {
     echo "   ├─ time the tool alone: npm run test:$test_type"
     return
   fi
-  echo "   ├─ find the slow suite: Read the log; a cut log lists only the files that finished, so the slow one never reported"
+  echo "   ├─ start with the slowest suites above: an unfinished one was in flight or queued at the cut"
   echo "   ├─ or bisect it: rerun with --scope over half the files, then half again"
   [[ "$RESNAP" == "true" ]] && echo "   ├─ snapshots may be partly written: rerun --resnap once the suite is fast"
   return 0
@@ -1713,6 +1796,25 @@ output_multi_cut_at_bound() {
   echo "🥥 did you know?"
   echo "   ├─ run one type at a time to see which one is slow"
   echo "   └─ no call may run past ${GIT_REPO_TEST_BOUND_MAX}s: make the suite fast, never the bound wide"
+}
+
+######################################################################
+# .what = the types a multi-mode call never ran, once one type stopped it
+# .why  = the call header counts the types that would run; a stop must say
+#         which of them did not, or the count reads as a whole run
+# usage: output_multi_types_not_run <test_type_that_stopped>
+######################################################################
+output_multi_types_not_run() {
+  local stopped="$1" seen=false test_type
+  local -a not_run=()
+  for test_type in "${WHAT_TYPES[@]}"; do
+    [[ "$seen" == "true" ]] && not_run+=("$test_type")
+    [[ "$test_type" == "$stopped" ]] && seen=true
+  done
+  [[ ${#not_run[@]} -eq 0 ]] && return 0
+  echo ""
+  print_tree_start "git.repo.test $DISPLAY_ARGS"
+  echo "   └─ 🌙 not run: ${not_run[*]} (the call stopped at $stopped)"
 }
 
 ######################################################################
@@ -1773,13 +1875,15 @@ if [[ "$MULTI_MODE" == "true" ]]; then
     wait "$MULTI_CHILD_PID" || MULTI_EXIT_CODE=$?
     MULTI_CHILD_PID=""
 
-    # stop on first failure
+    # stop on first failure, and name the types that never ran
     if [[ $MULTI_EXIT_CODE -ne 0 ]]; then
+      not_run_notice=$(output_multi_types_not_run "$test_type")
+      [[ -n "$not_run_notice" ]] && echo "$not_run_notice" | emit_to_both
       exit $MULTI_EXIT_CODE
     fi
 
-    # blank line between types
-    echo ""
+    # blank line between types, none after the last
+    [[ "$test_type" != "${WHAT_TYPES[${#WHAT_TYPES[@]}-1]}" ]] && echo ""
   done
 
   exit $MULTI_EXIT_CODE
@@ -1974,6 +2078,13 @@ if [[ "$BOUND_OUTCOME" == "fired" ]]; then
   # persist logs
   cp "$TEMP_STDOUT" "$STDOUT_LOG"
   cp "$TEMP_STDERR" "$STDERR_LOG"
+
+  # name the slowest suites: those that never reported, then those jest tagged slow
+  CUT_SUITES_SLOW=$(get_cut_suites_slow "$TEMP_STDOUT" "$TEMP_STDERR")
+  CUT_SUITES_UNFINISHED=""
+  if [[ "$WHAT" != "lint" && "$WHAT" != "types" && "$WHAT" != "format" ]]; then
+    CUT_SUITES_UNFINISHED=$(get_cut_suites_unfinished "$(get_scope_files "$WHAT" "${PATH_PATTERNS[0]:-.}")" "$TEMP_STDOUT" "$TEMP_STDERR")
+  fi
 
   # stdout continues the progressive tree; stderr gets the whole frame
   output_cut_at_bound "$REL_STDOUT_LOG" "$REL_STDERR_LOG" "true"
