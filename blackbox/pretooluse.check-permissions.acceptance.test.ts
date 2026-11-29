@@ -293,7 +293,7 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       });
 
       then('the ask payload matches snapshot', () => {
-        expect(res.second.stdout).toMatchSnapshot();
+        expect(JSON.parse(res.second.stdout)).toMatchSnapshot();
       });
     });
 
@@ -317,7 +317,7 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       });
 
       then('the ask payload matches snapshot', () => {
-        expect(res.second.stdout).toMatchSnapshot();
+        expect(JSON.parse(res.second.stdout)).toMatchSnapshot();
       });
     });
 
@@ -354,10 +354,12 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       then('the ask payload matches snapshot', () => {
         // masked: the temp repo path, and mkdir's own text (it varies by platform)
         expect(
-          res.second.stdout
-            .split(res.dir)
-            .join('<repo>')
-            .replace(/mkdir: [^)]*\)/g, 'mkdir: <error>)'),
+          JSON.parse(
+            res.second.stdout
+              .split(res.dir)
+              .join('<repo>')
+              .replace(/mkdir: [^)]*\)/g, 'mkdir: <error>)'),
+          ),
         ).toMatchSnapshot();
       });
     });

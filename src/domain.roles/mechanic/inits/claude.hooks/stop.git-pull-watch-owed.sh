@@ -45,11 +45,24 @@ shopt -u nullglob
 
 HOOK_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$HOOK_DIR" == "${BASH_SOURCE[0]}" ]] && HOOK_DIR="."
-WATCH_DIR="$HOOK_DIR/../../skills/git.pull.watch"
+# the physical path of the package root, so a fault names the skill dir with no `../../`
+# segment, even where the skill dir itself is absent
+PKG_DIR="$(cd -P "$HOOK_DIR/../.." 2>/dev/null && pwd || echo "$HOOK_DIR/../..")"
+WATCH_DIR="$PKG_DIR/skills/git.pull.watch"
+
+# .what = the fault block of this hook, in the shape every git.pull.watch verb uses:
+#         the 🐢 vibe, the 🐚 root, the 💥 header, then its detail nested below
+# .why  = one skill family reads one way; the header is built here, not in the
+#         operations file, so it prints even when that file is the one that would not load
+# usage: as_hook_fault_block <message> <detail>
+as_hook_fault_block() {
+  printf '%s\n' "🐢 bummer dude..." "" "🐚 stop.git-pull-watch-owed" \
+    "   └─ 💥 MalfunctionError: $1" "      └─ $2"
+}
 
 # shellcheck source=../../skills/git.pull.watch/git.pull.watch.operations.sh
 source "$WATCH_DIR/git.pull.watch.operations.sh" 2>/dev/null || {
-  emit_both "💥 MalfunctionError: ${0##*/} could not load $WATCH_DIR/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox
+  emit_both "$(as_hook_fault_block "${0##*/} could not load $WATCH_DIR/git.pull.watch.operations.sh" "owed pr-watch alerts wait in the outbox")
 
 🥥 did you know?
    ├─ the alerts stay in the outbox; the next stop after a repair brings them
@@ -83,7 +96,7 @@ set_watch_outbox_printed_of_key() {
     # read the entry in the main shell: a read that faults leaves the alert for the next stop, never a drop
     meta="$(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")" \
       && text="$(jq -er '.text | select(type == "string" and length > 0)' "$entry")" || {
-      emit_both "💥 MalfunctionError: ${0##*/} could not read the owed alert $entry; it stays in the outbox for the next stop" || true
+      emit_both "$(as_hook_fault_block "${0##*/} could not read the owed alert $entry" "it stays in the outbox for the next stop")" || true
       continue
     }
     IFS=$'\t' read -r tries cause <<< "$meta"
@@ -92,7 +105,9 @@ set_watch_outbox_printed_of_key() {
       '!done && /^🐚 / { print $0 mark; done = 1; next } { print }')" || continue
     # clear the entry only once its text reached both streams: a print that fails leaves it for
     # the next stop, a repeat at worst, never a drop
-    emit_both "$block"$'\n' || continue
+    # a blank line parts one alert from the next, never trails the last
+    [[ "$PRINTED" == true ]] && block=$'\n'"$block"
+    emit_both "$block" || continue
     rm -f "$entry"
     PRINTED=true
   done < <(get_all_watch_outbox_entries_owed_of_clone "$key_dir")

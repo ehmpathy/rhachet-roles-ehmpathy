@@ -64,9 +64,24 @@ describe('test.live.sh', () => {
             '└─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real',
           );
           expect(res.stderr).toEqual(res.stdout);
+          expect(res.stdout).toMatchSnapshot();
         });
       }),
     );
+  });
+
+  given('[case4] a valid call outside any git repo', () => {
+    when('[t0] --mechanism github with a scope', () => {
+      then('it refuses on both streams, exit 2, with no raw git fatal', () => {
+        const cwd = genTempDir({ slug: 'test-live-outside', git: false });
+        const res = run({ cwd, args: ['--mechanism', 'github', '--scope', 'path://reef'] });
+        expect(res.code).toEqual(2);
+        expect(res.stdout).toContain('✋ ConstraintError: not inside a git repo');
+        expect(res.stdout).not.toContain('fatal:');
+        expect(res.stderr).toEqual(res.stdout);
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
   });
 
   given('[case3] a valid call inside a repo', () => {

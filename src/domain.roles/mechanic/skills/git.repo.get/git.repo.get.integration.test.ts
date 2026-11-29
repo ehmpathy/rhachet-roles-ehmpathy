@@ -2753,6 +2753,7 @@ describe('git.repo.get.sh', () => {
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('src/many/wave24.ts');
           expect(result.stdout).not.toContain('more (--limit all');
+          expect(result.stdout).toMatchSnapshot();
         } finally {
           cleanup();
         }
@@ -2772,6 +2773,25 @@ describe('git.repo.get.sh', () => {
           expect(result.stdout).toContain('src/many/wave02.ts');
           expect(result.stdout).not.toContain('src/many/wave03.ts');
           expect(result.stdout).toContain('... 22 more');
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t2b] --limit 08, zeros ahead of the digit', () => {
+      then('reads it as 8, never octal, as globsafe --head does', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          genWorktreeWithMany({ gitRoot });
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --paths src/many/* --limit 08',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('src/many/wave07.ts');
+          expect(result.stdout).not.toContain('src/many/wave08.ts');
+          expect(result.stdout).toContain('... 17 more');
         } finally {
           cleanup();
         }

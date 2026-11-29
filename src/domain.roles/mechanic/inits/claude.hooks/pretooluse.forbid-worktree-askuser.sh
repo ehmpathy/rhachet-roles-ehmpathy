@@ -66,8 +66,7 @@ fi
 case "$TOOL_NAME" in
   EnterWorktree)
     emit_both '✋ ConstraintError: EnterWorktree is forbidden to the mechanic
-   ├─ why: it moves this seat, its cwd and its hooks, into another tree
-   └─ a director makes a crew'"'"'s tree before the crew boots, never a seat mid-drive
+   └─ why: it moves this seat, its cwd and its hooks, into another tree; a director makes a crew'"'"'s tree before the crew boots, never a seat mid-drive
 
 🥥 did you know?
    ├─ hand the work to a crew in its own tree

@@ -1101,6 +1101,44 @@ exports[`git.repo.get.sh given: [case47] a worktree with more files than one lis
 "
 `;
 
+exports[`git.repo.get.sh given: [case47] a worktree with more files than one list renders when: [t1] --limit all then: renders every file, with no more line 1`] = `
+"🐢 far out
+
+🐚 git.repo.get files
+   ├─ repo: testorg/short (local)
+   ├─ tree: feat/inflight (inflight)
+   ├─ paths: src/many/*
+   │
+   ├─ src/many/wave00.ts
+   ├─ src/many/wave01.ts
+   ├─ src/many/wave02.ts
+   ├─ src/many/wave03.ts
+   ├─ src/many/wave04.ts
+   ├─ src/many/wave05.ts
+   ├─ src/many/wave06.ts
+   ├─ src/many/wave07.ts
+   ├─ src/many/wave08.ts
+   ├─ src/many/wave09.ts
+   ├─ src/many/wave10.ts
+   ├─ src/many/wave11.ts
+   ├─ src/many/wave12.ts
+   ├─ src/many/wave13.ts
+   ├─ src/many/wave14.ts
+   ├─ src/many/wave15.ts
+   ├─ src/many/wave16.ts
+   ├─ src/many/wave17.ts
+   ├─ src/many/wave18.ts
+   ├─ src/many/wave19.ts
+   ├─ src/many/wave20.ts
+   ├─ src/many/wave21.ts
+   ├─ src/many/wave22.ts
+   ├─ src/many/wave23.ts
+   ├─ src/many/wave24.ts
+   │
+   └─ found: 25 files
+"
+`;
+
 exports[`git.repo.get.sh given: [case47] a worktree with more files than one list renders when: [t3] --limit 0 then: refuses with exit 2 and names the valid values 1`] = `
 "🐢 bummer dude...
 

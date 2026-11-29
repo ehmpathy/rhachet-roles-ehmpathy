@@ -159,8 +159,15 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case3] a novel com
 `;
 
 exports[`pretooluse.check-permissions.sh (acceptance) given: [case4] the bot busts through with one unchanged retry when: [t0] the bot runs the same blocked command twice then: the ask payload matches snapshot 1`] = `
-"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"🐢 retried after a nudge\\n  • grep: paved alternative offered — rhx grepsafe --pattern '<regex>' --path <dir>\\nthe ledger records this ask (retried)"}}
-"
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "ask",
+    "permissionDecisionReason": "🐢 retried after a nudge
+  • grep: paved alternative offered — rhx grepsafe --pattern '<regex>' --path <dir>
+the ledger records this ask (retried)",
+  },
+}
 `;
 
 exports[`pretooluse.check-permissions.sh (acceptance) given: [case4] the bot busts through with one unchanged retry when: [t0] the bot runs the same blocked command twice then: the first block render matches snapshot 1`] = `
@@ -186,13 +193,27 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case4] the bot bus
 `;
 
 exports[`pretooluse.check-permissions.sh (acceptance) given: [case4] the bot busts through with one unchanged retry when: [t1] the bot retries a novel command unchanged then: the ask payload matches snapshot 1`] = `
-"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"🐢 retried after a nudge\\n  • du: no paved path fits\\nthe ledger records this ask (retried)"}}
-"
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "ask",
+    "permissionDecisionReason": "🐢 retried after a nudge
+  • du: no paved path fits
+the ledger records this ask (retried)",
+  },
+}
 `;
 
 exports[`pretooluse.check-permissions.sh (acceptance) given: [case4] the bot busts through with one unchanged retry when: [t2] the ledger cannot be written, and the bot retries then: the ask payload matches snapshot 1`] = `
-"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"🐢 retried after a nudge\\n  • du: no paved path fits\\n💥 MalfunctionError: the ledger row could not be written (mkdir: <error>) — the ask still goes to the human; make the ledger dir writable so demand is recorded"}}
-"
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "ask",
+    "permissionDecisionReason": "🐢 retried after a nudge
+  • du: no paved path fits
+💥 MalfunctionError: the ledger row could not be written (mkdir: <error>) — the ask still goes to the human; make the ledger dir writable so demand is recorded",
+  },
+}
 `;
 
 exports[`pretooluse.check-permissions.sh (acceptance) given: [case5] the human reads the ledger when: [t0] a novel command is blocked, then retried then: the ledger the human reads matches snapshot (the clock masked) 1`] = `

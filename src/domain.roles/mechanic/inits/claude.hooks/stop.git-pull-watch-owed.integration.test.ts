@@ -267,7 +267,13 @@ describe('stop.git-pull-watch-owed.sh', () => {
           expect(result.stdout).toContain('🥥 did you know?');
           expect(result.stderr).toEqual(result.stdout);
           expect(fs.existsSync(entry)).toBe(true);
-          expect(result.stdout.split(home).join('$HOME')).toMatchSnapshot();
+          // the copy's package root is the physical dir above $HOME/hooks
+          expect(result.stdout).not.toContain('../');
+          expect(
+            result.stdout
+              .split(fs.realpathSync(path.dirname(home)))
+              .join('<pkg>'),
+          ).toMatchSnapshot();
         },
       );
     });
@@ -316,6 +322,7 @@ describe('stop.git-pull-watch-owed.sh', () => {
           );
           expect(result.stderr).toEqual(result.stdout);
           expect(fs.existsSync(entry)).toBe(true);
+          expect(result.stdout.split(home).join('$HOME')).toMatchSnapshot();
         },
       );
     });

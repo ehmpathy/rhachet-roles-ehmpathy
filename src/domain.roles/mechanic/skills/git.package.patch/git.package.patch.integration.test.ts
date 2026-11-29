@@ -2583,6 +2583,43 @@ describe('git.package.patch.sh', () => {
         });
       },
     );
+
+    when(
+      '[t1] del retires the kept patch while package.json still names the absent dependency',
+      () => {
+        const result = useThen('the reinstall fails, exit 1', async () =>
+          runSkill({
+            cwd: scene.dir,
+            args: ['del', '--package', 'is-number', '--mode', 'apply'],
+          }),
+        );
+
+        then('it exits 1 with one malfunction on both streams', () => {
+          expect(result.exitCode).toEqual(1);
+          expect(result.stdout).toContain(
+            'the entry, patch, and note are gone, but the reinstall failed',
+          );
+          expect(result.stderr).toContain('MalfunctionError');
+        });
+
+        then('the entry and the patch file are gone all the same', () => {
+          expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
+          const recorded = ['package.json', 'pnpm-workspace.yaml']
+            .map((name) => path.join(scene.dir, name))
+            .filter((file) => fs.existsSync(file))
+            .some((file) => fs.readFileSync(file, 'utf-8').includes(PATCH_REL));
+          expect(recorded).toEqual(false);
+        });
+
+        then('the output matches snapshot', () => {
+          expect(
+            asMaskedPnpmDetail({
+              stdout: asStableOutput({ stdout: result.stdout, dir: scene.dir }),
+            }),
+          ).toMatchSnapshot();
+        });
+      },
+    );
   });
 
   given(
@@ -3885,6 +3922,7 @@ describe('git.package.patch.sh', () => {
             expect(result.stdout).toContain('🥥 did you know?');
             expect(result.stdout).toContain('rhx git.package.patch get');
             expect(result.stderr).toEqual(result.stdout);
+            expectStableSnapshot({ result, dir: scene.dir });
           },
         );
       });
@@ -4293,6 +4331,21 @@ describe('git.package.patch.sh', () => {
             expect(result.run.stderr).toContain('leads out of the tree');
             expect(result.outsideAfter).toEqual([]);
           });
+
+          then('the guard malfunction render matches its snapshot', () => {
+            expect(result.run.stdout).toContain(
+              'could not compare the patched installed copies against their patches',
+            );
+            expectStableSnapshot({
+              result: {
+                stdout: result.run.stdout.replace(
+                  /\S*git-package-patch-guard-outside\.[0-9a-f]+/g,
+                  '<outside>',
+                ),
+              },
+              dir: scene.dir,
+            });
+          });
         },
       );
 
@@ -4518,6 +4571,7 @@ describe('git.package.patch.sh', () => {
           expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
           // the refused seal never removes a lock it does not own
           expect(fs.readlinkSync(scene.lock)).toEqual(`${process.pid}`);
+          expectStableSnapshot({ result, dir: scene.dir });
         },
       );
     });

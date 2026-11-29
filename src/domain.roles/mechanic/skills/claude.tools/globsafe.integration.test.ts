@@ -1134,6 +1134,8 @@ describe('globsafe.sh', () => {
           );
           expect(result.stdout).toContain('dir: locked');
           expect(result.stdout).not.toContain('a/one.md');
+          expect(result.stderr).toEqual(result.stdout);
+          expect(result.stdout).toMatchSnapshot();
         },
       );
     });

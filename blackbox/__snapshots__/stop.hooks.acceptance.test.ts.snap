@@ -3,6 +3,5 @@
 exports[`the mechanic Stop hooks, via the linked role given: [case1] a clone with one pr-watch alert the daemon tried to say and was refused when: [t0] the clone stops then: it prints the alert, marked with why it waited 1`] = `
 "🐚 pr watch: ehmpathy/surf-demo#1220 (held 3 ticks; clone say refused: the say was withheld)
    └─ surfer-kai commented: so where are we at?
-
 "
 `;

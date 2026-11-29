@@ -2027,7 +2027,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
         expect(parsed.hookSpecificOutput.decision.message).toContain(
           'a subagent has no human to ask',
         );
-        expect(result.stdout).toMatchSnapshot();
+        expect(parsed).toMatchSnapshot();
       });
     });
 
@@ -2055,7 +2055,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
         expect(parsed.hookSpecificOutput.decision.message).toContain(
           'this WebFetch call',
         );
-        expect(result.stdout).toMatchSnapshot();
+        expect(parsed).toMatchSnapshot();
       });
     });
 
@@ -2131,7 +2131,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
           expect(parsed.hookSpecificOutput.decision.message).toContain(
             'this tool call',
           );
-          expect(result.stdout).toMatchSnapshot();
+          expect(parsed).toMatchSnapshot();
         },
       );
     });
@@ -2153,7 +2153,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
         expect(message).toContain(`this ${tool} call`);
         expect(message).toContain('no file tool call on it will pass');
         expect(message).not.toContain('the Read, Edit, and Write tools');
-        expect(result.stdout).toMatchSnapshot();
+        expect(parsed).toMatchSnapshot();
       });
     });
   });

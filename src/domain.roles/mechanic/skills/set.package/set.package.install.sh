@@ -222,6 +222,20 @@ _get_all_unsaved_patch_edits() {
 }
 
 ######################################################################
+# the cause of a failed guard read: its last line, with the inner
+# MalfunctionError frame peeled, so the render names one fault, once
+######################################################################
+_as_unsaved_edit_fault() {
+  local said
+  said=$(printf '%s\n' "$1" | awk 'NF' | tail -n 1)
+  if [[ "$said" =~ ^💥\ MalfunctionError:\ [^\(]*\((.*)\)$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+    return 0
+  fi
+  printf '%s' "${said:-naught}"
+}
+
+######################################################################
 # the spec, or the file, of one unsaved-edit line ("<spec>\t<dir>\t<file>")
 ######################################################################
 _as_unsaved_edit_spec() {
@@ -302,7 +316,8 @@ main() {
       print_turtle_header "bummer dude..."
       print_tree_start "set.package.install"
       print_tree_leaf "package" "$PACKAGE"
-      print_malfunction "could not compare the patched installed copies against their patches ($(echo "$unsaved" | awk 'NF' | tail -n 1))"
+      print_tree_leaf "💥 MalfunctionError" "could not compare the patched installed copies against their patches"
+      print_tree_leaf "git.package.patch said" "$(_as_unsaved_edit_fault "$unsaved")" true
       print_footer "install blocked. it fails closed; rerun once the patched copies read."
       exit 1
     fi

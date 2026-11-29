@@ -19,7 +19,8 @@
 #   $@                    args for the self body
 #
 # guarantee:
-#   - a block wins: every blocker's stderr, in order, then any crash's stderr; exit 2
+#   - a block wins: every blocker's stderr, in order, then any crash's stderr; exit 2. a
+#     stderr byte-identical to one already said is said once
 #   - else a json decision (stdout that opens with `{`) is the whole stdout; exit 0
 #   - else a crash: its stderr; its code (the merged hook's trap then keeps the call closed)
 #   - else every stdout, in order; exit 0
@@ -117,6 +118,16 @@ run_chain_check_bound() {
   return "$rc"
 }
 
+# .what = whether a refusal text is already in the caller's `said` list (dynamic scope)
+is_chain_text_said() {
+  local text="$1" prior
+  [[ -n "$text" ]] || return 0
+  for prior in ${said[@]+"${said[@]}"}; do
+    [[ "$prior" == "$text" ]] && return 0
+  done
+  return 1
+}
+
 run_absorbed_chain() {
   local scratch hook i rc text json="" crash_code=0 blocked=false
   local -a codes=() errs=() outs=()
@@ -164,9 +175,22 @@ run_absorbed_chain() {
   for i in "${!codes[@]}"; do
     [[ "${codes[i]}" == 2 ]] && blocked=true
   done
+  # .note = a refusal byte-identical to one already said (one host fault, such as an absent jq,
+  #         that every check names alike) is said once: one cause reads as one failure
   if [[ "$blocked" == true ]]; then
-    for i in "${!codes[@]}"; do [[ "${codes[i]}" == 2 ]] && printf '%s' "${errs[i]}" >&2; done
-    for i in "${!codes[@]}"; do [[ "${codes[i]}" != 0 && "${codes[i]}" != 2 ]] && printf '%s' "${errs[i]}" >&2; done
+    local -a said=()
+    for i in "${!codes[@]}"; do
+      [[ "${codes[i]}" == 2 ]] || continue
+      is_chain_text_said "${errs[i]}" && continue
+      said+=("${errs[i]}")
+      printf '%s' "${errs[i]}" >&2
+    done
+    for i in "${!codes[@]}"; do
+      [[ "${codes[i]}" != 0 && "${codes[i]}" != 2 ]] || continue
+      is_chain_text_said "${errs[i]}" && continue
+      said+=("${errs[i]}")
+      printf '%s' "${errs[i]}" >&2
+    done
     exit 2
   fi
 

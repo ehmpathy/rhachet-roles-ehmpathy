@@ -708,7 +708,7 @@ exports[`pretooluse.check-permissions.sh given: [case40] every caller-faced rend
 
 exports[`pretooluse.check-permissions.sh given: [case40] every caller-faced render, snapped when: [t13] malfunction: allow check timeout then: the render matches snapshot 1`] = `
 "
-💥 MalfunctionError: permission check ran out of time (its 0s budget, or the hook's 6s window) — the command stays blocked; retry, or split a very long compound into shorter calls
+💥 MalfunctionError: permission check ran out of time (its 0s budget, or the allow check's 6s window) — the command stays blocked; retry, or split a very long compound into shorter calls
 
 "
 `;

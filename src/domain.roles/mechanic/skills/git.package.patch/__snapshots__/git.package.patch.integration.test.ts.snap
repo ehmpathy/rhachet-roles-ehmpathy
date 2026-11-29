@@ -1296,6 +1296,19 @@ exports[`git.package.patch.sh given: [case7] a pnpm repo whose seal install fail
 "
 `;
 
+exports[`git.package.patch.sh given: [case7] a pnpm repo whose seal install fails after the write when: [t1] del retires the kept patch while package.json still names the absent dependency then: the output matches snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   ├─ 💥 MalfunctionError: the entry, patch, and note are gone, but the reinstall failed; pnpm-lock.yaml may still name patches/is-number@7.0.0.patch
+   └─ detail
+         <verbatim detail>
+
+🥥 did you know?
+   └─ fix the cause, then ask your human to run pnpm install
+"
+`;
+
 exports[`git.package.patch.sh given: [case7b] a pnpm repo whose .npmrc sets lockfile=false then: the output names the cause and the rerun 1`] = `
 "🐢 bummer dude...
 
@@ -1695,6 +1708,15 @@ exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with 
 "
 `;
 
+exports[`git.package.patch.sh given: [case12b] a repo whose package.json names patches but will not parse when: [t0] the onStop hook runs then: it never fails the stop, and names the read fault on both streams 1`] = `
+"💥 MalfunctionError: git.package.patch get could not read the patch entries
+
+🥥 did you know?
+   ├─ run it by hand to see the fault
+   └─ rhx git.package.patch get
+"
+`;
+
 exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t0] a clone asks to allow it then: it is refused, and no meter is written 1`] = `
 "🐢 bummer dude...
 
@@ -1841,6 +1863,18 @@ exports[`git.package.patch.sh given: [case14] a sealed patch on is-number@7.0.0,
 🥥 did you know?
    ├─ seal the edit into its patch first: open an edit dir, carry the edit in, then seal it
    └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case14] a sealed patch on is-number@7.0.0, whose installed copy then gets an edit in place when: [t2] the patch base is a symlink that leads out of the tree then: the guard malfunction render matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 set.package.install
+   ├─ package: is-odd
+   ├─ 💥 MalfunctionError: could not compare the patched installed copies against their patches
+   └─ git.package.patch said: get_patch_unsaved_edits: the scratch dir <repo>/node_modules/.pnpm_patches/.install-guard/is-number@7.0.0 leads out of the tree, to <outside>/.install-guard/is-number@7.0.0; replace the symlink at node_modules/.pnpm_patches with a real dir
+
+install blocked. it fails closed; rerun once the patched copies read.
 "
 `;
 
@@ -2001,5 +2035,18 @@ exports[`git.package.patch.sh given: [case15] each argument and shape refusal of
 
 🥥 did you know?
    └─ retire a patch from a repo whose root holds package.json
+"
+`;
+
+exports[`git.package.patch.sh given: [case16] a seal of a patch whose seal lock another run owns when: [t0] the lock owner still runs then: the seal is refused as a constraint, exit 2, and writes no patch 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ ✋ ConstraintError: another seal of patches/is-number@7.0.0.patch is in progress
+   └─ lock: <repo>/.git/package.patch.seal.patches__is-number@7.0.0.patch.lock
+
+🥥 did you know?
+   ├─ wait for it to finish, then rerun this set
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/jonschlinkert/is-number/issues/42 --mode apply
 "
 `;

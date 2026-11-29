@@ -631,7 +631,7 @@ describe('git.package.patch (acceptance)', () => {
         const asMaskedDetail = (text: string): string =>
           asStableOutput({ stdout: text, dir: repo.dir }).replace(
             /(└─ detail\n)[\s\S]*?(\n\n|$)/,
-            '$1      <pnpm detail>\n$2',
+            '$1         <pnpm detail>$2',
           );
         expect(res.stdout).toContain('└─ detail');
         expect(asMaskedDetail(res.stdout)).toMatchSnapshot();

@@ -105,6 +105,7 @@ describe('check.timestamps.lock.sh', () => {
         const result = scene.run();
         expect(result.exitCode).toBe(2);
         expect(result.stderr).toContain('├─ found: absent (on disk)');
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });
@@ -152,6 +153,7 @@ describe('check.timestamps.lock.sh', () => {
           '💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk',
         );
         expect(result.stderr).not.toContain('was changed');
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });

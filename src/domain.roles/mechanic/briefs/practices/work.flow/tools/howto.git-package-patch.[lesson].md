@@ -1,4 +1,4 @@
-# howto: use git.package.patch
+# howto.git-package-patch
 
 ## .what
 

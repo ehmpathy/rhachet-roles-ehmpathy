@@ -98,6 +98,7 @@ describe('check.secrets.sh', () => {
         expect(result.stderr).toContain('├─ shape: github token');
         expect(result.stderr).toContain('└─ notes/reef.md:1');
         expect(result.stderr).not.toContain(KEY_GITHUB);
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });
@@ -186,6 +187,7 @@ describe('check.secrets.sh', () => {
           expect(result.stderr).toContain(`├─ shape: ${each.shape}`);
           expect(result.stderr).toContain('└─ notes/reef.md:2');
           expect(result.stderr).not.toContain(each.key);
+          expect(result.stderr).toMatchSnapshot();
         });
       }),
     );

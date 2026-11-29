@@ -10,12 +10,8 @@ exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whos
 
 exports[`pretooluse.check-permissions.sh · fast head given: [case1] a repo whose allowlist paves a few commands when: [tnojq] the hook runs on a host with no jq then: it blocks, exit 2, and names the absent jq, never a bad payload 1`] = `
 "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
-💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
-
-💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
 
 🥥 did you know?
    └─ install jq on this host, or put it on the PATH claude code starts hooks with
-
 "
 `;

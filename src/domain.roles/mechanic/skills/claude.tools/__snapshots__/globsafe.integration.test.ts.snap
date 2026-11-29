@@ -462,3 +462,16 @@ exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden s
    └─ globsafe.sh --pattern '**/*.md' --hidden
 "
 `;
+
+exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden skip when: [t4b] --hidden, and one dir the walk cannot enter then: it halts, exit 1, names the dir, and never returns a partial list 1`] = `
+"🐢 bummer dude...
+
+🐚 globsafe
+   └─ error: could not enter 1 dir(s) under the pattern; the list would be partial
+      └─ dir: locked
+
+🥥 did you know?
+   ├─ check each dir is readable, or narrow --path past it
+   └─ rhx globsafe --pattern '<glob>' --path <readable-dir> --hidden
+"
+`;

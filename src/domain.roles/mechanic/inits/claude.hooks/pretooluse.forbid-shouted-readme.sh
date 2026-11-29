@@ -32,6 +32,9 @@
 #   - redirects to the lowercase readme.md in the same directory
 #   - a clean call costs one process and no fork (6 starts, 10 forks before;
 #     rhx measure.hook.starts on a Read)
+#   - a `{...}` text that is not json and names no README.md permits in silence; the
+#     body alone (MECHANIC_HOOK_FAST_HEAD=off) permits it too, with a parse-fault line.
+#     the harness never sends one
 ######################################################################
 
 set -euo pipefail

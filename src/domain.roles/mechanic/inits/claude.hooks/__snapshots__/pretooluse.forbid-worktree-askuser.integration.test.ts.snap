@@ -2,8 +2,7 @@
 
 exports[`pretooluse.forbid-worktree-askuser.sh given: [case1] an EnterWorktree call when: [t0] the hook runs then: it blocks, exit 2, and names the fix 1`] = `
 "✋ ConstraintError: EnterWorktree is forbidden to the mechanic
-   ├─ why: it moves this seat, its cwd and its hooks, into another tree
-   └─ a director makes a crew's tree before the crew boots, never a seat mid-drive
+   └─ why: it moves this seat, its cwd and its hooks, into another tree; a director makes a crew's tree before the crew boots, never a seat mid-drive
 
 🥥 did you know?
    ├─ hand the work to a crew in its own tree

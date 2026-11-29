@@ -18,8 +18,11 @@ import { waitForWatch } from './waitForWatch';
  *         into on demand — a 401 mid-run, a clone at a modal, a clone that died —
  *         and counts each call, which proves "one alert, never two". a real run
  *         would bill a brain for each clone and post to a live pr
- * .real = the one seam the stubs cannot prove (a real `clone say` into a live
- *         tty) is held as a dream: .dream/v2026_11_01.feat.pr-watch-live-delivery-tier.md
+ * .real = git.pull.watch.rhachet.real.integration.test.ts drives the real
+ *         `clone list`, `clone say`, and `keyrack get` (their refusal shapes and the
+ *         wait verdict); git.pull.watch.github.real.integration.test.ts drives the
+ *         real `gh api` under TEST_LIVE=github. a `clone say` that lands in a live
+ *         tty needs a brain session, which the test tiers forbid (F15)
  */
 
 export const SKILL_DIR = path.join(__dirname, '..');

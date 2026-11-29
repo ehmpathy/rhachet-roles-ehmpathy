@@ -1,13 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`git.pull.watch.operations given: [case12] paused and outage notes at the production poll cap when: [t0] the notes render with no cap override then: the notes read as rendered 1`] = `
-"--- one paused pr
+"🐢 bummer dude...
+
+🐚 git.pull.watch — paused
+   ├─ ✋ ConstraintError: github token locked
+   ├─ watches paused: #1220
+   ├─ fix: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │  └─ or, for the whole grove: \`rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN\`
    ├─ after the fix: alerts resume within 30 min
    └─ to resume now: rhx git.pull.watch set --which 1220 --mode apply
---- two paused prs
+
+🐢 bummer dude...
+
+🐚 git.pull.watch — paused
+   ├─ ✋ ConstraintError: github token locked
+   ├─ watches paused: #1220, #1221
+   ├─ fix: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │  └─ or, for the whole grove: \`rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN\`
    ├─ after the fix: alerts resume within 30 min
    └─ to resume every paused watch now, one set: rhx git.pull.watch set --which 1220 --mode apply
---- outage
+
 🐢 bummer dude...
 
 🐚 git.pull.watch — cannot reach github

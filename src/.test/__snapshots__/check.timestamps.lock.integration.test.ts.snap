@@ -18,10 +18,28 @@ exports[`check.timestamps.lock.sh given: [case3] an edit was staged, then revert
 "
 `;
 
+exports[`check.timestamps.lock.sh given: [case4] the hook is absent when: [t0] the lock runs then: it halts, exit 2, and names it absent 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook, zero exceptions — remove all timestamps
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: afea02deb1cb378e08af49b86070c37cacd5b032
+   ├─ found: absent (on disk)
+   └─ fix: npx declapract apply --practice husky
+"
+`;
+
 exports[`check.timestamps.lock.sh given: [case5] the git index cannot be read when: [t0] the lock runs then: it halts as a malfunction, exit 1, and never says the hook was changed 1`] = `
 "💥 MalfunctionError: the git index is unreadable, so the lock cannot verify .husky/check.timestamps.sh
    ├─ found: unreadable (in the index)
    ├─ why: a failed read halts the commit, never reads as "not staged"
    └─ fix: repair the git index (git status names the fault), then commit again
+"
+`;
+
+exports[`check.timestamps.lock.sh given: [case6] git cannot hash the hook on disk when: [t0] the lock runs then: it halts as a malfunction, exit 1, and never says the hook was changed 1`] = `
+"fatal: unable to hash
+💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk, so the lock cannot verify it
+   ├─ found: unreadable (on disk)
+   ├─ why: a failed read halts the commit, never reads as "changed"
+   └─ fix: check the file is readable and git works here (git status names the fault), then commit again
 "
 `;

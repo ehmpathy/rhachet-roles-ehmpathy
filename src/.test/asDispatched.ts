@@ -38,3 +38,22 @@ export const asDispatched = (runs: HookRun[]): HookRun => {
     stderr: '',
   };
 };
+
+/**
+ * .what = the verdict a merged hook owes for the prior set: the dispatcher's, with each
+ *         byte-identical refusal said once
+ * .why  = one host fault (an absent jq, a payload no check can parse) that every absorbed check
+ *         names alike reads as one failure, not one per check (_absorbed.chain.lib.sh)
+ */
+export const asMergedVerdict = (runs: HookRun[]): HookRun => {
+  const verdict = asDispatched(runs);
+  if (verdict.code !== 2) return verdict;
+  const refusals = [
+    ...runs.filter((run) => run.code === 2),
+    ...runs.filter((run) => run.code !== 0 && run.code !== 2),
+  ].map((run) => run.stderr);
+  return {
+    ...verdict,
+    stderr: [...new Set(refusals.filter(Boolean))].join(''),
+  };
+};

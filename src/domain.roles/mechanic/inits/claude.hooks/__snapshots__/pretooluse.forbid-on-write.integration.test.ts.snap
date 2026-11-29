@@ -5,9 +5,10 @@ exports[`pretooluse.forbid-on-write.sh given: [case4] a warm cache and a clean w
 
 🥥 did you know?
    └─ install jq on this host, or put it on the PATH claude code starts hooks with
-💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked
+"
+`;
 
-🥥 did you know?
-   └─ install jq on this host, or put it on the PATH claude code starts hooks with
+exports[`pretooluse.forbid-on-write.sh given: [case5] a sandbox whose chain lib is absent when: [t0] a write the head cannot prove clean reaches the chain then: the malfunction render matches snapshot 1`] = `
+"💥 MalfunctionError: forbid-on-write could not load <hooks>/_absorbed.chain.lib.sh; the write stays blocked — reinstall the mechanic role
 "
 `;

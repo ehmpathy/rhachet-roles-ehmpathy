@@ -4,7 +4,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import { asDispatched, type HookRun } from '@src/.test/asDispatched';
+import {
+  asDispatched,
+  asMergedVerdict,
+  type HookRun,
+} from '@src/.test/asDispatched';
 
 /**
  * .what = parity of the merged check-permissions (fast head on) with the hooks it replaced
@@ -351,7 +355,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
           const flags = thisCase.flags ?? [];
           // the prior set: each absorbed check (the gate modes only), then the body
           const isGate = !flags.includes('LOOKUP');
-          const prior = asDispatched([
+          const prior = asMergedVerdict([
             ...(isGate ? ABSORBED : []).map((hook) =>
               scene.runOne({
                 hook,

@@ -137,6 +137,14 @@ describe('pretooluse.forbid-planmode.sh · fast head', () => {
           );
         },
       );
+      then('the jq fault render matches snapshot', () => {
+        expect(
+          result.prior.stderr
+            .split(HOOK)
+            .join('<hook>')
+            .replace(/line \d+:/g, 'line <n>:'),
+        ).toMatchSnapshot();
+      });
       then('the head blocks it, as on any host with jq', () => {
         expect(result.head.code).toEqual(2);
         expect(result.head.stderr).toContain('EnterPlanMode is forbidden');

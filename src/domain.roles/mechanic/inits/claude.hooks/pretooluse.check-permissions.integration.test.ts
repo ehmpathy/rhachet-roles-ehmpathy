@@ -4719,7 +4719,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
               // a fresh SECONDS=0 in the child would grant a full allow budget here, past the
               // time the absorbed checks already spent
               expect(result.stderr).toContain(
-                "permission check ran out of time (its 4s budget, or the hook's 6s window)",
+                "permission check ran out of time (its 4s budget, or the allow check's 6s window)",
               );
             },
           );

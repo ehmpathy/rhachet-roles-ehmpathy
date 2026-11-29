@@ -356,8 +356,7 @@ exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-nu
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch failed
    └─ detail
-      <pnpm detail>
-
+         <pnpm detail>
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set
@@ -375,8 +374,7 @@ exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-nu
 🐚 git.package.patch set
    ├─ 💥 MalfunctionError: pnpm patch failed
    └─ detail
-      <pnpm detail>
-
+         <pnpm detail>
 
 🥥 did you know?
    ├─ fix the cause pnpm names in the detail, then rerun this set

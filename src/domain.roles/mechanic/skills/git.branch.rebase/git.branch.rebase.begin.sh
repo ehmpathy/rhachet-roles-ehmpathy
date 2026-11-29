@@ -224,12 +224,15 @@ if [[ -n "$UNSTAGED_FILES" && -z "$UNSTAGED" ]]; then
   # a skip-worktree path reads clean in git status, so the refusal says why it is listed
   SKIP_CHANGED_FILES=""
   set_index_read_or_halt label="git.branch.rebase begin" into=SKIP_CHANGED_FILES via=get_skip_worktree_changed_files
+  # the why names the skip-worktree paths only where the list below has others too
+  SKIP_NAMED=": $(as_shell_words "$SKIP_CHANGED_FILES")"
+  [[ "$SKIP_CHANGED_FILES" == "$UNSTAGED_FILES" ]] && SKIP_NAMED=""
   emit_both "$(
     print_turtle_header "hold up dude..."
     print_tree_start "git.branch.rebase begin"
     echo "   └─ ✋ ConstraintError: unstaged changes found"
     [[ -z "$SKIP_CHANGED_FILES" ]] || \
-      echo "      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it: $(as_shell_words "$SKIP_CHANGED_FILES")"
+      echo "      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it${SKIP_NAMED}"
     print_files_tree "      " "$UNSTAGED_FILES"
     print_coconut_hint "you can set them aside for the rebase; each is put back after" \
       "rhx git.branch.rebase begin --mode $MODE --unstaged ignore"

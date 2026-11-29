@@ -13,3 +13,43 @@ exports[`test.live.sh given: [case1] a call for usage when: [t0] --help then: it
       └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
 "
 `;
+
+exports[`test.live.sh given: [case2] a call the skill must refuse when: [t0] no --mechanism then: it refuses on both streams, exit 2, and names the paved call 1`] = `
+"✋ ConstraintError: --mechanism is required
+
+🥥 did you know?
+   └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+"
+`;
+
+exports[`test.live.sh given: [case2] a call the skill must refuse when: [t1] a mechanism no suite gates on then: it refuses on both streams, exit 2, and names the paved call 1`] = `
+"✋ ConstraintError: --mechanism must be github; given: tide
+
+🥥 did you know?
+   └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+"
+`;
+
+exports[`test.live.sh given: [case2] a call the skill must refuse when: [t2] no --scope then: it refuses on both streams, exit 2, and names the paved call 1`] = `
+"✋ ConstraintError: --scope is required: a live run names the suite it proves
+
+🥥 did you know?
+   └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+"
+`;
+
+exports[`test.live.sh given: [case2] a call the skill must refuse when: [t3] an unknown argument then: it refuses on both streams, exit 2, and names the paved call 1`] = `
+"✋ ConstraintError: unknown argument: --wave
+
+🥥 did you know?
+   └─ rhx test.live --mechanism github --scope path://git.pull.watch.github.real
+"
+`;
+
+exports[`test.live.sh given: [case4] a valid call outside any git repo when: [t0] --mechanism github with a scope then: it refuses on both streams, exit 2, with no raw git fatal 1`] = `
+"✋ ConstraintError: not inside a git repo; a live run reads the suites of this repo
+
+🥥 did you know?
+   └─ cd into the rhachet-roles-ehmpathy repo, then rerun
+"
+`;

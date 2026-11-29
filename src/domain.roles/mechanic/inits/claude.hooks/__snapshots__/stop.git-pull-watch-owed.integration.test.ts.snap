@@ -17,12 +17,15 @@ exports[`stop.git-pull-watch-owed.sh given: [case1] a clone whose screen clone s
    ├─ says: so where are we at?
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/1220#issuecomment-901
    └─ next: rhx git.pull.comment get --which 1220 --in ehmpathy/surf-demo
-
 "
 `;
 
 exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t0] the watch skill beside the hook will not load then: it names the load fault, exits 0, and the alert still waits 1`] = `
-"💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load $HOME/hooks/../../skills/git.pull.watch/git.pull.watch.operations.sh; owed pr-watch alerts wait in the outbox
+"🐢 bummer dude...
+
+🐚 stop.git-pull-watch-owed
+   └─ 💥 MalfunctionError: stop.git-pull-watch-owed.sh could not load <pkg>/skills/git.pull.watch/git.pull.watch.operations.sh
+      └─ owed pr-watch alerts wait in the outbox
 
 🥥 did you know?
    ├─ the alerts stay in the outbox; the next stop after a repair brings them
@@ -32,5 +35,14 @@ exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook canno
 
 exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t1] another taker owns the key lock past the wait then: it names the busy lock, exits 0, and the alert still waits 1`] = `
 "🐢 pr watch: alerts wait for you under vsurf; its lock is busy, so the next stop brings them
+"
+`;
+
+exports[`stop.git-pull-watch-owed.sh given: [case2] an owed alert the hook cannot reach when: [t2] the owed entry carries no readable text then: it names the fault on both streams, exits 0, and the entry stays 1`] = `
+"🐢 bummer dude...
+
+🐚 stop.git-pull-watch-owed
+   └─ 💥 MalfunctionError: stop.git-pull-watch-owed.sh could not read the owed alert $HOME/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=surf/outbox/pr1220.clone=a1a1a1a1-0000-4000-8000-00000000000a.1700000000.1.1.json
+      └─ it stays in the outbox for the next stop
 "
 `;

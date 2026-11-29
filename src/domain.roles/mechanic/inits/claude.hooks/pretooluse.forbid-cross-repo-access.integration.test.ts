@@ -2060,6 +2060,9 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
                   gitRoot: tree.gitRoot,
                 });
                 expect(result.exitCode).toBe(2);
+                // the intended block, never a malfunction that also exits 2
+                expect(result.stderr).toContain('adhoc cross-tree access');
+                expect(result.stderr).not.toContain('MalfunctionError');
               } finally {
                 tree.cleanup();
               }

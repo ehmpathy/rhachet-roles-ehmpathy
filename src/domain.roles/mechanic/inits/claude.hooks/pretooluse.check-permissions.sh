@@ -320,6 +320,16 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   # then their verdicts merged as hooks.dispatch merges separate rules (_absorbed.chain.lib.sh)
   fast_run_absorbed_chain() {
     local name
+    # an absent jq refuses every check alike: name it once, with its fix, not once per check
+    if ! type -P jq > /dev/null; then
+      local no_jq="💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+      printf '%s\n' "$no_jq"
+      printf '%s\n' "$no_jq" >&2
+      exit 2
+    fi
     # shellcheck source=_absorbed.chain.lib.sh
     source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
       local crash="💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role"
@@ -948,7 +958,7 @@ fi
 if is_timeout_output output="$BLOCKED_OUTPUT"; then
   TIMEOUT_CONSEQUENCE="the command stays blocked; retry"
   [[ "$MODE" == "LOOKUP" ]] && TIMEOUT_CONSEQUENCE="the lookup has no answer; run it again"
-  print_to_both "💥 MalfunctionError: permission check ran out of time (its ${FAILFAST_TIMEOUT}s budget, or the hook's ${ALLOW_DEADLINE}s window) — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
+  print_to_both "💥 MalfunctionError: permission check ran out of time (its ${FAILFAST_TIMEOUT}s budget, or the allow check's ${ALLOW_DEADLINE}s window) — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
   exit 2
 fi
 

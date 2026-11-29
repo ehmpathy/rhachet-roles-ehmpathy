@@ -74,7 +74,15 @@ done
 [[ "$MECHANISM" == "github" ]] || refuse "--mechanism must be github; given: $MECHANISM"
 [[ ${#SCOPES[@]} -gt 0 ]] || refuse "--scope is required: a live run names the suite it proves"
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+REPO_ROOT="$(git rev-parse --show-toplevel 2> /dev/null)" || {
+  block="✋ ConstraintError: not inside a git repo; a live run reads the suites of this repo
+
+🥥 did you know?
+   └─ cd into the rhachet-roles-ehmpathy repo, then rerun"
+  printf '%s\n' "$block"
+  printf '%s\n' "$block" >&2
+  exit 2
+}
 export TEST_LIVE="$MECHANISM"
 exec "$REPO_ROOT/node_modules/.bin/rhachet" run --skill git.repo.test \
   --what integration --mode apply "${SCOPES[@]}"

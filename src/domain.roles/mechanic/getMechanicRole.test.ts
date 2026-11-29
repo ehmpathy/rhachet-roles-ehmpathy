@@ -68,6 +68,8 @@ describe('getMechanicRole', () => {
 
       // the four Bash forbid checks run inside check-permissions; a second registration
       // would run each twice on every call the head cannot prove clean
+      // .note = which tools each absorbed check gates is proven positively in
+      //         getMechanicRole.hooks-reachable.integration.test.ts
       then(
         'the four absorbed Bash checks are not registered on their own',
         () => {

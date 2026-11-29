@@ -4,7 +4,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
 
-import { asDispatched, type HookRun } from '@src/.test/asDispatched';
+import {
+  asDispatched,
+  asMergedVerdict,
+  type HookRun,
+} from '@src/.test/asDispatched';
 
 /**
  * .what = parity of pretooluse.forbid-on-write with the three write checks it replaced
@@ -268,7 +272,7 @@ const asVerdicts = (input: {
   scene: ReturnType<typeof genSandbox>;
   stdin: string;
 }): { prior: HookRun; cold: HookRun; warm: HookRun } => {
-  const prior = asDispatched(
+  const prior = asMergedVerdict(
     ABSORBED.map((hook) => input.scene.runOne({ hook, stdin: input.stdin })),
   );
   input.scene.dropCache();
@@ -489,10 +493,11 @@ describe('pretooluse.forbid-on-write.sh', () => {
       const result = useBeforeAll(async () => {
         const scene = genSandbox({ slug: 'forbid-on-write-nolib' });
         fs.rmSync(path.join(scene.hooksDir, '_absorbed.chain.lib.sh'));
-        return scene.runOne({
+        const run = scene.runOne({
           hook: 'pretooluse.forbid-on-write.sh',
           stdin: asWrite({ content: `a ${GERUND} reef` }),
         });
+        return { ...run, hooksDir: scene.hooksDir };
       });
       then('it blocks, exit 2, with one malfunction on both streams', () => {
         expect(result.code).toEqual(2);
@@ -500,6 +505,11 @@ describe('pretooluse.forbid-on-write.sh', () => {
           '💥 MalfunctionError: forbid-on-write could not load',
         );
         expect(result.stderr).toEqual(result.stdout);
+      });
+      then('the malfunction render matches snapshot', () => {
+        expect(
+          result.stdout.split(result.hooksDir).join('<hooks>'),
+        ).toMatchSnapshot();
       });
     });
   });
