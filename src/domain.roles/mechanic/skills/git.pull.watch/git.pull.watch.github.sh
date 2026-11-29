@@ -19,7 +19,8 @@
 #   - a reply whose quota left sits below the yield floor (10% of the limit)
 #     returns 4 too, so the poll never spends the clones' last calls
 #   - the cached etag is stored verbatim, a weak `W/` prefix included
-#   - gh runs with GH_TOKEN set to the ehmpath token; the human login is never read
+#   - gh runs with GH_TOKEN set to the token the daemon holds (keyrack's, else the
+#     box's gh login), so every read names its token explicitly
 #   - each gh call is bounded; a stall reads as unreachable (5), never a hung tick
 ######################################################################
 

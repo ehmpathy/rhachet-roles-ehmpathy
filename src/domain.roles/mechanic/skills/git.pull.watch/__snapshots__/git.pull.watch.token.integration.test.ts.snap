@@ -8,3 +8,12 @@ exports[`git.pull.watch token given: [case3] a private pr the grove token cannot
    ├─ 1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
    └─ 2. rewatch: rhx git.pull.watch set --which 1230 --mode apply"
 `;
+
+exports[`git.pull.watch token given: [case6] keyrack grants no token; the box holds a gh login (S7) when: [t0b] the clone watches a pr that answers 404 to the login then: the note names the gh login, the unlock, and the rewatch 1`] = `
+"🐢 bummer dude...
+
+🐚 git.pull.watch — #1221 answers 404 to the box's gh login; watch ended
+   ├─ the pr may be gone, or out of that login's reach; keyrack granted no token
+   ├─ 1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   └─ 2. rewatch: rhx git.pull.watch set --which 1221 --mode apply"
+`;

@@ -216,9 +216,16 @@ as_watch_idle_label() {
 # .why  = a 404 has two readings, and the fix differs by the token that got it: under
 #         the grove token, the likely cause is that token's reach, so the note puts
 #         the seaturtle unlock before the rewatch; a bare rewatch would only 404 again
-# usage: as_watch_gone_text <pr> <seaturtle|ambient>
+# usage: as_watch_gone_text <pr> <seaturtle|ambient|login>
 as_watch_gone_text() {
   local pr="$1" source="$2"
+  if [[ "$source" == "login" ]]; then
+    print_watch_alert_header "bummer dude..." "#$pr answers 404 to the box's gh login; watch ended"
+    echo "   ├─ the pr may be gone, or out of that login's reach; keyrack granted no token"
+    echo "   ├─ 1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
+    echo "   └─ 2. rewatch: rhx git.pull.watch set --which $pr --mode apply"
+    return 0
+  fi
   if [[ "$source" == "ambient" ]]; then
     print_watch_alert_header "bummer dude..." "#$pr answers 404 to the grove token (${WATCH_TOKEN_SLUG_AMBIENT:-@all.prep.GITHUB_TOKEN}); watch ended"
     echo "   ├─ the pr may be gone, or out of the grove token's reach; the seaturtle token was not granted"
