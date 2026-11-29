@@ -637,6 +637,37 @@ exec REAL_CP "$@"
       });
     });
 
+    when('[t1.1] a yarn tree, under --lock refresh', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-yarn-tree', linked: 'none' });
+        fs.rmSync(path.join(tree.root, 'pnpm-lock.yaml'));
+        fs.writeFileSync(path.join(tree.root, 'yarn.lock'), '\n');
+        return {
+          ...runVerb({
+            tree,
+            args: ['--mode', 'apply', '--lock', 'refresh'],
+          }),
+          tree,
+        };
+      });
+      then(
+        'it exits 2 before pnpm runs, and hands the unpaved yarn call to the human',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.record).toEqual('');
+          expect(result.stdout).toContain(
+            'fix: ask your human to install it with the package manager that owns yarn.lock; no rhx verb runs it',
+          );
+          expect(result.stdout).toContain('└─ yarn install --frozen-lockfile');
+        },
+      );
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
+      });
+    });
+
     when('[t2] a lock whose config no longer fits, under frozen', () => {
       const result = useThen('it refuses', () => {
         const tree = genTree({ slug: 'gpi-config-mismatch', linked: 'shared' });
@@ -659,6 +690,7 @@ exec REAL_CP "$@"
     });
   });
 
+  // .note = a clamp of invariant [i3] (rehearse proves the real tree untouched), not a catalog case
   given('[case40] a tree whose virtual dir is an absolute path', () => {
     when('[t0] --mode rehearse runs', () => {
       const result = useThen('it refuses', () => {
@@ -829,6 +861,7 @@ exec REAL_CP "$@"
     });
   });
 
+  // .note = a grain of catalog case=8 (birth): the steer a fresh tree reads before its birth
   given('[case8.1] a fresh tree, the day-one steer', () => {
     when('[t0] the bare plan runs', () => {
       const result = useThen('it plans', () => {
@@ -871,6 +904,11 @@ exec REAL_CP "$@"
       then('the store leaf names the store the birth linked, read back', () => {
         expect(result.stdout).toContain('(linked now)');
         expect(result.stdout).not.toContain('none linked today');
+      });
+      then('the tree leaf says the birth linked it, never still fresh', () => {
+        // .note = a clamp: the leaf once printed the pre-apply read beside a (linked now) peer
+        expect(result.stdout).toContain('├─ tree: live (linked now)');
+        expect(result.stdout).not.toContain('tree: fresh');
       });
       then('the apply matches its snapshot', () => {
         expect(
@@ -934,6 +972,9 @@ exec REAL_CP "$@"
           );
           expect(result.record).not.toContain('--ignore-scripts');
         });
+        then('the birth matches its snapshot', () => {
+          expect(asSnap({ run: result })).toMatchSnapshot();
+        });
       },
     );
 
@@ -977,6 +1018,11 @@ exec REAL_CP "$@"
         expect(result.record).toContain(
           `--store-dir ${result.tree.root}/.temp/pnpm.store`,
         );
+      });
+      then('the apply matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -1031,6 +1077,7 @@ exec REAL_CP "$@"
     );
   });
 
+  // .note = a grain of catalog case=6 (rehearse) × case=8 (birth): hooks stay off in the copy
   given('[case37] a fresh tree rehearses its birth', () => {
     when('[t0] --mode rehearse --birth runs', () => {
       const result = useThen('it rehearses', () => {
@@ -1058,6 +1105,7 @@ exec REAL_CP "$@"
     });
   });
 
+  // .note = a clamp of invariant [i1] (no purge without consent), not a catalog case
   given(
     '[case38] an ambient purge confirm set off, with no consent given',
     () => {
@@ -1626,28 +1674,51 @@ exec REAL_CP "$@"
     });
   });
 
+  // .note = a grain of catalog case=29 (an unreadable tree): its fresh boundary, d4 `none (dot metadata only)`
   given(
-    '[case29] a node_modules with only dot metadata, as pnpm leaves for a tree with no dependencies',
+    '[case29.1] a node_modules with only dot metadata, as pnpm leaves for a tree with no dependencies',
     () => {
-      when('[t0] --mode apply runs', () => {
-        const result = useThen('it installs', () => {
-          const tree = genTree({ slug: 'gpi-dot-only', linked: 'none' });
-          fs.mkdirSync(path.join(tree.root, 'node_modules'));
-          fs.writeFileSync(
-            path.join(
-              tree.root,
-              'node_modules',
-              '.pnpm-workspace-state-v1.json',
-            ),
-            '{}\n',
-          );
-          return runVerb({ tree, args: ['--mode', 'apply'] });
-        });
-        then('[i1] naught is linked, so no purge is owed', () => {
-          // clamp: real pnpm on a tree with no dependencies leaves this node_modules
+      // a tree with only the dot metadata real pnpm leaves for a tree with no dependencies
+      const genDotOnlyTree = (input: {
+        slug: string;
+      }): ReturnType<typeof genTree> => {
+        const tree = genTree({ slug: input.slug, linked: 'none' });
+        fs.mkdirSync(path.join(tree.root, 'node_modules'));
+        fs.writeFileSync(
+          path.join(tree.root, 'node_modules', '.pnpm-workspace-state-v1.json'),
+          '{}\n',
+        );
+        return tree;
+      };
+
+      when('[t1] the bare plan runs', () => {
+        const result = useThen('it plans', () =>
+          runVerb({
+            tree: genDotOnlyTree({ slug: 'gpi-dot-only-plan' }),
+            args: [],
+          }),
+        );
+        then('[i1] the verb reads it as fresh: naught is linked', () => {
+          // clamp: the dot metadata alone must never read as a live tree
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('tree: fresh (no package linked)');
           expect(result.stdout).not.toContain('purge');
+        });
+      });
+
+      when('[t0] --mode apply runs', () => {
+        const result = useThen('it installs', () =>
+          runVerb({
+            tree: genDotOnlyTree({ slug: 'gpi-dot-only' }),
+            args: ['--mode', 'apply'],
+          }),
+        );
+        then('[i1] naught is linked, so no purge is owed', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).not.toContain('purge');
+        });
+        then('the tree leaf says the apply linked it', () => {
+          expect(result.stdout).toContain('tree: live (linked now)');
         });
         then('the apply matches its snapshot', () => {
           expect(asSnap({ run: result })).toMatchSnapshot();
@@ -1656,7 +1727,8 @@ exec REAL_CP "$@"
     },
   );
 
-  given('[case21] a live tree whose virtual store dir moves', () => {
+  // .note = a grain of catalog case=21 (a layout move): the virtual dir axis of d5 `moved`
+  given('[case21.1] a live tree whose virtual store dir moves', () => {
     when(
       '[t0] .npmrc asks for a virtual store dir the tree was not linked with',
       () => {
@@ -1672,7 +1744,7 @@ exec REAL_CP "$@"
           expect(result.exitCode).toBe(2);
           expect(result.record).toEqual('');
           expect(result.stdout).toContain(
-            'virtualStoreDir: node_modules/.pnpm → .vstore',
+            'virtual-store-dir: node_modules/.pnpm → .vstore',
           );
         });
         then('the refusal matches its snapshot', () => {
@@ -1721,7 +1793,8 @@ exec REAL_CP "$@"
     });
   });
 
-  given('[case21] a live tree whose node-linker moves', () => {
+  // .note = a grain of catalog case=21 (a layout move): the node-linker axis of d5 `moved`
+  given('[case21.2] a live tree whose node-linker moves', () => {
     when(
       '[t0] .npmrc asks for a node-linker the tree was not linked with',
       () => {
@@ -1735,7 +1808,7 @@ exec REAL_CP "$@"
         });
         then('[i1] a node-linker move owes consent', () => {
           expect(result.exitCode).toBe(2);
-          expect(result.stdout).toContain('nodeLinker: isolated → hoisted');
+          expect(result.stdout).toContain('node-linker: isolated → hoisted');
         });
         then('the refusal matches its snapshot', () => {
           expect(asSnap({ run: result })).toMatchSnapshot();
@@ -1757,13 +1830,230 @@ exec REAL_CP "$@"
         then('[i1] the workspace node-linker is read, its quotes cut', () => {
           expect(result.exitCode).toBe(2);
           expect(result.record).toEqual('');
-          expect(result.stdout).toContain('nodeLinker: isolated → hoisted');
+          expect(result.stdout).toContain('node-linker: isolated → hoisted');
         });
         then('the refusal matches its snapshot', () => {
           expect(asSnap({ run: result })).toMatchSnapshot();
         });
       },
     );
+  });
+
+  /**
+   * .what = a PATH for one host fault: a find or mkdir wrapper ahead of the real tools, or a
+   *         farm of every PATH tool but flock
+   * .why  = each host fault is real on some machine (a read-only .temp, an unreadable subtree,
+   *         a host with no util-linux) and no hermetic tree reaches it, so the wrapper returns
+   *         the tool's own fault for one call and runs the real tool for every other
+   * .mock = find (the alien scan alone), mkdir (one target alone), or flock (absent), via PATH
+   */
+  const genHostFaultPath = (input: {
+    root: string;
+    fault: 'find' | 'mkdir-claim' | 'mkdir-dir' | 'flock-absent';
+  }): string => {
+    const bin = path.join(input.root, '.temp', 'hostbin');
+    fs.mkdirSync(bin, { recursive: true });
+    const realOf = (tool: string): string =>
+      spawnSync('bash', ['-c', `command -v ${tool}`], {
+        encoding: 'utf-8',
+      }).stdout.trim();
+    const shims: Record<string, { tool: string; body: string }> = {
+      find: {
+        tool: 'find',
+        body: `for arg in "$@"; do
+  [[ "$arg" == "-newer" ]] && { echo "find: '$1/vendor': Permission denied" >&2; exit 1; }
+done
+exec REAL "$@"`,
+      },
+      'mkdir-claim': {
+        tool: 'mkdir',
+        body: `last="\${@: -1}"
+if [[ "$1" != "-p" && "$last" == */install.claim ]]; then
+  echo "mkdir: cannot create directory '$last': Read-only file system" >&2; exit 1
+fi
+exec REAL "$@"`,
+      },
+      'mkdir-dir': {
+        tool: 'mkdir',
+        body: `last="\${@: -1}"
+if [[ "$1" == "-p" && "$last" == */.temp/git.package.install ]]; then
+  echo "mkdir: cannot create directory '$last': No space left on device" >&2; exit 1
+fi
+exec REAL "$@"`,
+      },
+    };
+    const shim = shims[input.fault];
+    if (shim) {
+      fs.writeFileSync(
+        path.join(bin, shim.tool),
+        `#!/usr/bin/env bash\n${shim.body.replace(/REAL/g, realOf(shim.tool))}\n`,
+        { mode: 0o755 },
+      );
+      return `${bin}:${process.env.PATH}`;
+    }
+
+    // flock absent: link every tool on PATH into one dir, first dir wins, all but flock
+    (process.env.PATH ?? '')
+      .split(':')
+      .filter((dir) => dir && fs.existsSync(dir))
+      .forEach((dir) => {
+        fs.readdirSync(dir).forEach((name) => {
+          const link = path.join(bin, name);
+          if (name === 'flock' || fs.existsSync(link)) return;
+          fs.symlinkSync(path.join(dir, name), link);
+        });
+      });
+    return bin;
+  };
+
+  // .note = a grain of catalog case=11 (a fault the caller did not cause): the host faults
+  given('[case41] a host fault outside pnpm', () => {
+    const claimOf = (input: { root: string }): string =>
+      path.join(input.root, '.temp', 'git.package.install', 'install.claim');
+
+    when('[t0] the alien scan cannot read the whole tree', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-host-find', linked: 'shared' });
+        return {
+          ...runVerb({
+            tree,
+            args: ['--mode', 'rehearse'],
+            env: { PATH: genHostFaultPath({ root: tree.root, fault: 'find' }) },
+          }),
+          tree,
+        };
+      });
+      then('it exits 1 with the scan malfunction, on both streams', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: the alien scan could not read the whole tree, so the rehearse proves naught',
+        );
+        expect(result.stdout).toContain(
+          "├─ why: find: '<tree>/vendor': Permission denied".replace(
+            '<tree>',
+            result.tree.root,
+          ),
+        );
+        expect(result.stdout).not.toContain('find: find:');
+        expect(result.stderr).toContain('💥 MalfunctionError:');
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the host will not let the verb make its claim', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-host-claim', linked: 'shared' });
+        return {
+          ...runVerb({
+            tree,
+            args: ['--mode', 'apply'],
+            env: {
+              PATH: genHostFaultPath({ root: tree.root, fault: 'mkdir-claim' }),
+            },
+          }),
+          tree,
+        };
+      });
+      then('it exits 1 before pnpm runs, with the claim malfunction', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.record).toEqual('');
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: the verb could not claim the tree',
+        );
+        expect(result.stdout).toContain(
+          '├─ why: mkdir: cannot create directory',
+        );
+        expect(result.stdout).toContain('Read-only file system');
+        expect(result.stdout).not.toContain('mkdir: mkdir:');
+        expect(result.stderr).toContain('💥 MalfunctionError:');
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t2] the host will not let the verb make a dir it writes into',
+      () => {
+        const result = useThen('it refuses', () => {
+          const tree = genTree({ slug: 'gpi-host-dir', linked: 'shared' });
+          return {
+            ...runVerb({
+              tree,
+              args: ['--mode', 'apply'],
+              env: {
+                PATH: genHostFaultPath({ root: tree.root, fault: 'mkdir-dir' }),
+              },
+            }),
+            tree,
+          };
+        });
+        then('it exits 1 before pnpm runs, with the dir malfunction', () => {
+          expect(result.exitCode).toBe(1);
+          expect(result.record).toEqual('');
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: the verb could not make a dir it writes into',
+          );
+          expect(result.stdout).toContain(
+            '├─ why: mkdir: cannot create directory',
+          );
+          expect(result.stdout).toContain('No space left on device');
+          expect(result.stdout).not.toContain('mkdir: mkdir:');
+          expect(result.stderr).toContain('💥 MalfunctionError:');
+        });
+        then('the refusal matches its snapshot', () => {
+          expect(
+            asMasked({ text: result.stdout, root: result.tree.root }),
+          ).toMatchSnapshot();
+        });
+      },
+    );
+
+    when('[t3] a stale claim meets a host with no flock', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-host-flock', linked: 'shared' });
+        const claim = claimOf({ root: tree.root });
+        fs.mkdirSync(claim, { recursive: true });
+        fs.writeFileSync(path.join(claim, 'pid'), `${spawnSync('true').pid}\n`);
+        return {
+          ...runVerb({
+            tree,
+            args: ['--mode', 'apply'],
+            env: {
+              PATH: genHostFaultPath({
+                root: tree.root,
+                fault: 'flock-absent',
+              }),
+            },
+          }),
+          tree,
+          claim,
+        };
+      });
+      then(
+        'it exits 1 before pnpm runs, and leaves the stale claim in place',
+        () => {
+          expect(result.exitCode).toBe(1);
+          expect(result.record).toEqual('');
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: flock is absent, so a stale claim cannot be taken over safely',
+          );
+          expect(result.stderr).toContain('💥 MalfunctionError:');
+          expect(fs.existsSync(result.claim)).toBe(true);
+        },
+      );
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
+      });
+    });
   });
 
   given('[case23] two calls on one tree at once', () => {
@@ -2030,6 +2320,7 @@ exec REAL_CP "$@"
             outcome: 'fetch503',
           }),
           dir: path.join(tree.root, '.temp', 'git.package.install'),
+          tree,
         };
       });
       then('it exits 1 and leaves no copy behind', () => {
@@ -2039,6 +2330,45 @@ exec REAL_CP "$@"
             .readdirSync(result.dir)
             .filter((name) => name.startsWith('rehearse.')),
         ).toEqual([]);
+      });
+      then('the fault names the copy it ran in, on both streams', () => {
+        expect(result.stdout).toContain('💥 MalfunctionError:');
+        expect(result.stdout).toContain('ran (in the copy)');
+        expect(result.stdout).toContain('in the copy)');
+        expect(result.stderr).toContain('💥 MalfunctionError:');
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
+      });
+    });
+
+    when('[t13] a rehearse whose declared patch fails to read back', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({
+          slug: 'gpi-rehearse-patch-bad',
+          linked: 'shared',
+          patch: { installed: "module.exports = 'wave';\n" },
+        });
+        return { ...runVerb({ tree, args: ['--mode', 'rehearse'] }), tree };
+      });
+      then(
+        '[i5] it fails loud as a malfunction, and the real tree stays untouched',
+        () => {
+          expect(result.exitCode).toBe(1);
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: a declared patch did not read back',
+          );
+          expect(result.stdout).toContain('real tree: untouched ✔');
+          expect(result.stdout).toContain('(in the copy)');
+          expect(result.stderr).toContain('a declared patch did not read back');
+        },
+      );
+      then('the refusal matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -2119,6 +2449,7 @@ exec REAL_CP "$@"
           exitCode: run.status ?? 1,
           stdout: run.stdout ?? '',
           stderr: run.stderr ?? '',
+          tree,
         };
       });
       then('it exits 1 with a qualified header that names the lib', () => {
@@ -2128,6 +2459,11 @@ exec REAL_CP "$@"
         );
         expect(result.stdout).toContain('output.sh');
         expect(result.stderr).toContain('💥 MalfunctionError:');
+      });
+      then('the fault matches its snapshot', () => {
+        expect(
+          asMasked({ text: result.stdout, root: result.tree.root }),
+        ).toMatchSnapshot();
       });
     });
   });
@@ -2182,7 +2518,8 @@ exec REAL_CP "$@"
     );
   });
 
-  given('[case16] a value outside the set for --purge', () => {
+  // .note = a grain of catalog case=16 (a bad flag value): the --purge flag
+  given('[case16.1] a value outside the set for --purge', () => {
     when('[t0] --purge ask runs', () => {
       const result = useThen('it refuses', () => {
         const tree = genTree({ slug: 'gpi-purge-ask', linked: 'shared' });
@@ -2230,6 +2567,61 @@ exec REAL_CP "$@"
           '--store must be kept or tree, got: shared',
         );
         expect(result.stdout).toMatchSnapshot();
+      });
+      then(
+        'the fix stays a plan, as the caller asked, and never names an apply',
+        () => {
+          expect(result.stdout).toContain(
+            'rhx git.package.install --mode plan --store tree',
+          );
+          expect(result.stdout).not.toContain('--mode apply');
+        },
+      );
+    });
+
+    when('[t5] a bad value sits among other flags', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-bad-among', linked: 'shared' });
+        return runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh', '--scripts', 'off'],
+        });
+      });
+      then('it exits 2 before pnpm runs, and names the one valid value', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.record).toEqual('');
+        expect(result.stdout).toContain('--scripts must be on, got: off');
+      });
+      then(
+        'the fix is the caller command with only the bad value swapped',
+        () => {
+          expect(result.stdout).toContain(
+            'rhx git.package.install --mode apply --lock refresh --scripts on',
+          );
+        },
+      );
+      then('the refusal matches its snapshot', () => {
+        expect(asSnap({ run: result })).toMatchSnapshot();
+      });
+    });
+
+    when('[t6] --mode has a typo, beside a valid flag', () => {
+      const result = useThen('it refuses', () => {
+        const tree = genTree({ slug: 'gpi-bad-mode', linked: 'shared' });
+        return runVerb({ tree, args: ['--mode', 'aplly', '--store', 'tree'] });
+      });
+      then('it exits 2, and the fix keeps the valid flag', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.record).toEqual('');
+        expect(result.stdout).toContain(
+          '--mode must be plan, rehearse, or apply, got: aplly',
+        );
+        expect(result.stdout).toContain(
+          'rhx git.package.install --mode apply --store tree',
+        );
+      });
+      then('the refusal matches its snapshot', () => {
+        expect(asSnap({ run: result })).toMatchSnapshot();
       });
     });
 
@@ -2380,6 +2772,7 @@ exec REAL_CP "$@"
    *         call: the lock flags, the --store-dir root, and the purge confirm off with
    *         no tty. a tree with no dependencies fetches naught, so the case runs offline
    */
+  // .note = a grain of catalog cases 2, 3, 7 on the real pnpm, not a catalog case of its own
   given('[case34] real pnpm, a tree whose dependencies are local', () => {
     const realPnpm = spawnSync('bash', ['-c', 'command -v pnpm'], {
       encoding: 'utf-8',

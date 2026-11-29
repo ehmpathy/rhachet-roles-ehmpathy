@@ -32,4 +32,9 @@
 | F28 | the practice `.gitignore` keeps the tree pnpm store out of git; the verb does not check it | clean | open; dream caught | 75% |
 | F29 | the verb keeps each install log, unswept | clean | open | 80% |
 | F30 | a plan reads the tree without the install claim | clean | open | 80% |
-| F31 | the ci acceptance job installs pnpm, as the integration job does | clean | open | 85% || F32 | the 19 repo-wide test skips are left to their owners suites | dirty | open; dream caught | 70% |
+| F31 | the ci acceptance job installs pnpm, as the integration job does | clean | open | 85% |
+| F32 | the 19 repo-wide test skips are left to their owners suites | dirty | open; dream caught | 70% |
+| F33 | the 5.3 peer lanes read the ambient worktree and miss `.jsonc` / `.yml`; their `.husky` concerns are disputed, and the guard scope is asked of the human | clean | open; grant asked | 85% |
+| F34 | pnpm's `<ROOT>` placeholder passes through the stale-lock render verbatim; the mask does not rewrite it | clean | open | 85% |
+| F35 | nine render contracts amended in 5.3 (tree leaf, rehearse leaf, fix labels, bad-value mode, fault causes, purge keys, hook birth offer, snap masks, bad-value order), each named with the contract it replaced | clean | open | 90% |
+| F36 | the F35 amendments stand for the commander to rule at pr review, not reverted on a peer lane's call: the contracts are this branch's own, unreleased, and two peer lanes asked for them | clean | open; commander rules at pr | 80% |

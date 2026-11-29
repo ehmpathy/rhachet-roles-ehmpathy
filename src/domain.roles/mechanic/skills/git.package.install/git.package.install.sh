@@ -52,6 +52,10 @@ SCRIPTS="off"
 SCRIPTS_FLAG="--scripts on"
 FORCE="false"
 
+# the raw --purge and --scripts values, checked against their closed sets once all flags are read
+PURGE_GIVEN=""
+SCRIPTS_GIVEN=""
+
 # the pnpm binary; a test injects a stub here
 PNPM_BIN="${GIT_PACKAGE_INSTALL_PNPM:-pnpm}"
 
@@ -154,16 +158,12 @@ parse_args() {
         ;;
       --purge)
         need_value "$1" "$#"
-        [[ "$2" == "allow" ]] ||
-          refuse_constraint "--purge must be allow, got: $2" "rhx $SKILL --mode apply --purge allow"
-        PURGE="allow"
+        PURGE_GIVEN="$2"
         shift 2
         ;;
       --scripts)
         need_value "$1" "$#"
-        [[ "$2" == "on" ]] ||
-          refuse_constraint "--scripts must be on, got: $2" "rhx $SKILL --mode apply --scripts on"
-        SCRIPTS="on"
+        SCRIPTS_GIVEN="$2"
         shift 2
         ;;
       --birth)
@@ -190,13 +190,21 @@ parse_args() {
     esac
   done
 
-  # each flag value comes from a closed set
+  # a valid --purge or --scripts value sets its flag; an invalid one is refused below
+  [[ "$PURGE_GIVEN" == "allow" ]] && PURGE="allow"
+  [[ "$SCRIPTS_GIVEN" == "on" ]] && SCRIPTS="on"
+
+  # each flag value comes from a closed set; each fix is the caller's own command, one value swapped
   [[ "$MODE" =~ ^(plan|rehearse|apply)$ ]] ||
-    refuse_constraint "--mode must be plan, rehearse, or apply, got: $MODE" "rhx $SKILL --mode apply"
+    refuse_constraint "--mode must be plan, rehearse, or apply, got: $MODE" "$(get_retry_command "apply")"
   [[ "$LOCK" =~ ^(frozen|refresh)$ ]] ||
-    refuse_constraint "--lock must be frozen or refresh, got: $LOCK" "rhx $SKILL --mode apply --lock refresh"
+    refuse_constraint "--lock must be frozen or refresh, got: $LOCK" "$(LOCK="refresh" && get_retry_command "$MODE")"
   [[ "$STORE" =~ ^(kept|tree)$ ]] ||
-    refuse_constraint "--store must be kept or tree, got: $STORE" "rhx $SKILL --mode apply --store tree"
+    refuse_constraint "--store must be kept or tree, got: $STORE" "$(STORE="tree" && get_retry_command "$MODE")"
+  [[ -z "$PURGE_GIVEN" || "$PURGE_GIVEN" == "allow" ]] ||
+    refuse_constraint "--purge must be allow, got: $PURGE_GIVEN" "$(PURGE="allow" && get_retry_command "$MODE")"
+  [[ -z "$SCRIPTS_GIVEN" || "$SCRIPTS_GIVEN" == "on" ]] ||
+    refuse_constraint "--scripts must be on, got: $SCRIPTS_GIVEN" "$(SCRIPTS="on" && get_retry_command "$MODE")"
   return 0
 }
 
@@ -465,7 +473,7 @@ guard_lock() {
     print_refusal_head
     print_constraint "this tree is locked by $alien, not pnpm"
     print_refusal_body "the verb installs pnpm trees only; a pnpm install here would birth a second lock" \
-      "install it with the package manager that owns $alien" "$(get_alien_install_command "$alien")"
+      "$(get_alien_install_fix "$alien")" "$(get_alien_install_command "$alien")"
     exit 2
   fi
 
@@ -473,8 +481,16 @@ guard_lock() {
   [[ "$LOCK" == "refresh" ]] && return 0
   print_refusal_head
   print_constraint "pnpm-lock.yaml is absent; a frozen install needs one"
-  print_refusal_body "" "birth the lock, then stage it with package.json" "$(get_lock_refresh_command "$MODE")"
+  print_refusal_body "" "refresh the lock; once an apply writes it, stage it with package.json" "$(get_lock_refresh_command "$MODE")"
   exit 2
+}
+
+# the fix label for a tree another package manager owns: npm ci is paved; yarn and bun have no
+# paved verb, so their command goes to the human as an ask (rule.forbid.unpaved-commands-in-hints)
+get_alien_install_fix() {
+  local alien="$1"
+  [[ "$alien" == "package-lock.json" ]] && { echo "install it with npm, which owns $alien"; return 0; }
+  echo "ask your human to install it with the package manager that owns $alien; no rhx verb runs it"
 }
 
 # the frozen install of the package manager that owns a lock file
@@ -618,7 +634,7 @@ predict_purge() {
   if [[ -n "$LINKED_LINKER" && "$LINKED_LINKER" != "$linker_target" ]]; then
     PURGE_CAUSE="this install would purge node_modules"
     PURGE_WHY="pnpm relinks node_modules from scratch when its node-linker moves"
-    PURGE_DETAIL="nodeLinker: $LINKED_LINKER → $linker_target"
+    PURGE_DETAIL="node-linker: $LINKED_LINKER → $linker_target"
     return 0
   fi
 
@@ -626,7 +642,7 @@ predict_purge() {
   if [[ -n "$LINKED_VIRTUAL" && "$LINKED_VIRTUAL" != "$VIRTUAL_TARGET" ]]; then
     PURGE_CAUSE="this install would purge node_modules"
     PURGE_WHY="pnpm relinks node_modules from scratch when its virtual store dir moves"
-    PURGE_DETAIL="virtualStoreDir: ${LINKED_VIRTUAL#"$ROOT"/} → ${VIRTUAL_TARGET#"$ROOT"/}"
+    PURGE_DETAIL="virtual-store-dir: ${LINKED_VIRTUAL#"$ROOT"/} → ${VIRTUAL_TARGET#"$ROOT"/}"
     return 0
   fi
   return 0
@@ -887,7 +903,7 @@ gen_dir() {
   print_tree_leaf "mode" "$MODE"
   print_malfunction "the verb could not make a dir it writes into"
   print_nested "dir: $dir" "true" "false"
-  print_nested "mkdir: $(as_last_line "$err")" "true" "false"
+  print_nested "why: $(as_last_line "$err")" "true" "false"
   print_refusal_body "" "clear the cause mkdir names, then retry" "$(get_retry_command "$MODE")"
   exit 1
 }
@@ -936,7 +952,7 @@ gen_install_claim() {
   # a claim dir already there is another call's, live or stale; any other mkdir fault is the host's
   local err
   if ! err=$(mkdir "$CLAIM_DIR" 2>&1); then
-    [[ -d "$CLAIM_DIR" ]] || refuse_claim_unmade "mkdir: $(as_last_line "$err")"
+    [[ -d "$CLAIM_DIR" ]] || refuse_claim_unmade "$(as_last_line "$err")"
     take_over_stale_claim
   fi
 
@@ -945,7 +961,7 @@ gen_install_claim() {
   trap 'exit 143' TERM
   trap 'exit 130' INT
   trap 'exit 129' HUP
-  err=$(echo "$$" 2>&1 >"$CLAIM_DIR/pid") || refuse_claim_unmade "pid: $(as_last_line "$err")"
+  err=$(echo "$$" 2>&1 >"$CLAIM_DIR/pid") || refuse_claim_unmade "pid write: $(as_last_line "$err")"
 
   # under the claim no other call runs ([i8]), so each copy a prior rehearse kept is safe to sweep
   sweep_rehearse_copies
@@ -960,7 +976,7 @@ take_over_stale_claim() {
   # a gate the host will not let this call open (read-only .temp, full disk) renders, never a raw abort
   local gate_err
   if ! gate_err=$( { exec 9>"$gate"; } 2>&1 ); then
-    refuse_claim_unmade "gate: $(as_last_line "$gate_err")"
+    refuse_claim_unmade "gate open: $(as_last_line "$gate_err")"
   fi
   exec 9>"$gate"
   flock -n 9 || { exec 9>&-; refuse_claim_taken ""; }
@@ -989,7 +1005,7 @@ refuse_claim_unmade() {
   print_tree_leaf "mode" "$MODE"
   print_malfunction "the verb could not claim the tree"
   print_nested "claim: $CLAIM_DIR" "true" "false"
-  print_nested "$why" "true" "false"
+  print_nested "why: $why" "true" "false"
   print_refusal_body "" "clear the cause the host names, then retry" "$(get_retry_command "$MODE")"
   exit 1
 }
@@ -1078,6 +1094,12 @@ get_store_label_after_apply() {
   echo "$STORE_LABEL"
 }
 
+# the tree leaf once an apply ran: a birth that linked node_modules is live now, never still fresh
+get_tree_label_after_apply() {
+  [[ "$TREE" == "fresh" && -f "$MODULES_YAML" ]] && { echo "live (linked now)"; return 0; }
+  echo "$TREE_LABEL"
+}
+
 # the scripts leaf once an apply ran: a birth with hooks off spent the one chance, so the leaf names the way back
 get_scripts_label_after_apply() {
   [[ "$TREE" == "fresh" && "$SCRIPTS" == "off" ]] && { echo "off — the birth ran with hooks off; to run them, clear node_modules, then --birth"; return 0; }
@@ -1124,7 +1146,7 @@ do_apply() {
   print_tree_leaf "mode" "apply"
   print_tree_leaf "lock" "$LOCK"
   print_tree_leaf "store" "$(get_store_label_after_apply)"
-  print_tree_leaf "tree" "$TREE_LABEL"
+  print_tree_leaf "tree" "$(get_tree_label_after_apply)"
   print_tree_leaf "scripts" "$(get_scripts_label_after_apply)"
   print_purge_leaf
   print_tree_branch "ran"
@@ -1235,7 +1257,7 @@ refuse_rehearse_scan() {
   print_tree_leaf "mode" "rehearse"
   print_tree_leaf "copy" "$copy (kept for inspection)"
   print_malfunction "the alien scan could not read the whole tree, so the rehearse proves naught"
-  print_nested "find: $(as_last_line "$(cat "$finderr")")" "true" "false"
+  print_nested "why: $(as_last_line "$(cat "$finderr")")" "true" "false"
   print_nested "fix: do not apply on this rehearse; clear the cause find names, then retry" "true" "true"
   print_nested_deep "rhx $SKILL --mode rehearse" "true" "true"
   exit 1
@@ -1343,8 +1365,9 @@ print_rehearse_result() {
   print_tree_start "$SKILL"
   print_tree_leaf "mode" "rehearse"
   print_tree_leaf "lock" "$LOCK"
-  # the copy fetches into its own cold store, so the leaf names both, never only the apply's
-  print_tree_leaf "store" "the copy's own (cold, a full relink); the apply targets $STORE_LABEL"
+  # the store leaf reads as in the plan, the apply's target; the copy fetches cold, into its own dir
+  print_tree_leaf "store" "$STORE_LABEL"
+  print_tree_leaf "copy fetch" "cold, into the copy's own dir (a full relink)"
   print_tree_leaf "tree" "$TREE_LABEL"
   [[ "$SCRIPTS" == "on" ]] && print_tree_leaf "scripts" "off in the copy; hooks run only at the apply"
   print_purge_leaf

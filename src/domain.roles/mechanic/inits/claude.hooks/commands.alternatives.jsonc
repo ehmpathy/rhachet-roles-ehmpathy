@@ -118,11 +118,13 @@
       // a pnpm tree has no package-lock.json, so `npm ci` cannot serve it;
       // the verb installs headless and asks consent before a purge.
       // `pnpm install --no-frozen-lockfile` rewrites the lock, which `--lock refresh` does.
-      // `pnpm install <pkg>` adds a package, which only set.package.install does
+      // `pnpm install <pkg>` adds a package, which only set.package.install does.
+      // a fresh tree has no lock and no node_modules, so its first install is the birth
       "heads": ["pnpm install", "pnpm i"],
       "alternatives": [
         "rhx git.package.install --mode apply",
         "rhx git.package.install --mode apply --lock refresh",
+        "rhx git.package.install --mode apply --lock refresh --store tree --birth",
         "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
       ]
     },

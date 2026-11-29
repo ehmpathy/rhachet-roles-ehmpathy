@@ -6,4 +6,5 @@
 - **rework**: clean. one jsonc entry
 - **confidence**: 75%
 - **where**: case=5
+- **landed**: the split stays; the pnpm side widened past "alone". `pnpm install` / `pnpm i` name four lines: the live apply, `--lock refresh`, the fresh-tree birth, and `set.package.install` (`pnpm install <pkg>` is an add). `pnpm add` got its own entry with `set.package.install` alone, since no pnpm head may be offered `npm ci`. `npm install` / `npm i` keep `npm ci` + `set.package.install`. case=5 and o5 now render this set
 - **verdict**: —

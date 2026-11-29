@@ -637,6 +637,7 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pn
    └─ paved alternatives for \`pnpm install\`
       ├─ rhx git.package.install --mode apply
       ├─ rhx git.package.install --mode apply --lock refresh
+      ├─ rhx git.package.install --mode apply --lock refresh --store tree --birth
       └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
 
 🐚 pave what recurs
@@ -647,6 +648,97 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pn
 
 🥥 did you know?
    ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm install'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pnpm install\`, steered to the headless verb when: [t1] the bot runs the short head \`pnpm i\` then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: pnpm i
+   └─ paved alternatives for \`pnpm i\`
+      ├─ rhx git.package.install --mode apply
+      ├─ rhx git.package.install --mode apply --lock refresh
+      ├─ rhx git.package.install --mode apply --lock refresh --store tree --birth
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm i'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pnpm install\`, steered to the headless verb when: [t2] the bot runs \`npm install zod\` then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: npm install zod
+   └─ paved alternatives for \`npm install\`
+      ├─ npm ci
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'npm install zod'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pnpm install\`, steered to the headless verb when: [t3] the bot runs \`pnpm add zod\` then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: pnpm add zod
+   └─ paved alternatives for \`pnpm add\`
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm add zod'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case21] a raw \`pnpm install\`, steered to the headless verb when: [t4] the bot runs \`pnpm install zod\`, the add-package form of the head then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: pnpm install zod
+   └─ paved alternatives for \`pnpm install\`
+      ├─ rhx git.package.install --mode apply
+      ├─ rhx git.package.install --mode apply --lock refresh
+      ├─ rhx git.package.install --mode apply --lock refresh --store tree --birth
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm install zod'
    ├─ 2. a need that recurs deserves a paved rhx skill — pave it
    └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
 
