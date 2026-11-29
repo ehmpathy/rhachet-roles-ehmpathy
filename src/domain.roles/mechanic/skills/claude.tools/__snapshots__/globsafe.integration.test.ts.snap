@@ -448,7 +448,7 @@ exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden s
    ├─ pattern: **/*.md
    ├─ path: .
    ├─ files: 2
-   ├─ skipped: 1 hidden path(s) also match
+   ├─ skipped: at least 1 hidden path also matches
    └─ found
       ├─
       │
@@ -460,5 +460,32 @@ exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden s
 🥥 did you know?
    ├─ a wildcard skips dot paths; --hidden lets it match them
    └─ globsafe.sh --pattern '**/*.md' --hidden
+"
+`;
+
+exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden skip when: [t3] the only match sits in a hidden path then: the zero says where the match hides (#780) 1`] = `
+"🐢 crickets...
+
+🐚 globsafe
+   ├─ pattern: **/*.md
+   ├─ path: .
+   └─ files: 0 — none in the walked trees, but at least 1 hidden path matches
+
+🥥 did you know?
+   ├─ a wildcard skips dot paths; --hidden lets it match them
+   └─ globsafe.sh --pattern '**/*.md' --hidden
+"
+`;
+
+exports[`globsafe.sh given: [case18] every pattern, every root, and the hidden skip when: [t5] --hidden, and one dir the walk cannot enter then: it halts, exit 1, names the dir, and never returns a partial list 1`] = `
+"🐢 bummer dude...
+
+🐚 globsafe
+   └─ error: could not enter 1 dir under the pattern; the list would be partial
+      └─ dir: locked
+
+🥥 did you know?
+   ├─ check each dir is readable, or narrow --path past it
+   └─ rhx globsafe --pattern '<glob>' --path <readable-dir> --hidden
 "
 `;

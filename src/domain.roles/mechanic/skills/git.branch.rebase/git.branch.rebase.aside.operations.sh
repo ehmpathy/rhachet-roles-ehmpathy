@@ -18,6 +18,8 @@
 #   $store/paths   one held path per line (repo-root relative)
 #   $store/absent  held paths that were absent (an unstaged deletion)
 #   $store/bases   "<HEAD blob or none>\t<path>" at set-aside time
+#   $store/skipworktree  paths set aside whose index entry had the skip-worktree
+#                  bit; the bit is cleared for the rebase and set again at put-back
 #   $store/tree/   a link-safe copy of each present held path
 #   $store/done    held paths already put back (a retry skips them)
 #   $store/failed  "<path>\t<error>" per path a put-back could not write
@@ -199,6 +201,108 @@ print_aside_set_failure() {
 }
 
 ######################################################################
+# get skip-worktree paths whose tree bytes differ from their index blob
+# returns: newline-separated list of file paths (repo-root relative)
+# .note = git diff never lists a skip-worktree path, yet a checkout that
+#         must write one refuses ("would be overwritten"); so begin sets
+#         these aside beside the unstaged paths
+# .note = an absent skip-worktree path is a sparse checkout's own choice,
+#         no local change, so it is never listed
+######################################################################
+get_skip_worktree_changed_files() {
+  local root line path blob now
+  root=$(git rev-parse --show-toplevel) || return 1
+  while IFS= read -r -d '' line; do
+    path="${line#* }"
+    [[ -L "$root/$path" || -f "$root/$path" ]] || continue
+    # ls-files just listed the path, so a failed blob read is a fault, never "not in the index"
+    blob=$(cd "$root" && git rev-parse -q --verify ":$path") || {
+      echo "💥 MalfunctionError: could not read the index blob of the skip-worktree path $path" >&2
+      return 1
+    }
+    # a link hashes as its target text, a file as its bytes
+    [[ -L "$root/$path" ]] && now=$(printf '%s' "$(readlink -- "$root/$path")" | git hash-object --stdin)
+    [[ -L "$root/$path" ]] || now=$(cd "$root" && git hash-object -- "$path")
+    [[ "$now" != "$blob" ]] && echo "$path"
+  done < <(set -o pipefail; cd "$root" && git -c core.quotepath=off ls-files -v -z | { grep -z '^[Ss] ' || [[ $? -eq 1 ]]; })
+  # a failed index read fails the list; grep's own "no match" (exit 1) does not
+  wait $! || return 1
+  return 0
+}
+
+######################################################################
+# get unstaged paths plus skip-worktree paths with a local change
+# returns: newline-separated list of file paths, each once
+# .note = a failed read of either list fails this one, so begin halts
+#         rather than set aside an incomplete list
+######################################################################
+get_unstaged_files_with_skip_worktree() {
+  local unstaged skipped
+  unstaged=$(get_unstaged_files) || return 1
+  skipped=$(get_skip_worktree_changed_files) || return 1
+  printf '%s\n%s\n' "$unstaged" "$skipped" | awk 'length && !seen[$0]++'
+}
+
+######################################################################
+# print an index read malfunction (naught changed yet) to both streams
+# args: label= (the command tree root), error= (the cause)
+# .note = the caller owns the exit
+######################################################################
+print_index_read_failure() {
+  local label error
+  read_named_args "$@"
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    print_tree_start "$label"
+    echo "   └─ 💥 MalfunctionError: could not read the index; naught changed"
+    echo "      └─ error"
+    print_git_output_tree "${error:-no cause given}" | sed 's/^/   /'
+    print_coconut_hint "another git may lock the index; once it is free, rerun" \
+      "rhx git.branch.rebase begin --mode plan"
+  )"
+}
+
+######################################################################
+# set a var to the stdout of an index read, or halt with its render
+# args: label= (the command tree root), into= (the var to set),
+#       via= (the read: a function that takes no args)
+# .why  = a read in $(...) under set -e dies with its stderr alone; this
+#         runs in the caller's shell, so a fault reaches both streams as a
+#         malfunction tree, exit 1
+######################################################################
+set_index_read_or_halt() {
+  local label into via err_file out
+  read_named_args "$@"
+  err_file=$(mktemp)
+  out=$("$via" 2> "$err_file") || {
+    print_index_read_failure label="$label" error="$(cat "$err_file")"
+    rm -f "$err_file"
+    exit 1
+  }
+  rm -f "$err_file"
+  printf -v "$into" '%s' "$out"
+}
+
+######################################################################
+# get the paths of a list whose index entry has the skip-worktree bit
+# args: paths= (newline list, repo-root relative; non-empty)
+# returns: newline-separated subset of paths
+######################################################################
+get_skip_worktree_paths_of() {
+  local paths root line
+  read_named_args "$@"
+  root=$(git rev-parse --show-toplevel) || return 1
+  local list=()
+  mapfile -t list <<< "$paths"
+  while IFS= read -r -d '' line; do
+    echo "${line#* }"
+  done < <(set -o pipefail; cd "$root" && git --literal-pathspecs -c core.quotepath=off ls-files -v -z -- "${list[@]}" | { grep -z '^[Ss] ' || [[ $? -eq 1 ]]; })
+  # a failed index read fails the list; grep's own "no match" (exit 1) does not
+  wait $! || return 1
+  return 0
+}
+
+######################################################################
 # set paths aside into the extant store, then reset each from the index
 # args: label= (the command tree root), paths= (newline list, repo-root relative)
 # .note = a path already held is skipped, and never reset: the held copy
@@ -236,8 +340,22 @@ set_paths_aside() {
     processed+=("$path")
   done <<< "$list"
 
-  # reset only the paths set aside here, from the index (the index is never touched)
   [[ ${#processed[@]} -eq 0 ]] && return 0
+
+  # a skip-worktree path: record it, then clear its bit, so the reset below
+  # writes the index blob and the rebase can write main's copy over it
+  local skipped
+  skipped=$(get_skip_worktree_paths_of paths="$(printf '%s\n' "${processed[@]}")" 2>&1) \
+    || { print_aside_set_failure label="$label" what="cannot read the skip-worktree bits of the paths set aside" error="$skipped"; exit 1; }
+  if [[ -n "$skipped" ]]; then
+    local skips=()
+    mapfile -t skips <<< "$skipped"
+    printf '%s\n' "${skips[@]}" >> "$store/skipworktree"
+    err=$(cd "$root" && git --literal-pathspecs update-index --no-skip-worktree -- "${skips[@]}" 2>&1) \
+      || { print_aside_set_failure label="$label" what="cannot clear the skip-worktree bit of the paths set aside" error="$err"; exit 1; }
+  fi
+
+  # reset only the paths set aside here, from the index (index content is never touched)
   err=$(cd "$root" && git --literal-pathspecs checkout -- "${processed[@]}" 2>&1) \
     || { print_aside_set_failure label="$label" what="cannot reset the paths set aside" error="$err"; exit 1; }
 }
@@ -434,6 +552,17 @@ try_one_path_put_back() {
   # copy back, link as link
   err=$(mkdir -p "$(dirname "$root/$path")" 2>&1) || { echo "$err"; return 1; }
   err=$(cp -a -- "$store/tree/$path" "$root/$path" 2>&1) || { echo "$err"; return 1; }
+
+  # a path that had the skip-worktree bit gets it again, while the index has the path
+  # .note = the list is written only when a path had the bit, so its absence is benign; a list that
+  #         is present yet unreadable is a fault, never "this path had no bit"
+  [[ -e "$store/skipworktree" ]] || return 0
+  local had_bit=0
+  err=$(grep -qxF -- "$path" "$store/skipworktree" 2>&1) || had_bit=$?
+  (( had_bit == 1 )) && return 0
+  (( had_bit == 0 )) || { echo "could not read $store/skipworktree: $err"; return 1; }
+  (cd "$root" && git rev-parse -q --verify ":$path" &>/dev/null) || return 0
+  err=$(cd "$root" && git --literal-pathspecs update-index --skip-worktree -- "$path" 2>&1) || { echo "$err"; return 1; }
 }
 
 ######################################################################

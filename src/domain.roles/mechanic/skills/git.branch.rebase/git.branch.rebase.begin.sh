@@ -216,13 +216,30 @@ if [[ -n "$STAGED_FILES" ]]; then
 fi
 
 # guard: unstaged edits need an explicit --unstaged choice
-UNSTAGED_FILES=$(get_unstaged_files)
+# .note = a skip-worktree path with a local change counts too: git diff never
+#         lists it, yet the rebase refuses to write over it
+UNSTAGED_FILES=""
+set_index_read_or_halt label="git.branch.rebase begin" into=UNSTAGED_FILES via=get_unstaged_files_with_skip_worktree
 if [[ -n "$UNSTAGED_FILES" && -z "$UNSTAGED" ]]; then
+  # a skip-worktree path reads clean in git status, so the refusal says why it is listed
+  SKIP_CHANGED_FILES=""
+  set_index_read_or_halt label="git.branch.rebase begin" into=SKIP_CHANGED_FILES via=get_skip_worktree_changed_files
+  # the why names the skip-worktree paths only where the list below has others too
+  SKIP_NAMED=": $(as_shell_words "$SKIP_CHANGED_FILES")"
+  [[ "$SKIP_CHANGED_FILES" == "$UNSTAGED_FILES" ]] && SKIP_NAMED=""
   emit_both "$(
     print_turtle_header "hold up dude..."
     print_tree_start "git.branch.rebase begin"
     echo "   └─ ✋ ConstraintError: unstaged changes found"
-    print_files_tree "      " "$UNSTAGED_FILES"
+    # with a why, the paths nest under a files label, as the include refusal below renders them
+    if [[ -z "$SKIP_CHANGED_FILES" ]]; then
+      print_files_tree "      " "$UNSTAGED_FILES"
+    fi
+    if [[ -n "$SKIP_CHANGED_FILES" ]]; then
+      echo "      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it${SKIP_NAMED}"
+      echo "      └─ files"
+      print_files_tree "         " "$UNSTAGED_FILES"
+    fi
     print_coconut_hint "you can set them aside for the rebase; each is put back after" \
       "rhx git.branch.rebase begin --mode $MODE --unstaged ignore"
   )"
@@ -410,7 +427,9 @@ if [[ "$MODE" == "apply" ]]; then
 
   # set unstaged paths aside (--unstaged ignore); read them again, since an
   # edit may have landed while begin fetched
-  [[ "$UNSTAGED" == "ignore" ]] && UNSTAGED_FILES=$(get_unstaged_files)
+  if [[ "$UNSTAGED" == "ignore" ]]; then
+    set_index_read_or_halt label="git.branch.rebase begin --mode apply" into=UNSTAGED_FILES via=get_unstaged_files_with_skip_worktree
+  fi
   if [[ -n "$UNSTAGED_FILES" ]]; then
     # a concurrent run that created the store first wins; this run refuses
     set_aside_store_claimed label="git.branch.rebase begin --mode apply" rerun="rhx git.branch.rebase begin --mode apply --unstaged ignore"

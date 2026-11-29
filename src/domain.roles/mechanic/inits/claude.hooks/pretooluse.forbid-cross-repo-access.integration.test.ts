@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useThen, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
 
@@ -997,7 +997,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
 
           expect(found.status).toBe(0);
           // exactly the repo that was blocked — not zero, not a near-miss
-          expect(found.stdout).toContain('found: 1 repos');
+          expect(found.stdout).toMatch(/found: 1 repo$/m); // the singular, as as_count_of renders one
           expect(found.stdout).toContain('(local)');
           expect(found.stdout).toContain(path.basename(repoPeer));
         } finally {
@@ -1051,7 +1051,7 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
             );
 
             expect(found.status).toBe(0);
-            expect(found.stdout).toContain('found: 1 repos');
+            expect(found.stdout).toMatch(/found: 1 repo$/m); // the singular, as as_count_of renders one
           } finally {
             cleanup();
           }
@@ -2060,6 +2060,9 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
                   gitRoot: tree.gitRoot,
                 });
                 expect(result.exitCode).toBe(2);
+                // the intended block, never a malfunction that also exits 2
+                expect(result.stderr).toContain('adhoc cross-tree access');
+                expect(result.stderr).not.toContain('MalfunctionError');
               } finally {
                 tree.cleanup();
               }
@@ -2217,4 +2220,445 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       }
     },
   );
+
+  // .why = git.repo.get is the reader every block names. a lone call to it
+  //        must pass even when its args spell a peer path, or the hook would
+  //        refuse its own redirect. any shell operator beside it could smuggle
+  //        a raw read in, so a call with one still scans
+  given('[case29] a Bash command that is one bare git.repo.get call', () => {
+    const peerPath = '$HOME/git/testorg/peer-repo/src/index.ts';
+    const CASES_ADMITTED = [
+      {
+        label: '[t0] rhx git.repo.get with a peer path in its args',
+        command: `rhx git.repo.get lines --in testorg/peer-repo --paths ${peerPath}`,
+      },
+      {
+        label: '[t1] a --words regex whose `|` sits inside single quotes',
+        command: `rhx git.repo.get lines --in testorg/peer-repo --words 'reef|wave' --paths ${peerPath}`,
+      },
+      {
+        label: '[t2] the npx rhachet run --skill form',
+        command: `npx rhachet run --skill git.repo.get lines --in testorg/peer-repo --paths ${peerPath}`,
+      },
+    ];
+    for (const item of CASES_ADMITTED) {
+      when(item.label, () => {
+        then('allows it', () => {
+          const { gitRoot, homeDir, repoSelf, cleanup } = genTempRoot();
+          try {
+            const result = runHook({
+              toolName: 'Bash',
+              toolInput: { command: item.command },
+              cwd: repoSelf,
+              homeDir,
+              gitRoot,
+            });
+            expect(result.exitCode).toBe(0);
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    }
+
+    const CASES_SCANNED = [
+      { label: '[t3] a ; chain', operator: '; cat' },
+      { label: '[t4] an && chain', operator: '&& cat' },
+      { label: '[t5] a pipe', operator: '| cat' },
+      { label: '[t6] a redirect', operator: '> /dev/null; cat' },
+      { label: '[t7] a subshell', operator: '$(cat' },
+      { label: '[t8] a backtick', operator: '`cat' },
+      { label: '[t9] a newline', operator: '\ncat' },
+      { label: '[t10] a double-quoted arg', operator: '--words "x" ; cat' },
+    ];
+
+    // .why = an escaped quote opens no quote, so a `;` or `|` between two of them is live
+    //        to the shell; a cut that pairs them as quotes would hide the chain
+    const CASES_ESCAPED = [
+      {
+        label: '[t12] a ; chain between two escaped quotes',
+        command: `rhx git.repo.get lines --paths \\'a; cat ${peerPath}\\'`,
+      },
+      {
+        label: '[t13] a pipe between two escaped quotes',
+        command: `rhx git.repo.get lines --paths \\'a | cat ${peerPath}\\'`,
+      },
+    ];
+    for (const item of CASES_ESCAPED) {
+      when(item.label, () => {
+        then('blocks it — the chain is live, so the path is scanned', () => {
+          const { gitRoot, homeDir, repoSelf, cleanup } = genTempRoot();
+          try {
+            const result = runHook({
+              toolName: 'Bash',
+              toolInput: { command: item.command },
+              cwd: repoSelf,
+              homeDir,
+              gitRoot,
+            });
+            expect(result.exitCode).toBe(2);
+            expect(result.stderr).toContain('testorg/peer-repo');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    }
+    for (const item of CASES_SCANNED) {
+      when(item.label, () => {
+        then('blocks it — the path beside the call is still scanned', () => {
+          const { gitRoot, homeDir, repoSelf, cleanup } = genTempRoot();
+          try {
+            const result = runHook({
+              toolName: 'Bash',
+              toolInput: {
+                command: `rhx git.repo.get files --in testorg/self-repo ${item.operator} ${peerPath}`,
+              },
+              cwd: repoSelf,
+              homeDir,
+              gitRoot,
+            });
+            expect(result.exitCode).toBe(2);
+            expect(result.stderr).toContain('testorg/peer-repo');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    }
+
+    when('[t11] a raw cat with a peer path, no git.repo.get at all', () => {
+      then('blocks it, as before', () => {
+        const { gitRoot, homeDir, repoSelf, cleanup } = genTempRoot();
+        try {
+          const result = runHook({
+            toolName: 'Bash',
+            toolInput: { command: `cat ${peerPath}` },
+            cwd: repoSelf,
+            homeDir,
+            gitRoot,
+          });
+          expect(result.exitCode).toBe(2);
+        } finally {
+          cleanup();
+        }
+      });
+    });
+  });
+
+  // the fast head judges a clean call with no fork; genTempDir hands back a
+  // symlinked root, which the head doubts, so these cases use the physical one
+  given('[case30] the fast head, under a root with no symlink in it', () => {
+    // .what = stub bins that log each call, then run the real tool
+    // .why  = a count of the tools a run reached, with no strace on the host
+    const genToolLog = (input: {
+      dir: string;
+    }): { binDir: string; logPath: string } => {
+      const binDir = path.join(input.dir, '.stubbin');
+      const logPath = path.join(input.dir, '.stubbin.log');
+      fs.mkdirSync(binDir, { recursive: true });
+      for (const tool of ['cat', 'jq', 'git', 'realpath', 'grep', 'sed']) {
+        const real = spawnSync('bash', ['-c', `command -v ${tool}`], {
+          encoding: 'utf-8',
+        }).stdout.trim();
+        fs.writeFileSync(
+          path.join(binDir, tool),
+          `#!/bin/bash\necho "${tool}" >> "${logPath}"\nexec "${real}" "$@"\n`,
+          { mode: 0o755 },
+        );
+      }
+      return { binDir, logPath };
+    };
+
+    // .what = one run of the hook under the stubs, the head as given
+    // .why  = returns its verdict and the tools it reached
+    const runOnce = (input: {
+      toolName: string;
+      toolInput: Record<string, unknown>;
+      cwd: string;
+      homeDir: string;
+      gitRoot: string;
+      binDir: string;
+      logPath: string;
+      head: 'on' | 'off';
+    }) => {
+      fs.rmSync(input.logPath, { force: true });
+      const result = spawnSync('bash', [scriptPath], {
+        cwd: input.cwd,
+        encoding: 'utf-8',
+        input: JSON.stringify({
+          tool_name: input.toolName,
+          tool_input: input.toolInput,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: {
+          ...process.env,
+          HOME: input.homeDir,
+          GIT_REPO_ROOT: input.gitRoot,
+          PATH: `${input.binDir}:${process.env.PATH ?? ''}`,
+          MECHANIC_HOOK_FAST_HEAD: input.head,
+        },
+      });
+      const tools = fs.existsSync(input.logPath)
+        ? fs.readFileSync(input.logPath, 'utf-8').split('\n').filter(Boolean)
+        : [];
+      return {
+        exitCode: result.status ?? 1,
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+        tools,
+      };
+    };
+
+    // .what = run one payload with the head on and with it off, under the stubs
+    const runBoth = (input: Omit<Parameters<typeof runOnce>[0], 'head'>) => ({
+      on: runOnce({ ...input, head: 'on' }),
+      off: runOnce({ ...input, head: 'off' }),
+    });
+
+    // .what = a temp root with self and peer repos, its paths resolved to the physical ones
+    // .why  = the head doubts a symlinked root, so a scene under one would never reach the head
+    const genScene = () => {
+      const scene = genTempRoot();
+      const gitRoot = fs.realpathSync(scene.gitRoot);
+      const repoSelf = path.join(gitRoot, 'testorg/self-repo');
+      const repoPeer = path.join(gitRoot, 'testorg/peer-repo');
+      const stubs = genToolLog({
+        dir: path.dirname(fs.realpathSync(scene.homeDir)),
+      });
+      return {
+        ...scene,
+        ...stubs,
+        gitRoot,
+        homeDir: fs.realpathSync(scene.homeDir),
+        repoSelf,
+        repoPeer,
+      };
+    };
+
+    // .what = payloads both modes must permit, each a near miss of a peer path
+    // .note = the first payload swaps a `.` of the root; a root with none would make it the real
+    //         peer path, so the fixture halts there rather than test a blocked call as clean
+    const CLEAN = (input: { scene: { repoSelf: string; gitRoot: string } }) => {
+      if (!input.scene.gitRoot.includes('.'))
+        throw new Error(
+          `fixture: the temp root ${input.scene.gitRoot} has no '.', so the wildcard payload is no near miss`,
+        );
+      return CLEAN_OF(input);
+    };
+    const CLEAN_OF = (input: {
+      scene: { repoSelf: string; gitRoot: string };
+    }) => [
+      // a `.` of the root is an ere wildcard: a path it matches by wildcard alone
+      // is no literal path under the root, so both read it as outside
+      {
+        toolName: 'Bash',
+        toolInput: {
+          command: `cat ${input.scene.gitRoot.replace('.', 'X')}/testorg/peer-repo/a.ts`,
+        },
+      },
+      {
+        toolName: 'Read',
+        toolInput: { file_path: `${input.scene.repoSelf}/src/index.ts` },
+      },
+      { toolName: 'Read', toolInput: { file_path: 'src/index.ts' } },
+      {
+        toolName: 'Write',
+        toolInput: {
+          file_path: `${input.scene.repoSelf}/src/new.ts`,
+          content: 'x',
+        },
+      },
+      { toolName: 'Glob', toolInput: { pattern: 'src/**/*.ts' } },
+      {
+        toolName: 'Grep',
+        toolInput: { pattern: 'hello', path: input.scene.repoSelf },
+      },
+      {
+        toolName: 'Bash',
+        toolInput: { command: 'rhx git.repo.test --what types' },
+      },
+      {
+        toolName: 'Bash',
+        toolInput: { command: `cat ${input.scene.repoSelf}/src/index.ts` },
+      },
+      { toolName: 'WebFetch', toolInput: { url: 'https://example.com' } },
+    ];
+    // .what = payloads both modes must block, each a reach into the peer repo
+    const BLOCKED = (input: { scene: { repoPeer: string } }) => [
+      {
+        toolName: 'Read',
+        toolInput: { file_path: `${input.scene.repoPeer}/src/index.ts` },
+      },
+      {
+        toolName: 'Read',
+        toolInput: { file_path: '../peer-repo/src/index.ts' },
+      },
+      {
+        toolName: 'Glob',
+        toolInput: { pattern: `${input.scene.repoPeer}/**/*.ts` },
+      },
+      {
+        toolName: 'Bash',
+        toolInput: { command: `cat ${input.scene.repoPeer}/src/index.ts` },
+      },
+    ];
+
+    when('[t0] a clean call in the current repo', () => {
+      then('it exits 0, silent, and reaches no tool', () => {
+        const scene = genScene();
+        try {
+          for (const payload of CLEAN({ scene })) {
+            const run = runOnce({
+              ...payload,
+              ...scene,
+              cwd: scene.repoSelf,
+              head: 'on',
+            });
+            expect({ payload, ...run }).toEqual({
+              payload,
+              exitCode: 0,
+              stdout: '',
+              stderr: '',
+              tools: [],
+            });
+          }
+        } finally {
+          scene.cleanup();
+        }
+      });
+    });
+
+    when('[t1] each payload, with the head on and with it off', () => {
+      // .why = one run per payload, shared by both claims: each run spawns the hook twice
+      const runs = useThen('each payload runs once, both ways', async () => {
+        const scene = genScene();
+        try {
+          const clean = CLEAN({ scene }).map((payload) => ({
+            payload,
+            blocked: false,
+            ...runBoth({ ...payload, ...scene, cwd: scene.repoSelf }),
+          }));
+          const blocked = BLOCKED({ scene }).map((payload) => ({
+            payload,
+            blocked: true,
+            ...runBoth({ ...payload, ...scene, cwd: scene.repoSelf }),
+          }));
+          return { all: [...clean, ...blocked] };
+        } finally {
+          scene.cleanup();
+        }
+      });
+      then('the verdict and every byte match the body alone', () => {
+        for (const run of runs.all) {
+          expect({ payload: run.payload, ...run.on, tools: null }).toEqual({
+            payload: run.payload,
+            ...run.off,
+            tools: null,
+          });
+        }
+      });
+      then('a blocked call still blocks, through the body', () => {
+        for (const run of runs.all.filter((one) => one.blocked)) {
+          expect({ payload: run.payload, exitCode: run.on.exitCode }).toEqual({
+            payload: run.payload,
+            exitCode: 2,
+          });
+        }
+      });
+    });
+
+    // .why = a worktree's .git is a file, and its repo is found through gitdir and commondir; the
+    //        head walks that by hand, so a wrong lookup there could judge a peer read clean
+    when('[t2] a cwd inside a worktree of the current repo', () => {
+      const genWorktreeScene = () => {
+        const scene = genScene();
+        const worktree = path.join(
+          scene.gitRoot,
+          'testorg',
+          '_worktrees',
+          'self-repo.vlad.feat-y',
+        );
+        runGit(['worktree', 'add', '-b', 'feat/y', worktree], scene.repoSelf);
+        const gitFile = fs.readFileSync(path.join(worktree, '.git'), 'utf-8');
+        if (!gitFile.startsWith('gitdir:'))
+          throw new Error(
+            `fixture: ${worktree}/.git is no gitdir file, so the commondir path is not exercised`,
+          );
+        return { ...scene, worktree };
+      };
+      const CLEAN_IN_TREE = (input: { worktree: string }) => [
+        {
+          toolName: 'Read',
+          toolInput: { file_path: `${input.worktree}/src/index.ts` },
+        },
+        { toolName: 'Read', toolInput: { file_path: 'src/index.ts' } },
+        {
+          toolName: 'Write',
+          toolInput: {
+            file_path: `${input.worktree}/src/new.ts`,
+            content: 'x',
+          },
+        },
+        {
+          toolName: 'Bash',
+          toolInput: { command: `cat ${input.worktree}/src/index.ts` },
+        },
+      ];
+
+      // .why = one worktree scene, shared by both claims: each scene adds a git worktree
+      const runs = useThen('each payload runs from the worktree', async () => {
+        const scene = genWorktreeScene();
+        try {
+          const clean = CLEAN_IN_TREE(scene).map((payload) => ({
+            payload,
+            ...runOnce({
+              ...payload,
+              ...scene,
+              cwd: scene.worktree,
+              head: 'on',
+            }),
+          }));
+          const blocked = BLOCKED({ scene }).map((payload) => ({
+            payload,
+            ...runBoth({ ...payload, ...scene, cwd: scene.worktree }),
+          }));
+          return { clean, blocked };
+        } finally {
+          scene.cleanup();
+        }
+      });
+
+      then('a clean call there exits 0, silent, through the head alone', () => {
+        for (const run of runs.clean) {
+          expect(run).toEqual({
+            payload: run.payload,
+            exitCode: 0,
+            stdout: '',
+            stderr: '',
+            tools: [],
+          });
+        }
+      });
+
+      then(
+        'a peer read from there blocks, and matches the body byte for byte',
+        () => {
+          for (const run of runs.blocked) {
+            expect({ payload: run.payload, exitCode: run.on.exitCode }).toEqual(
+              {
+                payload: run.payload,
+                exitCode: 2,
+              },
+            );
+            expect({ payload: run.payload, ...run.on, tools: null }).toEqual({
+              payload: run.payload,
+              ...run.off,
+              tools: null,
+            });
+          }
+        },
+      );
+    });
+  });
 });

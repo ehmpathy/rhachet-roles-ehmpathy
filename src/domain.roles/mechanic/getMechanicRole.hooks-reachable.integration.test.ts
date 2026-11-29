@@ -19,7 +19,7 @@ import { ROLE_MECHANIC } from './getMechanicRole';
  *            pass whether or not settings.json points anywhere real.
  *
  * ⚠️ .note = it is colocated with the role it grades, never with the fork-budget file.
- *            its subject is the role's whole 14-hook registry ⇒ a regression in any
+ *            its subject is the role's whole hook registry ⇒ a regression in any
  *            one hook's registered path must land in a file whoever debugs that hook
  *            would open.
  */
@@ -64,6 +64,42 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         })),
       ),
     );
+
+  /**
+   * .what = the hooks a rhachet dispatch manifest registers, one entry per manifest line
+   * .why = a newer `rhx init --hooks` writes one dispatcher per event into settings.json
+   *        (`bash ./node_modules/rhachet/bin/hooks.dispatch.sh <manifest> <event>`) and
+   *        the real hooks into the manifest it names. the hooks claude code runs are the
+   *        manifest's, so a walk of settings.json alone would read none of this role's
+   * .note = a manifest line is `\x1f`-split, in the order rhachet's hooks.dispatch.sh
+   *         reads it: event, matcher, timeout, author, kind, path, frame, args, command,
+   *         when; a `#` line is a comment
+   */
+  const asAllDispatchedHooks = (input: {
+    hooks: { command: string; author: string; event: string }[];
+  }): { command: string; author: string; event: string }[] => {
+    const manifests = [
+      ...new Set(
+        input.hooks
+          .map(
+            (hook) =>
+              /hooks\.dispatch\.sh\s+(\S+\.manifest)\b/.exec(hook.command)?.[1],
+          )
+          .filter((each): each is string => !!each),
+      ),
+    ];
+    return manifests.flatMap((manifest) =>
+      readFileSync(path.join(repoRoot, manifest), 'utf-8')
+        .split('\n')
+        .filter((line) => line.length > 0 && !line.startsWith('#'))
+        .map((line) => line.split('\x1f'))
+        .map((fields) => ({
+          event: fields[0] ?? '',
+          author: fields[3] ?? '',
+          command: fields[8] ?? '',
+        })),
+    );
+  };
 
   /**
    * .what = of the given registered hooks, the ones THIS role authored
@@ -159,6 +195,59 @@ describe('getMechanicRole · every registered hook is reachable', () => {
     });
 
   /**
+   * .what = the hooks a registered hook runs itself, beside its own file, as shipped paths
+   * .why = a merged hook (check-permissions, forbid-on-write) runs the checks it absorbed on
+   *        doubt; no settings.json command names them, so the reach, drift, and lib checks
+   *        would never look at them. an absorbed check that did not ship would block every
+   *        call it covers on a load failure
+   * .note = read from the code, never a list here: each `pretooluse.*.sh` file name on a line
+   *         that is not a comment, other than the hook's own, that sits beside it in src
+   */
+  const asAbsorbedHookPaths = (input: { commands: string[] }): string[] => {
+    const registered = asBashInvokedPaths({ commands: input.commands });
+    const absorbed = registered.flatMap((shipped) => {
+      const src = asSrcHookPath({ shipped });
+      if (!src || !existsSync(path.join(repoRoot, src))) return [];
+      const code = readFileSync(path.join(repoRoot, src), 'utf-8')
+        .split('\n')
+        .filter((line) => !/^\s*#/.test(line))
+        .join('\n');
+      return [...code.matchAll(/pretooluse\.[A-Za-z0-9.-]+?\.sh/g)]
+        .map((match) => match[0])
+        .filter((name) => name !== path.basename(src))
+        .filter((name) =>
+          existsSync(path.join(repoRoot, path.dirname(src), name)),
+        )
+        .map((name) => path.join(path.dirname(shipped), name));
+    });
+    return [...new Set(absorbed)].filter((hook) => !registered.includes(hook));
+  };
+
+  /**
+   * .what = the given commands, plus a `bash <path>` command for each hook they absorb
+   * .why = every check below that grades a shipped hook grades the absorbed ones too
+   */
+  const asReachedCommands = (input: { commands: string[] }): string[] => [
+    ...input.commands,
+    ...asAbsorbedHookPaths({ commands: input.commands }).map(
+      (hook) => `bash ${hook}`,
+    ),
+  ];
+
+  /**
+   * .what = the commands of this role's registered hooks, plus the hooks they absorb
+   * .why  = an absorbed hook runs only through its absorber, so a reach check must walk both
+   */
+  const asMechanicReachedCommands = (input: {
+    hooks: { command: string; author: string; event: string }[];
+  }): string[] =>
+    asReachedCommands({
+      commands: asMechanicHooks({ hooks: input.hooks }).map(
+        (entry) => entry.command,
+      ),
+    });
+
+  /**
    * .what = of the given commands' shipped hooks, each lib a hook sources from its own dir, by
    *         its `# shellcheck source=<file>` directive, as `<hook path> -> <lib path>` rows
    * .why = a hook that sources a lib beside it needs that lib shipped there too. the check hook
@@ -202,11 +291,16 @@ describe('getMechanicRole · every registered hook is reachable', () => {
       // .note = wrapped in an object, never handed back as a bare array —
       //         useBeforeAll returns a proxy, and `.length` on a proxied array
       //         reads undefined
-      const registry = useBeforeAll(async () => ({
-        hooks: asAllRegisteredHooks({
+      // .note = settings.json hooks plus each dispatch manifest's hooks: inline or
+      //         dispatched, the walk reads every hook claude code runs
+      const registry = useBeforeAll(async () => {
+        const inline = asAllRegisteredHooks({
           settings: JSON.parse(readFileSync(settingsPath, 'utf-8')),
-        }),
-      }));
+        });
+        return {
+          hooks: [...inline, ...asAllDispatchedHooks({ hooks: inline })],
+        };
+      });
 
       then('at least one hook is registered', () => {
         expect(registry.hooks.length).toBeGreaterThan(0);
@@ -327,12 +421,30 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         //    RED here rather than silently decoupling every snapshot in the repo
         //    from the artifact it claims to grade.
         const drifted = asDriftedHookPaths({
-          commands: asMechanicHooks({ hooks: registry.hooks }).map(
-            (entry) => entry.command,
-          ),
+          commands: asMechanicReachedCommands({ hooks: registry.hooks }),
         });
 
         expect(drifted).toEqual([]);
+      });
+
+      then('the absorbed-hook walk finds each check a merged hook runs', () => {
+        // positive control: the checks above grade the absorbed hooks only if the walk
+        // finds them; a renamed list in a merged hook would drop them in silence
+        const absorbed = asReachedCommands({
+          commands: asMechanicHooks({ hooks: registry.hooks }).map(
+            (entry) => entry.command,
+          ),
+        }).filter((command) =>
+          [
+            'pretooluse.forbid-test-background.sh',
+            'pretooluse.forbid-sedreplace-special-chars.sh',
+            'pretooluse.forbid-suspicious-shell-syntax.sh',
+            'pretooluse.forbid-stderr-redirect.sh',
+            'pretooluse.forbid-terms.gerunds.sh',
+            'pretooluse.forbid-terms.blocklist.sh',
+          ].some((name) => command.endsWith(`/${name}`)),
+        );
+        expect(absorbed.length).toEqual(6);
       });
 
       then('every lib a hook sources ships byte-identical beside it', () => {
@@ -341,9 +453,7 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         //    never look at it. a build that dropped the lib would ship every hook intact
         //    and each one would block every write on a load failure.
         const sourced = asBashInvokedPaths({
-          commands: asMechanicHooks({ hooks: registry.hooks }).map(
-            (entry) => entry.command,
-          ),
+          commands: asMechanicReachedCommands({ hooks: registry.hooks }),
         }).flatMap((shipped) => {
           const src = asSrcHookPath({ shipped });
           if (!src || !existsSync(path.join(repoRoot, src))) return [];
@@ -410,19 +520,15 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         // positive control: the assertion below is `toEqual([])` over a derived
         // list, so a renamed directive would turn it green while it checks naught
         const sourced = asSourcedLibPaths({
-          commands: asMechanicHooks({ hooks: registry.hooks }).map(
-            (entry) => entry.command,
-          ),
+          commands: asMechanicReachedCommands({ hooks: registry.hooks }),
         });
         expect(sourced.length).toBeGreaterThan(0);
       });
 
       then('every lib a shipped hook sources is shipped beside it', () => {
         const absent = asSourcedLibPaths({
-          commands: asMechanicHooks({ hooks: registry.hooks }).map(
-            (entry) => entry.command,
-          ),
-        }).filter((row) => !existsSync(path.join(repoRoot, row.lib)));
+          commands: asMechanicReachedCommands({ hooks: registry.hooks }),
+        }).filter((each) => !existsSync(path.join(repoRoot, each.lib)));
         expect(absent).toEqual([]);
       });
     });
@@ -437,7 +543,7 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         const hooks = [
           ...(ROLE_MECHANIC.hooks?.onBrain?.onBoot ?? []),
           ...(ROLE_MECHANIC.hooks?.onBrain?.onTool ?? []),
-          ...(ROLE_MECHANIC.hooks?.onBrain?.onTalk ?? []),
+          ...(ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []),
         ];
         return { commands: hooks.map((hook) => hook.command) };
       });
@@ -454,6 +560,16 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         // ⚠️ the same vacuity class the block below names for the wrapper
         //    filter. one line closes it for both.
         expect(registry.commands.length).toBeGreaterThan(0);
+      });
+
+      then('each of onBoot, onTool, and onStop registers a hook', () => {
+        // a stale key reads as `?? []`, and the total above stays nonzero; one count per key
+        // catches the key that went empty
+        expect({
+          onBoot: (ROLE_MECHANIC.hooks?.onBrain?.onBoot ?? []).length > 0,
+          onTool: (ROLE_MECHANIC.hooks?.onBrain?.onTool ?? []).length > 0,
+          onStop: (ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []).length > 0,
+        }).toEqual({ onBoot: true, onTool: true, onStop: true });
       });
 
       then('every bash-invoked hook path exists on disk', () => {
@@ -481,6 +597,86 @@ describe('getMechanicRole · every registered hook is reachable', () => {
 
         expect(wrapped).toEqual([]);
       });
+
+      then(
+        'the hooks the merged hooks absorb are exactly the six checks',
+        () => {
+          // 🔴 the source twin of [case1]'s absorbed walk: it runs wherever the role builds,
+          //    with no generated settings.json, so a merged hook that renames its list goes
+          //    red here before any consumer stamps it
+          const absorbed = asAbsorbedHookPaths({ commands: registry.commands });
+          expect(absorbed.map((hook) => path.basename(hook)).sort()).toEqual([
+            'pretooluse.forbid-sedreplace-special-chars.sh',
+            'pretooluse.forbid-stderr-redirect.sh',
+            'pretooluse.forbid-suspicious-shell-syntax.sh',
+            'pretooluse.forbid-terms.blocklist.sh',
+            'pretooluse.forbid-terms.gerunds.sh',
+            'pretooluse.forbid-test-background.sh',
+          ]);
+        },
+      );
+
+      then(
+        'every pretooluse hook in the role runs for at least one tool, and never twice for one tool',
+        () => {
+          // 🔴 a gate that is neither registered nor absorbed never runs, and no other check
+          //    sees it: the exact list above pins the absorbed set, but a new check left out
+          //    of both the registry and every absorber would leave it green. a gate that runs
+          //    twice for one tool (registered and absorbed, or absorbed twice) shows each
+          //    refusal twice. a gate may run once per tool by two seats: forbid-tmp-writes is
+          //    registered for Read|Bash and absorbed for Write|Edit
+          const hooksDir = path.join(__dirname, 'inits', 'claude.hooks');
+          const names = readdirSync(hooksDir).filter((name) =>
+            /^pretooluse\..+\.sh$/.test(name),
+          );
+          const onTool = ROLE_MECHANIC.hooks?.onBrain?.onTool ?? [];
+          // each seat a gate runs from: its own registration, or a registered hook that absorbs it
+          const getToolsOfGate = (input: { name: string }): string[] =>
+            onTool.flatMap((entry) => {
+              const isSelf = asBashInvokedPaths({
+                commands: [entry.command],
+              }).some((shipped) => path.basename(shipped) === input.name);
+              const isAbsorber = asAbsorbedHookPaths({
+                commands: [entry.command],
+              }).some((hook) => path.basename(hook) === input.name);
+              if (!isSelf && !isAbsorber) return [];
+              return (entry.filter?.what ?? '*').split('|');
+            });
+          const strays = names
+            .map((name) => ({ name, tools: getToolsOfGate({ name }) }))
+            .filter(
+              (each) =>
+                each.tools.length === 0 ||
+                new Set(each.tools).size !== each.tools.length,
+            );
+          expect(strays).toEqual([]);
+          // positive control: the walk saw the registered and the absorbed gates alike
+          expect(
+            getToolsOfGate({ name: 'pretooluse.forbid-tmp-writes.sh' }).sort(),
+          ).toEqual(['Bash', 'Edit', 'Read', 'Write']);
+        },
+      );
+
+      then(
+        'every absorbed hook and each lib it sources ships beside it',
+        () => {
+          const reached = asReachedCommands({ commands: registry.commands });
+          expect(asAbsentHookPaths({ commands: reached })).toEqual([]);
+          expect(asDriftedHookPaths({ commands: reached })).toEqual([]);
+          expect(
+            asSourcedLibPaths({ commands: reached }).filter(
+              (each) => !existsSync(path.join(repoRoot, each.lib)),
+            ),
+          ).toEqual([]);
+          // positive control: the term checks, reached only through forbid-on-write, source
+          // the hardnudge lib
+          expect(
+            asSourcedLibPaths({ commands: reached }).some(
+              (each) => path.basename(each.lib) === '_hardnudge.lib.sh',
+            ),
+          ).toBe(true);
+        },
+      );
     });
   });
 });

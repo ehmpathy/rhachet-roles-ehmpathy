@@ -37,6 +37,11 @@ const SKILL_PATH = path.resolve(
  * .why = isolate tests from real github api
  *
  * .note = uses shared infra from .test/infra/
+ * .mock = gh, git (freshness only, on demand), and rhachet, as executables first on PATH
+ * .why  = a real release merges prs, runs ci, and pushes tags: it would mutate a live repo,
+ *         and could not reach scenarios like "ci failed after a rebase" on demand
+ * .real = the full .mock/.why/.real block in `.test/infra/mockGh.ts`; the real gh, keyrack,
+ *         and git remote run in `git.commit/external.contracts.integration.test.ts`
  */
 const setupTestEnv = (
   mockResponses: Record<string, string>,
@@ -206,6 +211,38 @@ describe('git.release', () => {
 
           // should find the merged PR and show its status
           expect(result.stdout).toContain('feat(oceans): add reef protection');
+          expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
+          expect(result.status).toEqual(0);
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t4] checks inflight, and gh prints a hint on stderr', () => {
+      then('reads the checks as inflight, never as all passed', () => {
+        // gh prints a "hint:" on stderr beside a good answer; fused into the
+        // json, it once read as zero checks, so inflight checks showed passed
+        const mockResponses = {
+          'pr list': '42',
+          'pr view':
+            '{"statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED", "name": "test-types"}, {"conclusion": "", "status": "IN_PROGRESS", "name": "test-unit"}], "autoMergeRequest": null, "mergeStateStatus": "BLOCKED", "state": "OPEN", "title": "feat(oceans): add reef protection"}',
+          __stderr:
+            'hint: if you need to wait for this pull request, use gh event listen instead of polls',
+        };
+
+        const { tempDir, fakeBinDir, cleanup } = setupTestEnv(mockResponses);
+
+        try {
+          spawnSync('git', ['checkout', '-b', 'turtle/feature-x'], {
+            cwd: tempDir,
+          });
+
+          const result = runSkill(['--into', 'main'], { tempDir, fakeBinDir });
+
+          expect(result.stdout).toContain('feat(oceans): add reef protection');
+          expect(result.stdout).not.toContain('all checks passed');
+          expect(result.stdout).toContain('1 check(s) in progress');
           expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
           expect(result.status).toEqual(0);
         } finally {

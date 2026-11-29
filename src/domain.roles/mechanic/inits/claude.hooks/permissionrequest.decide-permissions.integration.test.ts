@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
 import { getOneRepoSettingsPath } from '../../../../.test/getOneRepoSettingsPath';
 
@@ -719,8 +719,8 @@ describe('permissionrequest.decide-permissions.sh', () => {
       then(
         'the audit line stays valid jsonl and the command round-trips',
         () => {
-          // a naive printf of this command would break the json; the jq -R -s .
-          // escape is what keeps the line parseable — this clamps that escape.
+          // a naive printf of this command would break the json; the one escaper
+          // (as_json_string_escaped) keeps the line parseable — this clamps that escape.
           // .note = the chain's second segment (curl to an un-allowlisted host) is
           // NOT safe, so the && chain denies — a denied command that carries a
           // double-quote, exactly what the escape clamp needs to exercise.
@@ -734,6 +734,24 @@ describe('permissionrequest.decide-permissions.sh', () => {
         },
       );
     });
+
+    when(
+      '[t4] the command carries a backslash, a newline, a tab, and a control char',
+      () => {
+        then(
+          'the audit line stays one valid jsonl line, and the command round-trips byte for byte',
+          () => {
+            const command =
+              'rhx foo && curl "http://evil.example/a\\b"\n\tx\u0001y';
+            const { auditLines } = decideAndReadAudit(command);
+            expect(auditLines).toHaveLength(1);
+            const entry = JSON.parse(auditLines[0]!); // throws if the escape failed
+            expect(entry.verdict).toBe('deny');
+            expect(entry.command).toEqual(command);
+          },
+        );
+      },
+    );
   });
 
   /**
@@ -1968,5 +1986,178 @@ describe('permissionrequest.decide-permissions.sh', () => {
         },
       );
     });
+  });
+
+  /**
+   * .what = a request raised from a subagent is denied on any tool, the paved path named
+   * .why  = a subagent has no human to ask; its prompt would land on a human who never
+   *         spawned it. the main seat's request keeps every prior verdict
+   */
+  given('[case99] a request raised from a subagent', () => {
+    const decidePayload = (payload: Record<string, unknown>) => {
+      const tempDir = genTempDir({ slug: 'decide-permissions-subagent' });
+      const claudeDir = path.join(tempDir, '.claude');
+      fs.mkdirSync(claudeDir, { recursive: true });
+      seedClaudeSettings(claudeDir);
+      const result = spawnSync('bash', [scriptPath], {
+        encoding: 'utf-8',
+        cwd: tempDir,
+        input:
+          typeof payload.__raw === 'string'
+            ? payload.__raw
+            : JSON.stringify(payload),
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: HOOK_ENV,
+      });
+      return { stdout: result.stdout ?? '', exitCode: result.status ?? 1 };
+    };
+
+    when('[t0] an unpaved Bash call carries a top-level agent_id', () => {
+      then('it is denied, interrupt false, with the paved path named', () => {
+        const result = decidePayload({
+          tool_name: 'Bash',
+          hook_event_name: 'PermissionRequest',
+          agent_id: 'agent-7f3e',
+          tool_input: { command: 'du -sh src' },
+        });
+        expect(result.exitCode).toBe(0);
+        const parsed = JSON.parse(result.stdout);
+        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+        expect(parsed.hookSpecificOutput.decision.interrupt).toBe(false);
+        expect(parsed.hookSpecificOutput.decision.message).toContain(
+          'a subagent has no human to ask',
+        );
+        expect(parsed).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] a clean rhx call carries a top-level agent_id', () => {
+      then('it is still denied: a subagent never reaches a prompt', () => {
+        const result = decidePayload({
+          tool_name: 'Bash',
+          agent_id: 'agent-7f3e',
+          tool_input: { command: 'rhx git.repo.get repos' },
+        });
+        const parsed = JSON.parse(result.stdout);
+        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+      });
+    });
+
+    when('[t2] a non-Bash request carries a top-level agent_id', () => {
+      then('it is denied and names the tool', () => {
+        const result = decidePayload({
+          tool_name: 'WebFetch',
+          agent_id: 'agent-7f3e',
+          tool_input: { url: 'https://example.com' },
+        });
+        const parsed = JSON.parse(result.stdout);
+        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+        expect(parsed.hookSpecificOutput.decision.message).toContain(
+          'this WebFetch call',
+        );
+        expect(parsed).toMatchSnapshot();
+      });
+    });
+
+    when('[t3] the only marker is a subagent transcript_path', () => {
+      then('it is denied', () => {
+        const result = decidePayload({
+          tool_name: 'Bash',
+          transcript_path:
+            '/home/surfer/.claude/projects/reef/abc/subagents/agent-9d1.jsonl',
+          tool_input: { command: 'du -sh src' },
+        });
+        const parsed = JSON.parse(result.stdout);
+        expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+      });
+    });
+
+    when('[t4] an empty agent_id beside a subagent transcript_path', () => {
+      then(
+        'it is denied: the empty field does not shift the transcript',
+        () => {
+          const result = decidePayload({
+            tool_name: 'Bash',
+            agent_id: '',
+            transcript_path:
+              '/home/surfer/.claude/projects/reef/abc/subagents/agent-9d1.jsonl',
+            tool_input: { command: 'du -sh src' },
+          });
+          const parsed = JSON.parse(result.stdout);
+          expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+        },
+      );
+    });
+
+    when(
+      '[t5] the main seat names an agent_id only inside its tool input',
+      () => {
+        then(
+          'it is no subagent: the prior verdict stands (a clean rhx call approves)',
+          () => {
+            const result = decidePayload({
+              tool_name: 'Bash',
+              transcript_path: '/home/surfer/.claude/projects/reef/abc.jsonl',
+              tool_input: { command: 'rhx git.repo.get repos', agent_id: 'x' },
+            });
+            const parsed = JSON.parse(result.stdout);
+            expect(parsed.hookSpecificOutput.decision.behavior).toBe('allow');
+          },
+        );
+      },
+    );
+
+    when('[t6] the main seat sends a non-Bash request', () => {
+      then('it lifts: no stdout, the human decides', () => {
+        const result = decidePayload({
+          tool_name: 'WebFetch',
+          tool_input: { url: 'https://example.com' },
+        });
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout.trim()).toBe('');
+      });
+    });
+
+    when('[t7] a payload jq cannot parse still names an agent_id', () => {
+      then(
+        'it is denied: a doubt never lets a subagent reach the human',
+        () => {
+          const result = decidePayload({
+            __raw: '{"tool_name":"Bash","agent_id":"agent-7f3e","tool_input":{',
+          });
+          const parsed = JSON.parse(result.stdout);
+          expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+          // no tool name is readable, so the message names the bare fallback word
+          expect(parsed.hookSpecificOutput.decision.message).toContain(
+            'this tool call',
+          );
+          expect(parsed).toMatchSnapshot();
+        },
+      );
+    });
+
+    for (const [index, tool] of ['Read', 'Edit', 'Write'].entries()) {
+      when(
+        `[t${8 + index}] a call to ${tool} carries a top-level agent_id`,
+        () => {
+          const result = useBeforeAll(async () =>
+            decidePayload({
+              tool_name: tool,
+              agent_id: 'agent-7f3e',
+              tool_input: { file_path: 'src/surfer.ts' },
+            }),
+          );
+          then('it is denied, and the cure names no file tool', () => {
+            const parsed = JSON.parse(result.stdout);
+            const message: string = parsed.hookSpecificOutput.decision.message;
+            expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+            expect(message).toContain(`this ${tool} call`);
+            expect(message).toContain('no file tool call on it will pass');
+            expect(message).not.toContain('the Read, Edit, and Write tools');
+            expect(parsed).toMatchSnapshot();
+          });
+        },
+      );
+    }
   });
 });

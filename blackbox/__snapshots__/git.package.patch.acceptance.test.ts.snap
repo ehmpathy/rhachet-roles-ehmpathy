@@ -1,0 +1,391 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t0] the crew runs \`rhx git.package.patch set --package is-number\` then: rhachet finds the verb, and begin plans the edit dir, exit 0 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 heres the wave...
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ prior patch: none
+   ├─ would open edit dir: node_modules/.pnpm_patches/is-number@7.0.0
+   └─ mode: plan (naught changed)
+
+🥥 did you know?
+   ├─ rerun with --mode apply to open it
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.1] the crew runs commit with no --upstream then: it is refused as a constraint, exit 2, on both streams 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: --upstream is required
+
+🥥 did you know?
+   ├─ add --upstream '<issue-url>' — an issue or pr url where the real fix is queued
+   └─ rhx git.package.patch set --package is-number --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream '<issue-url>' --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.2] the crew runs commit before any set then: it is refused: no open edit dir, and begin is the named next step 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: no open edit dir at node_modules/.pnpm_patches/is-number@7.0.0
+
+🥥 did you know?
+   ├─ open one first
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.2] the crew runs commit before any set then: its stderr, as rhachet hands it back, matches snapshot 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+   └─ ✋ blocked by constraints
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: no open edit dir at node_modules/.pnpm_patches/is-number@7.0.0
+
+🥥 did you know?
+   ├─ open one first
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1.3] the crew passes a global flag, -g then: it is refused as an unknown flag, exit 2, on both streams 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: unknown flag -g
+
+🥥 did you know?
+   ├─ drop -g; this verb patches the current tree only (flags: --package, --edit-dir, --mode)
+   └─ rhx git.package.patch set --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t1] the crew runs commit with no --why then: it is refused as a constraint, exit 2, on both streams 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: --why is required
+
+🥥 did you know?
+   ├─ add --why '<why this patch is needed>', or pipe it via --why @stdin
+   └─ rhx git.package.patch set --package is-number --why '<why>' --upstream https://github.com/example/reef-kelp/issues/1 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t2] the crew runs \`rhx git.package.patch help\` then: the help names every subcommand, exit 0 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 heres the wave...
+
+🐚 git.package.patch
+   ├─ subcommands
+   │  ├─ set    open an edit dir; with --why + --upstream, seal it into a patch + note
+   │  ├─ get    each patch: apply state, why, upstream, and the repair if stale
+   │  ├─ del    retire a patch: its entry, its file, and its note
+   │  └─ help   show this usage
+   ├─ grant
+   │  ├─ a gated package needs a human grant before set will patch it
+   │  └─ rhx git.package.patch.uses --help
+   └─ examples
+      ├─ rhx git.package.patch set --package rhachet --mode apply
+      ├─ rhx git.package.patch set --package rhachet --why 'keep the stop hook quiet on a clean tree' --upstream https://github.com/ehmpathy/rhachet/issues/580 --mode apply
+      ├─ rhx git.package.patch get
+      └─ rhx git.package.patch del --package rhachet --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t3] the crew runs \`rhx git.package.patch get\` before any patch then: rhachet finds the verb, and get reports no patch, exit 0 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 crickets...
+
+🐚 git.package.patch get
+   └─ patches: none
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t4] the crew runs \`rhx git.package.patch get --help\` then: the help names each apply status, exit 0 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 heres the wave...
+
+🐚 git.package.patch get
+   ├─ usage
+   │  └─ rhx git.package.patch get [--when hook.onStop|install.guard]
+   ├─ flags
+   │  └─ --when (optional), the call site
+   │     ├─ hook.onStop     nudge only, always exit 0, silent when naught is owed
+   │     └─ install.guard   one tab-split line per unsaved edit, for set.package.install
+   ├─ states
+   │  ├─ applied        the installed copy holds the patch
+   │  ├─ unapplied      the entry is recorded, but pnpm has not applied it yet
+   │  ├─ underapplied   the installed version moved, or a hunk no longer fits
+   │  ├─ obsolete       the installed version already holds the change
+   │  ├─ unused         the package is no longer installed
+   │  ├─ unbacked       an entry names a patch file that is absent
+   │  └─ unrecorded     a patch file no entry records
+   └─ examples
+      ├─ rhx git.package.patch get
+      └─ rhx git.package.patch get --when hook.onStop
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t5] the crew runs \`rhx git.package.patch del\` with no --package then: it is refused as a constraint, exit 2, on both streams 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: --package is required
+
+🥥 did you know?
+   └─ rhx git.package.patch del --package <name> --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t6] the crew runs \`rhx git.package.patch.uses get\` then: rhachet finds the meter, and it reports its grants, exit 0 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch.uses
+
+🐢 lets check the meter...
+
+🐚 git.package.patch.uses
+   ├─ meter: .meter/git.package.patch.uses.jsonc
+   └─ gated packages
+      ├─ rhachet: blocked (no grant)
+      ├─ rhachet-roles-bhrain: blocked (no grant)
+      ├─ rhachet-roles-bhuild: blocked (no grant)
+      └─ rhachet-roles-ehmpathy: blocked (no grant)
+
+🥥 did you know?
+   ├─ a human admits a gated package at their own terminal
+   └─ rhx git.package.patch.uses allow --package <name> --why '<why>'
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case1] a linked repo with is-number@7.0.0 on disk when: [t7] a clone, with no tty, runs \`rhx git.package.patch.uses allow\` then: it is refused, exit 2: a grant is a human act 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch.uses
+
+🐢 bummer dude...
+
+🐚 git.package.patch.uses allow
+   ├─ ✋ ConstraintError: no terminal on this command
+   └─ only a sponsor at a real terminal may run this
+
+🥥 did you know?
+   ├─ a sponsor runs it from their own terminal
+   └─ rhx git.package.patch.uses allow
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t0] the crew opens, edits, and seals a patch through rhachet then: the begin and seal renders match snapshot 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 shell yeah!
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ prior patch: none
+   └─ edit dir: node_modules/.pnpm_patches/is-number@7.0.0
+
+🥥 did you know?
+   ├─ edit the files in the dir, then seal them
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why '<why>' --upstream '<issue-url>' --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t0] the crew opens, edits, and seals a patch through rhachet then: the begin and seal renders match snapshot 2`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 shell yeah!
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ patch: patches/is-number@7.0.0.patch (written)
+   ├─ entry: patchedDependencies[is-number@7.0.0] in pnpm-workspace.yaml
+   ├─ note: patches/is-number@7.0.0.patch.note.md
+   │  ├─ who: test-fns <test-fns@test.local>
+   │  ├─ when: <date>
+   │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
+   │  └─ upstream: https://github.com/example/is-number/issues/42
+   ├─ edit dir: removed
+   ├─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
+   └─ changed, stage all of these
+      ├─ patches/is-number@7.0.0.patch
+      ├─ patches/is-number@7.0.0.patch.note.md
+      ├─ pnpm-workspace.yaml
+      └─ pnpm-lock.yaml
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t1] the crew reruns the same commit after the seal then: it is a no-op: already sealed, naught changed 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 righteous!
+
+🐚 git.package.patch set
+   ├─ package: is-number@7.0.0
+   ├─ patch: patches/is-number@7.0.0.patch
+   ├─ note: patches/is-number@7.0.0.patch.note.md
+   └─ state: already sealed with this note; naught changed
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t2] the crew names an --edit-dir outside the tree then: it names the inside-tree rule on both streams, and opens naught 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ ✋ ConstraintError: --edit-dir must sit inside the tree
+   └─ given: ../reef-outside
+
+🥥 did you know?
+   ├─ omit --edit-dir to use the in-tree default, node_modules/.pnpm_patches/<name>@<version>
+   └─ rhx git.package.patch set --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t3] a rebase drops the lockfile record, and the same commit reruns then: it names the lost record and pnpm install, never "already sealed" 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: patches/is-number@7.0.0.patch and its note are present, but the lockfile record is absent, so pnpm does not apply it
+
+🥥 did you know?
+   ├─ ask your human to run pnpm install, so pnpm-lock.yaml records patches/is-number@7.0.0.patch, then rerun this same set
+   └─ rhx git.package.patch set --package is-number@7.0.0 --why 'reef fix: treat a numeric string with whitespace as not a number' --upstream https://github.com/example/is-number/issues/42 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t4] the crew runs \`rhx git.package.patch get\` after the seal then: it names the patch, its why, and its upstream 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 righteous!
+
+🐚 git.package.patch get
+   ├─ is-number@7.0.0: applied
+   │  ├─ patch: patches/is-number@7.0.0.patch
+   │  ├─ entry: pnpm-workspace.yaml
+   │  ├─ why: reef fix: treat a numeric string with whitespace as not a number
+   │  ├─ upstream: https://github.com/example/is-number/issues/42
+   │  └─ who: test-fns <test-fns@test.local>, <date>
+   └─ upgrade-safe: yes (pnpm-workspace.yaml sets allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch never fails an install
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t5] the crew plans \`rhx git.package.patch del --package is-number\` then: the plan names what it would retire, and writes naught 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 heres the wave...
+
+🐚 git.package.patch del
+   ├─ package: is-number@7.0.0
+   ├─ would drop entry: patchedDependencies[is-number@7.0.0] in pnpm-workspace.yaml
+   ├─ would delete patch: patches/is-number@7.0.0.patch
+   ├─ would delete note: patches/is-number@7.0.0.patch.note.md
+   ├─ would reinstall: pnpm install; pnpm-lock.yaml changes, the live copy turns pristine
+   └─ mode: plan (naught changed)
+
+🥥 did you know?
+   ├─ rerun with --mode apply to retire it
+   └─ rhx git.package.patch del --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case2] a linked repo with is-number@7.0.0 installed by pnpm when: [t6] the installed copy gets an edit its patch lacks, then the crew runs \`rhx set.package.install\` then: it names the unsaved file and the seal path, on both streams 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=set.package.install
+
+🐢 bummer dude...
+
+🐚 set.package.install
+   ├─ package: is-odd
+   ├─ unsaved edits
+   │  └─ is-number@7.0.0: index.js
+   └─ ✋ ConstraintError: a patched installed copy has an edit its patch lacks; the install would wipe it
+
+🥥 did you know?
+   ├─ seal the edit into its patch first: open an edit dir, carry the edit in, then seal it
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-number pnpm never installed when: [t0] the crew opens an edit dir in apply mode then: the malfunction render, on both streams as rhachet hands it back, matches snapshot 1`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ 💥 MalfunctionError: pnpm patch failed
+   └─ detail
+      ├─
+      │
+      │  <pnpm detail>
+      │
+      └─
+
+🥥 did you know?
+   ├─ fix the cause pnpm names in the detail, then rerun this set
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch (acceptance) given: [case3] a linked repo whose is-number pnpm never installed when: [t0] the crew opens an edit dir in apply mode then: the malfunction render, on both streams as rhachet hands it back, matches snapshot 2`] = `
+"
+🪨 run solid skill repo=ehmpathy/role=mechanic/skill=git.package.patch
+   └─ 💥 failed with an error
+
+🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ 💥 MalfunctionError: pnpm patch failed
+   └─ detail
+      ├─
+      │
+      │  <pnpm detail>
+      │
+      └─
+
+🥥 did you know?
+   ├─ fix the cause pnpm names in the detail, then rerun this set
+   └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;

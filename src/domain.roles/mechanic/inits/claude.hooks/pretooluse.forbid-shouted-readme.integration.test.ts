@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
 /**
  * .what = integration tests for pretooluse.forbid-shouted-readme.sh
@@ -376,11 +376,13 @@ describe('pretooluse.forbid-shouted-readme.sh', () => {
     });
 
     when('[t2] malformed json (fail-open contract)', () => {
-      const result = spawnSync('bash', [scriptPath], {
-        encoding: 'utf-8',
-        input: '{ not valid json',
-        stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      const result = useBeforeAll(async () =>
+        spawnSync('bash', [scriptPath], {
+          encoding: 'utf-8',
+          input: '{ not valid json',
+          stdio: ['pipe', 'pipe', 'pipe'],
+        }),
+      );
 
       then('malformed json exits 0 with a loud warn on both streams', () => {
         expect(result.status).toBe(0);
@@ -431,7 +433,13 @@ describe('pretooluse.forbid-shouted-readme.sh', () => {
           tool_input: { file_path: 'readme.md', content: 'x' },
         }),
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, PATH: `${shimDir}:${process.env.PATH ?? ''}` },
+        // the body's extract arm is the subject: the fast head would permit this clean
+        // payload before jq runs, so the head is off (the parity suite judges the head)
+        env: {
+          ...process.env,
+          PATH: `${shimDir}:${process.env.PATH ?? ''}`,
+          MECHANIC_HOOK_FAST_HEAD: 'off',
+        },
       });
 
       then('it fails CLOSED (exit 2), and names the jq code', () => {

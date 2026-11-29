@@ -18,10 +18,18 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *        inside a claude actor carries the first, and every runner has its own home. either
  *        would leak the runner's real allowlist (and its path) into a render. a pinned $HOME
  *        reads the same on every host, so a snapshot that names it stays stable
+ * .note = MECHANIC_HOOK_FAST_HEAD=off: this suite clamps the body's own contract (its renders,
+ *         its record, its exit codes). the fast head, and the four forbid checks it runs on
+ *         doubt, are clamped by pretooluse.check-permissions.head.integration.test.ts: its named
+ *         parity case list, and its pins on the absorbed hooks
  */
 const asRunnerEnvWithoutConfigDir = (): NodeJS.ProcessEnv => {
   const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
-  return { ...envRest, HOME: '/nonexistent-home' };
+  return {
+    ...envRest,
+    HOME: '/nonexistent-home',
+    MECHANIC_HOOK_FAST_HEAD: 'off',
+  };
 };
 
 /**
@@ -89,10 +97,15 @@ describe('pretooluse.check-permissions.sh', () => {
    * .what = a hermetic env for one hook run
    * .why = the hook reads $CLAUDE_CONFIG_DIR and $HOME/.claude; inherited from the
    *        runner, they would leak the runner's real allowlist into every assertion
+   * .note = the body alone (MECHANIC_HOOK_FAST_HEAD=off), as asRunnerEnvWithoutConfigDir says
    */
   const genHookEnv = (input: { tempDir: string }): NodeJS.ProcessEnv => {
     const { CLAUDE_CONFIG_DIR: _runnerConfigDir, ...envRest } = process.env;
-    return { ...envRest, HOME: path.join(input.tempDir, 'home') };
+    return {
+      ...envRest,
+      HOME: path.join(input.tempDir, 'home'),
+      MECHANIC_HOOK_FAST_HEAD: 'off',
+    };
   };
 
   /**
@@ -1746,6 +1759,87 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
         expect(result.stderr).toMatchSnapshot();
       });
     });
+
+    when('[t8] a raw pnpm patch', () => {
+      then('the block offers the paved git.package.patch set', () => {
+        const opened = runHook({
+          command: 'pnpm patch reef-board@7.0.0',
+          settings: { allow: ['Bash(rhx:*)'] },
+          clearNudges: true,
+        });
+        expect(opened.exitCode).toBe(2);
+        expect(opened.stderr).toContain('paved alternatives for `pnpm patch`');
+        expect(opened.stderr).toContain('rhx git.package.patch set');
+        expect(opened.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t8.1] a raw pnpm patch-commit', () => {
+      then('the block offers the paved git.package.patch set', () => {
+        const sealed = runHook({
+          command:
+            'pnpm patch-commit node_modules/.pnpm_patches/reef-board@7.0.0',
+          settings: { allow: ['Bash(rhx:*)'] },
+          clearNudges: true,
+        });
+        expect(sealed.exitCode).toBe(2);
+        expect(sealed.stderr).toContain('rhx git.package.patch set');
+        expect(sealed.stderr).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t9] the paved git.package.patch verb, under its own allow lines only',
+      () => {
+        const allow = [
+          'Bash(rhx git.package.patch:*)',
+          'Bash(npx rhachet run --skill git.package.patch:*)',
+          'Bash(printf:*)',
+        ];
+
+        then('set runs with no prompt', () => {
+          const result = runHook({
+            command:
+              'rhx git.package.patch set --package reef-board --mode apply',
+            settings: { allow },
+            clearNudges: true,
+          });
+          // exit 0 can still carry an ask payload on stdout; silent on both streams is no prompt
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toBe('');
+          expect(result.stderr).toBe('');
+          expect({
+            code: result.exitCode,
+            stdout: result.stdout,
+            stderr: result.stderr,
+          }).toMatchSnapshot();
+        });
+
+        then('commit runs with a prose --why, parens and all', () => {
+          const result = runHook({
+            command:
+              "rhx git.package.patch set --package reef-board --why 'kelp fix (see #580) for [1] wave' --upstream https://github.com/ehmpathy/reef/issues/1 --mode apply",
+            settings: { allow },
+            clearNudges: true,
+          });
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toBe('');
+          expect(result.stderr).toBe('');
+        });
+
+        then('commit runs with the why piped via --why @stdin', () => {
+          const result = runHook({
+            command:
+              "printf 'it is the reef fix' | rhx git.package.patch set --package reef-board --why @stdin --upstream https://github.com/ehmpathy/reef/issues/1 --mode apply",
+            settings: { allow },
+            clearNudges: true,
+          });
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toBe('');
+          expect(result.stderr).toBe('');
+        });
+      },
+    );
   });
 
   given('[case31] a typo of a paved command', () => {
@@ -2495,7 +2589,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           });
           expect(result.exitCode).toBe(2);
           expect(result.stderr).toContain(
-            '💥 MalfunctionError: permission check exceeded 0s timeout',
+            '💥 MalfunctionError: permission check ran out of time (its 0s budget',
           );
         });
       });
@@ -2526,11 +2620,13 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
             () => {
               // clamp: the budget once counted from process start, so a loaded host timed out
               //        a trivial allowed command (a false block)
+              // .why = a 2s budget and a 3s startup: the startup outruns the budget, so a
+              //        budget counted from process start blocks, while the whole-hook deadline
+              //        (6s from start) leaves 3s of margin, so a loaded host never trips it
               const result = runHookCopy({
-                hookSource: hookSourceLive.replace(
-                  'STDIN_INPUT=$(cat)',
-                  'STDIN_INPUT=$(cat)\nsleep 5',
-                ),
+                hookSource: hookSourceLive
+                  .replace('FAILFAST_TIMEOUT=4', 'FAILFAST_TIMEOUT=2')
+                  .replace('STDIN_INPUT=$(cat)', 'STDIN_INPUT=$(cat)\nsleep 3'),
                 command: 'git status',
                 allow: ['Bash(git status:*)'],
                 flags: [],
@@ -2818,7 +2914,7 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
             variant.stream === 'stdout' ? result.stdout : result.stderr;
           expect(text.length).toBeGreaterThan(0);
           // a timeout render is a load artifact everywhere but its own variant; never snap it
-          expect(text.includes('permission check exceeded')).toBe(
+          expect(text.includes('permission check ran out of time')).toBe(
             variant.slug === 'malfunction: allow check timeout',
           );
           expect(
@@ -3844,10 +3940,86 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           expect(result.exitCode).toBe(2);
           expect(result.stderr).not.toContain('did you mean?');
           expect(result.stderr).not.toContain('cmd | rhx teesafe');
-          expect(result.stderr).toContain('no paved path fits this part');
+          // chmod has a paved alternative of its own (raw chmod is denied), so the
+          // block names it rather than a typo match
+          expect(result.stderr).toContain('paved alternatives for `chmod`');
+          expect(result.stderr).toContain('rhx git.repo.chmod --path <file>');
         });
       },
     );
+
+    // .why = clamp (5.3 live walk): raw chmod and raw install sit on the Bash deny list, yet
+    //        the refusal promised that a retry would ask the human; a retry meets the deny
+    when('[t4] a head on the deny list', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'chmod +x src/surfer.sh',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(chmod:*)'] },
+        }),
+      );
+
+      then(
+        'the retry hint says the retry is denied too, and names no ask',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(
+            '└─ 3. `chmod` is denied here: a retry is refused too, and asks no human; take the paved move above',
+          );
+          expect(result.stderr).not.toContain('retry it unchanged');
+        },
+      );
+    });
+
+    when('[t5] a compound with one denied part', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'npm install kelp && echo tide',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(npm install:*)'] },
+        }),
+      );
+
+      then(
+        'the denied part names the hint: claude denies the whole compound',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain('3. `npm install` is denied here');
+          expect(result.stderr).not.toContain('retry it unchanged');
+        },
+      );
+    });
+
+    when('[t6] a blocked head that no deny entry refuses', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'chmod +x src/surfer.sh',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(chmodx:*)'] },
+        }),
+      );
+
+      then('the retry hint stays: a retry there does ask the human', () => {
+        // .note = `chmodx:*` shares the letters but not the word, so it never denies `chmod`
+        expect(result.exitCode).toBe(2);
+        expect(result.stderr).toContain(
+          '└─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask',
+        );
+        expect(result.stderr).not.toContain('is denied here');
+      });
+    });
+
+    when('[t7] a deny entry in the local layer', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'mv waves.txt tides.txt',
+          settings: { allow: ['Bash(rhx:*)'] },
+          settingsLocal: { deny: ['Bash(mv:*)'] },
+        }),
+      );
+
+      then('it counts: the hint reads every layer claude loads', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stderr).toContain('3. `mv` is denied here');
+      });
+    });
 
     when('[t1] a weak fit is withheld (case=7 [t0])', () => {
       then('the ledger row records { kind: novel, head: du }', () => {
@@ -4405,14 +4577,20 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
     () => {
       // 🔴 each phase once fit only its own budget (allow check 4s, search 3s, lock ~2s), so
       //    together they could stack toward the 10s kill, which the harness reads as a permit.
-      //    the late phases now check a whole-hook deadline. the copy is told it started earlier
-      const hookSourceAged = (input: { seconds: number }): string =>
-        fs
-          .readFileSync(scriptPath, 'utf-8')
-          .replace(
-            "printf -v HOOK_STARTED_AT '%(%s)T' -1",
-            `printf -v HOOK_STARTED_AT '%(%s)T' -1; HOOK_STARTED_AT=$(( HOOK_STARTED_AT - ${input.seconds} ))`,
+      //    the late phases now check a whole-hook deadline. the copy is told, once its allow check
+      //    has run inside its own window, that the earlier phases spent `seconds` of the window
+      const hookSourceAged = (input: { seconds: number }): string => {
+        const source = fs.readFileSync(scriptPath, 'utf-8');
+        const anchor = 'set_blocked_parts output="$BLOCKED_OUTPUT"';
+        if (!source.includes(anchor))
+          throw new Error(
+            `fixture: ${anchor} no longer marks the end of the allow check; move the age shift`,
           );
+        return source.replace(
+          anchor,
+          `HOOK_STARTED_AT=$(( HOOK_STARTED_AT - ${input.seconds} )); ${anchor}`,
+        );
+      };
 
       when('[t0] 7s have passed when the search would start', () => {
         then('the part is left unsearched, never ranked', () => {
@@ -4463,10 +4641,104 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
                 "the nudge record lock stayed held past the hook's deadline",
               );
               expect(Date.now() - startedAt).toBeLessThan(1500);
+              // the deadline branch is the only one that names the deadline; the ~2s live-holder
+              // wait names "past the wait" instead
+              // .note = "at once" holds by structure: the deadline check precedes the loop's only
+              //         sleep, so an age past LOCK_DEADLINE returns on the first try. pin that
+              //         precondition, so a raised deadline cannot turn this into a quiet wait
+              const lockDeadline = Number(
+                /^LOCK_DEADLINE=(\d+)$/m.exec(
+                  fs.readFileSync(scriptPath, 'utf-8'),
+                )?.[1],
+              );
+              expect(9).toBeGreaterThan(lockDeadline);
+              expect(result.stderr).not.toContain(
+                'stayed held past the wait by a live process',
+              );
             },
           );
         },
       );
+
+      // .what = the shipped body, head off, told the head started `ago` seconds back
+      // .why  = on the doubt path the body runs as the chain's child; its deadlines must count
+      //         from the head's start, which the head exports, never from the child's own
+      // .note = each case runs its own command: a repeat of a blocked one reads as a retry
+      const runBodyWithHeadStart = (input: {
+        ago: number;
+        command: string;
+      }) => {
+        const tempDir = genTempDir({
+          slug: 'permissions-hook-anchor',
+          git: true,
+        });
+        // a fresh .claude dir: the retry ledger there would read a prior run's block as a retry
+        fs.rmSync(path.join(tempDir, '.claude'), {
+          recursive: true,
+          force: true,
+        });
+        fs.mkdirSync(path.join(tempDir, '.claude'), { recursive: true });
+        fs.writeFileSync(
+          path.join(tempDir, '.claude', 'settings.json'),
+          JSON.stringify({
+            permissions: { allow: ['Bash(git status:*)'], deny: [], ask: [] },
+          }),
+        );
+        const result = spawnSync('bash', [scriptPath], {
+          cwd: tempDir,
+          encoding: 'utf-8',
+          input: JSON.stringify({
+            tool_name: 'Bash',
+            tool_input: { command: input.command },
+          }),
+          stdio: ['pipe', 'pipe', 'pipe'],
+          env: {
+            ...process.env,
+            MECHANIC_HOOK_FAST_HEAD: 'off',
+            // the scene's own config dir, never the caller's: its allowlist and its retry ledger
+            CLAUDE_CONFIG_DIR: path.join(tempDir, '.claude'),
+            CHECK_PERMISSIONS_STARTED_AT: String(
+              Math.floor(Date.now() / 1000) - input.ago,
+            ),
+          },
+        });
+        return { exitCode: result.status ?? 1, stderr: result.stderr ?? '' };
+      };
+
+      when(
+        '[t2] the head started 7s before the body, on the doubt path',
+        () => {
+          then(
+            'the body counts from the head: past the allow window, the call stays blocked',
+            () => {
+              const result = runBodyWithHeadStart({
+                ago: 7,
+                command: 'gti status',
+              });
+              expect(result.exitCode).toBe(2);
+              // a fresh SECONDS=0 in the child would grant a full allow budget here, past the
+              // time the absorbed checks already spent
+              expect(result.stderr).toContain(
+                "permission check ran out of time (its 4s budget, or the allow check's 6s window)",
+              );
+            },
+          );
+        },
+      );
+
+      when('[t3] the head start is older than the window', () => {
+        then('the body takes its own start: the part is ranked', () => {
+          const result = runBodyWithHeadStart({
+            ago: 60,
+            command: 'gti stauts',
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).not.toContain(
+            'not searched — the candidate search ran out of time',
+          );
+          expect(result.stderr).toContain('did you mean?');
+        });
+      });
     },
   );
 

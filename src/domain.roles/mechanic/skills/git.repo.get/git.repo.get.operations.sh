@@ -41,6 +41,23 @@ if [[ "$-" != *e* ]] || ! shopt -qo pipefail; then
   return 1 2>/dev/null || exit 1
 fi
 
+# the list caps and the ignore mode; the entrypoint parses --limit and --ignored
+# and overrides these. the defaults keep a caller that never parses them safe
+LIMIT_N="${LIMIT_N:-20}"
+LIMIT_PER_REPO_N="${LIMIT_PER_REPO_N:-10}"
+IGNORED="${IGNORED:-exclude}"
+
+######################################################################
+# as_count_of — a count and its noun, singular when the count is one
+# args: count, the singular noun, the plural noun
+# .why = a render reads "1 match", never "1 matches"
+######################################################################
+as_count_of() {
+  local count=$(( $1 ))
+  [[ "$count" == "1" ]] && { printf '%s %s' "$count" "$2"; return 0; }
+  printf '%s %s' "$count" "$3"
+}
+
 ######################################################################
 # get_git_root — return root directory for local git clones
 ######################################################################
@@ -512,6 +529,42 @@ is_path_within_tree() {
 }
 
 ######################################################################
+# is_path_under_node_modules — does a repo-relative path pass through a node_modules dir?
+# args: path
+# .why = under --ignored include, list and search exclude node_modules by
+#        pathspec, so read must refuse it by the same rule
+######################################################################
+is_path_under_node_modules() {
+  [[ "/$1/" == */node_modules/* ]]
+}
+
+######################################################################
+# fail_path_under_node_modules — --paths named a file inside node_modules
+# args: subcommand repo_slug tree_name paths_glob
+######################################################################
+fail_path_under_node_modules() {
+  local subcommand="$1"
+  local repo_slug="$2"
+  local tree_name="$3"
+  local paths_glob="$4"
+
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    print_tree_start "git.repo.get $subcommand"
+    print_tree_branch "repo: $repo_slug (local)"
+    print_tree_branch "tree: $tree_name"
+    print_tree_constraint "--paths names a file inside node_modules"
+    echo ""
+    echo "   \"$paths_glob\" sits in node_modules, which --ignored include never"
+    echo "   lets in: list and search skip it the same way."
+    print_coconut_hint \
+      "read a dependency's own source at its repo" \
+      "rhx git.repo.get lines --in <org>/<dependency> --paths '<file>'"
+  )"
+  exit 2
+}
+
+######################################################################
 # fail_path_gitignored — --paths named a file git was told to ignore
 # args: subcommand repo_slug tree_name paths_glob
 ######################################################################
@@ -672,10 +725,14 @@ get_files_at_tree() {
   # .why = git's own message already reached stderr uncaptured, so the
   #        rethrow carries the status only. the turtle frame is emitted by
   #        the caller, which is not inside a command substitution
-  local out
-  out="$(git -C "$wtpath" ls-files --cached --others --exclude-standard)" || return 1
+  # .why = a worktree's gitignored files are still the caller's own inflight
+  #        work: scratch notes, route files, a plan. node_modules is the one
+  #        dir that is never the answer and would drown every other path
+  local out pathspec=(--exclude-standard)
+  [[ "${IGNORED:-exclude}" == "include" ]] && pathspec=(-- ':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
+  out="$(git -C "$wtpath" ls-files --cached --others "${pathspec[@]}")" || return 1
 
-  echo "$out" | LC_ALL=C sort -u
+  LC_ALL=C sort -u <<< "$out"
 }
 
 ######################################################################
@@ -1174,7 +1231,7 @@ cmd_repos() {
     done
 
     echo "   │"
-    print_tree_branch "found: $count repos" true
+    print_tree_branch "found: $(as_count_of "$count" repo repos)" true
   fi
 }
 
@@ -1344,12 +1401,13 @@ cmd_files_multi() {
       # output files with proper termination
       local file_count
       file_count=$(echo "$files" | wc -l)
-      local shown_count=$((file_count > 10 ? 10 : file_count))
+      local per_repo_n="$LIMIT_PER_REPO_N"
+      local shown_count=$((file_count > per_repo_n ? per_repo_n : file_count))
       local file_idx=0
 
-      echo "$files" | head -10 | while IFS= read -r f; do
+      head -n "$per_repo_n" <<< "$files" | while IFS= read -r f; do
         file_idx=$((file_idx + 1))
-        local is_last_file=$([[ $file_idx -eq $shown_count && $file_count -le 10 ]] && echo true || echo false)
+        local is_last_file=$([[ $file_idx -eq $shown_count && $file_count -le $per_repo_n ]] && echo true || echo false)
         local file_connector="├─"
         if $is_last_file; then
           file_connector="└─"
@@ -1357,13 +1415,13 @@ cmd_files_multi() {
         echo "   ${file_prefix}${file_connector} $f"
       done
 
-      if [[ $file_count -gt 10 ]]; then
-        echo "   ${file_prefix}└─ ... $((file_count - 10)) more"
+      if [[ $file_count -gt $per_repo_n ]]; then
+        echo "   ${file_prefix}└─ ... $((file_count - per_repo_n)) more (--limit all to see every one)"
       fi
       echo "   │"
     done
 
-    print_tree_branch "found: $total_files files in $repos_with_files repos" true
+    print_tree_branch "found: $(as_count_of "$total_files" file files) in $(as_count_of "$repos_with_files" repo repos)" true
   fi
 }
 
@@ -1458,11 +1516,17 @@ cmd_files() {
 
   # filter by words if specified (content search)
   if [[ -n "$WORDS_PATTERN" ]]; then
-    local found_files
-    if [[ -n "$tree_path" ]]; then
+    local found_files=""
+    # no candidate files => no search: a grep with an empty pathspec would scan the whole
+    # tree, node_modules too under --ignored include, past the --paths filter
+    if [[ -z "${files:-}" ]]; then
+      found_files=""
+    elif [[ -n "$tree_path" ]]; then
       # no ref => git grep searches the live worktree files on disk;
       # --untracked so a brand-new file is searched, not skipped
-      found_files=$(cd "$tree_path" && run_git_grep -E -l --untracked "$WORDS_PATTERN" -- ${files:-}) \
+      local ignored_flag=()
+      [[ "${IGNORED:-exclude}" == "include" ]] && ignored_flag=(--no-exclude-standard)
+      found_files=$(cd "$tree_path" && run_git_grep -E -l --untracked "${ignored_flag[@]}" "$WORDS_PATTERN" -- ${files:-}) \
         || fail_git_in_tree "search" "$tree_path" "$REPO_SLUG"
     elif [[ "$source" == "local" ]]; then
       found_files=$(cd "$location" && git grep -E -l "$WORDS_PATTERN" "$ref" -- ${files:-} 2>/dev/null | sed "s|^$ref:||" || true)
@@ -1510,16 +1574,16 @@ cmd_files() {
   fi
 
   # show files (simple list for now)
-  echo "$files" | head -20 | while IFS= read -r f; do
+  head -n "$LIMIT_N" <<< "$files" | while IFS= read -r f; do
     echo "   ├─ $f"
   done
 
-  if [[ $count -gt 20 ]]; then
-    echo "   ├─ ... $((count - 20)) more"
+  if [[ $count -gt $LIMIT_N ]]; then
+    echo "   ├─ ... $((count - LIMIT_N)) more (--limit all to see every one)"
   fi
 
   echo "   │"
-  print_tree_branch "found: $count files" true
+  print_tree_branch "found: $(as_count_of "$count" file files)" true
 }
 
 ######################################################################
@@ -1674,11 +1738,11 @@ cmd_lines_multi() {
 
       local repo_count
       repo_count=$(echo "$matches" | wc -l)
-      echo "   ├─ $slug ($source) — $repo_count matches"
+      echo "   ├─ $slug ($source) — $(as_count_of "$repo_count" match matches)"
 
       # collect unique files and their line counts
       local files_in_repo
-      files_in_repo=$(echo "$matches" | head -20 | while IFS= read -r line; do
+      files_in_repo=$(head -n "$LIMIT_N" <<< "$matches" | while IFS= read -r line; do
         local file_and_line="${line#$ref:}"
         echo "${file_and_line%%:*}"
       done | uniq)
@@ -1689,7 +1753,7 @@ cmd_lines_multi() {
 
       # group by file within repo
       local current_file=""
-      echo "$matches" | head -20 | while IFS= read -r line; do
+      head -n "$LIMIT_N" <<< "$matches" | while IFS= read -r line; do
         local file_and_line="${line#$ref:}"
         local file="${file_and_line%%:*}"
         local rest="${file_and_line#*:}"
@@ -1698,7 +1762,7 @@ cmd_lines_multi() {
 
         if [[ "$file" != "$current_file" ]]; then
           file_idx=$((file_idx + 1))
-          local is_last_file=$([[ $file_idx -eq $num_files && $repo_count -le 20 ]] && echo true || echo false)
+          local is_last_file=$([[ $file_idx -eq $num_files && $repo_count -le $LIMIT_N ]] && echo true || echo false)
           local file_connector="├─"
           if $is_last_file; then
             file_connector="└─"
@@ -1712,14 +1776,14 @@ cmd_lines_multi() {
         printf "   │  │  > %4d: %s\n" "$linenum" "$content"
       done
 
-      if [[ $repo_count -gt 20 ]]; then
+      if [[ $repo_count -gt $LIMIT_N ]]; then
         echo "   │  │"
-        echo "   │  └─ ... $((repo_count - 20)) more matches"
+        echo "   │  └─ ... $(as_count_of "$((repo_count - LIMIT_N))" 'more match' 'more matches') (--limit all to see every one)"
       fi
       echo "   │"
     done
 
-    print_tree_branch "found: $total_matches matches in $repos_with_matches repos" true
+    print_tree_branch "found: $(as_count_of "$total_matches" match matches) in $(as_count_of "$repos_with_matches" repo repos)" true
   fi
 }
 
@@ -1800,10 +1864,13 @@ cmd_lines() {
       # so the search sees the same set `files --tree` lists.
       # output is file:line:content (no ref prefix), so prefix it with the
       # ref-shaped sentinel the parser below strips uniformly.
-      local grep_args=(-E -n --untracked "$WORDS_PATTERN")
-      if [[ -n "$PATHS_GLOB" ]]; then
-        grep_args+=(-- "$PATHS_GLOB")
-      fi
+      local grep_args=(-E -n --untracked)
+      [[ "${IGNORED:-exclude}" == "include" ]] && grep_args+=(--no-exclude-standard)
+      grep_args+=("$WORDS_PATTERN")
+      # the pathspec: the --paths glob, else the whole tree; node_modules stays out under
+      # --ignored include in every case, as `files --tree` keeps it out
+      grep_args+=(-- "${PATHS_GLOB:-.}")
+      [[ "${IGNORED:-exclude}" == "include" ]] && grep_args+=(':(exclude,glob)**/node_modules/**' ':(exclude,glob)node_modules/**')
 
       matches=$(run_git_grep "${grep_args[@]}" | sed "s|^|$ref:|") \
         || fail_git_in_tree "search" "$tree_path" "$REPO_SLUG"
@@ -1906,7 +1973,7 @@ cmd_lines() {
 
       echo "   │  └─"
       echo "   │"
-      print_tree_branch "found: $match_count matches" true
+      print_tree_branch "found: $(as_count_of "$match_count" match matches)" true
     fi
   else
     # read mode - need a specific file
@@ -1935,9 +2002,21 @@ cmd_lines() {
 
       # and it must honor .gitignore, exactly as the file list and the
       # search already do — otherwise read mode alone serves the scratch
-      # the other two modes report as absent
-      if is_path_gitignored_in_tree "$tree_path" "$PATHS_GLOB"; then
+      # the other two modes report as absent. `--ignored include` lifts it in
+      # all three modes at once, so one flag keeps one sense
+      # .note = each guard reads the path as typed AND the file the read lands on: an in-tree
+      #         symlink whose own name is clean may point at an ignored file or into node_modules
+      local tree_root_real path_landed
+      tree_root_real="$(realpath -m "$tree_path" 2>/dev/null)" || fail_path_escapes_tree "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
+      path_landed="${TREE_PATH_VETTED#"$tree_root_real"/}"
+      if [[ "${IGNORED:-exclude}" != "include" ]] \
+        && { is_path_gitignored_in_tree "$tree_path" "$PATHS_GLOB" || is_path_gitignored_in_tree "$tree_path" "$path_landed"; }; then
         fail_path_gitignored "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
+      fi
+      # under --ignored include, node_modules stays unread, as list and search keep it out by pathspec
+      if [[ "${IGNORED:-exclude}" == "include" ]] \
+        && { is_path_under_node_modules "$PATHS_GLOB" || is_path_under_node_modules "$path_landed"; }; then
+        fail_path_under_node_modules "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
       fi
 
       # .why = a `|| true` here would turn an unreadable file into an empty
@@ -2001,7 +2080,7 @@ cmd_lines() {
     print_tree_result_header "far out" "lines" "$source" "$tree_path" "$ref"
     print_tree_branch "paths: $PATHS_GLOB"
     echo "   │"
-    echo "   ├─ $PATHS_GLOB ($line_count lines)"
+    echo "   ├─ $PATHS_GLOB ($(as_count_of "$line_count" line lines))"
     echo "   │  ├─"
 
     # show content with line numbers

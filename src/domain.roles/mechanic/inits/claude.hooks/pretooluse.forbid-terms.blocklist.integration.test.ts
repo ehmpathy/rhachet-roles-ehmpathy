@@ -468,11 +468,19 @@ describe('pretooluse.forbid-terms.blocklist.sh', () => {
           cwd,
           stdio: ['pipe', 'pipe', 'pipe'],
         });
-        return { exitCode: spawned.status ?? 1, stderr: spawned.stderr ?? '' };
+        return {
+          exitCode: spawned.status ?? 1,
+          stdout: spawned.stdout ?? '',
+          stderr: spawned.stderr ?? '',
+        };
       });
 
       then('the hook exits 2 — it fails fast on absent input', () => {
         expect(result.exitCode).toEqual(2);
+      });
+
+      then('the same render reaches stdout, so neither stream drops it', () => {
+        expect(result.stdout).toEqual(result.stderr);
       });
 
       then('stderr says what went wrong', () => {
@@ -483,24 +491,19 @@ describe('pretooluse.forbid-terms.blocklist.sh', () => {
       //         caller to guess the payload shape, and a hook is invoked by
       //         hand exactly when a prior step already went wrong.
       then('stderr names the fix, not the symptom alone', () => {
-        expect(result.stderr).toContain('fix:');
-        expect(result.stderr).toContain('tool_name');
+        expect(result.stderr).toContain('🥥 did you know?');
+        expect(result.stderr).toContain(
+          'a by-hand run pipes {tool_name, tool_input} as json on stdin',
+        );
       });
 
       then('the WHOLE message is snapshotted — a human contract', () => {
         // 🔴 the two fragment assertions above pass on a message whose lines
-        //    were reordered, whose `why:` was dropped, or whose copy-paste
-        //    example no longer parses. this is the message a human reads when
-        //    they hand the hook a bad payload BY HAND — the one moment a prior
-        //    step already went wrong — so it is snapped in full.
-        //
-        // .note = the one interpolated value is `${BASH_SOURCE[0]}`, an
-        //         ABSOLUTE path that differs per machine. it is masked, never
-        //         omitted: its presence and position are part of the contract
-        //         (the example must be runnable), only its prefix is not.
-        // .note = split/join, never String.replaceAll — the tsconfig lib target
-        //         predates es2021, so replaceAll does not typecheck here.
-        expect(result.stderr.split(hookPath).join('<hook>')).toMatchSnapshot();
+        //    were reordered. this is the message a human reads when they hand
+        //    the hook a bad payload by hand — the one moment a prior step
+        //    already went wrong — so it is snapped in full.
+        // .note = the message names no machine path, so it is snapped as emitted
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });
@@ -1919,6 +1922,11 @@ describe('pretooluse.forbid-terms.blocklist.sh', () => {
           /💥 MalfunctionError: PreToolUse payload is not valid json \((jq: )?parse error/,
         );
         expect(result.stderr).toContain('the write stays blocked');
+      });
+
+      then('the same render reaches stdout, and its frame is snapped', () => {
+        expect(result.stdout).toEqual(result.stderr);
+        expect(asJqCauseMasked(result.stdout)).toMatchSnapshot();
       });
     });
   });

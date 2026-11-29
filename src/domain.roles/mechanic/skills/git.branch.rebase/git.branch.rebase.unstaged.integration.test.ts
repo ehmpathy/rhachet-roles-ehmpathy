@@ -272,11 +272,12 @@ const setGitHook = (input: {
 const runRebase = (input: {
   workDir: string;
   args: string[];
+  env?: NodeJS.ProcessEnv;
 }): { stdout: string; stderr: string; status: number | null } => {
   const result = spawnSync('bash', [DISPATCHER_PATH, ...input.args], {
     cwd: input.workDir,
     encoding: 'utf-8',
-    env: { ...process.env, GIT_EDITOR: 'true' },
+    env: { ...process.env, GIT_EDITOR: 'true', ...input.env },
   });
   return {
     stdout: result.stdout ?? '',
@@ -2667,4 +2668,269 @@ describe('git.branch.rebase --unstaged', () => {
       },
     );
   });
+
+  // .why = git diff never lists a skip-worktree path, so a local edit there
+  //        hid from the unstaged guard, and the rebase then refused to write
+  //        main's copy over it ("would be overwritten"). begin now sets such
+  //        a path aside, clears its bit for the rebase, and sets it again
+  given(
+    '[case38] a skip-worktree path with a local edit that main also changes',
+    () => {
+      when('[t0] begin --mode apply --unstaged ignore', () => {
+        then(
+          'the rebase lands, the local edit comes back, and so does its bit',
+          () => {
+            const { workDir, baseDir } = setupScenario({
+              conflict: false,
+              mainChangesPackageJson: true,
+            });
+            try {
+              git({
+                cwd: workDir,
+                args: ['update-index', '--skip-worktree', 'package.json'],
+              });
+              fs.writeFileSync(
+                path.join(workDir, 'package.json'),
+                '{ "version": "0.0.0-local" }\n',
+              );
+
+              const result = runRebase({ workDir, args: BEGIN_APPLY_IGNORE });
+
+              expect(result.status).toBe(0);
+              expect(
+                git({
+                  cwd: workDir,
+                  args: ['log', '--format=%s', '-2', 'HEAD'],
+                }),
+              ).toBe('feat(reef): add feature\nchore(release): v1.1.0');
+              expect(
+                git({ cwd: workDir, args: ['show', 'HEAD:package.json'] }),
+              ).toBe('{ "version": "1.1.0" }');
+              expect(readFile({ workDir, file: 'package.json' })).toBe(
+                '{ "version": "0.0.0-local" }\n',
+              );
+              expect(
+                git({
+                  cwd: workDir,
+                  args: ['ls-files', '-v', '--', 'package.json'],
+                }),
+              ).toBe('S package.json');
+              expect(fs.existsSync(getStorePath({ workDir }))).toBe(false);
+              expect(asStableOutput(result.stdout)).toMatchSnapshot();
+            } finally {
+              fs.rmSync(baseDir, { recursive: true, force: true });
+            }
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case39] a skip-worktree path with a local edit, its only local change',
+    () => {
+      // .what = a scene whose one local change sits behind the skip-worktree bit
+      const genSkipScene = () => {
+        const scene = setupScenario({
+          conflict: false,
+          mainChangesPackageJson: true,
+        });
+        git({
+          cwd: scene.workDir,
+          args: ['update-index', '--skip-worktree', 'package.json'],
+        });
+        fs.writeFileSync(
+          path.join(scene.workDir, 'package.json'),
+          '{ "version": "0.0.0-local" }\n',
+        );
+        return scene;
+      };
+
+      // .what = a git on PATH that refuses one update-index flag, and runs the real git for all else
+      // .mock = git, one flag only; every other call execs the real git
+      // .why  = a real git refuses `update-index --skip-worktree` on no schedule a test can call up
+      // .real = every other case in this suite runs the real git end to end
+      const genGitBitStub = (input: { baseDir: string; flag: string }) => {
+        const realGit = spawnSync('bash', ['-c', 'command -v git'], {
+          encoding: 'utf-8', // node api param name
+        }).stdout.trim();
+        const binDir = path.join(input.baseDir, 'stub-bin');
+        fs.mkdirSync(binDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(binDir, 'git'),
+          [
+            '#!/usr/bin/env bash',
+            'for arg in "$@"; do',
+            `  [[ "$arg" == "${input.flag}" ]] && { echo "fatal: stub refuses ${input.flag}" >&2; exit 128; }`,
+            'done',
+            `exec "${realGit}" "$@"`,
+            '',
+          ].join('\n'),
+          { mode: 0o755 },
+        );
+        return { PATH: `${binDir}:${process.env.PATH ?? ''}` };
+      };
+
+      when('[t0] begin --mode apply, with no --unstaged choice', () => {
+        then(
+          'it refuses, exit 2, lists the path, and says why a clean-read path is listed',
+          () => {
+            const { workDir, baseDir } = genSkipScene();
+            try {
+              const headBefore = git({
+                cwd: workDir,
+                args: ['rev-parse', 'HEAD'],
+              });
+              const result = runRebase({
+                workDir,
+                args: ['begin', '--mode', 'apply'],
+              });
+              expect(result.status).toBe(2);
+              expect(result.stdout).toContain(
+                '✋ ConstraintError: unstaged changes found',
+              );
+              expect(result.stdout).toContain(
+                'a skip-worktree path below has a local edit; git status shows it clean',
+              );
+              expect(result.stdout).toContain('package.json');
+              expect(result.stdout).toContain('--unstaged ignore');
+              expect(git({ cwd: workDir, args: ['rev-parse', 'HEAD'] })).toBe(
+                headBefore,
+              );
+              expect(asStableOutput(result.stdout)).toMatchSnapshot();
+            } finally {
+              fs.rmSync(baseDir, { recursive: true, force: true });
+            }
+          },
+        );
+      });
+
+      when('[t1] begin --mode plan --unstaged ignore', () => {
+        then(
+          'the plan names the skip-worktree path among those set aside',
+          () => {
+            const { workDir, baseDir } = genSkipScene();
+            try {
+              const result = runRebase({
+                workDir,
+                args: ['begin', '--mode', 'plan', '--unstaged', 'ignore'],
+              });
+              expect(result.status).toBe(0);
+              expect(result.stdout).toContain('package.json');
+              expect(readFile({ workDir, file: 'package.json' })).toBe(
+                '{ "version": "0.0.0-local" }\n',
+              );
+              expect(asStableOutput(result.stdout)).toMatchSnapshot();
+            } finally {
+              fs.rmSync(baseDir, { recursive: true, force: true });
+            }
+          },
+        );
+      });
+
+      when('[t2] the bit cannot be cleared as the path is set aside', () => {
+        then(
+          'it fails loud as a malfunction, exit 1, and the local edit survives',
+          () => {
+            const { workDir, baseDir } = genSkipScene();
+            try {
+              const result = runRebase({
+                workDir,
+                args: BEGIN_APPLY_IGNORE,
+                env: genGitBitStub({ baseDir, flag: '--no-skip-worktree' }),
+              });
+              expect(result.status).toBe(1);
+              expect(result.stdout).toContain(
+                '💥 MalfunctionError: cannot clear the skip-worktree bit of the paths set aside',
+              );
+              expect(result.stdout).toContain(
+                'stub refuses --no-skip-worktree',
+              );
+              expect(result.stderr).toContain('MalfunctionError');
+              expect(asStableOutput(result.stdout)).toMatchSnapshot();
+
+              // the cure the render names works: abort brings the local edit back
+              const aborted = runRebase({ workDir, args: ['abort'] });
+              expect(aborted.status).toBe(0);
+              expect(readFile({ workDir, file: 'package.json' })).toBe(
+                '{ "version": "0.0.0-local" }\n',
+              );
+            } finally {
+              fs.rmSync(baseDir, { recursive: true, force: true });
+            }
+          },
+        );
+      });
+
+      when('[t3] the bit cannot be set again as the path is put back', () => {
+        then(
+          'it fails loud as a malfunction, exit 1, names the path, and keeps the set-aside copies',
+          () => {
+            const { workDir, baseDir } = genSkipScene();
+            try {
+              const result = runRebase({
+                workDir,
+                args: BEGIN_APPLY_IGNORE,
+                env: genGitBitStub({ baseDir, flag: '--skip-worktree' }),
+              });
+              expect(result.status).toBe(1);
+              expect(result.stdout).toContain('MalfunctionError');
+              expect(result.stdout).toContain('package.json');
+              expect(result.stdout).toContain('stub refuses --skip-worktree');
+              expect(result.stderr).toContain('MalfunctionError');
+              expect(fs.existsSync(getStorePath({ workDir }))).toBe(true);
+              expect(asStableOutput(result.stdout)).toMatchSnapshot();
+            } finally {
+              fs.rmSync(baseDir, { recursive: true, force: true });
+            }
+          },
+        );
+      });
+
+      // .why = the skip-worktree read ran in a bare $(...) under set -e, so a blob read
+      //        fault ended begin with one stderr line and an empty stdout
+      when(
+        '[t4] the index blob of the skip-worktree path cannot be read',
+        () => {
+          then(
+            'it fails loud on both streams as a malfunction, exit 1, and names the path',
+            () => {
+              const { workDir, baseDir } = genSkipScene();
+              try {
+                const headBefore = git({
+                  cwd: workDir,
+                  args: ['rev-parse', 'HEAD'],
+                });
+                const result = runRebase({
+                  workDir,
+                  args: ['begin', '--mode', 'apply'],
+                  env: genGitBitStub({ baseDir, flag: ':package.json' }),
+                });
+                expect(result.status).toBe(1);
+                expect(result.stdout).toContain(
+                  '💥 MalfunctionError: could not read the index; naught changed',
+                );
+                expect(result.stdout).toContain(
+                  'could not read the index blob of the skip-worktree path package.json',
+                );
+                expect(result.stdout).toContain(
+                  'rhx git.branch.rebase begin --mode plan',
+                );
+                expect(result.stderr).toEqual(result.stdout);
+                expect(git({ cwd: workDir, args: ['rev-parse', 'HEAD'] })).toBe(
+                  headBefore,
+                );
+                expect(readFile({ workDir, file: 'package.json' })).toBe(
+                  '{ "version": "0.0.0-local" }\n',
+                );
+                expect(asStableOutput(result.stdout)).toMatchSnapshot();
+              } finally {
+                fs.rmSync(baseDir, { recursive: true, force: true });
+              }
+            },
+          );
+        },
+      );
+    },
+  );
 });

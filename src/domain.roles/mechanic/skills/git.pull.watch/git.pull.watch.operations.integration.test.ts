@@ -189,7 +189,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t2b] the watch was stopped and set anew in the same second', () => {
+    when('[t3] the watch was stopped and set anew in the same second', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t2b' });
         const scene = genKeyDir(home);
@@ -216,7 +216,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t3] another process holds the key lock past the wait', () => {
+    when('[t4] another process holds the key lock past the wait', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t3' });
         const scene = genKeyDir(home);
@@ -237,7 +237,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t4] the record stands yet will not parse', () => {
+    when('[t5] the record stands yet will not parse', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t4' });
         const scene = genKeyDir(home);
@@ -258,7 +258,7 @@ describe('git.pull.watch.operations', () => {
       );
     });
 
-    when('[t5] the write itself faults', () => {
+    when('[t6] the write itself faults', () => {
       const result = useThen('the write runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case1-t5' });
         const scene = genKeyDir(home);
@@ -627,7 +627,7 @@ describe('git.pull.watch.operations', () => {
       },
     );
 
-    when('[t0b] the lock vanishes between its check and its stat', () => {
+    when('[t1] the lock vanishes between its check and its stat', () => {
       const result = useThen('the probe runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t0b' });
         const scene = genKeyDir(home);
@@ -657,7 +657,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t1] another reaper holds the reap guard', () => {
+    when('[t2] another reaper holds the reap guard', () => {
       const result = useThen('the reap runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t1' });
         const scene = genKeyDir(home);
@@ -685,7 +685,7 @@ describe('git.pull.watch.operations', () => {
       });
     });
 
-    when('[t2] a lock whose owner died, and no other reaper', () => {
+    when('[t3] a lock whose owner died, and no other reaper', () => {
       const result = useThen('a take runs', async () => {
         const home = genTempDir({ slug: 'watch-ops-case5-t2' });
         const scene = genKeyDir(home);
@@ -854,6 +854,129 @@ describe('git.pull.watch.operations', () => {
         expect(result.moved.repoRoot).toEqual('/tmp/new-root');
         expect(result.moved.watchId).not.toEqual('w-old');
         expect(result.moved.ended).toBeUndefined();
+      });
+    });
+  });
+
+  given('[case10] a record whose first field is absent', () => {
+    when('[t0] its fields are read for a split', () => {
+      const result = useThen('the fields are read', async () => {
+        const home = genTempDir({ slug: 'watch-ops-fields', git: false });
+        const rootless = path.join(home, 'rootless.json');
+        const corrupt = path.join(home, 'corrupt.json');
+        fs.writeFileSync(
+          rootless,
+          JSON.stringify({ cloneSerial: 'serial-a1', watchId: 'w-1', pr: 7 }),
+        );
+        fs.writeFileSync(corrupt, '{ "repoRoot": "/x", ');
+        const split = (record: string) =>
+          runOps({
+            home,
+            snippet: [
+              'root="" serial="" watch_id=""',
+              `IFS=$'\\x1f' read -r root serial watch_id < <(get_watch_record_fields "${record}" .repoRoot .cloneSerial .watchId)`,
+              'echo "[$root][$serial][$watch_id]"',
+            ].join('\n'),
+          }).stdout.trim();
+        return { rootless: split(rootless), corrupt: split(corrupt) };
+      });
+      then(
+        'each field holds its place: the empty root does not take the serial',
+        () => {
+          expect(result.rootless).toEqual('[][serial-a1][w-1]');
+        },
+      );
+      then('a record that will not parse reads as all empty', () => {
+        expect(result.corrupt).toEqual('[][][]');
+      });
+    });
+  });
+
+  given(
+    '[case11] a closure note asked for an end reason it does not know',
+    () => {
+      when('[t0] the note is rendered', () => {
+        const result = useThen('the render runs', async () =>
+          runOps({
+            home: genTempDir({ slug: 'watch-ops-closure', git: false }),
+            snippet: [
+              `source "${path.join(__dirname, 'git.pull.watch.alert.sh')}"`,
+              'as_watch_closure_text 1220 vanished ""; echo "rc=$?"',
+            ].join('\n'),
+          }),
+        );
+        then('it fails loud on both streams, never reads as a close', () => {
+          expect(result.stdout).toContain('rc=1');
+          expect(result.stdout).not.toContain('watch ended');
+          expect(result.stdout).toContain(
+            "💥 MalfunctionError: as_watch_closure_text got an unknown end reason 'vanished' for #1220",
+          );
+          expect(result.stderr).toContain(
+            "💥 MalfunctionError: as_watch_closure_text got an unknown end reason 'vanished' for #1220",
+          );
+        });
+      });
+
+      // .why = the daemon composes the note through as_watch_alert_text; a swallow there would
+      //        queue the alert and close the watch on an end it never knew
+      when('[t1] the whole alert is rendered with that end', () => {
+        const result = useThen('the render runs', async () =>
+          runOps({
+            home: genTempDir({ slug: 'watch-ops-alert-unknown', git: false }),
+            snippet: [
+              `source "${path.join(__dirname, 'git.pull.watch.alert.sh')}"`,
+              'as_watch_alert_text ehmpathy/reef 1220 "[]" vanished ""; echo "rc=$?"',
+            ].join('\n'),
+          }),
+        );
+        then(
+          'the alert fails too, so the caller never reads it as a close',
+          () => {
+            expect(result.stdout).toContain('rc=1');
+            expect(result.stdout).not.toContain('watch ended');
+            expect(result.stderr).toContain(
+              "unknown end reason 'vanished' for #1220",
+            );
+          },
+        );
+      });
+    },
+  );
+
+  given('[case12] paused and outage notes at the production poll cap', () => {
+    when('[t0] the notes render with no cap override', () => {
+      const result = useThen('the render runs', async () =>
+        runOps({
+          home: genTempDir({ slug: 'watch-ops-cap', git: false }),
+          snippet: [
+            'unset WATCH_POLL_MAX_SECONDS GIT_PULL_WATCH_POLL_MAX_SECONDS',
+            `source "${path.join(__dirname, 'git.pull.watch.alert.sh')}"`,
+            'as_watch_paused_text locked "#1220"',
+            'echo',
+            'as_watch_paused_text locked "#1220, #1221"',
+            'echo',
+            'as_watch_unreachable_text 6 "#1220"',
+          ].join('\n'),
+        }),
+      );
+      then('each names the 30 min default cap', () => {
+        expect(result.stdout).toContain(
+          '├─ after the fix: alerts resume within 30 min',
+        );
+        expect(result.stdout).toContain(
+          'alerts resume within 30 min of github',
+        );
+      });
+      then('the set is named "every paused watch" only for two or more', () => {
+        expect(result.stdout).toContain(
+          '└─ to resume now: rhx git.pull.watch set --which 1220 --mode apply',
+        );
+        expect(result.stdout).toContain(
+          '└─ to resume every paused watch now, one set: rhx git.pull.watch set --which 1220 --mode apply',
+        );
+      });
+      then('the notes read as rendered', () => {
+        expect(result.stdout).toMatchSnapshot();
       });
     });
   });

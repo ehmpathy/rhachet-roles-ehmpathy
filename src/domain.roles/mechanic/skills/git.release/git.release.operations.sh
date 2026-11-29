@@ -25,15 +25,22 @@ _gh_with_retry() {
   local attempt=1
   local output
   local exit_code
+  local errfile
+  errfile=$(mktemp)
 
   while [[ $attempt -le $max_retries ]]; do
-    # capture output and exit code; avoid set -e exit on failure
-    output=$("$@" 2>&1) && exit_code=0 || exit_code=$?
+    # capture stdout apart from stderr: gh prints hints on stderr even on
+    # success, and a hint fused into the answer makes its json unreadable
+    output=$("$@" 2>"$errfile") && exit_code=0 || exit_code=$?
 
     if [[ $exit_code -eq 0 ]]; then
+      rm -f "$errfile"
       echo "$output"
       return 0
     fi
+
+    # a failure reads both streams, for its cause
+    output="$(cat "$errfile")${output:+$'\n'$output}"
 
     # check for transient errors (rate limit, network)
     if echo "$output" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
@@ -45,6 +52,7 @@ _gh_with_retry() {
     fi
 
     # non-transient error or retries exhausted - failloud to stderr
+    rm -f "$errfile"
     if [[ -n "$output" ]]; then
       echo "$output" >&2
     else
@@ -53,6 +61,7 @@ _gh_with_retry() {
     return $exit_code
   done
 
+  rm -f "$errfile"
   echo "$output" >&2
   return 1
 }

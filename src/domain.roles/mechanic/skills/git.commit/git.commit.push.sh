@@ -625,6 +625,14 @@ run_gh() {
   GH_TOKEN="$GH_PR_TOKEN" gh "$@"
 }
 
+# .what = the number of the pr gh just created, read from its first pr url; empty if none
+# .why  = gh may trail the url with hint lines that end in a digit; only `/pull/<n>` names the pr
+as_pr_number_from_create_output() {
+  local re='/pull/([0-9]+)'
+  [[ "$1" =~ $re ]] && printf '%s' "${BASH_REMATCH[1]}"
+  return 0
+}
+
 # .what = guide the caller when the pr-open credential is unusable under both modes
 # .why  = the vision requires: when both the ehmpath keyrack token AND the human
 #         gh login are unavailable, fail loud with two named fixes (unlock keyrack,
@@ -693,7 +701,7 @@ if [[ -z "$PR_FOUND" ]]; then
   [[ "$DEBUG" == "true" ]] && echo "[debug] pr create output: $PR_CREATE_OUTPUT" >&2
 
   if [[ $PR_CREATE_EXIT -eq 0 ]]; then
-    NEW_PR=$(echo "$PR_CREATE_OUTPUT" | grep -oE '[0-9]+$' || echo "")
+    NEW_PR=$(as_pr_number_from_create_output "$PR_CREATE_OUTPUT")
     if [[ -n "$NEW_PR" ]]; then
       PR_STATUS="pr #$NEW_PR (created)"
     else

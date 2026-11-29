@@ -23,8 +23,13 @@ describe('getMechanicRole', () => {
         ).toBeGreaterThanOrEqual(7);
       });
 
-      // .note = onStop removed: lint hook was too expensive (60s block)
-      // .todo = add onStop tests when brain.hooks.onPush lands
+      then('onBrain.onStop holds the git.package.patch nudge', () => {
+        const hook = ROLE_MECHANIC.hooks?.onBrain?.onStop?.find((h) =>
+          h.command.includes('stop.git-package-patch'),
+        );
+        expect(hook).toBeDefined();
+        expect(hook?.timeout).toEqual('PT30S');
+      });
     });
 
     when('[t1] onBoot hooks are inspected', () => {
@@ -61,59 +66,58 @@ describe('getMechanicRole', () => {
       const findHook = (name: string) =>
         hooks.find((h) => h.command.includes(name));
 
-      then('forbid-test-background hook is present and targets Bash', () => {
-        const hook = findHook('forbid-test-background');
+      // the four Bash forbid checks run inside check-permissions; a second registration
+      // would run each twice on every call the head cannot prove clean
+      // .note = which tools each absorbed check gates is proven positively in
+      //         getMechanicRole.hooks-reachable.integration.test.ts
+      then(
+        'the four absorbed Bash checks are not registered on their own',
+        () => {
+          expect(
+            [
+              'forbid-test-background',
+              'forbid-sedreplace-special-chars',
+              'forbid-suspicious-shell-syntax',
+              'forbid-stderr-redirect',
+            ].filter((name) => findHook(name)),
+          ).toEqual([]);
+        },
+      );
+
+      then('check-permissions, which runs them, targets Bash', () => {
+        const hook = findHook('pretooluse.check-permissions');
         expect(hook).toBeDefined();
         expect(hook?.filter?.what).toEqual('Bash');
         expect(hook?.filter?.when).toEqual('before');
       });
 
+      // the two term checks run inside forbid-on-write; a second registration would run
+      // each twice on every write the hook cannot prove clean
       then(
-        'forbid-sedreplace-special-chars hook is present and targets Bash',
+        'the two absorbed term checks are not registered on their own',
         () => {
-          const hook = findHook('forbid-sedreplace-special-chars');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Bash');
-          expect(hook?.filter?.when).toEqual('before');
+          expect(
+            ['forbid-terms.gerunds', 'forbid-terms.blocklist'].filter((name) =>
+              findHook(name),
+            ),
+          ).toEqual([]);
         },
       );
 
-      then(
-        'forbid-suspicious-shell-syntax hook is present and targets Bash',
-        () => {
-          const hook = findHook('forbid-suspicious-shell-syntax');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Bash');
-          expect(hook?.filter?.when).toEqual('before');
-        },
-      );
-
-      then('forbid-stderr-redirect hook is present and targets Bash', () => {
-        const hook = findHook('forbid-stderr-redirect');
+      then('forbid-on-write, which runs them, targets Write|Edit', () => {
+        const hook = findHook('pretooluse.forbid-on-write');
         expect(hook).toBeDefined();
-        expect(hook?.filter?.what).toEqual('Bash');
+        expect(hook?.filter?.what).toEqual('Write|Edit');
         expect(hook?.filter?.when).toEqual('before');
       });
 
-      then(
-        'forbid-terms.gerunds hook is present and targets Write|Edit',
-        () => {
-          const hook = findHook('forbid-terms.gerunds');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Write|Edit');
-          expect(hook?.filter?.when).toEqual('before');
-        },
-      );
-
-      then(
-        'forbid-terms.blocklist hook is present and targets Write|Edit',
-        () => {
-          const hook = findHook('forbid-terms.blocklist');
-          expect(hook).toBeDefined();
-          expect(hook?.filter?.what).toEqual('Write|Edit');
-          expect(hook?.filter?.when).toEqual('before');
-        },
-      );
+      // forbid-on-write runs forbid-tmp-writes on a Write or Edit; the Read and Bash half
+      // stays registered on its own
+      then('forbid-tmp-writes targets Read|Bash alone', () => {
+        const hook = findHook('pretooluse.forbid-tmp-writes');
+        expect(hook).toBeDefined();
+        expect(hook?.filter?.what).toEqual('Read|Bash');
+      });
 
       then('check-permissions hook is present and targets Bash', () => {
         const hook = findHook('check-permissions');
@@ -127,6 +131,7 @@ describe('getMechanicRole', () => {
       const allHooks = [
         ...(ROLE_MECHANIC.hooks?.onBrain?.onBoot ?? []),
         ...(ROLE_MECHANIC.hooks?.onBrain?.onTool ?? []),
+        ...(ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []),
       ];
 
       then('every command takes one of exactly two shapes', () => {

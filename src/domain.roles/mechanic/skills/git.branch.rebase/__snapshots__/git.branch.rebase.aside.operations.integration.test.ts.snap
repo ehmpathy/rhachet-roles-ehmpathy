@@ -1,0 +1,20 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.branch.rebase.aside.operations.sh given: [case4] a skip-worktree edit whose \`ls-files -v\` git refuses when: [t2] begin sets the path aside and its skip-worktree bits cannot be read then: the render matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.branch.rebase begin
+   └─ 💥 MalfunctionError: cannot read the skip-worktree bits of the paths set aside
+      ├─ store kept: <repo>/.git/git.branch.rebase.aside
+      └─ error
+         ├─
+         │
+         │  fatal: index file corrupt
+         │
+         └─
+
+🥥 did you know?
+   ├─ each path the store records is whole; abort puts them back
+   └─ rhx git.branch.rebase abort
+"
+`;

@@ -1,0 +1,208 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`show.gh.action.logs.sh given: [case1] logs are immediately available when: [t0] api returns logs on first attempt then: shows logs without retry message 1`] = `
+{
+  "exitCode": 0,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/test
+
+🌊 flow
+   └─ test
+
+🐚 run
+   ├─ id: 123
+   ├─ status: completed
+   ├─ result: ⛈️  failure
+   └─ created: <created>
+
+⛈️  1 failed job
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ ⛈️  test-unit
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FAIL src/test.ts
+  expected 1 to equal 2
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ 🐢 for full logs: --full
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case2] logs are delayed (github slow) when: [t0] api returns error then succeeds then: retries and eventually shows logs 1`] = `
+{
+  "exitCode": 0,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/test
+
+🌊 flow
+   └─ test
+
+🐚 run
+   ├─ id: 123
+   ├─ status: completed
+   ├─ result: ⛈️  failure
+   └─ created: <created>
+
+⛈️  1 failed job
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ ⛈️  test-unit
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   🫧 logs not ready, will retry in 0s... (attempt 1/5)
+   🫧 logs not ready, will retry in 0s... (attempt 2/5)
+FAIL src/delayed.ts
+  assertion failed
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ 🐢 for full logs: --full
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case3] logs never become available when: [t0] api keeps return error then: shows malfunction error after max retries 1`] = `
+{
+  "exitCode": 0,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/test
+
+🌊 flow
+   └─ test
+
+🐚 run
+   ├─ id: 123
+   ├─ status: completed
+   ├─ result: ⛈️  failure
+   └─ created: <created>
+
+⛈️  1 failed job
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ ⛈️  test-unit
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   🫧 logs not ready, will retry in 0s... (attempt 1/5)
+   🫧 logs not ready, will retry in 0s... (attempt 2/5)
+   🫧 logs not ready, will retry in 0s... (attempt 3/5)
+   🫧 logs not ready, will retry in 0s... (attempt 4/5)
+   💥 logs unavailable after 5 attempts
+   last response: HTTP 404: job is still active
+   try: gh run view 123 --log-failed
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ 🐢 for full logs: --full
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case4] constraint errors when: [t0] --flow not provided then: shows constraint error with stophand 1`] = `
+{
+  "exitCode": 2,
+  "stdout": "✋ error: --flow is required
+   usage: rhx show.gh.action.logs --flow <name> [options]
+   run with --help for more info
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case4] constraint errors when: [t1] no runs found for branch then: shows constraint error 1`] = `
+{
+  "exitCode": 2,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/empty
+
+🌊 flow
+   └─ test
+
+✋ no runs found
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case5] not authenticated when: [t0] gh auth status fails then: shows constraint error 1`] = `
+{
+  "exitCode": 2,
+  "stdout": "✋ error: not authenticated with gh cli
+   run: gh auth login
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case6] logs carry ansi color codes, as jest output does when: [t0] gh refuses a body with escapes unless allowed then: shows the failure text, with the codes stripped 1`] = `
+{
+  "exitCode": 0,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/test
+
+🌊 flow
+   └─ test
+
+🐚 run
+   ├─ id: 123
+   ├─ status: completed
+   ├─ result: ⛈️  failure
+   └─ created: <created>
+
+⛈️  1 failed job
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ ⛈️  test-unit
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FAIL src/reef.test.ts
+  expected 1 to equal 2
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ 🐢 for full logs: --full
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+",
+}
+`;
+
+exports[`show.gh.action.logs.sh given: [case7] a ready log whose own text names an http error when: [t0] gh answers 0 with a body that says HTTP 404 and not available then: shows the logs at once, never read as not ready 1`] = `
+{
+  "exitCode": 0,
+  "stdout": "🐢 let's see!
+
+🌴 branch
+   └─ feature/test
+
+🌊 flow
+   └─ test
+
+🐚 run
+   ├─ id: 123
+   ├─ status: completed
+   ├─ result: ⛈️  failure
+   └─ created: <created>
+
+⛈️  1 failed job
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ ⛈️  test-unit
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FAIL src/reef.test.ts
+  ✕ then: a gone pr reads as HTTP 404, and the watch says the pr is not available
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃ 🐢 for full logs: --full
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+",
+}
+`;

@@ -1,0 +1,7 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`pretooluse.forbid-planmode.sh · fast head given: [case2] the two inputs the head reads apart from jq when: [t1] an EnterPlanMode call on a host with no jq then: the jq fault render matches snapshot 1`] = `
+"💥 MalfunctionError: pretooluse.forbid-planmode.sh could not read the tool name with jq; the tool call stays blocked
+   └─ jq said: <hook>: line <n>: jq: command not found
+"
+`;

@@ -44,6 +44,23 @@ exports[`set.package.install.sh given: [case18] an argument the skill does not k
 "
 `;
 
+exports[`set.package.install.sh given: [case18b] a caller asks for help when: [t0] install is called with --help then: exit 0, usage + flags + examples on stdout alone 1`] = `
+"🐢 heres the wave...
+
+🐚 set.package.install
+   ├─ usage
+   │  └─ rhx set.package.install --package <name> --at <version> --for prod|prep --reason <text|@stdin>
+   ├─ flags
+   │  ├─ --package (required): the package to add
+   │  ├─ --at (required): the version to pin; a range expands to one exact version
+   │  ├─ --for (required): prod for a runtime dependency, prep for a dev-time one
+   │  └─ --reason (required): why the repo needs it; saved under .route/
+   └─ examples
+      ├─ rhx set.package.install --package zod --at 3.22.4 --for prod --reason 'runtime validation'
+      └─ echo 'type checks' | rhx set.package.install --package typescript --at 5.4.5 --for prep --reason @stdin
+"
+`;
+
 exports[`set.package.install.sh given: [case19] a host with no jq when: [t0] install is called then: exit 2, a ConstraintError in the family frame on both streams 1`] = `
 "🐢 bummer dude...
 

@@ -58,11 +58,21 @@ describe('permission gates parity (check-permissions vs decide-permissions)', ()
    * .what = does gate 2 let the command run? (exit 0, no ask payload)
    * .note = each call runs in a fresh repo, so it is always a first attempt — never a retry
    */
-  const isAllowedByGate = (input: { command: string }): boolean => {
+  const isAllowedByGate = (input: {
+    command: string;
+    head: 'on' | 'off';
+  }): boolean => {
     const repo = genRepo();
+    // head off = the body alone, the allowlist matcher this suite compares with the seam's.
+    // head on = the shipped gate, so a drift between the fast head's matcher and the body's
+    // shows on this corpus too. the head is also pinned against the prior set, cold and warm,
+    // byte for byte, by pretooluse.check-permissions.head.integration.test.ts [case1]
     const result = spawnSync('bash', [gatePath], {
       cwd: repo.dir,
-      env: asHermeticEnv({ dir: repo.dir }),
+      env: {
+        ...asHermeticEnv({ dir: repo.dir }),
+        MECHANIC_HOOK_FAST_HEAD: input.head,
+      },
       encoding: 'utf-8',
       input: JSON.stringify({
         tool_name: 'Bash',
@@ -128,7 +138,8 @@ describe('permission gates parity (check-permissions vs decide-permissions)', ()
     const verdicts = useBeforeAll(async () => ({
       rows: PLAIN.map((command) => ({
         command,
-        gate: isAllowedByGate({ command }),
+        gate: isAllowedByGate({ command, head: 'off' }),
+        shipped: isAllowedByGate({ command, head: 'on' }),
         seam: isAllowedBySeam({ command }),
       })),
     }));
@@ -136,6 +147,11 @@ describe('permission gates parity (check-permissions vs decide-permissions)', ()
     when('[t0] each command runs through both gates', () => {
       then('both gates return the same verdict for every command', () => {
         const drift = verdicts.rows.filter((row) => row.gate !== row.seam);
+        expect(drift).toEqual([]);
+      });
+
+      then('the shipped gate, head on, returns the body verdict', () => {
+        const drift = verdicts.rows.filter((row) => row.shipped !== row.gate);
         expect(drift).toEqual([]);
       });
 
@@ -157,12 +173,20 @@ describe('permission gates parity (check-permissions vs decide-permissions)', ()
     const verdicts = useBeforeAll(async () => ({
       rows: EDGE.map((command) => ({
         command,
-        gate: isAllowedByGate({ command }),
+        gate: isAllowedByGate({ command, head: 'off' }),
+        shipped: isAllowedByGate({ command, head: 'on' }),
         seam: isAllowedBySeam({ command }),
       })),
     }));
 
     when('[t0] each command runs through both gates', () => {
+      // the shipped gate also runs the absorbed forbid checks, which refuse a redirect or a
+      // substitution the allowlist alone admits; so it may be stricter than the body, never looser
+      then('the shipped gate, head on, allows naught the body blocks', () => {
+        const looser = verdicts.rows.filter((row) => row.shipped && !row.gate);
+        expect(looser).toEqual([]);
+      });
+
       then(
         'every seam auto-approve is also a gate-2 allow (the seam is never looser)',
         () => {

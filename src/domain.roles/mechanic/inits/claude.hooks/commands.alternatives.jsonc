@@ -62,6 +62,10 @@
       "alternatives": ["rhx mkdirsafe --path <dir>"]
     },
     {
+      "heads": ["chmod"],
+      "alternatives": ["rhx git.repo.chmod --path <file> --exec on --mode apply"]
+    },
+    {
       "heads": ["ln"],
       "alternatives": ["rhx symlink --at <link> --to <target> --mode relative"]
     },
@@ -115,10 +119,30 @@
       "alternatives": ["rhx git.repo.test --what unit --scope <scope>"]
     },
     {
-      "heads": ["npm install", "npm i", "pnpm add", "pnpm install"],
+      // one head covers two intents: an add (a package named) and a restore (none). the
+      // advice tells them apart, so an add is never sent to `npm ci`, which adds naught
+      "heads": ["npm install", "npm i"],
       "alternatives": [
-        "npm ci",
+        "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'",
+        "npm ci"
+      ],
+      "advice": "to add a package, run set.package.install. to restore the lockfile's set, run npm ci"
+    },
+    {
+      // `npm ci` reads only package-lock.json, so a pnpm head never lists it: a pnpm repo has
+      // no paved restore (F35), and the advice names the human ask rather than a command
+      // that cannot run there
+      "heads": ["pnpm add", "pnpm install", "pnpm i"],
+      "alternatives": [
         "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
+      ],
+      "advice": "to add a package, run set.package.install. a pnpm repo has no paved restore yet; to restore the lockfile's set, ask your human to run pnpm install --frozen-lockfile"
+    },
+    {
+      "heads": ["pnpm patch", "pnpm patch-commit"],
+      "alternatives": [
+        "rhx git.package.patch set --package <name> --mode apply",
+        "rhx git.package.patch set --package <name> --why '<why>' --upstream '<issue-url>' --mode apply"
       ]
     },
     {

@@ -1,7 +1,8 @@
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
-import { given, then, useThen, when } from 'test-fns';
+import { getError, given, then, useThen, when } from 'test-fns';
 
 import { genWatchSkillCopy } from './__test_utils__/genWatchSkillCopy';
 import {
@@ -158,19 +159,55 @@ describe('git.pull.watch lifecycle', () => {
     });
 
     when('[t1] clone A watches #1220 again', () => {
-      const result = useThen('it succeeds', async () =>
-        scene.runSkill({
+      // a quiet pr: its next read sits far ahead, as a doubled poll gap would leave it
+      const POLL_NEXT_FAR = 4_000_000_000;
+      const getPollNextPath = (): string => {
+        const found = scene
+          .getAllWatchRecords()
+          .find((each) => each.record.pr === 1220);
+        if (!found)
+          throw new MalfunctionError('fixture: no watch record for #1220', {
+            hint: 'the [t0] set of #1220 must run first',
+          });
+        const keyDir = path.dirname(path.dirname(found.path));
+        const [owner, name] = found.record.repo.split('/');
+        return path.join(
+          keyDir,
+          'cache',
+          `${owner}.${name}.pr=1220`,
+          'poll.next',
+        );
+      };
+      const result = useThen('it succeeds', async () => {
+        const pollNext = getPollNextPath();
+        fs.mkdirSync(path.dirname(pollNext), { recursive: true });
+        fs.writeFileSync(pollNext, `${POLL_NEXT_FAR}\n`);
+        const run = scene.runSkill({
           verb: 'set',
           args: ['--which', '1220', '--mode', 'apply'],
           root: scene.roots['surf-demo']!,
           serial: SERIAL_A,
-        }),
-      );
+        });
+        const pollNextAfter = fs.existsSync(pollNext)
+          ? Number(fs.readFileSync(pollNext, 'utf-8').trim())
+          : null;
+        return { ...run, pollNextAfter };
+      });
       then('the watch reads found; no twin record is written', () => {
         expect(result.stdout).toContain('watch: found → @:mechanic');
         expect(scene.getAllWatchRecords()).toHaveLength(2);
         expect(scene.asMasked(result.stdout)).toMatchSnapshot();
       });
+      then(
+        'the re-set makes a quiet pr due at the next tick: the lever a clone pulls for news now',
+        () => {
+          // absent, or rewritten by a tick that read the pr since: either way the far gap is gone
+          expect(
+            result.pollNextAfter === null ||
+              result.pollNextAfter < POLL_NEXT_FAR,
+          ).toEqual(true);
+        },
+      );
     });
 
     when('[t2] clone B watches #1220 too, and #1220 fails ci', () => {
@@ -739,7 +776,7 @@ describe('git.pull.watch lifecycle', () => {
           'start a fresh one: rhx git.pull.watch set --which <n> --mode apply',
         );
         expect(result.tree.stdout).toMatch(
-          /read why it stopped: cat .*daemon\.log/,
+          /read why it stopped: .*daemon\.log/,
         );
         // the read comes first: the cure is a list of numbered steps, not a choice
         expect(result.tree.stdout).toContain(
@@ -1898,5 +1935,68 @@ describe('git.pull.watch lifecycle', () => {
         });
       },
     );
+  });
+
+  given('[case21] the scene waits for ticks of a daemon that is gone', () => {
+    /**
+     * .what = the scene's tick wait, against a daemon that crashed and one it stopped
+     * .why  = an absence claim ("no second alert") passes only once ticks pass;
+     *         a crashed daemon ticks no more, so the wait must fail, never pass empty
+     */
+    const scene = genWatchTestScene({
+      slug: 'watch-case21',
+      repos: ['surf-demo'],
+      store: {},
+    });
+    scene.setStore((store) => {
+      store.clones[scene.roots['surf-demo']!] = [
+        { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
+      ];
+    });
+    setPrOpen({ scene, pr: '1220' });
+    afterAll(() => scene.stopAllDaemons());
+
+    // spawn a primed daemon for #1220
+    const setWatchPrimed = async (): Promise<void> => {
+      scene.runSkill({
+        verb: 'set',
+        args: ['--which', '1220', '--mode', 'apply'],
+        root: scene.roots['surf-demo']!,
+        serial: SERIAL_A,
+      });
+      await scene.waitForPrimed();
+    };
+
+    when('[t0] the daemon dies by a hand other than the scene', () => {
+      const result = useThen('the wait runs', async () => {
+        await setWatchPrimed();
+        const [pid] = getAllWatchDaemonPids({ home: scene.home });
+        process.kill(-pid!, 'SIGKILL');
+        await waitForWatch({
+          label: 'daemon dead',
+          check: () => !isPidAlive(pid!),
+        });
+        return {
+          error: await getError(scene.waitForDaemonTicks({ ticks: 1 })),
+        };
+      });
+      then('the wait fails loud, never passes with no tick seen', () => {
+        expect(result.error.message).toContain(
+          'a watch daemon died mid-test; no tick can pass',
+        );
+      });
+    });
+
+    when('[t1] the scene stops the daemon on purpose', () => {
+      const result = useThen('the wait runs', async () => {
+        await setWatchPrimed();
+        scene.stopAllDaemons();
+        await scene.waitForDaemonTicks({ ticks: 1 });
+        return { waited: true };
+      });
+      then('the stopped key is skipped, and the wait resolves', () => {
+        expect(result.waited).toEqual(true);
+      });
+    });
   });
 });

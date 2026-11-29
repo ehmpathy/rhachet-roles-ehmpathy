@@ -1,0 +1,16 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`_absorbed.chain.lib.sh given: [case4] an absorbed check is absent when: [t0] the chain names a file that does not exist then: the absent-check render matches its snapshot 1`] = `
+"💥 MalfunctionError: probe could not find the absorbed check /reef/absent.sh; the call stays blocked — reinstall the mechanic role
+"
+`;
+
+exports[`_absorbed.chain.lib.sh given: [case5] a check that would outrun the window when: [t0] the host has \`timeout\` then: the slow-check render matches its snapshot 1`] = `
+"💥 MalfunctionError: probe stopped the absorbed check slow.sh at the end of its 2s window; the call stays blocked — retry once the host is less loaded
+"
+`;
+
+exports[`_absorbed.chain.lib.sh given: [case6] a self body that would outrun the window when: [t0] the host has \`timeout\` then: the slow-body render matches its snapshot 1`] = `
+"💥 MalfunctionError: probe stopped its own body at the end of its 3s window; the call stays blocked — retry once the host is less loaded
+"
+`;

@@ -8,12 +8,12 @@
 #         - avoid context-switching to browser
 #
 # usage:
-#   show.gh.action.logs.sh --flow "test"                # failed logs from latest test run
-#   show.gh.action.logs.sh --flow "ci" --full           # show full logs (not just failed)
-#   show.gh.action.logs.sh --flow "test" --scope "unit" # filter to jobs matching "unit"
-#   show.gh.action.logs.sh --run-id 12345678            # view specific run by id
-#   show.gh.action.logs.sh --flow "test" --watch        # watch in-progress run
-#   show.gh.action.logs.sh --flow "test" --web          # open in browser instead
+#   rhx show.gh.action.logs --flow "test"                # failed logs from latest test run
+#   rhx show.gh.action.logs --flow "ci" --full           # show full logs (not just failed)
+#   rhx show.gh.action.logs --flow "test" --scope "unit" # filter to jobs matching "unit"
+#   rhx show.gh.action.logs --run-id 12345678            # view specific run by id
+#   rhx show.gh.action.logs --flow "test" --watch        # watch in-progress run
+#   rhx show.gh.action.logs --flow "test" --web          # open in browser instead
 #
 # guarantee:
 #   - uses gh cli (must be authenticated)
@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --help|-h)
-      echo "usage: show.gh.action.logs.sh --flow <name> [options]"
+      echo "usage: rhx show.gh.action.logs --flow <name> [options]"
       echo ""
       echo "required:"
       echo "  --flow, -f <name>       workflow name (e.g., 'test', 'ci')"
@@ -96,7 +96,7 @@ done
 # require flow unless run-id specified
 if [[ -z "$FLOW" && -z "$RUN_ID" ]]; then
   echo "✋ error: --flow is required"
-  echo "   usage: show.gh.action.logs.sh --flow <name> [options]"
+  echo "   usage: rhx show.gh.action.logs --flow <name> [options]"
   echo "   run with --help for more info"
   exit 2
 fi
@@ -152,7 +152,6 @@ else
   RUNS_JSON=$(eval "$LIST_CMD")
 
   if [[ "$RUNS_JSON" == "[]" ]]; then
-    echo ""
     echo "🌴 branch"
     echo "   └─ $BRANCH"
     echo ""
@@ -261,7 +260,9 @@ fi
 
 # count jobs
 JOB_COUNT=$(echo "$JOB_IDS" | wc -l | tr -d ' ')
-echo "⛈️  $JOB_COUNT failed job(s)"
+JOB_NOUN="jobs"
+[[ "$JOB_COUNT" -eq 1 ]] && JOB_NOUN="job"
+echo "⛈️  $JOB_COUNT failed $JOB_NOUN"
 echo ""
 
 # view logs
@@ -296,13 +297,17 @@ for JOB_ID in $JOB_IDS; do
 
   for ((i=1; i<=MAX_RETRIES; i++)); do
     # capture both stdout and stderr
-    LOGS=$(gh api --method GET "repos/$REPO/actions/jobs/$JOB_ID/logs" 2>&1 || true)
+    # .note = jest logs carry ansi color codes; gh refuses to print a body with
+    #         terminal escapes unless allowed, so allow them, then strip the codes
+    LOGS_RC=0
+    LOGS=$(gh api --method GET "repos/$REPO/actions/jobs/$JOB_ID/logs" --allow-escape-sequences 2>&1) || LOGS_RC=$?
+    LOGS=$(printf '%s' "$LOGS" | sed $'s/\x1b\\[[0-9;?]*[A-Za-z]//g')
 
-    # check if logs are available:
-    # - not empty
-    # - not "null"
-    # - not an error message about job state
-    if [[ -n "$LOGS" && "$LOGS" != "null" && ! "$LOGS" =~ "still running" && ! "$LOGS" =~ "not available" && ! "$LOGS" =~ "HTTP 4" ]]; then
+    # logs are ready when gh answers 0 with a body; any error (404 while the job
+    # runs, a 4xx, a refusal to print) exits nonzero
+    # .note = never match phrases in the body: a test log can name "HTTP 4" or
+    #         "not available" itself, and would then never read as ready
+    if [[ $LOGS_RC -eq 0 && -n "$LOGS" && "$LOGS" != "null" ]]; then
       LOGS_READY=true
       break
     fi

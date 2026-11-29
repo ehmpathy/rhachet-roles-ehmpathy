@@ -47,7 +47,344 @@
 #     matches a prefix with a plain string compare, so it never checks a command
 #     nested inside `$(…)`: `echo $(curl …)` reads as `echo …`. if that other
 #     gate is ever removed or narrowed, this gate needs a nested-command check
+#
+# absorbs (fast head, below):
+#   - the four Bash forbid hooks run here, no longer registered on their own:
+#     forbid-test-background, forbid-sedreplace-special-chars,
+#     forbid-suspicious-shell-syntax, forbid-stderr-redirect. each stays a file
+#     with its own suite; on doubt this hook runs each, in that order, then its
+#     own body, and merges their verdicts as the dispatcher would
 ######################################################################
+
+######################################################################
+# fast head: a clean, allowed call in one process, zero forks
+#
+# .what = three outcomes, never a block of its own
+#         - the payload is the plain shape, the command is proven clear of all
+#           four absorbed checks, and the cached allowlist admits every part
+#           => exit 0, silent
+#         - proven clear of the four checks, not proven allowed => fall through
+#           to the body below, in this process; the body alone owes the verdict
+#         - any doubt => run the four checks and the body (head off), then
+#           merge their output and exit codes as the dispatcher does
+# .why  = every mechanic Bash call pays this hook; the stock path read the
+#         payload with jq, each settings file with jq, and a sort, then four
+#         more hooks did the same: 23 process starts, 39 forks per clean call
+#         (rhx measure.hook.starts, `git status`, five hooks summed)
+# .note = bash reads a file one command at a time: a head that exits leaves
+#         the body below unparsed
+# .note = MECHANIC_HOOK_FAST_HEAD=off skips the head: the body alone, as before
+#         the merge (the parity suites and the doubt path's own body run)
+######################################################################
+
+# fail closed on a crash in the head, as the body's own trap does below (which replaces this one)
+# .why = claude code reads every exit but 2 as a permit; a head that crashed would open the gate
+trap '' PIPE
+trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then hook_crash="💥 MalfunctionError: check-permissions hook crashed (exit $hook_exit); the command stays blocked — retry once; if it recurs, report the defect to the ehmpathy mechanic role repo"; printf "%s\n" "$hook_crash" || true; printf "%s\n" "$hook_crash" >&2 || true; exit 2; fi' EXIT
+
+if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
+  # the start of the registered window: the body below, in this process or as the chain's child,
+  # measures its deadlines from here, so the absorbed checks count against the same 10s
+  printf -v CHECK_PERMISSIONS_STARTED_AT '%(%s)T' -1
+  export CHECK_PERMISSIONS_STARTED_AT
+  FAST_HOOK_SELF="${BASH_SOURCE[0]}"
+  FAST_HOOK_DIR="${FAST_HOOK_SELF%/*}"
+  [[ "$FAST_HOOK_DIR" == "$FAST_HOOK_SELF" ]] && FAST_HOOK_DIR="."
+
+  # the payload, read with a builtin; end newlines cut, as `$(cat)` cuts them
+  STDIN_INPUT=""
+  IFS= read -r -d '' STDIN_INPUT || true
+  while [[ "$STDIN_INPUT" == *$'\n' ]]; do STDIN_INPUT="${STDIN_INPUT%$'\n'}"; done
+  HEAD_STDIN_READ=1
+
+  # the absorbed checks, in the order the manifest ran them before the merge
+  # .note = full file names: getMechanicRole.hooks-reachable reads them from this code to prove
+  #         each absorbed check ships beside this hook, with the libs it sources
+  FAST_ABSORBED_HOOKS=(
+    pretooluse.forbid-test-background.sh
+    pretooluse.forbid-sedreplace-special-chars.sh
+    pretooluse.forbid-suspicious-shell-syntax.sh
+    pretooluse.forbid-stderr-redirect.sh
+  )
+
+  # may the head judge this call? only the gate modes (HARDNUDGE, SOFTNUDGE) with valid flags;
+  # LOOKUP, --help, and a bad flag go to the body alone, as before
+  fast_is_gate_args() {
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --mode) [[ "${2:-}" == HARDNUDGE || "${2:-}" == SOFTNUDGE ]] || return 1; shift 2 ;;
+        --window) [[ "${2:-}" =~ ^[0-9]+$ ]] || return 1; shift 2 ;;
+        *) return 1 ;;
+      esac
+    done
+    return 0
+  }
+
+  # the command of a PreToolUse payload of the plain shape, decoded as `jq -r` decodes it
+  # .note = sets FAST_COMMAND; nonzero for any other shape, so jq judges it on the doubt path.
+  #         plain = one object of flat pairs (one may contain a flat object, as `"effort":{…}`),
+  #         with "tool_input":{"command":"<text>", then flat pairs}. escapes \" \\ \/ \n \t
+  #         decode; any other escape, a control char, a second "command" or "tool_input" key,
+  #         or a deeper nest is doubt
+  fast_get_command() {
+    local payload="$1"
+    local marker='"tool_input":{"command":"'
+    [[ "$payload" == *"$marker"* ]] || return 1
+    local head="${payload%%"$marker"*}"
+    local after="${payload#*"$marker"}"
+    local plain='("[^"\\[:cntrl:]]*"|-?[0-9]+|true|false|null)'
+    local pair='"[A-Za-z_]+":'"$plain"
+    local flat='\{('"$pair"'(,'"$pair"')*)?\}'
+    local outer='"[A-Za-z_]+":('"$plain"'|'"$flat"')'
+    local head_re='^\{('"$outer"',)*"tool_input":\{$'
+    local tail_re='^(,'"$pair"')*\}(,'"$outer"')*\}$'
+    [[ "$head"'"tool_input":{' =~ $head_re ]] || return 1
+    [[ "$after" != *\"command\"* && "$after" != *\"tool_input\"* && "$head" != *\"tool_input\"* ]] || return 1
+    local raw="" rest="$after" esc
+    local re_run='^([^"\\]*)(.*)$'
+    while :; do
+      [[ "$rest" =~ $re_run ]] || return 1
+      [[ "${BASH_REMATCH[1]}" != *[[:cntrl:]]* ]] || return 1
+      raw+="${BASH_REMATCH[1]}"
+      rest="${BASH_REMATCH[2]}"
+      [[ -n "$rest" ]] || return 1
+      if [[ "${rest:0:1}" == '"' ]]; then
+        rest="${rest:1}"
+        break
+      fi
+      esc="${rest:1:1}"
+      case "$esc" in
+        '"' | '\' | '/') raw+="$esc" ;;
+        n) raw+=$'\n' ;;
+        t) raw+=$'\t' ;;
+        *) return 1 ;;
+      esac
+      rest="${rest:2}"
+    done
+    [[ "$rest" =~ $tail_re ]] || return 1
+    # `COMMAND=$(jq -r …)` cuts end newlines; so does this
+    while [[ "$raw" == *$'\n' ]]; do raw="${raw%$'\n'}"; done
+    FAST_COMMAND="$raw"
+    return 0
+  }
+
+  # is the command clear of all that the four absorbed checks refuse? an over-approximation:
+  # a command with any char run a check could trip on is doubt, and the check itself judges it
+  # .note = each line names the check it covers. forbid-suspicious-shell-syntax reads its 9
+  #         patterns from syntax.suspicious.jsonc; the head's suite asserts that file still has
+  #         exactly the 9 declared here, so a new pattern turns that suite red. the other three
+  #         hooks are pinned by content in that suite ([case4]): an edit to any of them turns it
+  #         red until this test is checked against the edit and the pin renewed
+  fast_is_forbid_clean() {
+    local c="$1"
+    # forbid-stderr-redirect: any `2>&1`
+    [[ "$c" != *'2>&1'* ]] || return 1
+    # forbid-test-background: a git.repo.test call
+    [[ "$c" != *'git.repo.test'* ]] || return 1
+    # forbid-sedreplace-special-chars: sedreplace, no @stdin, and one of { } ( ) [ ]
+    if [[ "$c" == *sedreplace* && "$c" != *@stdin* ]]; then
+      [[ "$c" != *[\{\}\(\)\[\]]* ]] || return 1
+    fi
+    # forbid-suspicious-shell-syntax: =( <( >( > $' $( ` and two quote chars in a sequence
+    [[ "$c" != *'=('* && "$c" != *'<('* && "$c" != *'>'* && "$c" != *'`'* && "$c" != *'$('* && "$c" != *"\$'"* ]] || return 1
+    [[ "$c" != *"''"* && "$c" != *'""'* && "$c" != *"'\""* && "$c" != *"\"'"* ]] || return 1
+    # forbid-suspicious-shell-syntax: an echo of a quoted dash
+    local echo_re='(^|[^[:alnum:]_])echo[[:space:]]+['"'"'"]-'
+    [[ ! "$c" =~ $echo_re ]]
+  }
+
+  # the stock match_prefix of the body below, verbatim (the parity suite clamps the pair)
+  fast_match_prefix() {
+    local cmd="$1" prefix="$2"
+    [[ "$cmd" == "$prefix"* ]] || return 1
+    [[ "$cmd" == "$prefix" ]] && return 0
+    [[ "$prefix" == *[^[:alnum:]_] ]] && return 0
+    [[ "${cmd:${#prefix}:1}" != [[:alnum:]_] ]]
+  }
+
+  # the stock command_is_allowed of the body below, over the cached patterns
+  fast_is_part_allowed() {
+    local cmd="$1" prefix
+    while [[ "$cmd" == [[:space:]]* ]]; do cmd="${cmd#?}"; done
+    while [[ "$cmd" == *[[:space:]] ]]; do cmd="${cmd%?}"; done
+    [[ -z "$cmd" ]] && return 0
+    [[ -n "${FAST_EXACT[$cmd]+x}" ]] && return 0
+    for prefix in "${FAST_PREFIX[@]}"; do
+      fast_match_prefix "$cmd" "$prefix" && return 0
+    done
+    return 1
+  }
+
+  # the stock split_compound_command of the body below, by runs: each step takes the whole run of
+  # chars the stock loop passes over (outside quotes: all but ' " \ & | ;; in double quotes: all
+  # but " \; in single quotes: all but '), so the parts are the same. sets FAST_PARTS (one part
+  # per line); nonzero when a run cannot be read (an invalid byte), which is doubt
+  # .note = each step matches the whole rest, so the cost grows with steps × bytes. past 8 KiB or
+  #         256 steps the head gives up as doubt: the body decides it, under its own deadlines,
+  #         and the head never runs long enough for the harness kill to read as a permit
+  fast_set_parts() {
+    local rest="$1" result="" current="" c re sq=false dq=false steps=0
+    local re_out='^([^'\''"\&|;]*)(.*)$' re_dq='^([^"\]*)(.*)$' re_sq="^([^']*)(.*)$"
+    (( ${#rest} <= 8192 )) || return 1
+    while [[ -n "$rest" ]]; do
+      (( ++steps <= 256 )) || return 1
+      # the run's pattern, by the quote it sits in (never both)
+      re="$re_out"
+      [[ "$dq" == true ]] && re="$re_dq"
+      [[ "$sq" == true ]] && re="$re_sq"
+      [[ "$rest" =~ $re ]] || return 1
+      current+="${BASH_REMATCH[1]}"
+      rest="${BASH_REMATCH[2]}"
+      [[ -n "$rest" ]] || break
+      c="${rest:0:1}"
+      case "$c" in
+        \\) current+="${rest:0:2}"; rest="${rest:2}" ;;
+        \') current+="'"; rest="${rest:1}"; [[ "$sq" == true ]] && sq=false || sq=true ;;
+        \") current+='"'; rest="${rest:1}"; [[ "$dq" == true ]] && dq=false || dq=true ;;
+        \&)
+          # a lone `&` stays in the part; `&&` ends it
+          [[ "${rest:1:1}" == "&" ]] || { current+="&"; rest="${rest:1}"; continue; }
+          [[ -n "$result" ]] && result+=$'\n'
+          result+="$current"; current=""; rest="${rest:2}"
+          ;;
+        \|)
+          # `|` or `||` ends the part
+          [[ -n "$result" ]] && result+=$'\n'
+          result+="$current"; current=""
+          rest="${rest:1}"
+          [[ "${rest:0:1}" == "|" ]] && rest="${rest:1}"
+          ;;
+        \;)
+          [[ -n "$result" ]] && result+=$'\n'
+          result+="$current"; current=""; rest="${rest:1}"
+          ;;
+      esac
+    done
+    [[ -n "$result" ]] && result+=$'\n'
+    FAST_PARTS="$result$current"
+    return 0
+  }
+
+  # is every part of the command allowed? the stock get_blocked_parts, as a yes or no
+  fast_is_command_allowed() {
+    local cmd="${1//$'\n'/ }" rest part
+    fast_set_parts "$cmd" || return 1
+    rest="$FAST_PARTS"$'\n'
+    while [[ -n "$rest" ]]; do
+      part="${rest%%$'\n'*}"
+      rest="${rest#*$'\n'}"
+      while [[ "$part" == [[:space:]]* ]]; do part="${part#?}"; done
+      while [[ "$part" == *[[:space:]] ]]; do part="${part%?}"; done
+      [[ -z "$part" ]] && continue
+      fast_is_part_allowed "$part" || return 1
+    done
+    return 0
+  }
+
+  # load the allowlist cache the body writes: valid while its signature (each layer file, and
+  # whether it exists) matches and it is newer than every layer file. on a miss, names the cache
+  # the body owes (CHECK_PERMISSIONS_CACHE_FILE, CHECK_PERMISSIONS_CACHE_SIG), and returns nonzero
+  # .note = sets FAST_EXACT (a set) and FAST_PREFIX (a list), as set_pattern_lookups below does
+  declare -A FAST_EXACT=()
+  declare -a FAST_PREFIX=()
+  fast_load_allowlist() {
+    local sig="v1|" f mark dir line
+    local -a lines=()
+    for f in "${PERMISSIONS_LAYER_FILES[@]}"; do
+      mark=-
+      [[ -f "$f" ]] && mark=+
+      sig+="$f$mark|"
+    done
+    dir="${PERMISSIONS_WALKUP_DIR:-$PERMISSIONS_CONFIG_DIR}"
+    dir="${dir%/.claude}/.agent/.cache/repo=ehmpathy/role=mechanic/skill=check-permissions"
+    CHECK_PERMISSIONS_CACHE_FILE="$dir/allow.${PERMISSIONS_CONFIG_DIR//\//%}.cache"
+    CHECK_PERMISSIONS_CACHE_SIG="$sig"
+    [[ -f "$CHECK_PERMISSIONS_CACHE_FILE" ]] || return 1
+    for f in "${PERMISSIONS_LAYER_FILES[@]}"; do
+      [[ -f "$f" && ! "$CHECK_PERMISSIONS_CACHE_FILE" -nt "$f" ]] && return 1
+    done
+    { mapfile -t lines < "$CHECK_PERMISSIONS_CACHE_FILE"; } 2> /dev/null || return 1
+    [[ "${lines[0]:-}" == "$sig" ]] || return 1
+    for line in "${lines[@]:1}"; do
+      if [[ "$line" == *":*" ]]; then
+        FAST_PREFIX+=("${line%:*}")
+        continue
+      fi
+      FAST_EXACT["$line"]=1
+    done
+    CHECK_PERMISSIONS_CACHE_FILE=""
+    return 0
+  }
+
+  # the doubt path: each absorbed check, then the body (head off), each on the same payload;
+  # then their verdicts merged as hooks.dispatch merges separate rules (_absorbed.chain.lib.sh)
+  fast_run_absorbed_chain() {
+    local name
+    # an absent jq refuses every check alike: name it once, with its fix, not once per check
+    if ! type -P jq > /dev/null; then
+      local no_jq="💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+      # framed as the body frames each render (print_framed): a blank line before and after
+      printf '\n%s\n\n' "$no_jq"
+      printf '\n%s\n\n' "$no_jq" >&2
+      exit 2
+    fi
+    # shellcheck source=_absorbed.chain.lib.sh
+    source "$FAST_HOOK_DIR/_absorbed.chain.lib.sh" 2> /dev/null || {
+      local crash="💥 MalfunctionError: check-permissions could not load $FAST_HOOK_DIR/_absorbed.chain.lib.sh; the command stays blocked — reinstall the mechanic role"
+      printf '\n%s\n\n' "$crash"
+      printf '\n%s\n\n' "$crash" >&2
+      exit 2
+    }
+    ABSORBED_CHAIN_HOOKS=()
+    for name in "${FAST_ABSORBED_HOOKS[@]}"; do ABSORBED_CHAIN_HOOKS+=("$FAST_HOOK_DIR/$name"); done
+    ABSORBED_CHAIN_SELF="$FAST_HOOK_SELF"
+    ABSORBED_CHAIN_STDIN="$STDIN_INPUT"
+    ABSORBED_CHAIN_LABEL=check-permissions
+    # 🔴 the absorbed checks and the body share one 10s window: no check begins past 5s, and
+    #    every check, the body too, is stopped at 8s, so the merge and exit end inside it. the
+    #    body's own whole-window deadlines (allow 6s, rank 5s, lock 7s) end before the stop
+    ABSORBED_CHAIN_STARTED_AT="$CHECK_PERMISSIONS_STARTED_AT"
+    ABSORBED_CHAIN_DEADLINE=5
+    ABSORBED_CHAIN_END_BY=8
+    run_absorbed_chain "$@"
+  }
+
+  # route the call: allowed => exit 0; proven clear of the checks => the body; doubt => the chain
+  # .note = `type -P` is a builtin PATH search: with no jq, each absorbed check refuses on its
+  #         own, so the chain shows those refusals
+  # .what = refuse a command too large to judge inside the 10s window
+  # .why  = every split (the head's, the body's, each absorbed check's) costs more per byte as the
+  #         command grows; past 8 KiB the whole path can outrun the harness kill, which reads as
+  #         a permit. a loud refusal is the one verdict that cannot be killed into a permit
+  fail_if_command_too_large() {
+    (( ${#FAST_COMMAND} <= 8192 )) && return 0
+    local too_large="✋ ConstraintError: this command is too large for the permission check (${#FAST_COMMAND} bytes, past 8192)
+
+🥥 did you know?
+   └─ split it into smaller calls, or move a long body into a file and pass its path"
+    printf '\n%s\n\n' "$too_large"
+    printf '\n%s\n\n' "$too_large" >&2
+    exit 2
+  }
+
+  FAST_COMMAND=""
+  if fast_is_gate_args "$@"; then
+    fast_get_command "$STDIN_INPUT" && fail_if_command_too_large
+    # doubt: the chain judges, and exits
+    fast_get_command "$STDIN_INPUT" && [[ -n "$FAST_COMMAND" ]] && fast_is_forbid_clean "$FAST_COMMAND" && type -P jq > /dev/null || fast_run_absorbed_chain "$@"
+    # proven clear of the checks: an allowed command exits here; any other falls to the body
+    # shellcheck source=permissions.layers.operations.sh
+    if source "$FAST_HOOK_DIR/permissions.layers.operations.sh" 2> /dev/null; then
+      set_permissions_layer_files nudge
+      # no config dir and no .claude above: no allowlist applies, as the body says below
+      [[ -z "$PERMISSIONS_CONFIG_DIR" ]] && exit 0
+      fast_load_allowlist && fast_is_command_allowed "$FAST_COMMAND" && exit 0
+    fi
+  fi
+fi
 
 set -euo pipefail
 
@@ -88,7 +425,7 @@ FAILFAST_TIMEOUT=4
 # the candidate search budget (seconds) on the block path; past it, a part is left unranked
 # 🔴 .note = the allow check (≤4s) plus the search (≤3s, overshot by one part at most) must end
 #            well inside the hook's registered timeout (10s). a hook the harness kills never
-#            reaches its EXIT trap, and claude code reads a killed PreToolUse hook as a permit —
+#            reaches its EXIT trap, and claude code reads a killed PreToolUse hook as a permit ([a002]) —
 #            so a search that scaled with the part count would open the gate on a long compound
 RANK_TIMEOUT=3
 
@@ -96,7 +433,19 @@ RANK_TIMEOUT=3
 #    budget cannot stack past the 10s kill: the search stops at RANK_DEADLINE, the nudge-record
 #    lock gives up at LOCK_DEADLINE. what follows the lock is one jq, one mv, and one append
 # .note = printf %()T reads the clock in-shell, at zero forks
+# .note = the head's start when the head ran (CHECK_PERMISSIONS_STARTED_AT): on the doubt path
+#         this body runs as a child after the absorbed checks, and its deadlines must span the
+#         one registered window. a value that is not a whole number, or older than the window,
+#         is no start of this call: the body takes its own
+# .note = HOOK_WINDOW_SECONDS is the window getMechanicRole.ts registers (PT10S); the windows
+#         suite pins the two equal, and each deadline below inside the chain's end-by
+HOOK_WINDOW_SECONDS=10
 printf -v HOOK_STARTED_AT '%(%s)T' -1
+HOOK_STARTED_AT_HEAD="${CHECK_PERMISSIONS_STARTED_AT:-}"
+if [[ "$HOOK_STARTED_AT_HEAD" =~ ^[0-9]{1,18}$ ]] && (( HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD >= 0 && HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD < HOOK_WINDOW_SECONDS )); then
+  HOOK_STARTED_AT="$HOOK_STARTED_AT_HEAD"
+fi
+ALLOW_DEADLINE=6
 RANK_DEADLINE=5
 LOCK_DEADLINE=7
 
@@ -220,7 +569,8 @@ as_candidate_cap() {
 as_candidate_cap mode="$MODE"
 
 # read json from stdin (Claude Code passes input via stdin, not env var)
-STDIN_INPUT=$(cat)
+# .note = the fast head read it already, when it ran
+[[ -n "${HEAD_STDIN_READ:-}" ]] || STDIN_INPUT=$(cat)
 
 # failfast: no input means the harness misbehaved; block so the gate holds
 if [[ -z "$STDIN_INPUT" ]]; then
@@ -248,6 +598,14 @@ get_payload_command() {
 # .note = a payload jq cannot parse is a harness malfunction: it blocks, never permits.
 #         a valid payload with no command (a non-Bash tool) still passes below
 COMMAND=""
+# an absent jq is the cause, never the payload: name it before the parse blames the input
+if ! type -P jq > /dev/null; then
+  print_to_both "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+  exit 2
+fi
 if ! get_payload_command payload="$STDIN_INPUT"; then
   print_to_both "💥 MalfunctionError: PreToolUse payload is not valid json ($PAYLOAD_ERROR) — the command stays blocked; retry the call (the harness sent a malformed payload)"
   exit 2
@@ -282,6 +640,18 @@ as_shell_quoted() {
 # patterns look like: "Bash(npm run test:*)" -> "npm run test:*"
 # .note = quiet on purpose: this runs on every Bash call, and a file it cannot read fails
 #         closed (its commands block). get_settings_malfunction names such a file on the block path
+# .note = when the fast head found no cache it could trust, a marker made before the read lets
+#         set_allowlist_cache below tell whether a settings write landed mid-read
+set_allowlist_cache_marker() {
+  ALLOWLIST_CACHE_MARKER=""
+  [[ -n "${CHECK_PERMISSIONS_CACHE_FILE:-}" ]] || return 0
+  local dir="${CHECK_PERMISSIONS_CACHE_FILE%/*}"
+  [[ -d "$dir" ]] || mkdir -p "$dir" 2>/dev/null || return 0
+  ALLOWLIST_CACHE_MARKER="$CHECK_PERMISSIONS_CACHE_FILE.marker.$BASHPID"
+  { : >| "$ALLOWLIST_CACHE_MARKER"; } 2>/dev/null || ALLOWLIST_CACHE_MARKER=""
+  return 0
+}
+set_allowlist_cache_marker
 set_permissions_layers allow
 
 # the dirs, as the layer read found them
@@ -329,6 +699,27 @@ set_pattern_lookups() {
   return 0
 }
 set_pattern_lookups
+
+# write the allowlist cache the fast head reads: its signature, then the union, one per line
+# .why = the next clean call then reads no settings file with jq
+# .note = a layer file not older than the marker was written mid-read: no cache, so the next
+#         call reads the layers again. the marker itself takes the text, then moves into place,
+#         so a failed write leaves no cache, never a partial one. never fails the hook: the
+#         verdict below does not depend on it
+set_allowlist_cache() {
+  [[ -n "${ALLOWLIST_CACHE_MARKER:-}" ]] || return 0
+  local f fresh=true
+  for f in "${PERMISSIONS_LAYER_FILES[@]}"; do
+    [[ -f "$f" && ! "$ALLOWLIST_CACHE_MARKER" -nt "$f" ]] && fresh=false
+  done
+  if [[ "$fresh" == true ]] && { printf '%s\n' "$CHECK_PERMISSIONS_CACHE_SIG" "${ALLOWED_PATTERNS[@]}" >| "$ALLOWLIST_CACHE_MARKER"; } 2>/dev/null \
+    && mv -f "$ALLOWLIST_CACHE_MARKER" "$CHECK_PERMISSIONS_CACHE_FILE" 2>/dev/null; then
+    return 0
+  fi
+  rm -f "$ALLOWLIST_CACHE_MARKER" 2>/dev/null || true
+  return 0
+}
+set_allowlist_cache
 
 # does the command match a `prefix:*` pattern, without a cut through a word? (no subshells)
 # .why = `Bash(rhx:*)` paves `rhx foo`, never `rhxploit` (a different binary): a bare char
@@ -505,8 +896,10 @@ get_blocked_parts() {
     # skip empty parts
     [[ -z "$part" ]] && continue
 
-    # failfast timeout check
-    if [[ $SECONDS -ge $FAILFAST_TIMEOUT ]]; then
+    # failfast timeout check: the check's own budget, and the whole window it shares
+    # .why = on the doubt path this body runs after the absorbed checks; a fresh SECONDS=0
+    #        alone would grant it a full budget past the time they spent
+    if [[ $SECONDS -ge $FAILFAST_TIMEOUT ]] || is_past_hook_deadline deadline="$ALLOW_DEADLINE"; then
       echo "__FAILFAST_TIMEOUT__"
       return 0
     fi
@@ -566,7 +959,7 @@ fi
 if is_timeout_output output="$BLOCKED_OUTPUT"; then
   TIMEOUT_CONSEQUENCE="the command stays blocked; retry"
   [[ "$MODE" == "LOOKUP" ]] && TIMEOUT_CONSEQUENCE="the lookup has no answer; run it again"
-  print_to_both "💥 MalfunctionError: permission check exceeded ${FAILFAST_TIMEOUT}s timeout — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
+  print_to_both "💥 MalfunctionError: permission check ran out of time (its ${FAILFAST_TIMEOUT}s budget, or the allow check's ${ALLOW_DEADLINE}s window) — $TIMEOUT_CONSEQUENCE, or split a very long compound into shorter calls"
   exit 2
 fi
 
@@ -1128,6 +1521,49 @@ for part in "${BLOCKED_PARTS[@]}"; do
   set_blocked_part_row part="$part"
 done
 
+# the first blocked part that a Bash deny entry refuses, as that entry reads (`chmod`, `npm install`)
+# .why = claude code refuses a whole call when any part meets a deny entry, so a retry of a denied
+#        part never reaches a human; the refusal must not promise that it will
+# .note = reads the deny entries from the same layers claude loads, so no second list needs upkeep.
+#         the layer read resets its globals, which the malfunction lines read later, so they are
+#         kept aside and put back. runs on the block path only: the clean path never comes here
+DENIED_HEAD=""
+set_denied_head() {
+  local -a kept_patterns=("${PERMISSIONS_LAYER_PATTERNS[@]}") kept_states=("${PERMISSIONS_LAYER_STATES[@]}")
+  local -a kept_fault_files=("${PERMISSIONS_LAYER_FAULT_FILES[@]}") kept_fault_causes=("${PERMISSIONS_LAYER_FAULT_CAUSES[@]}")
+  local kept_hint="${PERMISSIONS_FIX_HINT:-}" kept_absent="${PERMISSIONS_ACTOR_FILE_ABSENT:-}"
+  local -a denied=()
+  local part entry
+
+  set_permissions_layers deny
+  denied=("${PERMISSIONS_LAYER_PATTERNS[@]}")
+
+  PERMISSIONS_LAYER_PATTERNS=("${kept_patterns[@]}")
+  PERMISSIONS_LAYER_STATES=("${kept_states[@]}")
+  PERMISSIONS_LAYER_FAULT_FILES=("${kept_fault_files[@]}")
+  PERMISSIONS_LAYER_FAULT_CAUSES=("${kept_fault_causes[@]}")
+  PERMISSIONS_FIX_HINT="$kept_hint"
+  PERMISSIONS_ACTOR_FILE_ABSENT="$kept_absent"
+
+  for part in "${PART_TEXT[@]}"; do
+    for entry in "${denied[@]}"; do
+      [[ -z "$entry" ]] && continue
+      if [[ "$entry" == *":*" ]] && match_prefix "$part" "${entry%:*}"; then
+        DENIED_HEAD="${entry%:*}"
+        return 0
+      fi
+      if [[ "$part" == "$entry" ]]; then
+        DENIED_HEAD="$entry"
+        return 0
+      fi
+    done
+  done
+  return 0
+}
+
+# only a render that offers a retry needs it: LOOKUP and SOFTNUDGE offer none
+[[ "$MODE" == "LOOKUP" || "$MODE" == "SOFTNUDGE" ]] || set_denied_head
+
 # append one ledger row per blocked part
 # .why = accrue demand for paved paths; append-only jsonl never rewrites a row
 # .how = the rows are serialized first, then appended one printf per row to an O_APPEND
@@ -1433,6 +1869,12 @@ get_nudge_lines() {
   OUT+=("🥥 did you know?")
   OUT+=("   ├─ 1. $see_all")
   OUT+=("   ├─ 2. a need that recurs deserves a paved rhx skill — pave it")
+  # .why = a denied head never reaches a human: a retry meets the deny entry, so the hint
+  #        that promises an ask would send the reader into a second refusal
+  if [[ -n "$DENIED_HEAD" ]]; then
+    OUT+=("   └─ 3. \`$DENIED_HEAD\` is denied here: a retry is refused too, and asks no human; take the paved move above")
+    return 0
+  fi
   OUT+=("   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask")
   return 0
 }

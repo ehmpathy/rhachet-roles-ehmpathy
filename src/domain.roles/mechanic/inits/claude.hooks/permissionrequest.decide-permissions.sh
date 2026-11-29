@@ -57,7 +57,7 @@
 # usage:
 #   configure in .claude/settings.json under hooks.PermissionRequest
 #
-# verdict schema (nested — proven on claude-cli 2.1.87):
+# verdict schema (nested — proven on claude-cli 2.1.87; rests on [a003]):
 #   allow: {"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"},...}}
 #   deny:  {"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny"},...}}
 #   lift:  (no stdout)
@@ -75,16 +75,14 @@ set -euo pipefail
 # read hook json from stdin (claude-cli passes input via stdin)
 INPUT="$(cat)"
 
-# extract the command; empty -> lift (let the normal flow decide)
+# extract the command (empty for a non-Bash request)
 CMD="$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null || echo '')"
-if [[ -z "$CMD" ]]; then
-  exit 0
-fi
 
 # load the one layer rule shared with the peer permission hooks: which dirs and
-# settings files hold the allow + deny sets, and where this clone's config dir is
+# settings files contain the allow + deny sets, and where this clone's config dir is
 # shellcheck source=permissions.layers.operations.sh
 source "$(dirname "${BASH_SOURCE[0]}")/permissions.layers.operations.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/_permission.decision.lib.sh"
 
 # .what = append one auto-decision to a durable, reviewable audit trail.
 # .why  = G3 (auditable gate) — "why did the clone run that command?" must have
@@ -117,9 +115,13 @@ audit_decision() {
   #   a group with `2>&1` OUTSIDE the failing redirect points the group's fd 2 at the
   #   capture pipe, so the redirect-open error (disk full, permission denied, path is a
   #   directory) lands in `$err` — the REAL cause, as the .why promises.
-  local line
-  line="$(printf '{"verdict":"%s","reason":"%s","command":%s}' \
-    "$verdict" "$reason" "$(printf '%s' "$CMD" | jq -R -s .)")"
+  # .json = each value through the one escaper (_permission.decision.lib.sh), never raw:
+  #   valid json no longer rests on a literal reason, and the line costs no jq fork
+  local line verdict_json reason_json
+  as_json_string_escaped "$verdict"; verdict_json="$JSON_STRING_ESCAPED"
+  as_json_string_escaped "$reason"; reason_json="$JSON_STRING_ESCAPED"
+  as_json_string_escaped "$CMD"
+  line="{\"verdict\":\"$verdict_json\",\"reason\":\"$reason_json\",\"command\":\"$JSON_STRING_ESCAPED\"}"
   if ! err="$( { printf '%s\n' "$line" >> "$claude_dir/permission.decisions.local.log"; } 2>&1 )"; then
     # $err is bash's raw redirect-failure trace ("<hook>: line <N>: <path>: <errno>").
     # strip the "<hook>: line <N>: " prefix so the human sees the actionable
@@ -141,17 +143,13 @@ audit_decision() {
 #          delay the emit. whether claude-cli reads stdout incrementally or only
 #          at process exit is NOT proven — the reorder is harmless either way,
 #          not a proven latency win.
-# .safety = `reason` is sanitized with pure bash param expansion (no subprocess,
-#           so it stays off the critical path): backslash, double-quote, and
-#           newline/return are dropped. today every reason is an internal literal,
-#           but this clamps a future DYNAMIC value so it can never break the
-#           emitted JSON.
+# .safety = the json comes from emit_permission_decision (_permission.decision.lib.sh),
+#           which escapes each value in pure bash (no subprocess, so it stays off the
+#           critical path): a dynamic reason can never break the json, and is never altered
 emit_decision() {
   local behavior="$1" reason="$2"
-  reason="${reason//\\/}"; reason="${reason//\"/}"
-  reason="${reason//$'\n'/ }"; reason="${reason//$'\r'/ }"
   # emit FIRST — the latency-critical suppression
-  printf '%s\n' "{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"$behavior\"},\"reasoning\":\"$reason\"}}"
+  emit_permission_decision behavior="$behavior" reason="$reason"
   # audit AFTER — a side record, off the critical path
   audit_decision "$behavior" "$reason"
 }
@@ -205,6 +203,52 @@ emit_warn() {
   emit_leaves "$1"
   printf '\n' >&2
 }
+
+# .what = transformer: is this request raised from a subagent?
+# .why  = a subagent has no human to ask; its prompt lands on a human who never spawned it
+# .how  = claude code marks a subagent's hook payload ([a004]; hooks reference, agent fields):
+#         - a top-level `agent_id` that is not empty
+#         - fallback: a top-level transcript_path of the form .../subagents/agent-<id>.jsonl
+#         the top level alone: a tool input that names an `agent_id` is no subagent.
+#         a payload jq cannot parse that still names an agent_id reads as a subagent,
+#         so a doubt never lets a subagent's prompt reach the human
+is_request_from_subagent() {
+  local fields agent transcript
+  # join on the unit separator, never a tab: tab is IFS whitespace, so an empty
+  # agent_id would collapse and shift the transcript path into its place
+  if fields="$(printf '%s' "$INPUT" | jq -j 'if type == "object" then [(.agent_id // ""), (.transcript_path // "")] | map(if type == "string" then . else tojson end) | join("\u001f") else "\u001f" end' 2>/dev/null)"; then
+    agent="${fields%%$'\x1f'*}"
+    transcript="${fields#*$'\x1f'}"
+    [[ -n "$agent" ]] && return 0
+    [[ "$transcript" =~ /subagents/agent-[^/]+\.jsonl$ ]] && return 0
+    return 1
+  fi
+  [[ "$INPUT" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"]+\" ]]
+}
+
+# deny a subagent's request on any tool, with the paved path named; interrupt false,
+# so the subagent reads why and carries on with a paved form
+if is_request_from_subagent; then
+  SUBAGENT_TOOL="$(printf '%s' "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null || echo '')"
+  SUBAGENT_TOOL="${SUBAGENT_TOOL//[^A-Za-z0-9_.-]/}"
+  # the cure names a path the subagent can take: a denied file tool means this path is not
+  # pre-approved, so another file tool call on it would be refused the same way
+  SUBAGENT_CURE="use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files."
+  case "$SUBAGENT_TOOL" in
+    Read|Edit|Write|MultiEdit|NotebookEdit)
+      SUBAGENT_CURE="a file tool reaches only the paths this seat pre-approves, and this path is not one of them; no file tool call on it will pass. use an rhx skill that reaches it (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or leave this file to the main seat."
+      ;;
+  esac
+  SUBAGENT_MESSAGE="denied: this ${SUBAGENT_TOOL:-tool} call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. ${SUBAGENT_CURE} no paved path fits? report that gap in your final message rather than ask."
+  emit_permission_decision behavior=deny message="$SUBAGENT_MESSAGE" interrupt=false
+  audit_decision "deny" "subagent request; no human to ask"
+  exit 0
+fi
+
+# no command (a non-Bash request from the main seat) -> lift (let the normal flow decide)
+if [[ -z "$CMD" ]]; then
+  exit 0
+fi
 
 # .what = transformer: the ONE quote-aware pass over a command. in a single walk it
 #         emits the atoms (split at every top-level && || ; |), the separator that

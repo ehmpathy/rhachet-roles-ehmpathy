@@ -2,9 +2,11 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { given, then, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
+import { getLiveGithubToken } from '@src/.test/getLiveGithubToken';
+import { isLiveTargeted } from '@src/.test/isLiveTargeted';
 
 /**
  * .what = integration tests for git.repo.get skill
@@ -724,7 +726,7 @@ describe('git.repo.get.sh', () => {
 
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('far out');
-          expect(result.stdout).toMatch(/\d+ lines/);
+          expect(result.stdout).toMatch(/\(1 line\)/);
           expect(result.stdout).toContain('1:');
           expect(result.stdout).toMatchSnapshot();
         } finally {
@@ -2365,4 +2367,711 @@ describe('git.repo.get.sh', () => {
       });
     });
   });
+
+  /**
+   * .what = a worktree with gitignored scratch and a node_modules dir
+   * .why = the three --ignored include cases share one shape: a tracked file,
+   *        an ignored scratch note, and an ignored node_modules that must stay
+   *        out even when ignored files are let in
+   */
+  const genWorktreeWithScratch = (input: {
+    gitRoot: string;
+  }): { worktreePath: string } => {
+    const { worktreePath } = genWorktree({
+      gitRoot: input.gitRoot,
+      repo: 'testorg/short',
+      branch: 'feat/inflight',
+      worktreeDirName: 'short.vlad.feat-inflight',
+    });
+    fs.writeFileSync(
+      path.join(worktreePath, '.gitignore'),
+      'scratch.local\nnode_modules/\n',
+    );
+    fs.writeFileSync(
+      path.join(worktreePath, 'scratch.local'),
+      'export const scratchSymbol = "plan";\n',
+    );
+    fs.mkdirSync(path.join(worktreePath, 'node_modules', 'reef'), {
+      recursive: true,
+    });
+    fs.writeFileSync(
+      path.join(worktreePath, 'node_modules', 'reef', 'index.js'),
+      'export const scratchSymbol = "dependency";\n',
+    );
+    return { worktreePath };
+  };
+
+  given(
+    '[case45] --ignored include on a worktree with gitignored scratch',
+    () => {
+      when('[t0] files --tree --ignored include', () => {
+        then('lists the scratch note, never node_modules', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight --ignored include',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('scratch.local');
+            expect(result.stdout).toContain('src/index.ts');
+            expect(result.stdout).not.toContain('node_modules');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t1] lines --tree --ignored include --words', () => {
+        then('searches the scratch note, never node_modules', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'lines --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('scratch.local');
+            expect(result.stdout).not.toContain('node_modules');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when(
+        '[t2] lines --tree --ignored include --paths names the scratch note',
+        () => {
+          then(
+            'read mode serves it — one flag, one sense in all three modes',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                genWorktreeWithScratch({ gitRoot });
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --ignored include --paths scratch.local',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(0);
+                expect(result.stdout).toContain('scratchSymbol');
+                expect(result.stdout).toMatchSnapshot();
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      when(
+        '[t4] lines --tree --ignored include --words with a --paths glob',
+        () => {
+          then('the glob still keeps node_modules out of the search', () => {
+            const { homeDir, gitRoot, cleanup } = genTempDir();
+            try {
+              genWorktreeWithScratch({ gitRoot });
+              const result = runSkill(
+                'lines --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol --paths *.js',
+                { HOME: homeDir },
+              );
+              expect(result.exitCode).toBe(0);
+              expect(result.stdout).not.toContain('node_modules');
+              expect(result.stdout).not.toContain('dependency');
+            } finally {
+              cleanup();
+            }
+          });
+        },
+      );
+
+      when(
+        '[t5] files --tree --ignored include --words with a --paths glob that matches no file',
+        () => {
+          then(
+            'no candidate means no search: node_modules never surfaces',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                genWorktreeWithScratch({ gitRoot });
+                const result = runSkill(
+                  'files --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol --paths nomatch.*',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(0);
+                expect(result.stdout).not.toContain('node_modules');
+                expect(result.stdout).not.toContain('scratch.local');
+                expect(result.stdout).toMatchSnapshot();
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      when(
+        '[t6] lines --tree --ignored include --paths names a file inside node_modules',
+        () => {
+          then(
+            'read mode refuses it, exit 2, as list and search skip it',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                genWorktreeWithScratch({ gitRoot });
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --ignored include --paths node_modules/reef/index.js',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(2);
+                expect(result.stdout).toContain(
+                  '--paths names a file inside node_modules',
+                );
+                expect(result.stdout).not.toContain('scratchSymbol');
+                expect(result.stdout).toMatchSnapshot();
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      // .why = each guard must read the file the read lands on: an in-tree link whose own name
+      //        is clean may point at ignored scratch, or into node_modules
+      when(
+        '[t7] lines --tree --paths names an in-tree link to the ignored scratch note',
+        () => {
+          then(
+            'read mode refuses it, exit 2, and never serves the scratch',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                const { worktreePath } = genWorktreeWithScratch({ gitRoot });
+                fs.symlinkSync(
+                  '../scratch.local',
+                  path.join(worktreePath, 'src', 'cfg'),
+                );
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --paths src/cfg',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(2);
+                // the link lifts to its ignored target, so the gitignored guard is the one that refuses
+                expect(result.stdout).toContain(
+                  '--paths names a gitignored file',
+                );
+                expect(result.stdout).not.toContain('scratchSymbol');
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      when(
+        '[t8] lines --tree --ignored include --paths names an in-tree link into node_modules',
+        () => {
+          then(
+            'read mode refuses it, exit 2, as a direct node_modules path',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                const { worktreePath } = genWorktreeWithScratch({ gitRoot });
+                fs.symlinkSync(
+                  '../node_modules/reef/index.js',
+                  path.join(worktreePath, 'src', 'dep'),
+                );
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --ignored include --paths src/dep',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(2);
+                expect(result.stdout).toContain(
+                  '--paths names a file inside node_modules',
+                );
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      when('[t3] the same files call with no --ignored', () => {
+        then('the scratch note stays hidden, as before', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).not.toContain('scratch.local');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    },
+  );
+
+  given('[case46] --ignored that cannot apply', () => {
+    when('[t0] --ignored include with no --tree', () => {
+      then('refuses with exit 2 and names --tree', () => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const result = runSkill(
+            'files --in testorg/short --ignored include',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('--ignored include needs --tree');
+          expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t1] --ignored with a value it does not know', () => {
+      then('refuses with exit 2 and names the valid values', () => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --ignored some',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            "--ignored must be 'exclude' or 'include'",
+          );
+          expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t2] --ignored or --limit with its value left off', () => {
+      then(
+        'refuses with exit 2 and names the valid values, never a raw shell error',
+        () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            // refresh 'on' appends no flag, so the bare flag stays last on the line
+            const ignored = runSkill(
+              'files --in testorg/short --tree feat/inflight --ignored',
+              { HOME: homeDir },
+              { refresh: 'on' },
+            );
+            const limit = runSkill(
+              'files --in testorg/short --limit',
+              { HOME: homeDir },
+              { refresh: 'on' },
+            );
+            expect(ignored.exitCode).toBe(2);
+            expect(ignored.stdout).toContain(
+              "--ignored must be 'exclude' or 'include'",
+            );
+            expect(limit.exitCode).toBe(2);
+            expect(limit.stdout).toContain('--limit');
+            expect(`${ignored.stdout}${ignored.stderr}`).not.toContain(
+              'unbound variable',
+            );
+            expect(`${limit.stdout}${limit.stderr}`).not.toContain(
+              'unbound variable',
+            );
+            expect({
+              ignored: ignored.stdout,
+              limit: limit.stdout,
+            }).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        },
+      );
+    });
+  });
+
+  given('[case47] a worktree with more files than one list renders', () => {
+    /**
+     * .what = a worktree with 25 untracked files under src/many/
+     */
+    const genWorktreeWithMany = (input: { gitRoot: string }): void => {
+      const { worktreePath } = genWorktree({
+        gitRoot: input.gitRoot,
+        repo: 'testorg/short',
+        branch: 'feat/inflight',
+        worktreeDirName: 'short.vlad.feat-inflight',
+      });
+      fs.mkdirSync(path.join(worktreePath, 'src', 'many'), { recursive: true });
+      Array.from({ length: 25 }, (_, index) =>
+        fs.writeFileSync(
+          path.join(
+            worktreePath,
+            'src',
+            'many',
+            `wave${String(index).padStart(2, '0')}.ts`,
+          ),
+          `export const wave = ${index};\n`,
+        ),
+      );
+    };
+
+    when('[t0] no --limit', () => {
+      then('renders 20 and names --limit all for the rest', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          genWorktreeWithMany({ gitRoot });
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --paths src/many/*',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            '... 5 more (--limit all to see every one)',
+          );
+          expect(result.stdout).toContain('found: 25 files');
+          expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t1] --limit all', () => {
+      then('renders every file, with no more line', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          genWorktreeWithMany({ gitRoot });
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --paths src/many/* --limit all',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('src/many/wave24.ts');
+          expect(result.stdout).not.toContain('more (--limit all');
+          expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t2] --limit 3', () => {
+      then('renders 3 and names the 22 left', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          genWorktreeWithMany({ gitRoot });
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --paths src/many/* --limit 3',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('src/many/wave02.ts');
+          expect(result.stdout).not.toContain('src/many/wave03.ts');
+          expect(result.stdout).toContain('... 22 more');
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t3] --limit 08, zeros ahead of the digit', () => {
+      then('reads it as 8, never octal, as globsafe --head does', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          genWorktreeWithMany({ gitRoot });
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight --paths src/many/* --limit 08',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('src/many/wave07.ts');
+          expect(result.stdout).not.toContain('src/many/wave08.ts');
+          expect(result.stdout).toContain('... 17 more');
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t4] --limit 0', () => {
+      then('refuses with exit 2 and names the valid values', () => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const result = runSkill('files --in testorg/short --limit 0', {
+            HOME: homeDir,
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            "--limit must be a positive whole number of at most 18 digits, or 'all'",
+          );
+          expect(result.stdout).toMatchSnapshot();
+        } finally {
+          cleanup();
+        }
+      });
+    });
+
+    when('[t5] --limit of 19 digits', () => {
+      then('refuses with exit 2, never a wrapped count', () => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const result = runSkill(
+            'files --in testorg/short --limit 9999999999999999999',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('at most 18 digits');
+        } finally {
+          cleanup();
+        }
+      });
+    });
+  });
+
+  // .why = `echo "$list" | head -20` under pipefail exits 141 once the list
+  //        outgrows the pipe buffer: head closes its end, echo takes SIGPIPE,
+  //        and the skill reports a malfunction on a healthy read
+  given('[case48] a list larger than the pipe buffer', () => {
+    when('[t0] files --tree on a worktree of 3000 long-named files', () => {
+      then('renders the first 20 and exits 0, never 141', () => {
+        const { homeDir, gitRoot, cleanup } = genTempDir();
+        try {
+          const { worktreePath } = genWorktree({
+            gitRoot,
+            repo: 'testorg/short',
+            branch: 'feat/inflight',
+            worktreeDirName: 'short.vlad.feat-inflight',
+          });
+          const dir = path.join(worktreePath, 'src', 'swell');
+          fs.mkdirSync(dir, { recursive: true });
+          Array.from({ length: 3000 }, (_, index) =>
+            fs.writeFileSync(
+              path.join(
+                dir,
+                `a-long-file-name-for-the-pipe-buffer-${String(index).padStart(4, '0')}.ts`,
+              ),
+              '',
+            ),
+          );
+          const result = runSkill(
+            'files --in testorg/short --tree feat/inflight',
+            { HOME: homeDir },
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            'more (--limit all to see every one)',
+          );
+        } finally {
+          cleanup();
+        }
+      });
+    });
+  });
+
+  // .why = --limit and --ignored include reach three call sites past the single-repo file
+  //        list: the multi-repo file list, the multi-repo line list, and the files --words
+  //        search of a tree. each renders on its own, so each is clamped on its own
+  given(
+    '[case49] --limit and --ignored include past the single-repo list',
+    () => {
+      when(
+        '[t0] files --repos --words --limit 1, two files match per repo',
+        () => {
+          then('each repo renders one file and names the one left', () => {
+            const { homeDir, cleanup } = genTempDir();
+            try {
+              const result = runSkill(
+                'files --repos testorg/* --words hello|add --limit 1',
+                { HOME: homeDir },
+              );
+              expect(result.exitCode).toBe(0);
+              expect(result.stdout).toContain('src/index.ts');
+              expect(result.stdout).not.toContain('src/utils.ts');
+              expect(result.stdout).toContain(
+                '└─ ... 1 more (--limit all to see every one)',
+              );
+              expect(result.stdout).toMatchSnapshot();
+            } finally {
+              cleanup();
+            }
+          });
+        },
+      );
+
+      when('[t1] files --repos --words, no --limit', () => {
+        then('each repo renders both files, with no more line', () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            const result = runSkill(
+              'files --repos testorg/* --words hello|add',
+              {
+                HOME: homeDir,
+              },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('src/utils.ts');
+            expect(result.stdout).not.toContain('more (--limit all');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t2] lines --repos --words --limit 1, two matches per repo', () => {
+        then('each repo renders one match and names the one left', () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            const result = runSkill(
+              'lines --repos testorg/* --words hello|add --limit 1',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('— 2 matches');
+            expect(result.stdout).toContain(
+              '└─ ... 1 more match (--limit all to see every one)',
+            );
+            expect(result.stdout).not.toContain('src/utils.ts');
+            // the one file shown is not the last of its repo, so its connector stays open
+            expect(result.stdout).toContain('├─ src/index.ts');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t3] files --tree --ignored include --words', () => {
+        then('the search finds the scratch note, never node_modules', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('scratch.local');
+            expect(result.stdout).not.toContain('node_modules');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t4] files --tree --words, no --ignored', () => {
+        then('the scratch note stays out of the search, as before', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight --words scratchSymbol',
+              { HOME: homeDir },
+            );
+            expect(result.stdout).not.toContain('scratch.local');
+            expect(result.stdout).not.toContain('node_modules');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    },
+  );
+
+  given.runIf(isLiveTargeted({ mechanism: 'github' }))(
+    '[case50] the real github serves the cloud reads (TEST_LIVE=github)',
+    () => {
+      /**
+       * .what = run the skill with no local clone, the real gh, and the ehmpath test token alone
+       * .why  = the cloud path is the one the shim cases mirror; here github answers it
+       */
+      const runLive = (args: string[]) => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const ghConfigDir = path.join(homeDir, '.gh-empty');
+          fs.mkdirSync(ghConfigDir, { recursive: true });
+          const env: NodeJS.ProcessEnv = {
+            ...process.env,
+            HOME: homeDir,
+            GH_TOKEN: getLiveGithubToken(),
+            GH_CONFIG_DIR: ghConfigDir,
+            GH_PAGER: '',
+          };
+          delete env.GITHUB_TOKEN;
+          const spawned = spawnSync(
+            'bash',
+            [scriptPath, ...args, '--refresh', 'off'],
+            {
+              encoding: 'utf-8', // note: library api requires this term
+              env,
+              timeout: 60000,
+            },
+          );
+          return {
+            stdout: spawned.stdout ?? '',
+            stderr: spawned.stderr ?? '',
+            exitCode: spawned.status ?? 1,
+          };
+        } finally {
+          cleanup();
+        }
+      };
+
+      when(
+        '[t0] lines reads one file of this public repo from the cloud',
+        () => {
+          const result = useThen(
+            'the skill reads package.json at origin/main',
+            () =>
+              runLive([
+                'lines',
+                '--in',
+                'ehmpathy/rhachet-roles-ehmpathy',
+                '--paths',
+                'package.json',
+              ]),
+          );
+          then('the real file body comes back', () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('"name": "rhachet-roles-ehmpathy"');
+          });
+        },
+      );
+
+      when('[t1] files lists this public repo from the cloud', () => {
+        const result = useThen('the skill lists package.json', () =>
+          runLive([
+            'files',
+            '--in',
+            'ehmpathy/rhachet-roles-ehmpathy',
+            '--paths',
+            'package.json',
+          ]),
+        );
+        then('the real tree names the file', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('package.json');
+        });
+      });
+
+      when('[t2] repos lists the org from the cloud', () => {
+        const result = useThen('the skill lists repos by pattern', () =>
+          runLive(['repos', '--repos', 'ehmpathy/rhachet-roles-*']),
+        );
+        then('the real org list names this repo', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('rhachet-roles-ehmpathy');
+        });
+      });
+    },
+  );
 });

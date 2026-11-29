@@ -42,12 +42,28 @@ set_hardnudge_payload() {
 
   # failfast: if no input, error
   if [[ -z "$STDIN_INPUT" ]]; then
-    {
-      echo "✋ ConstraintError: PreToolUse hook received no input via stdin"
-      echo "  why: claude code pipes {tool_name, tool_input} as json on stdin"
-      echo "  fix: pipe a payload, e.g."
-      echo "       echo '{\"tool_name\":\"Write\",\"tool_input\":{\"content\":\"…\"}}' | $0"
-    } >&2
+    # both streams: a constraint the caller fixes (rule.require.skill-output-streams)
+    local no_input
+    no_input="✋ ConstraintError: PreToolUse hook received no input via stdin
+   └─ why: this run had no payload on stdin
+
+🥥 did you know?
+   ├─ a by-hand run pipes {tool_name, tool_input} as json on stdin
+   └─ inside claude code, make the Write or Edit call again; it pipes the payload"
+    printf '%s\n' "$no_input" || true
+    printf '%s\n' "$no_input" >&2 || true
+    exit 2
+  fi
+
+  # failfast: an absent jq is the cause, never the payload; name it before the parse blames the input
+  if ! type -P jq > /dev/null; then
+    # a malfunction reaches both streams (rule.require.skill-output-streams)
+    local no_jq="💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the write stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+    printf '%s\n' "$no_jq" || true
+    printf '%s\n' "$no_jq" >&2 || true
     exit 2
   fi
 
@@ -57,7 +73,9 @@ set_hardnudge_payload() {
   # .note = -j drops the final newline, so a tab split yields exact values
   local payload_fields
   if ! payload_fields=$(echo "$STDIN_INPUT" | jq -rj '[(.tool_name // ""), (.tool_input.file_path // "")] | @tsv' 2>&1); then
-    echo "💥 MalfunctionError: PreToolUse payload is not valid json (${payload_fields%%$'\n'*}); the write stays blocked" >&2
+    local bad_json="💥 MalfunctionError: PreToolUse payload is not valid json (${payload_fields%%$'\n'*}); the write stays blocked"
+    printf '%s\n' "$bad_json" || true
+    printf '%s\n' "$bad_json" >&2 || true
     exit 2
   fi
   IFS=$'\t' read -r TOOL_NAME FILE_PATH <<< "$payload_fields" || true

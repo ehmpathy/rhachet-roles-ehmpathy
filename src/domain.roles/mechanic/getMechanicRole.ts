@@ -88,47 +88,38 @@ export const ROLE_MECHANIC: Role = Role.build({
         },
       ],
       onTool: [
-        {
-          command: asHookCommand('pretooluse.forbid-test-background'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-sedreplace-special-chars'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-suspicious-shell-syntax'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
-        {
-          command: asHookCommand('pretooluse.forbid-stderr-redirect'),
-          timeout: 'PT10S',
-          filter: { what: 'Bash', when: 'before' },
-        },
+        // .note = forbid-test-background, forbid-sedreplace-special-chars,
+        //         forbid-suspicious-shell-syntax, and forbid-stderr-redirect are
+        //         not registered: check-permissions runs each, in that order, on
+        //         any call its fast head cannot prove clean, and merges their
+        //         verdicts (see the head of pretooluse.check-permissions.sh)
+        // .note = forbid-terms.gerunds and forbid-terms.blocklist are not registered,
+        //         and forbid-tmp-writes is registered for Read|Bash alone: forbid-on-write
+        //         runs the three, in that order, on any Write or Edit it cannot prove
+        //         clean, and merges their verdicts (see the head of pretooluse.forbid-on-write.sh)
         // 🟡 .note = `timeout` FAILS OPEN. a PreToolUse hook that exceeds it is
         //            killed, and claude code reads a killed hook as NOT blocked
         //            — so the tool call proceeds, unrefused and undiagnosed.
         //            every timeout on this page carries that contract; it is
-        //            called out here because these two gate the highest-cost
-        //            path (a tripped write still forks ~25 / ~20 execs, on the
-        //            exact runqueue contention this role's fork trim targets).
-        //            documented rather than eliminated — a hook with no cap
-        //            hangs every tool call on a deadlock, a worse trade. the
-        //            two hooks carry the full note; see also
+        //            called out here because the write gate covers the highest-cost
+        //            path (a tripped write still runs its three checks and their
+        //            execs, on the exact runqueue contention this role's fork trim
+        //            targets). documented rather than eliminated — a hook with no cap
+        //            hangs every tool call on a deadlock, a worse trade; see also
         //            .dream/v2026_09_12.fix.pt5s-hook-timeout-fails-open.md
+        // .note = PT30S: the three checks it absorbed had 10s each; on doubt it runs all three
+        //         in one window, so the window is their sum, and a slow box cannot retire all
+        //         three gates within the old 10s. a clean write exits in-shell, far below it
         {
-          command: asHookCommand('pretooluse.forbid-terms.gerunds'),
-          timeout: 'PT10S',
+          command: asHookCommand('pretooluse.forbid-on-write'),
+          timeout: 'PT30S',
           filter: { what: 'Write|Edit', when: 'before' },
         },
-        {
-          command: asHookCommand('pretooluse.forbid-terms.blocklist'),
-          timeout: 'PT10S',
-          filter: { what: 'Write|Edit', when: 'before' },
-        },
+        // .note = PT10S, not a sum like forbid-on-write: the four Bash checks it absorbed are
+        //         short syntax reads, and the chain bounds itself inside this window — each check
+        //         must begin by 5s and every run ends by 8s, or the call is blocked loud. so a slow
+        //         box meets a fail-closed refusal before the 10s kill could fail it open
+        //         (_absorbed.chain.windows test pins begin-by < end-by < this timeout)
         {
           command: asHookCommand('pretooluse.check-permissions'),
           timeout: 'PT10S',
@@ -137,7 +128,7 @@ export const ROLE_MECHANIC: Role = Role.build({
         {
           command: asHookCommand('pretooluse.forbid-tmp-writes'),
           timeout: 'PT10S',
-          filter: { what: 'Write|Edit|Read|Bash', when: 'before' },
+          filter: { what: 'Read|Bash', when: 'before' },
         },
         {
           command: asHookCommand('pretooluse.forbid-shouted-readme'),
@@ -167,23 +158,35 @@ export const ROLE_MECHANIC: Role = Role.build({
           timeout: 'PT10S',
           filter: { what: 'EnterPlanMode', when: 'before' },
         },
+        // .why = an unattended seat must neither move into another tree nor park
+        //        on a modal that waits for a human
+        {
+          command: asHookCommand('pretooluse.forbid-worktree-askuser'),
+          timeout: 'PT10S',
+          filter: { what: 'EnterWorktree|AskUserQuestion', when: 'before' },
+        },
         {
           command: asHookCommand('posttooluse.guardBorder.onWebfetch'),
           timeout: 'PT60S',
           filter: { what: 'WebFetch', when: 'after' },
         },
       ],
-      onTalk: [
-        // .note = prints each pr-watch alert the daemon could not say into this
-        //         clone (`clone say` refused it), then clears it; silent when
-        //         naught is held. its lock wait (10s) fits under the timeout
+      onStop: [
+        // .note = hands this clone each pr-watch alert `clone say` refused, then
+        //         clears it; a builtin glob exits first where naught is owed, so a
+        //         stop pays no process. its lock wait (10s) fits under the timeout
         {
-          command: asHookCommand('userpromptsubmit.git-pull-watch'),
+          command: asHookCommand('stop.git-pull-watch-owed'),
           timeout: 'PT15S',
         },
+        // .note = nudges a repair for a local patch that no longer applies; silent
+        //         in a repo with no patch (a few file tests), and never blocks: it
+        //         always exits 0. a lint onStop was dropped: 60s per stop cost too much
+        {
+          command: asHookCommand('stop.git-package-patch'),
+          timeout: 'PT30S',
+        },
       ],
-      // .note = lint onStop removed: 60s blocks session end, too expensive
-      // .todo = revisit when brain.hooks.onPush lands
     },
   },
 });

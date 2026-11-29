@@ -42,6 +42,7 @@ describe('globsafe.sh', () => {
   const runInTempGitRepo = (args: {
     files?: Record<string, string>;
     dirs?: string[];
+    locked?: string[];
     globsafeArgs: string[];
   }): { stdout: string; stderr: string; exitCode: number; tempDir: string } => {
     const tempDir = genTempDirTracked({ slug: 'globsafe-test', git: true });
@@ -62,12 +63,18 @@ describe('globsafe.sh', () => {
       }
     }
 
+    // lock each dir named, so a walk cannot enter it (mode 000); unlocked after the run, for teardown
+    for (const dir of args.locked ?? [])
+      fs.chmodSync(path.join(tempDir, dir), 0o000);
+
     // run globsafe.sh
     const result = spawnSync('bash', [scriptPath, ...args.globsafeArgs], {
       cwd: tempDir,
       encoding: 'utf-8', // node api param name
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    for (const dir of args.locked ?? [])
+      fs.chmodSync(path.join(tempDir, dir), 0o755);
 
     return {
       stdout: result.stdout ?? '',
@@ -1061,7 +1068,7 @@ describe('globsafe.sh', () => {
         expect({
           exitCode: result.exitCode,
           skipped: result.stdout.includes(
-            '├─ skipped: 1 hidden path(s) also match',
+            '├─ skipped: at least 1 hidden path also matches',
           ),
           namesTheFix: result.stdout.includes(
             "globsafe.sh --pattern '**/*.md' --hidden",
@@ -1079,11 +1086,13 @@ describe('globsafe.sh', () => {
           files: { '.behavior/wish.md': 'x', 'b/two.ts': 'x' },
           globsafeArgs: ['--pattern', '**/*.md'],
         });
+        // the walk prunes a hidden dir at its first match, so the count is a floor
         expect(
           result.stdout.includes(
-            'files: 0 — none in the walked trees, but 1 hidden path(s) match',
+            'files: 0 — none in the walked trees, but at least 1 hidden path matches',
           ),
         ).toBe(true);
+        expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
       });
     });
 
@@ -1106,7 +1115,34 @@ describe('globsafe.sh', () => {
       });
     });
 
-    when('[t5] 🟢 CONTROL — no hidden path would match', () => {
+    // .why = a --hidden list answers "what files are here?"; a dir the walk skipped must never
+    //        read as a dir with no match
+    when('[t5] --hidden, and one dir the walk cannot enter', () => {
+      then(
+        'it halts, exit 1, names the dir, and never returns a partial list',
+        () => {
+          if (process.getuid?.() === 0)
+            throw new Error(
+              'fixture: a mode-000 dir is readable to root; run as a regular user',
+            );
+          const result = runInTempGitRepo({
+            files: { ...TREE, 'locked/c.md': 'x' },
+            locked: ['locked'],
+            globsafeArgs: ['--pattern', '**/*.md', '--hidden'],
+          });
+          expect(result.exitCode).toEqual(1);
+          expect(result.stdout).toContain(
+            'could not enter 1 dir under the pattern',
+          );
+          expect(result.stdout).toContain('dir: locked');
+          expect(result.stdout).not.toContain('a/one.md');
+          expect(result.stderr).toEqual(result.stdout);
+          expect(result.stdout).toMatchSnapshot();
+        },
+      );
+    });
+
+    when('[t6] 🟢 CONTROL — no hidden path would match', () => {
       then('results carry no skipped branch and no hint', () => {
         const result = runInTempGitRepo({
           files: { ...TREE, '.hid/c.ts': 'x' },
@@ -1116,6 +1152,61 @@ describe('globsafe.sh', () => {
           skipped: result.stdout.includes('skipped:'),
           hint: result.stdout.includes('did you know?'),
         }).toEqual({ skipped: false, hint: false });
+      });
+    });
+  });
+
+  // the hidden-skip count walks a dotglob tree; .git, node_modules, and
+  // .agent/.actors are pruned there, so a large clone home never costs a walk
+  given('[case19] the hidden-skip count prunes three heavy dirs', () => {
+    const TREE = {
+      'src/reef.md': 'x',
+      'src/.notes/kelp.md': 'x',
+      'node_modules/coral/readme.md': 'x',
+      'node_modules/coral/.docs/tide.md': 'x',
+      '.agent/briefs/wave.md': 'x',
+      '.agent/.actors/clone/brain/swell.md': 'x',
+      '.agent/.actors/clone/.cache/foam.md': 'x',
+    };
+
+    when('[t0] a plain **/*.md runs', () => {
+      const result = useThen('the search runs', () =>
+        runInTempGitRepo({
+          files: TREE,
+          globsafeArgs: ['--pattern', '**/*.md'],
+        }),
+      );
+      then('the found set is unchanged: node_modules still walked', () => {
+        expect(result.stdout).toContain('src/reef.md');
+        expect(result.stdout).toContain('node_modules/coral/readme.md');
+      });
+      then(
+        'the hint counts only the hidden paths outside the three, as a floor',
+        () => {
+          // src/.notes/kelp.md and .agent/briefs/wave.md; never the pruned ones
+          expect(result.stdout).toContain(
+            '├─ skipped: at least 2 hidden paths also match',
+          );
+        },
+      );
+    });
+
+    when('[t1] --hidden runs', () => {
+      then('every dot path outside .git is returned, as before', () => {
+        const found = runInTempGitRepo({
+          files: TREE,
+          globsafeArgs: [
+            '--pattern',
+            '**/*.md',
+            '--hidden',
+            '--output',
+            'pipeable',
+          ],
+        })
+          .stdout.split('\n')
+          .filter(Boolean)
+          .sort();
+        expect(found).toEqual(Object.keys(TREE).sort());
       });
     });
   });

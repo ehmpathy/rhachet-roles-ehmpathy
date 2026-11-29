@@ -5,8 +5,8 @@ import { getRoleRegistry } from './getRoleRegistry';
 /**
  * .what = pins the cross-repo gate to the MECHANIC role, and to it alone
  * .why = the gate is a tool-use blocker hook, and every other tool-use blocker
- *        in this repo (forbid-tmp-writes, forbid-terms.gerunds,
- *        forbid-suspicious-shell-syntax, check-permissions) is registered on
+ *        in this repo (forbid-tmp-writes, forbid-on-write,
+ *        check-permissions) is registered on
  *        the mechanic only. one gate registered differently from its whole
  *        family is a surprise to the next reader and a second convention to
  *        maintain (rule.forbid.surprises).
@@ -23,6 +23,9 @@ import { getRoleRegistry } from './getRoleRegistry';
 describe('getRoleRegistry', () => {
   const GATE = 'claude.hooks/pretooluse.forbid-cross-repo-access';
 
+  // .what = does this role register the cross-repo gate on its tool hooks?
+  // .note = the registry types onTool loosely, so the cast reads it as the hook shape every
+  //         role declares; a role with another shape fails .some at runtime, never passes
   const hasGate = (role: { hooks?: { onBrain?: { onTool?: unknown } } }) =>
     ((role.hooks?.onBrain?.onTool ?? []) as { command: string }[]).some(
       (hook) => hook.command.includes(GATE),

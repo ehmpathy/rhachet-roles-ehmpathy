@@ -6,51 +6,61 @@ exports[`permission gates parity (check-permissions vs decide-permissions) given
     "command": "npm run test",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "npm run test -- --watch",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "git status",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "git status -s",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "tree -L 1 src",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "jq",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "jq .scripts package.json",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "cat package.json",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "python3 -c "print(1)"",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "du -sh dist",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
 ]
 `;
@@ -61,42 +71,50 @@ exports[`permission gates parity (check-permissions vs decide-permissions) given
     "command": "npm run testx",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "git status && tree src",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "cat package.json | jq",
     "gate": true,
     "seam": true,
+    "shipped": true,
   },
   {
     "command": "git status; du -sh dist",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "WAVE=1 npm run test",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "tree src > out.txt",
     "gate": true,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "cat "$(echo package.json)"",
     "gate": true,
     "seam": false,
+    "shipped": false,
   },
   {
     "command": "git status
 du -sh dist",
     "gate": false,
     "seam": false,
+    "shipped": false,
   },
 ]
 `;

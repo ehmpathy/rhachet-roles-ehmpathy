@@ -1,0 +1,136 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`measure.hook.starts.sh given: [case1] a hook run under the trace when: [t0] the trace has two starts and one fork then: the output matches the snapshot 1`] = `
+"🐢 measured
+
+🐚 measure.hook.starts
+   ├─ target: <temp>/hook.sh
+   ├─ starts: 2 (execve)
+   ├─ forks: 1
+   ├─ programs: bash×1 jq×1
+   └─ exit: 0
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case1] a hook run under the trace when: [t1] the hook exits 2 then: the output matches the snapshot 1`] = `
+"🐢 measured
+
+🐚 measure.hook.starts
+   ├─ target: <temp>/hook.sh
+   ├─ starts: 2 (execve)
+   ├─ forks: 1
+   ├─ programs: bash×1 jq×1
+   └─ exit: 2
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case1] a hook run under the trace when: [t2] the payload comes from a file then: the output matches the snapshot 1`] = `
+"🐢 measured
+
+🐚 measure.hook.starts
+   ├─ target: <temp>/hook.sh
+   ├─ starts: 2 (execve)
+   ├─ forks: 1
+   ├─ programs: bash×1 jq×1
+   └─ exit: 0
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case2] a live pid traced over a window when: [t0] the attach succeeds then: the output matches the snapshot 1`] = `
+"🐢 measured
+
+🐚 measure.hook.starts
+   ├─ target: pid <pid>, 1s
+   ├─ starts: 2 (execve)
+   ├─ forks: 1
+   ├─ programs: bash×1 jq×1
+   └─ exit: 0
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case2] a live pid traced over a window when: [t1] the attach is not permitted then: the output matches the snapshot 1`] = `
+"💥 MalfunctionError: strace could not attach to pid <pid>: strace: attach: ptrace(PTRACE_SEIZE, 1): Operation not permitted
+   └─ fix: ptrace_scope 1 admits only a descendant; run the process under --hook, or trace as its parent
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case2] a live pid traced over a window when: [t2] strace fails with a fault that names no attach then: the output matches the snapshot 1`] = `
+"💥 MalfunctionError: strace failed on pid <pid> (exit 1): strace: -o: write error
+   └─ fix: ask your human to run strace -f -p <pid> in their own shell to see the fault
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t0] no strace on PATH then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: strace is not installed
+   └─ fix: ask your human to install strace on this host, then rerun
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t1] a --hook that names no file then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --hook names no file: reef/absent.sh
+   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t2] no --hook and no --pid then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --hook names no file: <none>
+   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t3] a --stdin-from that names no file then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --stdin-from names no file: reef/absent.json
+   └─ fix: pass the path of a payload file
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t4] a --pid with no whole-number --seconds then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --pid names no live process, or --seconds is no whole number
+   └─ fix: --pid <live pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t5] an unknown argument then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: unknown argument: --wave
+   └─ fix: rhx measure.hook.starts --hook <path> | --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t6] a bare --hook then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --hook names no file: <none>
+   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t7] a bare --seconds then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --pid names no live process, or --seconds is no whole number
+   └─ fix: --pid <live pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case4] a hook run whose trace records no start when: [t0] strace writes an empty trace then: the output matches the snapshot 1`] = `
+"💥 MalfunctionError: strace recorded no start for <temp>/hook.sh; the trace is broken, never a zero
+   └─ fix: ask your human to run strace -f bash <temp>/hook.sh in their own shell to see the fault
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case5] a human asks for help when: [t0] --help then: the help matches the snapshot 1`] = `
+"🐢 measure.hook.starts — count the process starts and forks a hook run, or a live process, costs
+
+🐚 usage
+   ├─ rhx measure.hook.starts --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
+   ├─ rhx measure.hook.starts --hook <path> --stdin-from <payload.json>
+   └─ rhx measure.hook.starts --pid <pid> --seconds <n>
+
+🐚 inputs
+   ├─ --hook        the hook to run once under strace -f
+   ├─ --stdin       the payload on its stdin (default: empty)
+   ├─ --stdin-from  a file whose text is the payload (one a hook would refuse on the command line)
+   ├─ --env         KEY=VAL set for the hook run; repeat as needed
+   ├─ --pid         a live process (a daemon) to trace, children included
+   └─ --seconds     how long to trace --pid
+
+🐚 output
+   └─ execve (starts) and clone/fork (forks) counts, and the programs started; read only
+"
+`;

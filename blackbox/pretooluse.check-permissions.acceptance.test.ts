@@ -48,11 +48,14 @@ const ALLOW = [
 const genHookRepo = async (input: {
   slug: string;
   allow?: string[];
+  deny?: string[];
 }): Promise<{ dir: string }> => {
   const dir = await genTestDir({ slug: input.slug });
   setTestRepoSettings({
     dir,
-    settings: { permissions: { allow: input.allow ?? ALLOW, deny: [], ask: [] } },
+    settings: {
+      permissions: { allow: input.allow ?? ALLOW, deny: input.deny ?? [], ask: [] },
+    },
   });
   return { dir };
 };
@@ -289,8 +292,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         );
       });
 
+      // .note = parsed, not raw: the payload is one json line, so a raw snap pins the reason as
+      //         one escaped string a reviewer cannot read; the parse fails loud on a bad emit
       then('the ask payload matches snapshot', () => {
-        expect(res.second.stdout).toMatchSnapshot();
+        expect(JSON.parse(res.second.stdout)).toMatchSnapshot();
       });
     });
 
@@ -314,7 +319,7 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       });
 
       then('the ask payload matches snapshot', () => {
-        expect(res.second.stdout).toMatchSnapshot();
+        expect(JSON.parse(res.second.stdout)).toMatchSnapshot();
       });
     });
 
@@ -351,10 +356,12 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
       then('the ask payload matches snapshot', () => {
         // masked: the temp repo path, and mkdir's own text (it varies by platform)
         expect(
-          res.second.stdout
-            .split(res.dir)
-            .join('<repo>')
-            .replace(/mkdir: [^)]*\)/g, 'mkdir: <error>)'),
+          JSON.parse(
+            res.second.stdout
+              .split(res.dir)
+              .join('<repo>')
+              .replace(/mkdir: [^)]*\)/g, 'mkdir: <error>)'),
+          ),
         ).toMatchSnapshot();
       });
     });
@@ -864,6 +871,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         expect(res.code).toBe(2);
         expect(res.stderr).toContain('blocked: rhxploit --reef');
       });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
     });
 
     when('[t1] the bot runs `rhx grepsafe --pattern wave`', () => {
@@ -903,6 +914,172 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
 
       then('the render matches snapshot', () => {
         expect(res.stderr).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case21] a raw pnpm patch, under the paved verb allow lines only', () => {
+    // the allow lines git.package.patch ships with; no broad `Bash(rhx:*)` to hide behind
+    const repo = useBeforeAll(async () =>
+      genHookRepo({
+        slug: 'cp-pnpm-patch',
+        allow: [
+          'Bash(rhx git.package.patch:*)',
+          'Bash(npx rhachet run --skill git.package.patch:*)',
+        ],
+      }),
+    );
+
+    when('[t0] the bot runs `pnpm patch reef-board@7.0.0`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm patch reef-board@7.0.0' }),
+      );
+
+      then('the gate blocks (exit 2) and names the paved verb', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('blocked: pnpm patch reef-board@7.0.0');
+        expect(res.stderr).toContain('paved alternatives for `pnpm patch`');
+        expect(res.stderr).toContain('rhx git.package.patch set');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot reruns the paved verb', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({
+          repo: repo.dir,
+          command: 'rhx git.package.patch set --package reef-board@7.0.0 --mode apply',
+        }),
+      );
+
+      then('the command passes, silent', () => {
+        expect(res.code).toBe(0);
+        expect(res.stdout).toBe('');
+        expect(res.stderr).toBe('');
+      });
+
+      then('the silent pass matches snapshot', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case22] a raw chmod, under the paved verb allow lines only', () => {
+    // the allow and deny lines git.repo.chmod ships with; raw chmod is no longer an ask, it is refused
+    const repo = useBeforeAll(async () =>
+      genHookRepo({
+        slug: 'cp-raw-chmod',
+        allow: [
+          'Bash(rhx git.repo.chmod:*)',
+          'Bash(npx rhachet run --skill git.repo.chmod:*)',
+        ],
+        deny: ['Bash(chmod:*)'],
+      }),
+    );
+
+    when('[t0] the bot runs `chmod +x reef.sh`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'chmod +x reef.sh' }),
+      );
+
+      then('the gate blocks (exit 2) and names the paved verb', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('blocked: chmod +x reef.sh');
+        expect(res.stderr).toContain('paved alternatives for `chmod`');
+        expect(res.stderr).toContain('rhx git.repo.chmod --path <file> --exec on --mode apply');
+      });
+
+      then('the hint says a retry is refused too, never an ask', () => {
+        expect(res.stderr).toContain('`chmod` is denied here: a retry is refused too');
+        expect(res.stderr).not.toContain('retry it unchanged');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot reruns the paved verb', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({
+          repo: repo.dir,
+          command: 'rhx git.repo.chmod --path reef.sh --exec on --mode apply',
+        }),
+      );
+
+      then('the command passes, silent', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toEqual({
+          code: 0,
+          stdout: '',
+          stderr: '',
+        });
+      });
+
+      then('the silent pass matches snapshot', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case23] a raw package install, under the paved verb allow lines only', () => {
+    const repo = useBeforeAll(async () =>
+      genHookRepo({
+        slug: 'cp-raw-install',
+        allow: [
+          'Bash(rhx set.package.install:*)',
+          'Bash(npx rhachet run --skill set.package.install:*)',
+        ],
+        // the deny lines the mechanic role ships with
+        deny: ['Bash(npm install:*)', 'Bash(pnpm install:*)'],
+      }),
+    );
+
+    const RAW_INSTALLS = ['pnpm install reef-board', 'npm install reef-board'];
+    RAW_INSTALLS.forEach((command, index) =>
+      when(`[t${index}] the bot runs \`${command}\``, () => {
+        const res = useThen('the hook runs', async () =>
+          invokeBash({ repo: repo.dir, command }),
+        );
+
+        then('the gate blocks (exit 2) and names the paved install', () => {
+          expect(res.code).toBe(2);
+          expect(res.stderr).toContain(`blocked: ${command}`);
+          expect(res.stderr).toContain('rhx set.package.install --package <name>');
+        });
+
+        then('the hint says a retry is refused too, never an ask', () => {
+          expect(res.stderr).toContain('is denied here: a retry is refused too');
+          expect(res.stderr).not.toContain('retry it unchanged');
+        });
+
+        then('the render matches snapshot', () => {
+          expect(res.stderr).toMatchSnapshot();
+        });
+      }),
+    );
+
+    when('[t2] the bot reruns the paved install', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({
+          repo: repo.dir,
+          command:
+            "rhx set.package.install --package reef-board --at 7.0.0 --for prod --reason 'surf'",
+        }),
+      );
+
+      then('the command passes, silent', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toEqual({
+          code: 0,
+          stdout: '',
+          stderr: '',
+        });
+      });
+
+      then('the silent pass matches snapshot', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toMatchSnapshot();
       });
     });
   });

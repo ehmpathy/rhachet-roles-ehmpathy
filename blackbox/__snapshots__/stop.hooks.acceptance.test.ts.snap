@@ -1,0 +1,23 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`the mechanic Stop hooks, via the linked role given: [case1] a clone with one pr-watch alert the daemon tried to say and was refused when: [t0] the clone stops then: it prints the alert, marked with why it waited 1`] = `
+"🐚 pr watch: ehmpathy/surf-demo#1220 (held 3 ticks; clone say refused: the say was withheld)
+   └─ surfer-kai commented: so where are we at?
+"
+`;
+
+exports[`the mechanic Stop hooks, via the linked role given: [case4] a repo whose patch entry names a patch file that is absent when: [t0] the clone stops then: the nudge matches snapshot 1`] = `
+"🐢 heads up, a local patch needs repair
+
+🐚 git.package.patch get
+   ├─ is-odd@3.0.1: unbacked
+   │  ├─ reason: the entry names patches/is-odd@3.0.1.patch, which is absent
+   │  ├─ patch: patches/is-odd@3.0.1.patch
+   │  ├─ entry: package.json
+   │  ├─ note: absent
+   │  └─ repair
+   │     └─ rhx git.package.patch del --package is-odd@3.0.1 --mode apply
+   └─ upgrade-safe: no (pnpm-workspace.yaml lacks allowUnusedPatches: true + ignorePatchFailures: true), so a stale patch fails pnpm install
+      └─ repair: add allowUnusedPatches: true + ignorePatchFailures: true to pnpm-workspace.yaml
+"
+`;

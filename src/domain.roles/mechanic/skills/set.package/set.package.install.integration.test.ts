@@ -1076,6 +1076,27 @@ echo '${input.answer ?? '{}'}'
     });
   });
 
+  given('[case18b] a caller asks for help', () => {
+    // .why = one --help run, shared by its own claims and the -h parity check
+    const help = useBeforeAll(async () => runSkill(['--help']));
+    when('[t0] install is called with --help', () => {
+      then('exit 0, usage + flags + examples on stdout alone', () => {
+        expect(help.exitCode).toBe(0);
+        expect(help.stdout).toContain('rhx set.package.install --package');
+        expect(help.stdout).toContain('--for (required)');
+        expect(help.stdout).toContain('examples');
+        expect(help.stderr).toBe('');
+        expect(help.stdout).toMatchSnapshot();
+      });
+    });
+    when('[t1] install is called with -h', () => {
+      const short = useThen('it runs', async () => runSkill(['-h']));
+      then('the same usage as --help', () => {
+        expect(short.stdout).toEqual(help.stdout);
+      });
+    });
+  });
+
   given('[case19] a host with no jq', () => {
     when('[t0] install is called', () => {
       // a PATH that holds only what the skill needs before its dependency check

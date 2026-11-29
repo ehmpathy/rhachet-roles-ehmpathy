@@ -44,9 +44,11 @@ if this is intentional and absolutely unavoidable, retry the same operation.
 
 exports[`pretooluse.forbid-terms.blocklist.sh given: [case10] stdin is empty when: [t0] the hook runs then: the WHOLE message is snapshotted — a human contract 1`] = `
 "✋ ConstraintError: PreToolUse hook received no input via stdin
-  why: claude code pipes {tool_name, tool_input} as json on stdin
-  fix: pipe a payload, e.g.
-       echo '{"tool_name":"Write","tool_input":{"content":"…"}}' | <hook>
+   └─ why: this run had no payload on stdin
+
+🥥 did you know?
+   ├─ a by-hand run pipes {tool_name, tool_input} as json on stdin
+   └─ inside claude code, make the Write or Edit call again; it pipes the payload
 "
 `;
 
@@ -143,6 +145,11 @@ see rule.forbid.term=* briefs for rationale.
 
 if this is intentional and absolutely unavoidable, retry the same operation.
 
+"
+`;
+
+exports[`pretooluse.forbid-terms.blocklist.sh given: [case22] the stdin PAYLOAD is present but unparseable json when: [t0] the hook runs then: the same render reaches stdout, and its frame is snapped 1`] = `
+"💥 MalfunctionError: PreToolUse payload is not valid json (jq: parse error: <cause>); the write stays blocked
 "
 `;
 

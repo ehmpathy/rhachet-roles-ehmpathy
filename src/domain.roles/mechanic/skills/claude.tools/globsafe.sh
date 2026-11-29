@@ -30,7 +30,8 @@
 #   - expands with bash glob expansion — one engine, no fallback
 #   - every --pattern and every --path is searched; the union is returned.
 #     a bare positional root stands alone
-#   - vibes output names the hidden files a wildcard skipped
+#   - vibes output names the hidden files a wildcard skipped; that count
+#     never walks .git, node_modules, or .agent/.actors
 #   - fail-fast on errors
 ######################################################################
 set -euo pipefail
@@ -311,7 +312,56 @@ expand_pattern_here() {
     [[ -e "$pattern" ]] && printf '%s\n' "$pattern"
     return 0
   fi
+  # a `**/<rest>` pattern under dotglob would walk each PRUNED_DIRS entry
+  # whole; walk the tree by hand and leave them out
+  if shopt -q dotglob && [[ "$pattern" == '**/'* && "${pattern#\*\*/}" != *'**'* && -n "${pattern#\*\*/}" ]]; then
+    expand_pruned "${pattern#\*\*/}" "."
+    return 0
+  fi
   eval "for f in $pattern; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true
+}
+
+# the dirs a dotglob walk never enters, relative to the root
+# .note = .git alone where a caller asked for dot paths (--hidden): every match
+#         there is dropped anyway. the hint pass, which only counts and names
+#         skipped hidden files, prunes node_modules and .agent/.actors too
+PRUNED_DIRS=(.git)
+
+# .what = what `**/$rest` matches under $dir, less the PRUNED_DIRS, one per
+#         line, from the cwd
+# .why  = `**` matches zero dirs (rest at this level) or any depth below. each
+#         child dir takes the `**/` itself, or is walked by hand when a pruned
+#         dir sits below it. a symlinked dir is skipped: globstar follows none
+expand_pruned() {
+  local rest="$1" dir="$2" f child path pruned skip walk
+  local prefix=""
+  [[ "$dir" != "." ]] && prefix="$dir/"
+  # a dir the walk cannot enter is written to WALK_FAULTS, never read as "no match"; the eval's
+  # own nonzero is benign (nullglob is on, so it can only be a last match that does not exist)
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && printf '%s\n' "$prefix$f"
+  done < <(cd "$dir" 2>/dev/null || { [[ -z "$WALK_FAULTS" ]] || printf '%s\n' "$dir" >> "$WALK_FAULTS"; exit 0; }
+    eval "for f in $rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+  for child in "$dir"/*/; do
+    child="${child%/}"
+    [[ -L "$child" ]] && continue
+    path="${child#./}"
+    skip=false
+    walk=false
+    for pruned in "${PRUNED_DIRS[@]}"; do
+      [[ "$path" == "$pruned" ]] && skip=true
+      [[ "$pruned" == "$path"/* ]] && walk=true
+    done
+    [[ "$skip" == true ]] && continue
+    if [[ "$walk" == true ]]; then
+      expand_pruned "$rest" "$path"
+      continue
+    fi
+    while IFS= read -r f; do
+      [[ -n "$f" ]] && printf '%s\n' "$path/$f"
+    done < <(cd "$path" 2>/dev/null || { [[ -z "$WALK_FAULTS" ]] || printf '%s\n' "$path" >> "$WALK_FAULTS"; exit 0; }
+      eval "for f in **/$rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+  done
 }
 
 # .what = is a path inside .git? dotglob reaches it, and naught there is a
@@ -347,10 +397,29 @@ expand_all() {
 
 # collect matched files. --hidden lets a wildcard match a dot path
 [[ "$HIDDEN" == true ]] && shopt -s dotglob
+# the dirs a by-hand walk could not enter: only a --hidden walk answers "what files are here?"
+# by hand, so only it pays the scratch file; the hint pass below only counts, and records none
+WALK_FAULTS=""
+if [[ "$HIDDEN" == true ]]; then
+  WALK_FAULTS="$(mktemp)" || { emit_refusal_with_hint "error: could not make a scratch file for the walk" "retry once" "rhx globsafe --help"; exit 1; }
+  trap 'rm -f "$WALK_FAULTS"' EXIT
+fi
 FILES=()
 while IFS= read -r line; do
   FILES+=("$line")
 done < <(expand_all)
+
+# a walk that skipped a dir would return a partial list as if whole: halt, loud
+if [[ -n "$WALK_FAULTS" && -s "$WALK_FAULTS" ]]; then
+  WALK_FAULT_COUNT=$(wc -l < "$WALK_FAULTS")
+  WALK_FAULT_NOUN="dirs"
+  [[ "$WALK_FAULT_COUNT" -eq 1 ]] && WALK_FAULT_NOUN="dir"
+  emit_refusal_with_hint "error: could not enter $WALK_FAULT_COUNT $WALK_FAULT_NOUN under the pattern; the list would be partial
+$(sed 's/^/   dir: /' "$WALK_FAULTS")" \
+    "check each dir is readable, or narrow --path past it" \
+    "rhx globsafe --pattern '<glob>' --path <readable-dir> --hidden"
+  exit 1
+fi
 
 # the hidden files a wildcard skipped: re-expand under dotglob, keep what the
 # walk above did not return. literal mode expands naught, so it skips none
@@ -359,11 +428,13 @@ if [[ "$HIDDEN" != true && "$LITERAL" != true && "$OUTPUT_MODE" == "vibes" ]]; t
   declare -A FILES_SEEN=()
   for f in "${FILES[@]}"; do FILES_SEEN["$f"]=1; done
   shopt -s dotglob
+  PRUNED_DIRS=(.git node_modules .agent/.actors)
   while IFS= read -r line; do
     [[ -n "${FILES_SEEN[$line]:-}" ]] && continue
     HIDDEN_SKIPPED+=("$line")
   done < <(expand_all)
   shopt -u dotglob
+  PRUNED_DIRS=(.git)
 fi
 
 # sort files (disable glob to preserve brackets in filenames)
@@ -426,6 +497,9 @@ print_hidden_skips_hint() {
 }
 
 HIDDEN_COUNT=${#HIDDEN_SKIPPED[@]}
+# the count reads as words: "1 hidden path matches", "3 hidden paths match"
+HIDDEN_NOUN="paths"; HIDDEN_VERB="match"
+[[ "$HIDDEN_COUNT" -eq 1 ]] && { HIDDEN_NOUN="path"; HIDDEN_VERB="matches"; }
 
 if [[ "$OUTPUT_MODE" == "pipeable" ]]; then
   # pipeable mode: just file paths, no vibes
@@ -437,7 +511,7 @@ else
   if [[ $FILE_COUNT -eq 0 ]]; then
     print_globsafe_header "crickets..."
     if [[ "$HIDDEN_COUNT" -gt 0 ]]; then
-      print_tree_leaf "files: 0 — none in the walked trees, but $HIDDEN_COUNT hidden path(s) match"
+      print_tree_leaf "files: 0 — none in the walked trees, but at least $HIDDEN_COUNT hidden $HIDDEN_NOUN $HIDDEN_VERB"
       print_hidden_skips_hint
     else
       print_tree_leaf "files: 0"
@@ -464,9 +538,9 @@ else
     else
       print_tree_branch "files" "$FILE_COUNT"
     fi
-    # a partial answer says so beside its count
+    # a partial answer says so beside its count; a floor, since the count never walks the pruned dirs
     if [[ "$HIDDEN_COUNT" -gt 0 ]]; then
-      print_tree_branch "skipped" "$HIDDEN_COUNT hidden path(s) also match"
+      print_tree_branch "skipped" "at least $HIDDEN_COUNT hidden $HIDDEN_NOUN also $HIDDEN_VERB"
     fi
     print_tree_leaf "found"
 

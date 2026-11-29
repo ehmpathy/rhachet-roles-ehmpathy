@@ -952,6 +952,90 @@ describe('git.branch.rebase --unstaged (acceptance, built skill)', () => {
     });
   });
 
+  given(
+    '[journey14] a skip-worktree path with a local edit that main also changes',
+    () => {
+      // .why = git status shows a skip-worktree path clean, so a clone with a local
+      //        edit there (vision case=7) meets the rebase with no warn; the shipped
+      //        skill must set it aside, rebase, and put back the edit and its bit
+      const scene = useBeforeAll(async () => {
+        const setup = setupJourney({
+          conflict: false,
+          mainChangesPackageJson: true,
+          mainChangesLockfile: false,
+        });
+        git({
+          cwd: setup.workDir,
+          args: ['update-index', '--skip-worktree', 'package.json'],
+        });
+        fs.writeFileSync(
+          path.join(setup.workDir, 'package.json'),
+          '{ "version": "0.0.0-local" }\n',
+        );
+        return setup;
+      });
+      afterAll(() =>
+        fs.rmSync(scene.baseDir, { recursive: true, force: true }),
+      );
+
+      when('[t0] begin --mode apply, with no --unstaged choice', () => {
+        const result = useThen('it runs', async () =>
+          runRebase({
+            workDir: scene.workDir,
+            args: ['begin', '--mode', 'apply'],
+          }),
+        );
+        then(
+          'it refuses, exit 2, and names the clean-read path and why',
+          () => {
+            expect(result.status).toBe(2);
+            expect(result.stdout).toContain(
+              'a skip-worktree path below has a local edit; git status shows it clean',
+            );
+            expect(result.stdout).toContain('package.json');
+          },
+        );
+        then('the refusal render matches snapshot', () => {
+          expect(asStableOutput(result.stdout)).toMatchSnapshot();
+        });
+      });
+
+      when('[t1] begin --mode apply --unstaged ignore', () => {
+        const result = useThen('it runs', async () =>
+          runRebase({
+            workDir: scene.workDir,
+            args: ['begin', '--mode', 'apply', '--unstaged', 'ignore'],
+          }),
+        );
+        then('the rebase lands on main', () => {
+          expect(result.status).toBe(0);
+          expect(
+            git({ cwd: scene.workDir, args: ['show', 'HEAD:package.json'] }),
+          ).toBe(MAIN_PACKAGE_JSON);
+        });
+        then('the local edit comes back', () => {
+          expect(
+            readFile({ workDir: scene.workDir, file: 'package.json' }),
+          ).toBe('{ "version": "0.0.0-local" }\n');
+        });
+        then('the skip-worktree bit comes back', () => {
+          expect(
+            git({
+              cwd: scene.workDir,
+              args: ['ls-files', '-v', '--', 'package.json'],
+            }),
+          ).toBe('S package.json');
+        });
+        then('no set-aside dir remains, and the render is stable', () => {
+          expect(fs.existsSync(getStorePath({ workDir: scene.workDir }))).toBe(
+            false,
+          );
+          expect(asStableOutput(result.stdout)).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
   given('[journey13] each subcommand asked for --help', () => {
     // one when per subcommand: each help render ships in dist
     ['begin', 'continue', 'take', 'abort', 'lock'].forEach(

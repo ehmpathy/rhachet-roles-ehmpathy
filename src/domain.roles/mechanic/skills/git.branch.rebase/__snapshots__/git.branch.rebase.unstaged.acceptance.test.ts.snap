@@ -628,3 +628,56 @@ exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey1
       └─ rhx git.branch.rebase lock refresh
 "
 `;
+
+exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey14] a skip-worktree path with a local edit that main also changes when: [t0] begin --mode apply, with no --unstaged choice then: the refusal render matches snapshot 1`] = `
+"🐢 hold up dude...
+
+🐚 git.branch.rebase begin
+   └─ ✋ ConstraintError: unstaged changes found
+      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it: package.json
+      └─ files
+         ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.grove.json
+         ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.repo.json
+         └─ package.json
+
+🥥 did you know?
+   ├─ you can set them aside for the rebase; each is put back after
+   └─ rhx git.branch.rebase begin --mode apply --unstaged ignore
+"
+`;
+
+exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey14] a skip-worktree path with a local edit that main also changes when: [t1] begin --mode apply --unstaged ignore then: no set-aside dir remains, and the render is stable 1`] = `
+"🐢 righteous!
+
+🐚 git.branch.rebase begin --mode apply
+   ├─ rebase
+   │  ├─ target: origin/main
+   │  ├─ commits: 1 ✓
+   │  └─ status: clean
+   ├─ unstaged (set aside)
+   │  ├─ set aside, put back
+   │  │  ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.grove.json
+   │  │  ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.repo.json
+   │  │  └─ package.json
+   │  ├─ ⚠️ main also changed these paths; your held copy reverts main's change there
+   │  │  └─ package.json
+   │  └─ status: all put back
+   └─ git.output
+      ├─
+      │
+      │  From /tmp/TEST_REPO/origin
+      │   * branch            main       -> FETCH_HEAD
+      │  Rebasing (1/1)
+      │  Successfully rebased and updated refs/heads/feat/turtle.
+      │
+      └─
+
+🥥 did you know?
+   ├─ to take main's version of a path main also changed, check it out from HEAD
+   ├─ git diff -- package.json
+   └─ git checkout HEAD -- package.json
+
+🌊 ready to push
+   └─ rhx git.commit.push
+"
+`;
