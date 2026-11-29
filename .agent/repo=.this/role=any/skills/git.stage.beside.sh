@@ -47,8 +47,8 @@ BLOB=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skill|--repo|--role) shift 2 ;;
-    --path) FILE="${2:-}"; shift 2 ;;
-    --blob) BLOB="${2:-}"; shift 2 ;;
+    --path) FILE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --blob) BLOB="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --help|-h) echo "usage: git.stage.beside.sh begin|end --path <file> | repair --path <file> --blob <sha>"; exit 0 ;;
     begin|end|repair) VERB="$1"; shift ;;
     *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
@@ -57,9 +57,9 @@ done
 [[ -n "$VERB" ]] || { echo "✋ ConstraintError: verb must be begin, end, or repair" | emit_both; exit 2; }
 [[ -n "$FILE" ]] || { echo "✋ ConstraintError: --path <file> is required" | emit_both; exit 2; }
 
-REPO_ROOT=$(git rev-parse --show-toplevel)
+REPO_ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || { echo "✋ ConstraintError: not inside a git repo; run from the repo whose file you stage" | emit_both; exit 2; }
 cd "$REPO_ROOT"
-git ls-files --error-unmatch -- "$FILE" > /dev/null || { echo "✋ ConstraintError: $FILE is not tracked" | emit_both; exit 2; }
+git ls-files --error-unmatch -- "$FILE" > /dev/null 2>&1 || { echo "✋ ConstraintError: $FILE is not tracked" | emit_both; exit 2; }
 SLUG=$(printf '%s' "$FILE" | tr '/' '_')
 GIT_DIR_ABS=$(git rev-parse --absolute-git-dir)
 LOCAL_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.local"
@@ -72,7 +72,7 @@ echo "   ├─ path: $FILE"
 # repair: set a stuck index entry to a known blob
 if [[ "$VERB" == "repair" ]]; then
   [[ "$BLOB" =~ ^[0-9a-f]{40}$ ]] || { echo "   └─ ✋ ConstraintError: --blob <sha> is required, 40 hex chars" | emit_both; exit 2; }
-  git cat-file -e "$BLOB" || { echo "   └─ ✋ ConstraintError: blob $BLOB is absent" | emit_both; exit 2; }
+  git cat-file -e "$BLOB" 2> /dev/null || { echo "   └─ ✋ ConstraintError: blob $BLOB is absent" | emit_both; exit 2; }
   git update-index --force-remove -- "$FILE"
   git update-index --add --cacheinfo "100644,$BLOB,$FILE"
   echo "   └─ index entry set to ${BLOB:0:8}"

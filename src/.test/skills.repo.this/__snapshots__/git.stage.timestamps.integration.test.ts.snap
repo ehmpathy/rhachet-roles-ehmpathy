@@ -1,0 +1,99 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.stage.timestamps.sh given: [case1] a staged file with a clock stamp, under the real hook when: [t0] the skill runs in plan then: it names the file and line of the hit, exit 2 1`] = `
+"🐢 timestamps in the staged files
+
+🐚 git.stage.timestamps
+   ├─ hits: 1
+   ├─ mode: plan
+   └─ each
+      └─ reef.md:2:observed [timestamp]
+
+🥥 did you know?
+   └─ rhx git.stage.timestamps --mode apply   # mask each bare clock, re-stage
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case2] a staged file with no clock, under the real hook when: [t0] the skill runs in plan then: it reports clean, exit 0 1`] = `
+"🐢 timestamps in the staged files
+
+🐚 git.stage.timestamps
+   └─ clean; the hook will pass
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case3] a hook whose pattern lines no longer start at column 0 when: [t0] the skill runs on a staged stamp then: it halts as a malfunction on both streams, exit 1, never a clean scan 1`] = `
+"💥 MalfunctionError: .husky/check.timestamps.sh no longer declares TIMESTAMP_PATTERN and DURATION_PATTERN at line start; fix the read above to match the hook
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case4] a staged file whose blob git cannot read when: [t0] the skill runs in plan then: it halts as a malfunction on both streams, exit 1, never a clean scan 1`] = `
+"💥 MalfunctionError: could not read the staged blob of reef.md
+   └─ git said: fatal: bad object :reef.md
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t0] an unknown argument then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: unknown argument: --reef (see --help)
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t1] a bad --mode then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: --mode must be plan or apply
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t2] a bare --mode then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: --mode must be plan or apply
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t3] a repo with no hook then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh absent; naught to read the pattern from
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t4] apply on a hit file with an unstaged edit then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 timestamps in the staged files
+
+🐚 git.stage.timestamps
+   ├─ hits: 1
+   ├─ mode: apply
+   └─ each
+      └─ reef.md:1:meet at [clock]
+
+✋ ConstraintError: reef.md has an unstaged edit; stage or drop it, then rerun
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case5] each refusal a caller can meet when: [t5] apply on a stamp form past the bare-clock mask then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 timestamps in the staged files
+
+🐚 git.stage.timestamps
+   ├─ hits: 1
+   ├─ mode: apply
+   └─ each
+      └─ reef.md:1:observed [timestamp]
+   ✋ still a hit: reef.md
+
+✋ ConstraintError: 1 file(s) contain a stamp form past the bare-clock mask; mask by hand as [timestamp]
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case6] a staged file with a bare clock when: [t0] the skill runs in apply then: it masks the clock, re-stages it, and reports the hook will pass, exit 0 1`] = `
+"🐢 timestamps in the staged files
+
+🐚 git.stage.timestamps
+   ├─ hits: 1
+   ├─ mode: apply
+   └─ each
+      └─ reef.md:1:meet at [clock] by the pier
+
+🐢 masked 1 file(s); the hook will pass
+"
+`;
+
+exports[`git.stage.timestamps.sh given: [case7] a cwd outside a git repo when: [t0] the skill runs then: it refuses, exit 2, and names the fix, never a raw git fatal 1`] = `
+"✋ ConstraintError: not inside a git repo; run from the repo whose staged files you scan
+"
+`;

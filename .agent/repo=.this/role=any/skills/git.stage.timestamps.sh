@@ -40,13 +40,13 @@ MODE="plan"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skill|--repo|--role) shift 2 ;;
-    --mode) MODE="${2:-}"; shift 2 ;;
+    --mode) MODE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --help|-h) echo "usage: git.stage.timestamps.sh [--mode plan|apply]"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
   esac
 done
 
-REPO_ROOT=$(git rev-parse --show-toplevel)
+REPO_ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || { echo "✋ ConstraintError: not inside a git repo; run from the repo whose staged files you scan" | emit_both; exit 2; }
 cd "$REPO_ROOT"
 HOOK=".husky/check.timestamps.sh"
 [[ -f "$HOOK" ]] || { echo "✋ ConstraintError: $HOOK absent; naught to read the pattern from" | emit_both; exit 2; }
@@ -86,7 +86,7 @@ get_all_hits_in() {
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | emit_both; exit 2; }
 
 HITS=0
-OUT=""
+HIT_LINES=()
 HIT_FILES=()
 while IFS= read -r file; do
   [[ -n "$file" ]] || continue
@@ -97,7 +97,7 @@ while IFS= read -r file; do
   HIT_FILES+=("$file")
   while IFS= read -r m; do
     HITS=$((HITS + 1))
-    OUT+="      ├─ $file:${m:0:160}"$'\n'
+    HIT_LINES+=("$file:${m:0:160}")
   done <<< "$matches"
 done < <(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM)
 
@@ -111,7 +111,12 @@ fi
 echo "   ├─ hits: $HITS"
 echo "   ├─ mode: $MODE"
 echo "   └─ each"
-printf '%s' "$OUT"
+# the last hit closes the branch
+for i in "${!HIT_LINES[@]}"; do
+  glyph="├─"
+  [[ $i -eq $((HITS - 1)) ]] && glyph="└─"
+  echo "      $glyph ${HIT_LINES[i]}"
+done
 
 # plan stops here
 if [[ "$MODE" == "plan" ]]; then
@@ -124,6 +129,7 @@ fi
 # refuse a hit file with an unstaged edit
 for file in "${HIT_FILES[@]}"; do
   if ! git diff --quiet -- "$file"; then
+    echo ""
     echo "✋ ConstraintError: $file has an unstaged edit; stage or drop it, then rerun" | emit_both
     exit 2
   fi

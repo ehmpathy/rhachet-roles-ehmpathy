@@ -101,6 +101,9 @@ done
 # gate 2: repo
 ######################################################################
 REPO_ROOT=$(get_repo_root 2>&1) || refuse_malfunction "$ROOT_LABEL" "git could not read the repo root" "$REPO_ROOT"
+# the meter lives in the repo; outside one, the path would sit at the filesystem root
+[[ -n "$REPO_ROOT" ]] || refuse_constraint "$ROOT_LABEL" "not inside a git repo" \
+  "run from inside the repo whose grants you $COMMAND"
 METER_FILE=$(get_patch_uses_meter_file "$REPO_ROOT")
 METER_REL=$(as_rel_to_root "$METER_FILE" "$REPO_ROOT")
 

@@ -464,7 +464,10 @@ describe('git.repo.chmod', () => {
       // the line that proves the carve-out was taken, and into which main worktree
       const viaLine = `├─ via:  .agent/repo=.this, into the main worktree ${main} (same git common dir)`;
       const asSnap = (text: string): string =>
-        asMasked({ text, dirs: { main, worktree, outside } });
+        asMasked({
+          text,
+          dirs: { main, worktree, outside, foreign, worktreeFar },
+        });
 
       when('[t0] plan on a role skill through the link', () => {
         then(
@@ -525,6 +528,7 @@ describe('git.repo.chmod', () => {
             expect(res.stdout).toContain('outside');
             expect(res.stdout).not.toContain('via:');
             expect(modeOf({ path: live })).toBe(0o644);
+            expect(asSnap(res.stdout)).toMatchSnapshot();
           },
         );
       });
@@ -538,6 +542,7 @@ describe('git.repo.chmod', () => {
           expect(res.status).toBe(2);
           expect(res.stdout).toContain('outside');
           expect(modeOf({ path: foreignFile })).toBe(0o644);
+          expect(asSnap(res.stdout)).toMatchSnapshot();
         });
       });
 
@@ -568,6 +573,7 @@ describe('git.repo.chmod', () => {
               expect(res.status).toBe(2);
               expect(res.stdout).toContain('outside');
               expect(modeOf({ path: live })).toBe(0o644);
+              expect(asSnap(res.stdout)).toMatchSnapshot();
             },
           );
         },
@@ -589,6 +595,7 @@ describe('git.repo.chmod', () => {
           expect(res.status).toBe(2);
           expect(res.stdout).toContain('symlink');
           expect(modeOf({ path: outsideFile })).toBe(0o644);
+          expect(asSnap(res.stdout)).toMatchSnapshot();
         });
       });
 
@@ -607,6 +614,7 @@ describe('git.repo.chmod', () => {
           });
           expect(res.status).toBe(2);
           expect(res.stdout).toContain('directory');
+          expect(asSnap(res.stdout)).toMatchSnapshot();
         });
       });
     },

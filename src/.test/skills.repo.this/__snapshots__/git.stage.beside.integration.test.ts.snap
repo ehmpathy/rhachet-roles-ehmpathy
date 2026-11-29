@@ -1,0 +1,108 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.stage.beside.sh given: [case1] a tracked file with a box-local edit when: [t0] begin, an edit to the committed copy, then end then: begin exposes the committed copy 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside begin
+   ├─ path: reef.md
+   ├─ saved: the local copy
+   └─ next: edit the committed copy, then run end
+"
+`;
+
+exports[`git.stage.beside.sh given: [case1] a tracked file with a box-local edit when: [t0] begin, an edit to the committed copy, then end then: the index has the edit alone 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside end
+   ├─ path: reef.md
+   ├─ staged: 1/1 lines (+/-)
+   └─ worktree = the local copy + the edit (the local copy wins an overlap); index = the staged edit
+"
+`;
+
+exports[`git.stage.beside.sh given: [case2] a local copy that git merge-file cannot read when: [t0] end runs then: it halts as a malfunction on both streams, exit 1 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside end
+   ├─ path: reef.md
+   ├─ staged: 1/1 lines (+/-)
+   └─ 💥 MalfunctionError: git merge-file could not rebuild the worktree copy
+      ├─ git said: error: Could not open <repo>/.git/stage.beside.reef.md.local: Permission denied
+      └─ the local copy is kept at <repo>/.git/stage.beside.reef.md.local; the index has the staged edit
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a bare --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: --path <file> is required
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a begin on a file with staged changes then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside begin
+   ├─ path: kelp.md
+   └─ ✋ ConstraintError: kelp.md has staged changes; commit or unstage them first
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a cwd outside a git repo then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: not inside a git repo; run from the repo whose file you stage
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a repair with an absent blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside repair
+   ├─ path: reef.md
+   └─ ✋ ConstraintError: blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is absent
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a repair with no blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside repair
+   ├─ path: reef.md
+   └─ ✋ ConstraintError: --blob <sha> is required, 40 hex chars
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a second begin while one is open then: it refuses, exit 2, and names end as the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside begin
+   ├─ path: reef.md
+   └─ ✋ ConstraintError: a begin is already open; run end first
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an end with no begin open then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside end
+   ├─ path: reef.md
+   └─ ✋ ConstraintError: no begin is open for reef.md
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an unknown argument then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: unknown argument: --reef (see --help)
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an untracked file then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: drift.md is not tracked
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] no --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: --path <file> is required
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] no verb then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: verb must be begin, end, or repair
+"
+`;

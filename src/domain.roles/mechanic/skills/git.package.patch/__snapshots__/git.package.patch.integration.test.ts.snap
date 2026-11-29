@@ -1034,6 +1034,17 @@ exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb ref
 "
 `;
 
+exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t0] the cwd is not inside a git repo then: uses get and uses block are refused, and no meter path is shown 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: not inside a git repo
+
+🥥 did you know?
+   └─ run from inside the repo whose grants you get
+"
+`;
+
 exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t1] the git root holds no package.json then: set (open) is refused 1`] = `
 "🐢 bummer dude...
 
@@ -1621,6 +1632,19 @@ exports[`git.package.patch.sh given: [case11] an installed is-number@7.0.0 with 
 "
 `;
 
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t0] a clone asks to allow it then: it is refused, and no meter is written 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses allow
+   ├─ ✋ ConstraintError: no terminal on this command
+   └─ only a sponsor at a real terminal may run this
+
+🥥 did you know?
+   ├─ a sponsor runs it from their own terminal
+   └─ rhx git.package.patch.uses allow
+"
+`;
+
 exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t1] set (open) names it with no grant then: it is refused with the upstream and the grant as the fix 1`] = `
 "🐢 bummer dude...
 
@@ -1632,6 +1656,43 @@ exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhr
    ├─ rhx radio.task.push --via gh.issues --into ehmpathy/rhachet-roles-bhrain --title '<title>' --description @stdin
    ├─ or a human admits it to an in-tree patch, at their own terminal:
    └─ rhx git.package.patch.uses allow --package rhachet-roles-bhrain --why '<why>'
+"
+`;
+
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t3] a human allows it with no --why then: it is refused, and no meter is written 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: --why is required; a grant carries its reason on record
+
+🥥 did you know?
+   └─ rhx git.package.patch.uses allow --package rhachet-roles-bhrain --why '<why>'
+"
+`;
+
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t4] a human allows it with a version then: it is refused; a grant names the package bare 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   ├─ ✋ ConstraintError: --package names a package bare; a grant covers every version
+   └─ given: rhachet-roles-bhrain@1.0.0
+
+🥥 did you know?
+   ├─ drop the version
+   └─ rhx git.package.patch.uses allow --package rhachet-roles-bhrain
+"
+`;
+
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t5] a human allows an ungated package then: it is refused; the package needs no grant 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   ├─ ✋ ConstraintError: is-number is not gated, so it needs no grant
+   └─ gated: rhachet, rhachet-roles-bhrain, rhachet-roles-bhuild, rhachet-roles-ehmpathy
+
+🥥 did you know?
+   ├─ patch it direct
+   └─ rhx git.package.patch set --package is-number
 "
 `;
 
@@ -1691,6 +1752,20 @@ exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhr
 "
 `;
 
+exports[`git.package.patch.sh given: [case13] a gated package (rhachet-roles-bhrain) on disk when: [t10] the meter is not json then: set (open) fails loud as a malfunction, never as "no grant" 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   ├─ 💥 MalfunctionError: the grant meter .meter/git.package.patch.uses.jsonc cannot be read
+   └─ detail
+         jq: parse error: Invalid numeric literal at line 1, column 7
+
+🥥 did you know?
+   ├─ a human repairs or removes the meter, then grants again
+   └─ rhx git.package.patch.uses allow --package rhachet-roles-bhrain --why '<why>'
+"
+`;
+
 exports[`git.package.patch.sh given: [case14] a sealed patch on is-number@7.0.0, whose installed copy then gets an edit in place when: [t0] the installed copy carries an edit its patch lacks then: the render matches its snapshot 1`] = `
 "🐢 bummer dude...
 
@@ -1703,5 +1778,165 @@ exports[`git.package.patch.sh given: [case14] a sealed patch on is-number@7.0.0,
 🥥 did you know?
    ├─ seal the edit into its patch first: open an edit dir, carry the edit in, then seal it
    └─ rhx git.package.patch set --package is-number@7.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del help then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.patch del
+   ├─ usage
+   │  └─ rhx git.package.patch del --package <name>[@<version>] [--mode plan|apply]
+   ├─ flags
+   │  ├─ --package   (required) the dependency whose patch to retire; add @<version> when several are patched
+   │  └─ --mode      (optional) plan (default) previews; apply retires
+   └─ examples
+      ├─ rhx git.package.patch del --package is-number --mode apply
+      └─ rhx git.package.patch del --package is-number@6.0.0 --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del in a git root with no package.json then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: the git root holds no package.json
+
+🥥 did you know?
+   └─ retire a patch from a repo whose root holds package.json
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del outside a git repo then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: not inside a git repo
+
+🥥 did you know?
+   └─ run from inside the repo whose patch you retire
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with a bad --mode then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: --mode must be plan or apply
+
+🥥 did you know?
+   ├─ use --mode plan to preview, --mode apply to retire
+   └─ rhx git.package.patch del --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with an invalid package name then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   ├─ ✋ ConstraintError: --package is not a valid package name
+   └─ given: Not A Name
+
+🥥 did you know?
+   ├─ name a package as npm does: <name> or @<scope>/<name>
+   └─ rhx git.package.patch del --package <name> --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with an unknown flag then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: unknown flag --reef
+
+🥥 did you know?
+   ├─ drop --reef; this verb retires a patch in the current tree only (flags: --package, --mode)
+   └─ rhx git.package.patch del --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: --package is required
+
+🥥 did you know?
+   └─ rhx git.package.patch del --package <name> --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses allow with a two-line --why then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: --why spans several lines; a grant needs one
+
+🥥 did you know?
+   └─ rhx git.package.patch.uses allow --package rhachet --why '<one line>'
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses allow with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: --package is required
+
+🥥 did you know?
+   ├─ name one of the gated packages: rhachet, rhachet-roles-bhrain, rhachet-roles-bhuild, rhachet-roles-ehmpathy
+   └─ rhx git.package.patch.uses allow --package <name> --why '<why>'
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses get with a flag then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: get takes no flags
+
+🥥 did you know?
+   └─ rhx git.package.patch.uses get
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses help then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.patch.uses
+   ├─ subcommands
+   │  ├─ get     list the gated packages and each grant
+   │  ├─ allow   admit a gated package to an in-tree patch (human only)
+   │  └─ block   withdraw a grant (human only)
+   ├─ gated packages
+   │  └─ rhachet, rhachet-roles-bhrain, rhachet-roles-bhuild, rhachet-roles-ehmpathy
+   └─ examples
+      ├─ rhx git.package.patch.uses get
+      ├─ rhx git.package.patch.uses allow --package rhachet --why 'hold the stop hook quiet until rhachet#580 ships'
+      └─ rhx git.package.patch.uses block --package rhachet
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses with an unknown argument then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: unknown argument: --reef
+
+🥥 did you know?
+   ├─ use one of: get, allow, block (flags: --package, --why)
+   └─ rhx git.package.patch.uses help
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses with no subcommand then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: subcommand required
+
+🥥 did you know?
+   ├─ use one of: get, allow, block
+   └─ rhx git.package.patch.uses get
 "
 `;

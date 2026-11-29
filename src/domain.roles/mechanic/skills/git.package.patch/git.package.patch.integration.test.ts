@@ -2054,6 +2054,33 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toContain('not inside a git repo');
         expectStableSnapshot({ result, dir: scene.outside });
       });
+
+      then(
+        'uses get and uses block are refused, and no meter path is shown',
+        () => {
+          const usesPath = path.join(__dirname, 'git.package.patch.uses.sh');
+          const resultGet = runSkill({
+            cwd: scene.outside,
+            executable: usesPath,
+            args: ['get'],
+          });
+          const resultBlock = runSkill({
+            cwd: scene.outside,
+            executable: usesPath,
+            args: ['block', '--package', 'rhachet'],
+            env: { __I_AM_HUMAN: 'true' },
+          });
+          expect({
+            get: resultGet.exitCode,
+            block: resultBlock.exitCode,
+          }).toEqual({ get: 2, block: 2 });
+          expect(resultGet.stdout).toContain('not inside a git repo');
+          expect(resultGet.stdout).not.toContain('/.meter');
+          expect(resultBlock.stdout).toContain('not inside a git repo');
+          expect(resultBlock.stdout).not.toContain('MalfunctionError');
+          expectStableSnapshot({ result: resultGet, dir: scene.outside });
+        },
+      );
     });
 
     when('[t1] the git root holds no package.json', () => {
@@ -3853,6 +3880,7 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toContain('ConstraintError');
         expect(result.stdout).not.toContain('MalfunctionError');
         expect(fs.existsSync(scene.meter)).toEqual(false);
+        expectStableSnapshot({ result, dir: scene.dir });
       });
     });
 
@@ -3905,6 +3933,7 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toContain('--why is required');
         expect(result.exitCode).toEqual(2);
         expect(fs.existsSync(scene.meter)).toEqual(false);
+        expectStableSnapshot({ result, dir: scene.dir });
       });
     });
 
@@ -3919,6 +3948,7 @@ describe('git.package.patch.sh', () => {
         expect(result.exitCode).toEqual(2);
         expect(result.stdout).toContain('--package names a package bare');
         expect(fs.existsSync(scene.meter)).toEqual(false);
+        expectStableSnapshot({ result, dir: scene.dir });
       });
     });
 
@@ -3934,6 +3964,7 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toContain(
           'is-number is not gated, so it needs no grant',
         );
+        expectStableSnapshot({ result, dir: scene.dir });
       });
     });
 
@@ -4025,6 +4056,7 @@ describe('git.package.patch.sh', () => {
           expect(result.stdout).toContain(
             '💥 MalfunctionError: the grant meter .meter/git.package.patch.uses.jsonc cannot be read',
           );
+          expectStableSnapshot({ result, dir: scene.dir });
         },
       );
     });
@@ -4208,4 +4240,148 @@ describe('git.package.patch.sh', () => {
       );
     },
   );
+
+  given('[case15] each argument and shape refusal of uses and del', () => {
+    const USES_PATH = path.join(__dirname, 'git.package.patch.uses.sh');
+    const scene = useBeforeAll(async () => ({
+      repo: genOnDiskRepo({ slug: 'git-package-patch-refusals' }),
+      outside: genTempDir({
+        slug: 'git-package-patch-refusals-out',
+        git: false,
+      }),
+      bare: genTempDir({ slug: 'git-package-patch-refusals-bare', git: true }),
+    }));
+    const CASES: {
+      title: string;
+      cwd: 'repo' | 'outside' | 'bare';
+      uses: boolean;
+      args: string[];
+      exitCode: number;
+      expected: string;
+    }[] = [
+      {
+        title: 'uses with an unknown argument',
+        cwd: 'repo',
+        uses: true,
+        args: ['get', '--reef'],
+        exitCode: 2,
+        expected: 'unknown argument: --reef',
+      },
+      {
+        title: 'uses with no subcommand',
+        cwd: 'repo',
+        uses: true,
+        args: [],
+        exitCode: 2,
+        expected: 'subcommand required',
+      },
+      {
+        title: 'uses get with a flag',
+        cwd: 'repo',
+        uses: true,
+        args: ['get', '--package', 'rhachet'],
+        exitCode: 2,
+        expected: 'get takes no flags',
+      },
+      {
+        title: 'uses allow with no --package',
+        cwd: 'repo',
+        uses: true,
+        args: ['allow', '--why', 'a reason'],
+        exitCode: 2,
+        expected: '--package is required',
+      },
+      {
+        title: 'uses allow with a two-line --why',
+        cwd: 'repo',
+        uses: true,
+        args: ['allow', '--package', 'rhachet', '--why', 'one\ntwo'],
+        exitCode: 2,
+        expected: '--why spans several lines',
+      },
+      {
+        title: 'uses help',
+        cwd: 'repo',
+        uses: true,
+        args: ['help'],
+        exitCode: 0,
+        expected: 'gated packages',
+      },
+      {
+        title: 'del help',
+        cwd: 'repo',
+        uses: false,
+        args: ['del', '--help'],
+        exitCode: 0,
+        expected: 'heres the wave',
+      },
+      {
+        title: 'del with an unknown flag',
+        cwd: 'repo',
+        uses: false,
+        args: ['del', '--package', 'is-number', '--reef'],
+        exitCode: 2,
+        expected: 'unknown flag --reef',
+      },
+      {
+        title: 'del with no --package',
+        cwd: 'repo',
+        uses: false,
+        args: ['del'],
+        exitCode: 2,
+        expected: '--package is required',
+      },
+      {
+        title: 'del with a bad --mode',
+        cwd: 'repo',
+        uses: false,
+        args: ['del', '--package', 'is-number', '--mode', 'reef'],
+        exitCode: 2,
+        expected: '--mode must be plan or apply',
+      },
+      {
+        title: 'del with an invalid package name',
+        cwd: 'repo',
+        uses: false,
+        args: ['del', '--package', 'Not A Name'],
+        exitCode: 2,
+        expected: '--package is not a valid package name',
+      },
+      {
+        title: 'del outside a git repo',
+        cwd: 'outside',
+        uses: false,
+        args: ['del', '--package', 'is-number'],
+        exitCode: 2,
+        expected: 'not inside a git repo',
+      },
+      {
+        title: 'del in a git root with no package.json',
+        cwd: 'bare',
+        uses: false,
+        args: ['del', '--package', 'is-number'],
+        exitCode: 2,
+        expected: 'the git root holds no package.json',
+      },
+    ];
+    CASES.forEach((thisCase) =>
+      when(`[t] ${thisCase.title}`, () => {
+        then(
+          'it renders its message, with the expected exit, and snaps',
+          () => {
+            const dir = scene[thisCase.cwd];
+            const result = runSkill({
+              cwd: dir,
+              args: thisCase.args,
+              env: { __I_AM_HUMAN: 'true' },
+              ...(thisCase.uses ? { executable: USES_PATH } : {}),
+            });
+            expect(result.stdout).toContain(thisCase.expected);
+            expect(result.exitCode).toEqual(thisCase.exitCode);
+            expectStableSnapshot({ result, dir });
+          },
+        );
+      }),
+    );
+  });
 });

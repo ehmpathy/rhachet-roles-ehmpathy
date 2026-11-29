@@ -255,6 +255,70 @@ exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links 
 "
 `;
 
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t2] the .agent/repo=.this link points into a foreign repo then: it refuses, exit 2, and leaves the foreign file as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=.this/role=director/skills/tool.sh
+      └─ repo root: <worktreeFar>; path: <foreign>/.agent/repo=.this/role=director/skills/tool.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t3] a link of another name points into the same main worktree then: it refuses, exit 2: only the .agent/repo=.this link is admitted 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=other/role=director/skills/tool.sh
+      └─ repo root: <worktree>; path: <main>/.agent/repo=.this/role=director/skills/tool.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t4] a symlink behind the link escapes the main worktree then: it refuses, exit 2, and leaves the target as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: symlink resolves outside the repo: .agent/repo=.this/role=director/skills/esc.sh
+      └─ repo root: <worktree>; target: <outside>/far.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root, or the symlink's in-repo target
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t5] a directory through the link then: it refuses, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is a directory: .agent/repo=.this/role=director/skills/adir
+
+🥥 did you know?
+   ├─ name one file; a directory's mode is not moved here
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t6] the path through the link has a \`..\` segment then: it refuses, exit 2: the lexical path must sit under the link with no \`..\` 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is outside the repo root: .agent/repo=.this/role=director/skills/../skills/tool.sh
+      └─ repo root: <worktree>; path: <main>/.agent/repo=.this/role=director/skills/tool.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
 exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t1] a chmod that claims success but keeps no write then: the read-back names the gap as a malfunction on both streams, exit 1 1`] = `
 "🐢 sweet
 
