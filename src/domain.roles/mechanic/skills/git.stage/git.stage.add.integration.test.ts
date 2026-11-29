@@ -645,41 +645,56 @@ describe('git.stage.add.sh', () => {
   // .why = the guard read an absent path as a typo, so a removed tracked file could be staged
   //        only via its parent dir, which swept every other change under it into the stage
   given('[case12] a tracked file removed from disk', () => {
-    when('[t0] the removed path is staged by name, beside an unrelated edit', () => {
-      then('the deletion alone is staged; the unrelated edit stays unstaged', () => {
-        const tempDir = genTempDir({ slug: 'git-stage-add-test', git: true });
-        configureTestGitUser({ cwd: tempDir });
-        const git = (gitArgs: string[]) =>
-          spawnSync('git', gitArgs, { cwd: tempDir, encoding: 'utf-8' });
-        fs.mkdirSync(path.join(tempDir, 'reef'), { recursive: true });
-        fs.writeFileSync(path.join(tempDir, 'reef', 'wave.ts'), 'swell\n');
-        fs.writeFileSync(path.join(tempDir, 'reef', 'tide.ts'), 'low\n');
-        git(['add', 'reef']);
-        git(['commit', '-q', '-m', 'add reef']);
-        fs.rmSync(path.join(tempDir, 'reef', 'wave.ts'));
-        fs.writeFileSync(path.join(tempDir, 'reef', 'tide.ts'), 'high\n');
-        const meterDir = path.join(tempDir, '.meter');
-        fs.mkdirSync(meterDir, { recursive: true });
-        fs.writeFileSync(
-          path.join(meterDir, 'git.commit.uses.jsonc'),
-          JSON.stringify({ uses: 5, push: 'allow', stage: 'allow' }, null, 2),
-        );
-        const tempHome = genTempDir({ slug: 'git-stage-home', git: false });
-        const result = spawnSync('bash', [scriptPath, 'reef/wave.ts'], {
-          cwd: tempDir,
-          encoding: 'utf-8' as const, // node api requires this exact string
-          stdio: ['pipe', 'pipe', 'pipe'],
-          env: { ...process.env, HOME: tempHome },
-        });
+    when(
+      '[t0] the removed path is staged by name, beside an unrelated edit',
+      () => {
+        then(
+          'the deletion alone is staged; the unrelated edit stays unstaged',
+          () => {
+            const tempDir = genTempDir({
+              slug: 'git-stage-add-test',
+              git: true,
+            });
+            configureTestGitUser({ cwd: tempDir });
+            const git = (gitArgs: string[]) =>
+              spawnSync('git', gitArgs, { cwd: tempDir, encoding: 'utf-8' });
+            fs.mkdirSync(path.join(tempDir, 'reef'), { recursive: true });
+            fs.writeFileSync(path.join(tempDir, 'reef', 'wave.ts'), 'swell\n');
+            fs.writeFileSync(path.join(tempDir, 'reef', 'tide.ts'), 'low\n');
+            git(['add', 'reef']);
+            git(['commit', '-q', '-m', 'add reef']);
+            fs.rmSync(path.join(tempDir, 'reef', 'wave.ts'));
+            fs.writeFileSync(path.join(tempDir, 'reef', 'tide.ts'), 'high\n');
+            const meterDir = path.join(tempDir, '.meter');
+            fs.mkdirSync(meterDir, { recursive: true });
+            fs.writeFileSync(
+              path.join(meterDir, 'git.commit.uses.jsonc'),
+              JSON.stringify(
+                { uses: 5, push: 'allow', stage: 'allow' },
+                null,
+                2,
+              ),
+            );
+            const tempHome = genTempDir({ slug: 'git-stage-home', git: false });
+            const result = spawnSync('bash', [scriptPath, 'reef/wave.ts'], {
+              cwd: tempDir,
+              encoding: 'utf-8' as const, // node api requires this exact string
+              stdio: ['pipe', 'pipe', 'pipe'],
+              env: { ...process.env, HOME: tempHome },
+            });
 
-        expect(result.status).toBe(0);
-        expect(result.stdout).toContain('staged: reef/wave.ts');
-        expect(git(['diff', '--cached', '--name-status']).stdout).toEqual(
-          'D\treef/wave.ts\n',
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('staged: reef/wave.ts');
+            expect(git(['diff', '--cached', '--name-status']).stdout).toEqual(
+              'D\treef/wave.ts\n',
+            );
+            expect(git(['diff', '--name-only']).stdout).toEqual(
+              'reef/tide.ts\n',
+            );
+          },
         );
-        expect(git(['diff', '--name-only']).stdout).toEqual('reef/tide.ts\n');
-      });
-    });
+      },
+    );
 
     when('[t1] a path neither on disk nor tracked', () => {
       then('it is still refused as not found', () => {
@@ -689,7 +704,9 @@ describe('git.stage.add.sh', () => {
           meterState: { uses: 5, held: true },
         });
         expect(result.exitCode).toBe(2);
-        expect(result.stdout).toContain('ConstraintError: file not found: reef/absent.ts');
+        expect(result.stdout).toContain(
+          'ConstraintError: file not found: reef/absent.ts',
+        );
       });
     });
   });
