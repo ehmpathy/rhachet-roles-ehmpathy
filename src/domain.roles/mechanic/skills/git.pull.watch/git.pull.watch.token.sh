@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = read the github token from keyrack, for the daemon: the ehmpath
-#         seaturtle token, else the grove's ambient machine token
+# .what = read the github token for the daemon: the ehmpath seaturtle token,
+#         else the grove's ambient machine token, else the box's own gh login
 #
-# .why  = the daemon reads github only with a keyrack token, never the human
-#         login (F11); a grove with no seaturtle token still holds one machine
-#         token for every clone (@all.prep.GITHUB_TOKEN), so the daemon reads
-#         with it rather than pause. the read lives in its own file so a test
-#         can drive it against the real keyrack, with no daemon loop around it
+# .why  = a keyrack token wins where one is granted; a grove with no seaturtle
+#         token still holds one machine token for every clone
+#         (@all.prep.GITHUB_TOKEN). the watch only reads github, so where keyrack
+#         grants neither, the box's gh login serves rather than a pause (S7). the
+#         read lives in its own file so a test can drive it against the real
+#         keyrack, with no daemon loop around it
 #
 # usage:
 #   source "$SKILL_DIR/git.pull.watch.operations.sh"
 #   source "$SKILL_DIR/git.pull.watch.token.sh"
 #   get_watch_token "$repo_root"           # the seaturtle token
 #   get_watch_token_ambient "$repo_root"   # the grove token; returns 1 if not granted
+#   get_watch_token_login                  # the box's gh login; returns 1 if none
 #
 # guarantee:
 #   - WATCH_TOKEN_STATUS is one of granted | locked | absent | blocked | fault
-#   - WATCH_TOKEN_SOURCE names the key a grant came from: seaturtle | ambient
+#   - WATCH_TOKEN_SOURCE names where a grant came from: seaturtle | ambient | login
 #   - a reply that does not parse, or a grant with no secret, reads fault
 #   - bounded at 30s per read; get_watch_token always returns 0, so a caller
 #     branches on the status
@@ -25,7 +27,7 @@
 
 # token of this tick: WATCH_TOKEN, WATCH_TOKEN_STATUS (granted|locked|absent|blocked|fault),
 # WATCH_TOKEN_FAULT, the cause of a fault (keyrack's last stderr line), and
-# WATCH_TOKEN_SOURCE, the key a grant came from (seaturtle|ambient)
+# WATCH_TOKEN_SOURCE, where a grant came from (seaturtle|ambient|login)
 WATCH_TOKEN=""
 WATCH_TOKEN_STATUS=""
 WATCH_TOKEN_FAULT=""
@@ -125,7 +127,7 @@ WATCH_TOKEN_SLUG_AMBIENT="@all.prep.GITHUB_TOKEN"
 
 # .what = read the grove's ambient machine token; on a grant, it becomes the token
 # .why  = where the seaturtle token is absent, locked, or blocked, the machine token
-#         every clone of the grove shares still reads github; never the human login (F11)
+#         every clone of the grove shares still reads github
 # .note = returns 1 and leaves the token state as it was, where not granted, so the
 #         pause still names the seaturtle fix
 get_watch_token_ambient() {
@@ -147,5 +149,22 @@ get_watch_token_ambient() {
   WATCH_TOKEN_STATUS="granted"
   WATCH_TOKEN_FAULT=""
   WATCH_TOKEN_SOURCE="ambient"
+  return 0
+}
+
+# .what = read the box's own gh login; on a grant, it becomes the token
+# .why  = the watch only reads github, so where keyrack grants neither key, the gh auth
+#         the box already holds serves rather than a pause (S7). a keyrack token still
+#         wins: this read runs only after both keyrack reads come back without a grant
+# .note = returns 1 and leaves the token state as it was, where gh holds no login,
+#         so the pause still names the seaturtle fix
+get_watch_token_login() {
+  local secret
+  secret="$(run_watch_bounded 30 gh auth token 2>/dev/null)" || return 1
+  [[ -n "$secret" ]] || return 1
+  WATCH_TOKEN="$secret"
+  WATCH_TOKEN_STATUS="granted"
+  WATCH_TOKEN_FAULT=""
+  WATCH_TOKEN_SOURCE="login"
   return 0
 }

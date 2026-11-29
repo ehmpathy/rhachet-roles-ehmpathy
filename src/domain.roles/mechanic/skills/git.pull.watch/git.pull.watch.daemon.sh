@@ -15,9 +15,9 @@
 #   - at boot, exits if another live daemon of its key holds the pid record (F1)
 #   - runs from its own copy, cwd in the state dir; reads no spawner file (F10)
 #   - exits once it holds zero watches, under the lock (F3)
-#   - reads github with a keyrack token only: the ehmpath seaturtle token, else,
-#     where it is absent, locked, or blocked, the grove's @all.prep.GITHUB_TOKEN;
-#     the human login never (F11)
+#   - reads github with the ehmpath seaturtle token, else, where it is absent,
+#     locked, or blocked, the grove's @all.prep.GITHUB_TOKEN, else, where keyrack
+#     grants neither, the box's own gh login (S7): a keyrack token always wins
 #   - reads keyrack only at a due read with no token held, then holds the token
 #     until github refuses it; a 401 earns one fresh read and one retry before
 #     any pause, and a tick with no due pr reads neither keyrack nor github
@@ -772,16 +772,21 @@ get_watch_token_of_any_root() {
   WATCH_TOKEN_ROOT="$from"
 
   # no root grants the seaturtle token (absent, locked, or blocked): the grove's
-  # machine token serves; where it too is not granted, the seaturtle status stands,
-  # so the pause names the seaturtle fix
-  # .note = a keyrack fault is no token state: it holds the tick, never falls back
+  # machine token serves; where it too is not granted, the seaturtle status stands
+  # .note = a keyrack fault is no token state, so it skips the grove read
   case "$WATCH_TOKEN_STATUS" in
-    absent | locked | blocked) ;;
-    *) return 0 ;;
+    absent | locked | blocked)
+      status="$WATCH_TOKEN_STATUS"
+      get_watch_token_ambient "$from" || WATCH_TOKEN_STATUS="$status"
+      set_watch_heartbeat
+      ;;
   esac
-  status="$WATCH_TOKEN_STATUS"
-  get_watch_token_ambient "$from" || WATCH_TOKEN_STATUS="$status"
-  set_watch_heartbeat
+  [[ "$WATCH_TOKEN_STATUS" == "granted" ]] && return 0
+
+  # keyrack grants no token: the watch only reads github, so the box's own gh login
+  # serves (S7); where gh holds none, the keyrack status stands, so the pause or the
+  # fault names the keyrack fix
+  get_watch_token_login || true
   return 0
 }
 
@@ -794,6 +799,9 @@ set_watch_token_source_logged() {
   WATCH_TOKEN_SOURCE_LOGGED="$WATCH_TOKEN_SOURCE"
   [[ "$WATCH_TOKEN_SOURCE" == "ambient" ]] \
     && log_watch "token: $WATCH_TOKEN_SLUG_AMBIENT, the grove token (the seaturtle token is not granted), held until github refuses it" \
+    && return 0
+  [[ "$WATCH_TOKEN_SOURCE" == "login" ]] \
+    && log_watch "token: the box's gh login (keyrack grants no token), held until github refuses it" \
     && return 0
   log_watch "token: $WATCH_TOKEN_SLUG (held until github refuses it)"
 }
@@ -925,7 +933,7 @@ gen_watch_token_held() {
 # usage: is_watch_token_retry_owed <rc>
 is_watch_token_retry_owed() {
   [[ "$1" -eq 3 ]] && return 0
-  [[ "$1" -eq 6 && "$WATCH_TOKEN_SOURCE" == "ambient" ]]
+  [[ "$1" -eq 6 && "$WATCH_TOKEN_SOURCE" != "seaturtle" ]]
 }
 
 # .what = the http status a token retry answers to (401 or 404), for the log
@@ -934,9 +942,10 @@ as_watch_token_retry_status() {
   echo 404
 }
 
-# .what = the held token's name as the notes say it: grove or seaturtle
+# .what = the held token's name as the notes say it: grove, gh login, or seaturtle
 as_watch_token_source_label() {
   [[ "$WATCH_TOKEN_SOURCE" == "ambient" ]] && { echo grove; return 0; }
+  [[ "$WATCH_TOKEN_SOURCE" == "login" ]] && { echo "gh login"; return 0; }
   echo seaturtle
 }
 

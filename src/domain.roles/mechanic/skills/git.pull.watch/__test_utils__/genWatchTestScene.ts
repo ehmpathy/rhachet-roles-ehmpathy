@@ -63,6 +63,8 @@ export interface WatchStore {
     token: string;
     /** the grove's ambient machine token, which github also accepts */
     tokenAmbient?: string;
+    /** the box's own gh login, as `gh auth token` prints it; absent = gh holds no login */
+    tokenLogin?: string;
     auth: 'ok' | '401';
     /**
      * a fault every read meets: a primary rate limit (403, lifts at rateLimitReset),
@@ -122,6 +124,11 @@ const crypto = require('crypto');
 const state = JSON.parse(fs.readFileSync(process.env.FAKE_WATCH_STATE, 'utf-8'));
 const argv = process.argv.slice(2);
 const log = (status) => fs.appendFileSync(process.env.FAKE_WATCH_GH_LOG, JSON.stringify({ argv, token: process.env.GH_TOKEN ?? null, status }) + '\n');
+if (argv[0] === 'auth' && argv[1] === 'token') {
+  fs.appendFileSync(process.env.FAKE_WATCH_GH_AUTH_LOG, JSON.stringify({ argv, granted: !!state.github.tokenLogin }) + '\n');
+  if (!state.github.tokenLogin) { process.stderr.write('no oauth token found for github.com\n'); process.exit(1); }
+  process.stdout.write(state.github.tokenLogin + '\n'); process.exit(0);
+}
 if (argv[0] !== 'api') { log('refused'); process.stderr.write('stub gh: only api\n'); process.exit(1); }
 const rest = argv.slice(1);
 const withHeaders = rest.includes('-i');
@@ -153,7 +160,7 @@ if (state.github.fault === 'badgateway') {
   process.stderr.write('gh: Server Error (HTTP 502)\n');
   process.exit(1);
 }
-const tokensAccepted = [state.github.token, state.github.tokenAmbient].filter(Boolean);
+const tokensAccepted = [state.github.token, state.github.tokenAmbient, state.github.tokenLogin].filter(Boolean);
 if (state.github.auth === '401' || !tokensAccepted.includes(process.env.GH_TOKEN)) {
   log(401);
   if (withHeaders) process.stdout.write('HTTP/2.0 401 Unauthorized\nContent-Type: application/json\n\n{"message":"Bad credentials"}');
@@ -281,6 +288,8 @@ export interface WatchScene {
     status: number | string;
   }[];
   getKeyrackCalls: () => { argv: string[]; cwd: string }[];
+  /** each `gh auth token` call, and whether the box's gh login answered */
+  getGhAuthCalls: () => { argv: string[]; granted: boolean }[];
   getStateRoot: () => string;
   getAllWatchRecords: () => WatchRecordFound[];
   getDiagnostics: () => string;
@@ -355,6 +364,7 @@ export const genWatchTestScene = (input: {
   const statePath = path.join(storeDir, 'state.json');
   const sayLog = path.join(storeDir, 'says.jsonl');
   const ghLog = path.join(storeDir, 'gh.jsonl');
+  const ghAuthLog = path.join(storeDir, 'gh.auth.jsonl');
   const keyrackLog = path.join(storeDir, 'keyrack.jsonl');
   const store: WatchStore = {
     github: {
@@ -373,7 +383,9 @@ export const genWatchTestScene = (input: {
     keyrackAmbient: input.store.keyrackAmbient ?? 'absent',
   };
   fs.writeFileSync(statePath, JSON.stringify(store, null, 2));
-  [sayLog, ghLog, keyrackLog].forEach((file) => fs.writeFileSync(file, ''));
+  [sayLog, ghLog, ghAuthLog, keyrackLog].forEach((file) =>
+    fs.writeFileSync(file, ''),
+  );
 
   const readLines = <T>(file: string): T[] =>
     fs
@@ -431,6 +443,7 @@ export const genWatchTestScene = (input: {
       FAKE_WATCH_STATE: statePath,
       FAKE_WATCH_SAY_LOG: sayLog,
       FAKE_WATCH_GH_LOG: ghLog,
+      FAKE_WATCH_GH_AUTH_LOG: ghAuthLog,
       FAKE_WATCH_KEYRACK_LOG: keyrackLog,
       ...(serial ? { RHACHET_CLONE_SERIAL: serial } : {}),
     };
@@ -678,6 +691,7 @@ export const genWatchTestScene = (input: {
     setStore,
     getSays: () => readLines(sayLog),
     getGhCalls: () => readLines(ghLog),
+    getGhAuthCalls: () => readLines(ghAuthLog),
     getKeyrackCalls: () => readLines(keyrackLog),
     getStateRoot,
     getAllWatchRecords,

@@ -7,4 +7,5 @@
 | S3 | the daemon count on the commander's laptop, before and after | the pr body's daemon count section; the after read waits on the install, which follows his review |
 | S4 | the births cut: a daemon tick starts no extra process | pr 1456 carries it; ported from the four seat mod files, pasted one per message; hold-until-refused beats the mod's 600s cache |
 | S5 | port token.sh now; the rest of the births cut is blocked on source | token.sh ported; daemon, operations, github mod files wait on the commander to place them where the grove reads them |
+| S7 | the watch is a read: fall back to the box's ambient gh auth | where keyrack grants no token, the gh login serves; a keyrack token wins (F19) |
 | S6 | the source is pushed: port the takeover with its test, bind #1563 | takeover and held-alert backoff ported, red then green; pr 1456 fixes #1563; commit held for the commander's switch |
