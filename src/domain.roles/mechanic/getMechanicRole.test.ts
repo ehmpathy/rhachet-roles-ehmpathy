@@ -100,6 +100,13 @@ describe('getMechanicRole', () => {
         expect(hook?.filter?.when).toEqual('before');
       });
 
+      then('forbid-raw-pnpm-install hook is present and targets Bash', () => {
+        const hook = findHook('forbid-raw-pnpm-install');
+        expect(hook).toBeDefined();
+        expect(hook?.filter?.what).toEqual('Bash');
+        expect(hook?.filter?.when).toEqual('before');
+      });
+
       then(
         'forbid-terms.gerunds hook is present and targets Write|Edit',
         () => {
