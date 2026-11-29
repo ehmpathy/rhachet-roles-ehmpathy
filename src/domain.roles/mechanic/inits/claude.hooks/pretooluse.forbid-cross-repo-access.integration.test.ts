@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useThen, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
 
@@ -2518,33 +2518,40 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
     });
 
     when('[t1] each payload, with the head on and with it off', () => {
-      then('the verdict and every byte match the body alone', () => {
+      // .why = one run per payload, shared by both claims: each run spawns the hook twice
+      const runs = useThen('each payload runs once, both ways', async () => {
         const scene = genScene();
         try {
-          for (const payload of [...CLEAN({ scene }), ...BLOCKED({ scene })]) {
-            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
-            expect({ payload, ...both.on, tools: null }).toEqual({
-              payload,
-              ...both.off,
-              tools: null,
-            });
-          }
+          const clean = CLEAN({ scene }).map((payload) => ({
+            payload,
+            blocked: false,
+            ...runBoth({ ...payload, ...scene, cwd: scene.repoSelf }),
+          }));
+          const blocked = BLOCKED({ scene }).map((payload) => ({
+            payload,
+            blocked: true,
+            ...runBoth({ ...payload, ...scene, cwd: scene.repoSelf }),
+          }));
+          return { all: [...clean, ...blocked] };
         } finally {
           scene.cleanup();
         }
       });
+      then('the verdict and every byte match the body alone', () => {
+        for (const run of runs.all) {
+          expect({ payload: run.payload, ...run.on, tools: null }).toEqual({
+            payload: run.payload,
+            ...run.off,
+            tools: null,
+          });
+        }
+      });
       then('a blocked call still blocks, through the body', () => {
-        const scene = genScene();
-        try {
-          for (const payload of BLOCKED({ scene })) {
-            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
-            expect({ payload, exitCode: both.on.exitCode }).toEqual({
-              payload,
-              exitCode: 2,
-            });
-          }
-        } finally {
-          scene.cleanup();
+        for (const run of runs.all.filter((one) => one.blocked)) {
+          expect({ payload: run.payload, exitCode: run.on.exitCode }).toEqual({
+            payload: run.payload,
+            exitCode: 2,
+          });
         }
       });
     });

@@ -4,6 +4,9 @@ import { ConstraintError } from 'helpful-errors';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
+import { getLiveGithubToken } from '@src/.test/getLiveGithubToken';
+import { isLiveTargeted } from '@src/.test/isLiveTargeted';
+
 /**
  * .what = the daemon's github read against the real github api: an etag read,
  *         then a conditional read that github answers 304, then each list a tick
@@ -81,72 +84,13 @@ const runRead = (input: {
   };
 };
 
-/**
- * .what = whether the `TEST_LIVE` flag names the live github api
- * .why  = live tests run only when a named flag targets them (the three test
- *         tiers): ci never sets it, so ci needs no credential. once named, an
- *         absent token still throws: the flag is a demand for proof, never a skip
- */
-const isLiveTargeted = (input: { mechanism: 'github' }): boolean =>
-  (process.env.TEST_LIVE ?? '')
-    .split(',')
-    .map((part) => part.trim())
-    .includes(input.mechanism);
-
-/**
- * .what = the ehmpath test token: from the env, else from the unlocked keyrack
- * .why  = an unlock grants the key to the keyrack daemon, not to the jest env,
- *         so the read mirrors the daemon's own `keyrack get --json`
- */
-// the repo root, five dirs above this suite, so the read holds wherever jest runs
-const REPO_ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
-
-const getToken = (): string => {
-  const fromEnv = process.env.EHMPATHY_SEATURTLE_GITHUB_TOKEN;
-  if (fromEnv) return fromEnv;
-  const answer = spawnSync(
-    path.join(REPO_ROOT, 'node_modules', '.bin', 'rhachet'),
-    [
-      'keyrack',
-      'get',
-      '--key',
-      'EHMPATHY_SEATURTLE_GITHUB_TOKEN',
-      '--owner',
-      'ehmpath',
-      '--env',
-      'test',
-      '--json',
-    ],
-    { encoding: 'utf-8', cwd: REPO_ROOT }, // note: node's option name
-  );
-  const fromKeyrack: unknown = (() => {
-    try {
-      return JSON.parse(answer.stdout ?? '')?.grant?.key?.secret;
-    } catch (error) {
-      // only a reply that is not json reads as no grant; its stdout rides the error below
-      if (!(error instanceof SyntaxError)) throw error;
-      return null;
-    }
-  })();
-  if (typeof fromKeyrack === 'string' && fromKeyrack) return fromKeyrack;
-  throw new ConstraintError(
-    'EHMPATHY_SEATURTLE_GITHUB_TOKEN is required for the real github read',
-    {
-      hint: 'TEST_LIVE=github names this live run, so the token must be at hand. locked: rhx keyrack unlock --owner ehmpath --env test · absent: a human runs rhx keyrack set --owner ehmpath --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --env test --vault <vault>',
-      keyrackExit: answer.status,
-      keyrackStdout: (answer.stdout ?? '').trim().slice(-200),
-      keyrackStderr: (answer.stderr ?? '').trim().slice(-200),
-    },
-  );
-};
-
 describe('git.pull.watch.github (real github)', () => {
   given.runIf(isLiveTargeted({ mechanism: 'github' }))(
     '[case1] a merged pr of this repo, read twice (TEST_LIVE=github)',
     () => {
       when('[t0] the pr is read, then read again with its etag', () => {
         const result = useThen('both reads run', async () => {
-          const token = getToken();
+          const token = getLiveGithubToken();
           const cache = genTempDir({ slug: 'watch-github-real-cache' });
           const log = path.join(cache, 'gh.status.log');
           const spyBin = genGhSpy({ log });
@@ -188,7 +132,7 @@ describe('git.pull.watch.github (real github)', () => {
         '[t0] the checks of its head, its comments, and its reviews are read',
         () => {
           const result = useThen('each read runs', async () => {
-            const token = getToken();
+            const token = getLiveGithubToken();
             const cache = genTempDir({ slug: 'watch-github-real-lists' });
             const log = path.join(cache, 'gh.status.log');
             const spyBin = genGhSpy({ log });
@@ -282,7 +226,7 @@ describe('git.pull.watch.github (real github)', () => {
     () => {
       when('[t0] the pull is read', () => {
         const result = useThen('the read runs', async () => {
-          const token = getToken();
+          const token = getLiveGithubToken();
           const cache = genTempDir({ slug: 'watch-github-real-gone' });
           const log = path.join(cache, 'gh.status.log');
           const read = runRead({

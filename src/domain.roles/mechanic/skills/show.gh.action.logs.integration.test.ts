@@ -1,13 +1,18 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, when } from 'test-fns';
+import { genTempDir, given, then, useThen, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
+import { getLiveGithubToken } from '@src/.test/getLiveGithubToken';
+import { isLiveTargeted } from '@src/.test/isLiveTargeted';
 
 /**
  * .what = integration tests for show.gh.action.logs.sh
  * .why = verify log fetch handles github api delays and error responses
+ * .mock = gh, a stub first on PATH, in case1-7
+ * .why  = the stub drives the delays, refusals, and http errors the real api gives on no schedule
+ * .real = case8 runs the same reads on the real github (TEST_LIVE=github, ehmpath test token)
  */
 describe('show.gh.action.logs.sh', () => {
   const scriptPath = path.join(__dirname, 'show.gh.action.logs.sh');
@@ -396,4 +401,83 @@ esac
       });
     });
   });
+
+  given.runIf(isLiveTargeted({ mechanism: 'github' }))(
+    '[case8] the real github answers each read the stub mirrors (TEST_LIVE=github)',
+    () => {
+      when('[t0] full logs of the lint job, latest test run on main', () => {
+        const result = useThen(
+          'the skill reads the real run, jobs, and logs',
+          () => {
+            // a repo on main whose origin is this public repo; the reads are github's alone
+            const tempDir = genTempDir({
+              slug: 'show-gh-action-logs-live',
+              git: true,
+            });
+            configureTestGitUser({ cwd: tempDir });
+            spawnSync(
+              'git',
+              [
+                'remote',
+                'add',
+                'origin',
+                'https://github.com/ehmpathy/rhachet-roles-ehmpathy.git',
+              ],
+              { cwd: tempDir },
+            );
+
+            // the real gh, with the ehmpath test token alone: no host login decides the read
+            const ghConfigDir = genTempDir({
+              slug: 'show-gh-action-logs-live-gh',
+            });
+            const env: NodeJS.ProcessEnv = {
+              ...process.env,
+              GH_TOKEN: getLiveGithubToken(),
+              GH_CONFIG_DIR: ghConfigDir,
+              GH_PAGER: '',
+              RETRY_DELAY: '5',
+              RETRY_LIMIT: '3',
+            };
+            delete env.GITHUB_TOKEN;
+            const spawned = spawnSync(
+              'bash',
+              [
+                scriptPath,
+                '--flow',
+                'test',
+                '--branch',
+                'main',
+                '--scope',
+                'lint',
+                '--full',
+              ],
+              { cwd: tempDir, env, encoding: 'utf-8' as BufferEncoding },
+            );
+            return {
+              stdout: spawned.stdout ?? '',
+              stderr: spawned.stderr ?? '',
+              exitCode: spawned.status ?? 1,
+            };
+          },
+        );
+
+        then(
+          'the run list and the jobs read parse: a run id and a lint job',
+          () => {
+            expect(result.stdout).toMatch(/🐚 run\n {3}├─ id: \d+\n/);
+            expect(result.stdout).toMatch(/┃ ⛈️ {2}.*lint/i);
+          },
+        );
+
+        then(
+          'the job log read answers a body: ready, never the retry floor',
+          () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).not.toContain('logs unavailable');
+            expect(result.stdout).not.toContain('\u001b[');
+          },
+        );
+      });
+    },
+  );
 });

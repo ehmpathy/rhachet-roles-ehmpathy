@@ -879,7 +879,18 @@ exports[`git.package.patch.sh given: [case3] an npm repo when: [t1] set (seal) r
 "
 `;
 
-exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t0] set (open) runs beside bun.lock then: it is refused as pnpm-only, and names the lockfile 1`] = `
+exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t0] set (open) runs beside yarn.lock then: it is refused as pnpm-only, and names the lockfile 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: this repo locks with yarn.lock; pnpm patch is pnpm-only
+
+🥥 did you know?
+   └─ patch only pnpm repos with this verb
+"
+`;
+
+exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t1] set (open) runs beside bun.lock then: it is refused as pnpm-only, and names the lockfile 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch set
@@ -890,22 +901,11 @@ exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t0] set 
 "
 `;
 
-exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t0] set (open) runs beside bun.lockb then: it is refused as pnpm-only, and names the lockfile 1`] = `
+exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t2] set (open) runs beside bun.lockb then: it is refused as pnpm-only, and names the lockfile 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch set
    └─ ✋ ConstraintError: this repo locks with bun.lockb; pnpm patch is pnpm-only
-
-🥥 did you know?
-   └─ patch only pnpm repos with this verb
-"
-`;
-
-exports[`git.package.patch.sh given: [case3b] a yarn or bun repo when: [t0] set (open) runs beside yarn.lock then: it is refused as pnpm-only, and names the lockfile 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch set
-   └─ ✋ ConstraintError: this repo locks with yarn.lock; pnpm patch is pnpm-only
 
 🥥 did you know?
    └─ patch only pnpm repos with this verb
@@ -1844,103 +1844,42 @@ exports[`git.package.patch.sh given: [case14] a sealed patch on is-number@7.0.0,
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del help then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 heres the wave...
-
-🐚 git.package.patch del
-   ├─ usage
-   │  └─ rhx git.package.patch del --package <name>[@<version>] [--mode plan|apply]
-   ├─ flags
-   │  ├─ --package   (required) the dependency whose patch to retire; add @<version> when several are patched
-   │  └─ --mode      (optional) plan (default) previews; apply retires
-   └─ examples
-      ├─ rhx git.package.patch del --package is-number --mode apply
-      └─ rhx git.package.patch del --package is-number@6.0.0 --mode apply
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del in a git root with no package.json then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   └─ ✋ ConstraintError: the git root holds no package.json
-
-🥥 did you know?
-   └─ retire a patch from a repo whose root holds package.json
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del outside a git repo then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   └─ ✋ ConstraintError: not inside a git repo
-
-🥥 did you know?
-   └─ run from inside the repo whose patch you retire
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with a bad --mode then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   └─ ✋ ConstraintError: --mode must be plan or apply
-
-🥥 did you know?
-   ├─ use --mode plan to preview, --mode apply to retire
-   └─ rhx git.package.patch del --package is-number --mode apply
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with an invalid package name then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   ├─ ✋ ConstraintError: --package is not a valid package name
-   └─ given: Not A Name
-
-🥥 did you know?
-   ├─ name a package as npm does: <name> or @<scope>/<name>
-   └─ rhx git.package.patch del --package <name> --mode apply
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with an unknown flag then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   └─ ✋ ConstraintError: unknown flag --reef
-
-🥥 did you know?
-   ├─ drop --reef; this verb retires a patch in the current tree only (flags: --package, --mode)
-   └─ rhx git.package.patch del --package is-number --mode apply
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] del with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
-
-🐚 git.package.patch del
-   └─ ✋ ConstraintError: --package is required
-
-🥥 did you know?
-   └─ rhx git.package.patch del --package <name> --mode apply
-"
-`;
-
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses allow with a two-line --why then: it renders its message, with the expected exit, and snaps 1`] = `
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t0] uses with an unknown argument then: it renders its message, with the expected exit, and snaps 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch.uses
-   └─ ✋ ConstraintError: --why spans several lines; a grant needs one
+   └─ ✋ ConstraintError: unknown argument: --reef
 
 🥥 did you know?
-   └─ rhx git.package.patch.uses allow --package rhachet --why '<one line>'
+   ├─ use one of: get, allow, block (flags: --package, --why)
+   └─ rhx git.package.patch.uses help
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses allow with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t1] uses with no subcommand then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: subcommand required
+
+🥥 did you know?
+   ├─ use one of: get, allow, block
+   └─ rhx git.package.patch.uses get
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t2] uses get with a flag then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch.uses
+   └─ ✋ ConstraintError: get takes no flags
+
+🥥 did you know?
+   └─ rhx git.package.patch.uses get
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t3] uses allow with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch.uses
@@ -1952,18 +1891,18 @@ exports[`git.package.patch.sh given: [case15] each argument and shape refusal of
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses get with a flag then: it renders its message, with the expected exit, and snaps 1`] = `
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t4] uses allow with a two-line --why then: it renders its message, with the expected exit, and snaps 1`] = `
 "🐢 bummer dude...
 
 🐚 git.package.patch.uses
-   └─ ✋ ConstraintError: get takes no flags
+   └─ ✋ ConstraintError: --why spans several lines; a grant needs one
 
 🥥 did you know?
-   └─ rhx git.package.patch.uses get
+   └─ rhx git.package.patch.uses allow --package rhachet --why '<one line>'
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses help then: it renders its message, with the expected exit, and snaps 1`] = `
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t5] uses help then: it renders its message, with the expected exit, and snaps 1`] = `
 "🐢 heres the wave...
 
 🐚 git.package.patch.uses
@@ -1980,26 +1919,87 @@ exports[`git.package.patch.sh given: [case15] each argument and shape refusal of
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses with an unknown argument then: it renders its message, with the expected exit, and snaps 1`] = `
-"🐢 bummer dude...
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t6] del help then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 heres the wave...
 
-🐚 git.package.patch.uses
-   └─ ✋ ConstraintError: unknown argument: --reef
-
-🥥 did you know?
-   ├─ use one of: get, allow, block (flags: --package, --why)
-   └─ rhx git.package.patch.uses help
+🐚 git.package.patch del
+   ├─ usage
+   │  └─ rhx git.package.patch del --package <name>[@<version>] [--mode plan|apply]
+   ├─ flags
+   │  ├─ --package   (required) the dependency whose patch to retire; add @<version> when several are patched
+   │  └─ --mode      (optional) plan (default) previews; apply retires
+   └─ examples
+      ├─ rhx git.package.patch del --package is-number --mode apply
+      └─ rhx git.package.patch del --package is-number@6.0.0 --mode apply
 "
 `;
 
-exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t] uses with no subcommand then: it renders its message, with the expected exit, and snaps 1`] = `
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t7] del with an unknown flag then: it renders its message, with the expected exit, and snaps 1`] = `
 "🐢 bummer dude...
 
-🐚 git.package.patch.uses
-   └─ ✋ ConstraintError: subcommand required
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: unknown flag --reef
 
 🥥 did you know?
-   ├─ use one of: get, allow, block
-   └─ rhx git.package.patch.uses get
+   ├─ drop --reef; this verb retires a patch in the current tree only (flags: --package, --mode)
+   └─ rhx git.package.patch del --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t8] del with no --package then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: --package is required
+
+🥥 did you know?
+   └─ rhx git.package.patch del --package <name> --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t9] del with a bad --mode then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: --mode must be plan or apply
+
+🥥 did you know?
+   ├─ use --mode plan to preview, --mode apply to retire
+   └─ rhx git.package.patch del --package is-number --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t10] del with an invalid package name then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   ├─ ✋ ConstraintError: --package is not a valid package name
+   └─ given: Not A Name
+
+🥥 did you know?
+   ├─ name a package as npm does: <name> or @<scope>/<name>
+   └─ rhx git.package.patch del --package <name> --mode apply
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t11] del outside a git repo then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: not inside a git repo
+
+🥥 did you know?
+   └─ run from inside the repo whose patch you retire
+"
+`;
+
+exports[`git.package.patch.sh given: [case15] each argument and shape refusal of uses and del when: [t12] del in a git root with no package.json then: it renders its message, with the expected exit, and snaps 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch del
+   └─ ✋ ConstraintError: the git root holds no package.json
+
+🥥 did you know?
+   └─ retire a patch from a repo whose root holds package.json
 "
 `;

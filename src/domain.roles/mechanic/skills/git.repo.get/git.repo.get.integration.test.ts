@@ -2,9 +2,11 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { given, then, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
+import { getLiveGithubToken } from '@src/.test/getLiveGithubToken';
+import { isLiveTargeted } from '@src/.test/isLiveTargeted';
 
 /**
  * .what = integration tests for git.repo.get skill
@@ -2956,6 +2958,94 @@ describe('git.repo.get.sh', () => {
           } finally {
             cleanup();
           }
+        });
+      });
+    },
+  );
+
+  given.runIf(isLiveTargeted({ mechanism: 'github' }))(
+    '[case50] the real github serves the cloud reads (TEST_LIVE=github)',
+    () => {
+      /**
+       * .what = run the skill with no local clone, the real gh, and the ehmpath test token alone
+       * .why  = the cloud path is the one the shim cases mirror; here github answers it
+       */
+      const runLive = (args: string[]) => {
+        const { homeDir, cleanup } = genTempDir();
+        try {
+          const ghConfigDir = path.join(homeDir, '.gh-empty');
+          fs.mkdirSync(ghConfigDir, { recursive: true });
+          const env: NodeJS.ProcessEnv = {
+            ...process.env,
+            HOME: homeDir,
+            GH_TOKEN: getLiveGithubToken(),
+            GH_CONFIG_DIR: ghConfigDir,
+            GH_PAGER: '',
+          };
+          delete env.GITHUB_TOKEN;
+          const spawned = spawnSync(
+            'bash',
+            [scriptPath, ...args, '--refresh', 'off'],
+            {
+              encoding: 'utf-8', // note: library api requires this term
+              env,
+              timeout: 60000,
+            },
+          );
+          return {
+            stdout: spawned.stdout ?? '',
+            stderr: spawned.stderr ?? '',
+            exitCode: spawned.status ?? 1,
+          };
+        } finally {
+          cleanup();
+        }
+      };
+
+      when(
+        '[t0] lines reads one file of this public repo from the cloud',
+        () => {
+          const result = useThen(
+            'the skill reads package.json at origin/main',
+            () =>
+              runLive([
+                'lines',
+                '--in',
+                'ehmpathy/rhachet-roles-ehmpathy',
+                '--paths',
+                'package.json',
+              ]),
+          );
+          then('the real file body comes back', () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('"name": "rhachet-roles-ehmpathy"');
+          });
+        },
+      );
+
+      when('[t1] files lists this public repo from the cloud', () => {
+        const result = useThen('the skill lists package.json', () =>
+          runLive([
+            'files',
+            '--in',
+            'ehmpathy/rhachet-roles-ehmpathy',
+            '--paths',
+            'package.json',
+          ]),
+        );
+        then('the real tree names the file', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('package.json');
+        });
+      });
+
+      when('[t2] repos lists the org from the cloud', () => {
+        const result = useThen('the skill lists repos by pattern', () =>
+          runLive(['repos', '--repos', 'ehmpathy/rhachet-roles-*']),
+        );
+        then('the real org list names this repo', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('rhachet-roles-ehmpathy');
         });
       });
     },

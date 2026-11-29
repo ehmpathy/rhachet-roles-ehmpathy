@@ -1015,8 +1015,8 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
     );
 
     const RAW_INSTALLS = ['pnpm install reef-board', 'npm install reef-board'];
-    for (const command of RAW_INSTALLS) {
-      when(`[t0] the bot runs \`${command}\``, () => {
+    RAW_INSTALLS.forEach((command, index) =>
+      when(`[t${index}] the bot runs \`${command}\``, () => {
         const res = useThen('the hook runs', async () =>
           invokeBash({ repo: repo.dir, command }),
         );
@@ -1030,10 +1030,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         then('the render matches snapshot', () => {
           expect(res.stderr).toMatchSnapshot();
         });
-      });
-    }
+      }),
+    );
 
-    when('[t1] the bot reruns the paved install', () => {
+    when('[t2] the bot reruns the paved install', () => {
       const res = useThen('the hook runs', async () =>
         invokeBash({
           repo: repo.dir,

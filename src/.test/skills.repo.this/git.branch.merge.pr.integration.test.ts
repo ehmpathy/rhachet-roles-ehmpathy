@@ -1,7 +1,10 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
+
+import { getLiveGithubToken } from '@src/.test/getLiveGithubToken';
+import { isLiveTargeted } from '@src/.test/isLiveTargeted';
 
 /**
  * .what = the git.branch.merge.pr skill: merge an open pr's head into this branch, plan by default
@@ -9,6 +12,8 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *         stale local ref, the default branch, and bad input, never commits, and names each conflict
  * .note = gh is the one remote boundary: a stub on PATH answers `gh pr view` with the head the
  *         scene declares (howto.mock-cli-via-path); git runs for real in a temp repo
+ * .note = [case10] proves the stub's contract on the real github: `gh pr view` on a merged pr of
+ *         this public repo, read-only, with the ehmpath test token; it runs only under TEST_LIVE=github
  */
 const SKILL = path.join(
   __dirname,
@@ -541,4 +546,51 @@ describe('git.branch.merge.pr.sh', () => {
       );
     });
   });
+
+  given.runIf(isLiveTargeted({ mechanism: 'github' }))(
+    '[case10] the real github answers `gh pr view` (TEST_LIVE=github)',
+    () => {
+      when('[t0] plan for a merged pr whose head this repo never fetched', () => {
+        const res = useThen('the skill reads the real pr head', () => {
+          // a repo whose origin is this public repo, with no remote refs fetched
+          const cwd = genTempDir({ slug: 'git-branch-merge-pr-live', git: true });
+          fs.writeFileSync(path.join(cwd, 'reef.md'), 'one\n');
+          gitq({ cwd, args: ['add', 'reef.md'] });
+          gitq({ cwd, args: ['commit', '-qm', 'init'] });
+          gitq({ cwd, args: ['checkout', '-qb', 'turtle/build-on'] });
+          gitq({
+            cwd,
+            args: ['remote', 'add', 'origin', 'https://github.com/ehmpathy/rhachet-roles-ehmpathy.git'],
+          });
+
+          // the real gh, with the ehmpath test token alone: no host login decides the read
+          const ghConfigDir = genTempDir({ slug: 'git-branch-merge-pr-live-gh' });
+          const env: NodeJS.ProcessEnv = {
+            ...process.env,
+            GH_TOKEN: getLiveGithubToken(),
+            GH_CONFIG_DIR: ghConfigDir,
+            GH_PAGER: '',
+          };
+          delete env.GITHUB_TOKEN;
+          const result = spawnSync('bash', [SKILL, '--pr', '1180'], {
+            cwd,
+            env,
+            encoding: 'utf-8', // node api param name
+          });
+          return { code: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+        });
+
+        then('it parses the real head: a ref and a 40-hex oid', () => {
+          expect(res.stdout).toMatch(/✋ ConstraintError: origin\/\S+ lags pr #1180's head/);
+          expect(res.stdout).toMatch(/├─ github: [0-9a-f]{40}\n/);
+        });
+
+        then('it refuses the stale local ref with exit 2, never a malfunction', () => {
+          expect(res.code).toEqual(2);
+          expect(res.stdout).not.toContain('MalfunctionError');
+          expect(res.stdout).toContain('├─ local:  absent');
+        });
+      });
+    },
+  );
 });

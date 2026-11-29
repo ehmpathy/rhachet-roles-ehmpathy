@@ -135,7 +135,7 @@ exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes l
    └─ to resume every paused watch now, one set: rhx git.pull.watch set --which 1220 --mode apply"
 `;
 
-exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t2b] github then refuses the held token, and keyrack reads locked then: get marks the daemon paused locked, and names the unlock 1`] = `
+exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t3] github then refuses the token it kept, and keyrack reads locked then: get marks the daemon paused locked, and names the unlock 1`] = `
 "🐢 heres the wave...
 
 🐚 git.pull.watch get
@@ -152,7 +152,7 @@ exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes l
 "
 `;
 
-exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t2b] github then refuses the held token, and keyrack reads locked then: get marks the daemon paused locked, and names the unlock 2`] = `
+exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t3] github then refuses the token it kept, and keyrack reads locked then: get marks the daemon paused locked, and names the unlock 2`] = `
 "{
   "daemons": [
     {
@@ -201,7 +201,7 @@ exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes l
 "
 `;
 
-exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t2b] github then refuses the held token, and keyrack reads locked then: the alert says locked and names the unlock 1`] = `
+exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t3] github then refuses the token it kept, and keyrack reads locked then: the alert says locked and names the unlock 1`] = `
 "🐢 bummer dude...
 
 🐚 git.pull.watch — paused
@@ -213,7 +213,7 @@ exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes l
    └─ to resume every paused watch now, one set: rhx git.pull.watch set --which 1220 --mode apply"
 `;
 
-exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t3] the unlock lands, but github refuses the token (401) while still paused then: get shows the new cause 1`] = `
+exports[`git.pull.watch delivery given: [case8] a live daemon whose token goes locked, then returns when: [t4] the unlock lands, but github refuses the token (401) while still paused then: get shows the new cause 1`] = `
 "{
   "daemons": [
     {

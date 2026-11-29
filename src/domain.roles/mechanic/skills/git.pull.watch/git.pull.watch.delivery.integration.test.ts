@@ -594,7 +594,7 @@ describe('git.pull.watch delivery', () => {
     );
 
     when(
-      '[t2b] github then refuses the held token, and keyrack reads locked',
+      '[t3] github then refuses the token it kept, and keyrack reads locked',
       () => {
         const result = useThen('a fresh paused alert', async () => {
           scene.setStore((store) => {
@@ -663,7 +663,7 @@ describe('git.pull.watch delivery', () => {
     );
 
     when(
-      '[t3] the unlock lands, but github refuses the token (401) while still paused',
+      '[t4] the unlock lands, but github refuses the token (401) while still paused',
       () => {
         const result = useThen('the pause names its new cause', async () => {
           scene.setStore((store) => {

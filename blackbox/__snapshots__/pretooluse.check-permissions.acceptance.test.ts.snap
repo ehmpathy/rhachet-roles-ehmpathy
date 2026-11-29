@@ -651,7 +651,30 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case22] a raw chmo
 "
 `;
 
-exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw package install, under the paved verb allow lines only when: [t0] the bot runs \`npm install reef-board\` then: the render matches snapshot 1`] = `
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw package install, under the paved verb allow lines only when: [t0] the bot runs \`pnpm install reef-board\` then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: pnpm install reef-board
+   ├─ to add a package, run set.package.install. to restore the lockfile's set: in a package-lock.json repo, run npm ci; a pnpm-lock.yaml repo has no paved restore yet, so ask your human to run pnpm install --frozen-lockfile
+   └─ paved alternatives for \`pnpm install\`
+      ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+      └─ npm ci
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm install reef-board'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
+exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw package install, under the paved verb allow lines only when: [t1] the bot runs \`npm install reef-board\` then: the render matches snapshot 1`] = `
 "
 ✋ ConstraintError: this command is not paved
    ├─ blocked: npm install reef-board
@@ -672,29 +695,6 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw pack
 
 🥥 did you know?
    ├─ 1. see all pre-approved commands: rhx permissions.get --for 'npm install reef-board'
-   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
-   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
-
-"
-`;
-
-exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw package install, under the paved verb allow lines only when: [t0] the bot runs \`pnpm install reef-board\` then: the render matches snapshot 1`] = `
-"
-✋ ConstraintError: this command is not paved
-   ├─ blocked: pnpm install reef-board
-   ├─ to add a package, run set.package.install. to restore the lockfile's set: in a package-lock.json repo, run npm ci; a pnpm-lock.yaml repo has no paved restore yet, so ask your human to run pnpm install --frozen-lockfile
-   └─ paved alternatives for \`pnpm install\`
-      ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
-      └─ npm ci
-
-🐚 pave what recurs
-   ├─ you will use it again? pave it
-   ├─ a future traveler will need it? pave it
-   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
-   └─ where? always start in .agent/repo=.this/role=any/skills/
-
-🥥 did you know?
-   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm install reef-board'
    ├─ 2. a need that recurs deserves a paved rhx skill — pave it
    └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
 

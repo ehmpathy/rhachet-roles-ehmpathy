@@ -1956,8 +1956,8 @@ describe('git.package.patch.sh', () => {
 
   given('[case3b] a yarn or bun repo', () => {
     const LOCKFILES = ['yarn.lock', 'bun.lock', 'bun.lockb'];
-    LOCKFILES.map((lockfile) =>
-      when(`[t0] set (open) runs beside ${lockfile}`, () => {
+    LOCKFILES.forEach((lockfile, index) =>
+      when(`[t${index}] set (open) runs beside ${lockfile}`, () => {
         then('it is refused as pnpm-only, and names the lockfile', () => {
           const tempDir = genTempDir({
             slug: `git-package-patch-${lockfile.replace('.', '-')}`,
@@ -4447,8 +4447,8 @@ describe('git.package.patch.sh', () => {
         expected: 'the git root holds no package.json',
       },
     ];
-    CASES.forEach((thisCase) =>
-      when(`[t] ${thisCase.title}`, () => {
+    CASES.forEach((thisCase, index) =>
+      when(`[t${index}] ${thisCase.title}`, () => {
         then(
           'it renders its message, with the expected exit, and snaps',
           () => {
