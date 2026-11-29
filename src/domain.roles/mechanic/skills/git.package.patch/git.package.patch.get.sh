@@ -14,6 +14,7 @@
 # usage:
 #   rhx git.package.patch get                       # exit 2 if any patch needs repair
 #   rhx git.package.patch get --when hook.onStop    # a nudge; never blocks the stop
+#   rhx git.package.patch get --when install.guard  # the unsaved edits, for set.package.install
 #
 # guarantee:
 #   - reads only; trial-applies each patch via git apply --check, writes naught
@@ -23,6 +24,9 @@
 #   - plain: exit 0 = all applied, 2 = a repair is owed, 1 = malfunction
 #   - --when hook.onStop: silent when naught is owed; a nudge on stdout when
 #     aught is; always exit 0, so it never blocks a stop
+#   - --when install.guard: one "<spec>\t<installed dir>\t<file>" line per edit
+#     a patched installed copy has beyond its patch, naught when none, exit 0;
+#     a read fault names itself on stderr and exits 1, never reads as "none"
 ######################################################################
 set -euo pipefail
 
@@ -39,9 +43,11 @@ show_usage() {
   print_turtle_header "heres the wave..."
   print_tree_start "$ROOT_LABEL"
   print_tree_branch "usage"
-  print_tree_child "rhx git.package.patch get [--when hook.onStop]" false true
+  print_tree_child "rhx git.package.patch get [--when hook.onStop|install.guard]" false true
   print_tree_branch "flags"
-  print_tree_child "--when   (optional) hook.onStop: nudge only, always exit 0, silent when naught is owed" false true
+  print_tree_child "--when (optional), the call site" false true
+  echo "   │     ├─ hook.onStop     nudge only, always exit 0, silent when naught is owed"
+  echo "   │     └─ install.guard   one tab-split line per unsaved edit, for set.package.install"
   print_tree_branch "states"
   print_tree_child "applied        the installed copy holds the patch"
   print_tree_child "unapplied      the entry is recorded, but pnpm has not applied it yet"
@@ -83,16 +89,17 @@ done
 # the hook never blocks a stop: any exit it would take turns into exit 0
 IS_HOOK="false"
 [[ "$WHEN" == "hook.onStop" ]] && IS_HOOK="true"
-if [[ "$IS_HOOK" == "true" ]]; then
-  trap 'exit 0' EXIT
-else
-  trap 'on_exit_render_crash "$ROOT_LABEL"' EXIT
-fi
+# the install guard is read by a caller: its stdout is lines, never a turtle frame
+IS_GUARD="false"
+[[ "$WHEN" == "install.guard" ]] && IS_GUARD="true"
+trap 'on_exit_render_crash "$ROOT_LABEL"' EXIT
+[[ "$IS_HOOK" == "true" ]] && trap 'exit 0' EXIT
+[[ "$IS_GUARD" == "true" ]] && trap - EXIT
 
 [[ -z "$FLAG_UNKNOWN" ]] || refuse_constraint "$ROOT_LABEL" "unknown flag $FLAG_UNKNOWN" \
-  "get takes only --when hook.onStop"$'\n'"rhx git.package.patch get"
-[[ -z "$WHEN" || "$IS_HOOK" == "true" ]] || refuse_constraint "$ROOT_LABEL" \
-  "--when must be hook.onStop" "omit --when to get by hand"$'\n'"rhx git.package.patch get" \
+  "get takes only --when hook.onStop|install.guard"$'\n'"rhx git.package.patch get"
+[[ -z "$WHEN" || "$IS_HOOK" == "true" || "$IS_GUARD" == "true" ]] || refuse_constraint "$ROOT_LABEL" \
+  "--when must be hook.onStop or install.guard" "omit --when to get by hand"$'\n'"rhx git.package.patch get" \
   "given: $WHEN"
 
 ######################################################################
@@ -114,10 +121,33 @@ say_hook_read_fault() {
 # gate 2: repo shape
 # .note = the hook runs in every repo: one with no patch costs a few file tests
 ######################################################################
+######################################################################
+# .what = in install-guard mode, name a read fault on stderr, then exit 1
+# .why  = the caller reads stdout as edit lines; a fault must reach it as a
+#         nonzero exit with its cause, never as an empty list
+######################################################################
+say_guard_read_fault() {
+  printf '💥 MalfunctionError: %s (%s)\n' "$1" "${2%%$'\n'*}" >&2
+  exit 1
+}
+
 REPO_ROOT=$(get_repo_root 2>&1) || {
   [[ "$IS_HOOK" == "true" ]] && say_hook_read_fault "$ROOT_LABEL could not read the repo root"
+  [[ "$IS_GUARD" == "true" ]] && say_guard_read_fault "$ROOT_LABEL could not read the repo root" "$REPO_ROOT"
   refuse_malfunction "$ROOT_LABEL" "git could not read the repo root" "$REPO_ROOT"
 }
+
+# install guard: a repo with no patch has no edit to lose
+if [[ "$IS_GUARD" == "true" ]]; then
+  [[ -n "$REPO_ROOT" ]] || exit 0
+  has_any_patch_trace "$REPO_ROOT" || exit 0
+  # .note = the edit lines pass straight to stdout via fd 3; only stderr is captured, as the cause.
+  #         the brace group opens fd 3 before the substitution runs; a bare assignment would not
+  GUARD_ERR=""
+  { GUARD_ERR=$(get_all_patch_unsaved_edits "$REPO_ROOT" 2>&1 >&3); } 3>&1 \
+    || say_guard_read_fault "$ROOT_LABEL could not compare the patched installed copies against their patches" "$GUARD_ERR"
+  exit 0
+fi
 if [[ -z "$REPO_ROOT" ]]; then
   [[ "$IS_HOOK" == "true" ]] && exit 0
   refuse_constraint "$ROOT_LABEL" "not inside a git repo" \

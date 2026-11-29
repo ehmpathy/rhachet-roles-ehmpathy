@@ -3249,7 +3249,9 @@ describe('git.package.patch.sh', () => {
       then('get --help names --when and each state', () => {
         const result = runSkill({ cwd: __dirname, args: ['get', '--help'] });
         expect(result.exitCode).toEqual(0);
-        expect(result.stdout).toContain('--when   (optional) hook.onStop');
+        expect(result.stdout).toContain('--when (optional), the call site');
+        expect(result.stdout).toContain('├─ hook.onStop');
+        expect(result.stdout).toContain('└─ install.guard');
         expect(result.stdout).toContain('underapplied');
         expect(result.stdout).toMatchSnapshot();
       });
@@ -3804,6 +3806,17 @@ describe('git.package.patch.sh', () => {
         expect(result.exitCode).toEqual(0);
         expect(result.stdout).toEqual('');
       });
+
+      then('the install guard prints naught and exits 0', () => {
+        const result = runSkill({
+          cwd: scene.dir,
+          args: ['get', '--when', 'install.guard'],
+        });
+        expect({ exitCode: result.exitCode, stdout: result.stdout }).toEqual({
+          exitCode: 0,
+          stdout: '',
+        });
+      });
     });
 
     when('[t1] the hook runs outside any git repo', () => {
@@ -3839,6 +3852,23 @@ describe('git.package.patch.sh', () => {
             expect(result.stdout).toContain('🥥 did you know?');
             expect(result.stdout).toContain('rhx git.package.patch get');
             expect(result.stderr).toEqual(result.stdout);
+          },
+        );
+      });
+
+      when('[t1] the install guard runs', () => {
+        then(
+          'it exits 1 with the fault on stderr, never an empty list read as no edits',
+          () => {
+            const result = runSkill({
+              cwd: scene.dir,
+              args: ['get', '--when', 'install.guard'],
+            });
+            expect(result.exitCode).toEqual(1);
+            expect(result.stdout).toEqual('');
+            expect(result.stderr).toContain(
+              '💥 MalfunctionError: git.package.patch get could not compare the patched installed copies against their patches',
+            );
           },
         );
       });
@@ -4179,6 +4209,26 @@ describe('git.package.patch.sh', () => {
         then('the render matches its snapshot', () => {
           expectStableSnapshot({ result, dir: scene.dir });
         });
+
+        then(
+          'get --when install.guard prints one tab-split line for the edit, and no frame',
+          () => {
+            const guard = runSkill({
+              cwd: scene.dir,
+              args: ['get', '--when', 'install.guard'],
+            });
+            expect(guard.exitCode).toEqual(0);
+            const lines = guard.stdout.split('\n').filter(Boolean);
+            expect(lines.length).toEqual(1);
+            const [spec, dir, file] = lines[0]!.split('\t');
+            expect({ spec, file }).toEqual({
+              spec: 'is-number@7.0.0',
+              file: 'index.js',
+            });
+            expect(dir).toContain('node_modules');
+            expect(guard.stdout).not.toContain('🐢');
+          },
+        );
       });
 
       // .note = [t2] runs before [t1]: [t1] lets the install through, and every later run of the

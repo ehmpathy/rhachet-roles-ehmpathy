@@ -1275,6 +1275,34 @@ is_patch_fit() {
 }
 
 ######################################################################
+# .what = print each edit any patched installed copy has beyond its patch,
+#         one "<spec>\t<installed dir>\t<file>" per line; naught when none
+# .why  = the patch domain owns which copies are patched and what each patch
+#         lacks; a caller (set.package.install, via `get --when install.guard`)
+#         reads the lines and never walks the entries itself
+# .note = a spec with no version is checked at each version the tree uses;
+#         returns 2 on any read fault, so a fault never reads as "no edits"
+# usage: get_all_patch_unsaved_edits <root>
+######################################################################
+get_all_patch_unsaved_edits() {
+  local root="$1" entries spec patch_rel manifest name version versions edits
+  entries=$(get_all_patch_entries "$root") || return 2
+  while IFS=$'\t' read -r spec patch_rel manifest; do
+    [[ -n "$spec" && -f "$root/$patch_rel" ]] || continue
+    name=$(as_package_name "$spec")
+    version=$(as_package_version "$spec")
+    versions="$version"
+    [[ -n "$version" ]] || versions=$(get_all_used_versions "$root" "$name") || return 2
+    while IFS= read -r version; do
+      [[ -n "$version" ]] || continue
+      edits=$(get_patch_unsaved_edits --root "$root" --spec "$name@$version" --patch "$patch_rel") || return 2
+      [[ -n "$edits" ]] || continue
+      while IFS= read -r line; do printf '%s\t%s\n' "$name@$version" "$line"; done <<<"$edits"
+    done <<<"$versions"
+  done <<<"$entries"
+}
+
+######################################################################
 # .what = print each file a patched installed copy holds beyond its patch,
 #         one "<installed dir>\t<file>" per line; naught when none
 # .why  = an install rebuilds each patched copy from its pristine source plus

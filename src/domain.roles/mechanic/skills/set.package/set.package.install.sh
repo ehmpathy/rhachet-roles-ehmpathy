@@ -25,9 +25,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/set.package.operations.sh"
-# the patch operations come before output.sh, so this skill's print_* win
-source "$SCRIPT_DIR/../git.package.patch/git.package.patch.operations.sh"
 source "$SCRIPT_DIR/output.sh"
+
+# the patch domain's own command, called as a process: its lines are the contract
+PATCH_GET="$SCRIPT_DIR/../git.package.patch/git.package.patch.get.sh"
 
 # globals
 PACKAGE=""
@@ -187,28 +188,15 @@ EOF
 }
 
 ######################################################################
-# print "<spec>\t<installed dir>\t<file>" per edit a patched copy holds
+# print "<spec>\t<installed dir>\t<file>" per edit a patched copy has
 # beyond its patch; naught when none
 # .why  = pnpm rebuilds each patched copy on install; an edit made in place
-#         and never sealed would vanish with no trace
-# .note = a spec with no version is checked at each installed version
+#         and never sealed would vanish with no trace. the patch domain owns
+#         that check; this asks its command, run in the repo root
 ######################################################################
 _get_all_unsaved_patch_edits() {
-  local root="$1" entries spec patch_rel manifest name version versions edits
-  entries=$(get_all_patch_entries "$root") || return 2
-  while IFS=$'\t' read -r spec patch_rel manifest; do
-    [[ -n "$spec" && -f "$root/$patch_rel" ]] || continue
-    name=$(as_package_name "$spec")
-    version=$(as_package_version "$spec")
-    versions="$version"
-    [[ -n "$version" ]] || versions=$(get_all_used_versions "$root" "$name") || return 2
-    while IFS= read -r version; do
-      [[ -n "$version" ]] || continue
-      edits=$(get_patch_unsaved_edits --root "$root" --spec "$name@$version" --patch "$patch_rel") || return 2
-      [[ -n "$edits" ]] || continue
-      while IFS= read -r line; do printf '%s\t%s\n' "$name@$version" "$line"; done <<<"$edits"
-    done <<<"$versions"
-  done <<<"$entries"
+  local root="$1"
+  (cd "$root" && bash "$PATCH_GET" --when install.guard)
 }
 
 ######################################################################
