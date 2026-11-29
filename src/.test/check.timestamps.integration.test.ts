@@ -8,6 +8,8 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  * .why  = a timestamp in a snapshot permadrifts; the hook is the one gate that catches
  *         it before commit, so its verdicts and its refusal render are pinned here
  * .note = the hook lives in .husky/, which jest does not scan, so its test lives here
+ * .note = the hook is the practice copy, pinned byte-exact by .husky/check.timestamps.lock.sh;
+ *         it renders refusals on stderr only, so this test asserts stderr
  */
 describe('check.timestamps.sh', () => {
   const hookPath = path.join(__dirname, '../../.husky/check.timestamps.sh');
@@ -58,23 +60,22 @@ describe('check.timestamps.sh', () => {
         }),
       );
 
-      then('it halts as a constraint on both streams, exit 2', () => {
+      then('it halts as a constraint on stderr, exit 2', () => {
         expect(result.exitCode).toBe(2);
-        expect(result.stdout).toContain(
-          '✋ ConstraintError: timestamps are forbidden in staged files',
+        expect(result.stderr).toContain(
+          '✋ ConstraintError: timestamps are forbidden in tracked files',
         );
-        expect(result.stderr).toContain('✋ ConstraintError');
+        expect(result.stdout).toEqual('');
       });
 
-      then('it names the file and line, and ends on a coconut command', () => {
-        expect(result.stdout).toContain('__snapshots__/reef.test.ts.snap:1:');
-        expect(result.stdout).toContain('🥥 did you know?');
-        expect(result.stdout.trimEnd().split('\n').pop()).toEqual(
-          '   └─ rhx git.repo.test --what unit --mode apply --resnap',
+      then('it names why, then the file and line', () => {
+        expect(result.stderr).toContain('why: a timestamp is a privacy leak');
+        expect(result.stderr.trimEnd().split('\n').pop()).toContain(
+          '   └─ __snapshots__/reef.test.ts.snap:1:',
         );
         // mask the stamp the hook echoes, or this very snapshot trips the hook
         expect(
-          result.stdout.replace(
+          result.stderr.replace(
             /T?\d\d:\d\d:\d\d(Z|[+-]\d\d:?\d\d)?/g,
             '<time>',
           ),
@@ -128,15 +129,19 @@ describe('check.timestamps.sh', () => {
         }),
       );
 
-      then('it halts as a malfunction on both streams, exit 1', () => {
+      then('it halts as a malfunction on stderr, exit 1', () => {
         expect(result.exitCode).toBe(1);
-        expect(result.stdout).toContain(
-          '💥 MalfunctionError: could not read staged content for notes/reef.md',
-        );
         expect(result.stderr).toContain(
-          '💥 MalfunctionError: could not read staged content for notes/reef.md',
+          '💥 MalfunctionError: check.timestamps could not read the staged blob',
         );
-        expect(result.stdout).toMatchSnapshot();
+        expect(result.stderr).toContain('   └─ notes/reef.md');
+        // git's own error rides stderr above the halt; snapshot the hook's lines only
+        expect(
+          result.stderr
+            .split('\n')
+            .filter((line) => /^(💥|   )/.test(line))
+            .join('\n'),
+        ).toMatchSnapshot();
       });
     });
   });
