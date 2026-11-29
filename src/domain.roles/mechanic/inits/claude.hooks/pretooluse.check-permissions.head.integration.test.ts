@@ -427,31 +427,35 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
   });
 
   given('[case2] the suspicious-syntax config the head declares', () => {
-    then(
-      'the config has exactly the 9 patterns fast_is_forbid_clean covers',
-      () => {
-        const text = fs.readFileSync(
-          path.join(HOOKS_DIR, 'syntax.suspicious.jsonc'),
-          'utf-8',
-        );
-        const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')) as {
-          patterns: { match: string; type: string }[];
-        };
-        expect(
-          config.patterns.map((pattern) => `${pattern.type} ${pattern.match}`),
-        ).toEqual([
-          'unquoted =(',
-          'unquoted <(',
-          'unquoted >(',
-          `regex_word_start ['"]{2}`,
-          `regex (^|[^[:alnum:]_])echo[[:space:]]+['"]-`,
-          "unquoted $'",
-          'executable $(',
-          'executable `',
-          'unquoted >',
-        ]);
-      },
-    );
+    when('[t0] its patterns are read', () => {
+      then(
+        'the config has exactly the 9 patterns fast_is_forbid_clean covers',
+        () => {
+          const text = fs.readFileSync(
+            path.join(HOOKS_DIR, 'syntax.suspicious.jsonc'),
+            'utf-8',
+          );
+          const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')) as {
+            patterns: { match: string; type: string }[];
+          };
+          expect(
+            config.patterns.map(
+              (pattern) => `${pattern.type} ${pattern.match}`,
+            ),
+          ).toEqual([
+            'unquoted =(',
+            'unquoted <(',
+            'unquoted >(',
+            `regex_word_start ['"]{2}`,
+            `regex (^|[^[:alnum:]_])echo[[:space:]]+['"]-`,
+            "unquoted $'",
+            'executable $(',
+            'executable `',
+            'unquoted >',
+          ]);
+        },
+      );
+    });
   });
 
   given('[case3] a warm allowlist cache, then a settings edit', () => {
@@ -536,33 +540,35 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
     // .note = fast_is_forbid_clean restates the refusal of each of these three in a cheap test;
     //         a pin per file means a hook edit cannot land while the head's twin goes stale.
     //         on red: confirm fast_is_forbid_clean still covers each refusal, then re-pin
-    then(
-      'each file still has the content fast_is_forbid_clean was checked against',
-      () => {
-        const pinOf = (name: string): string =>
-          createHash('sha256')
-            .update(fs.readFileSync(path.join(HOOKS_DIR, name)))
-            .digest('hex');
-        expect({
-          'pretooluse.forbid-stderr-redirect.sh': pinOf(
-            'pretooluse.forbid-stderr-redirect.sh',
-          ),
-          'pretooluse.forbid-test-background.sh': pinOf(
-            'pretooluse.forbid-test-background.sh',
-          ),
-          'pretooluse.forbid-sedreplace-special-chars.sh': pinOf(
-            'pretooluse.forbid-sedreplace-special-chars.sh',
-          ),
-        }).toEqual({
-          'pretooluse.forbid-stderr-redirect.sh':
-            'f54bca2348d3ce06e15f4ad3799e6def2cea2d0c00ee0ed1ec50e3cf3598e7a2',
-          'pretooluse.forbid-test-background.sh':
-            '182efc5d3dd102805ab9de4c24d15b31db1c569c924cbe66cba1b7cbe19381ab',
-          'pretooluse.forbid-sedreplace-special-chars.sh':
-            '8083a2e961c5ad254e6c1bfabfe6a6834d251ab0d16677591f66e241f2abc4db',
-        });
-      },
-    );
+    when('[t0] each file is hashed', () => {
+      then(
+        'each file still has the content fast_is_forbid_clean was checked against',
+        () => {
+          const pinOf = (name: string): string =>
+            createHash('sha256')
+              .update(fs.readFileSync(path.join(HOOKS_DIR, name)))
+              .digest('hex');
+          expect({
+            'pretooluse.forbid-stderr-redirect.sh': pinOf(
+              'pretooluse.forbid-stderr-redirect.sh',
+            ),
+            'pretooluse.forbid-test-background.sh': pinOf(
+              'pretooluse.forbid-test-background.sh',
+            ),
+            'pretooluse.forbid-sedreplace-special-chars.sh': pinOf(
+              'pretooluse.forbid-sedreplace-special-chars.sh',
+            ),
+          }).toEqual({
+            'pretooluse.forbid-stderr-redirect.sh':
+              'f54bca2348d3ce06e15f4ad3799e6def2cea2d0c00ee0ed1ec50e3cf3598e7a2',
+            'pretooluse.forbid-test-background.sh':
+              '182efc5d3dd102805ab9de4c24d15b31db1c569c924cbe66cba1b7cbe19381ab',
+            'pretooluse.forbid-sedreplace-special-chars.sh':
+              '8083a2e961c5ad254e6c1bfabfe6a6834d251ab0d16677591f66e241f2abc4db',
+          });
+        },
+      );
+    });
   });
 
   given('[case5] a role install whose absorbed chain lib is absent', () => {

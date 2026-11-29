@@ -19,7 +19,7 @@ import { ROLE_MECHANIC } from './getMechanicRole';
  *            pass whether or not settings.json points anywhere real.
  *
  * ⚠️ .note = it is colocated with the role it grades, never with the fork-budget file.
- *            its subject is the role's whole 14-hook registry ⇒ a regression in any
+ *            its subject is the role's whole hook registry ⇒ a regression in any
  *            one hook's registered path must land in a file whoever debugs that hook
  *            would open.
  */

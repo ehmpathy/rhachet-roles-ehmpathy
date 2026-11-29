@@ -105,8 +105,7 @@ export const ROLE_MECHANIC: Role = Role.build({
         //            path (a tripped write still runs its three checks and their
         //            execs, on the exact runqueue contention this role's fork trim
         //            targets). documented rather than eliminated — a hook with no cap
-        //            hangs every tool call on a deadlock, a worse trade. the two
-        //            term hooks carry the full note; see also
+        //            hangs every tool call on a deadlock, a worse trade; see also
         //            .dream/v2026_09_12.fix.pt5s-hook-timeout-fails-open.md
         // .note = PT30S: the three checks it absorbed had 10s each; on doubt it runs all three
         //         in one window, so the window is their sum, and a slow box cannot retire all
