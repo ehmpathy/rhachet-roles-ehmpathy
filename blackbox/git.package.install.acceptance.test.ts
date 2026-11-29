@@ -277,6 +277,7 @@ describe('git.package.install (acceptance)', () => {
       const tree = genJourneyTree({ slug: 'gpi-acceptance-store-move' });
       const birth = runVerb({ tree, args: ['--mode', 'apply', '--lock', 'refresh'] });
       const storeAfterBirth = readStoreDir({ root: tree.root });
+      const planned = runVerb({ tree, args: ['--store', 'tree'] });
       const refused = runVerb({ tree, args: ['--mode', 'apply', '--store', 'tree'] });
       const storeAfterRefusal = readStoreDir({ root: tree.root });
       const moved = runVerb({
@@ -284,13 +285,30 @@ describe('git.package.install (acceptance)', () => {
         args: ['--mode', 'apply', '--store', 'tree', '--purge', 'allow'],
       });
       const storeAfterMove = readStoreDir({ root: tree.root });
-      return { tree, birth, storeAfterBirth, refused, storeAfterRefusal, moved, storeAfterMove };
+      return {
+        tree,
+        birth,
+        storeAfterBirth,
+        planned,
+        refused,
+        storeAfterRefusal,
+        moved,
+        storeAfterMove,
+      };
     });
 
     when('[t0] the kept birth runs on a fresh tree', () => {
       then('it links the pnpm default store, under the tree HOME', () => {
         expect(journey.birth.code).toBe(0);
         expect(journey.storeAfterBirth).toContain(journey.tree.home);
+      });
+    });
+
+    when('[t0.1] the plan for --store tree runs', () => {
+      then('[i1] it predicts the purge and says consent is owed', () => {
+        // the positive twin of the live plan's `not.toContain('needs consent')` in [case1] t3
+        expect(journey.planned.code).toBe(0);
+        expect(journey.planned.stdout).toContain('purge: needs consent');
       });
     });
 
@@ -308,6 +326,8 @@ describe('git.package.install (acceptance)', () => {
     when('[t2] --store tree --purge allow runs, with no tty (vision case=4)', () => {
       then('[i4] the purge runs headless and the tree links its own store', () => {
         expect(journey.moved.code).toBe(0);
+        // the positive twin of the bare apply's `not.toContain('purge: allowed')` in [case1] t5
+        expect(journey.moved.stdout).toContain('purge: allowed');
         expect(journey.storeAfterMove).toContain(`${journey.tree.root}/.temp/pnpm.store`);
       });
       then('the move matches its snapshot', () => {
