@@ -198,6 +198,12 @@ echo "   ├─ exec: $EXEC"
 echo "   ├─ mode: $RUN_MODE"
 echo "   ├─ now:  $NOW"
 
+# a plan on a bit already set has naught to apply, so it names no apply to run
+if [[ "$RUN_MODE" == "plan" && "$AFTER" == "$NOW" ]]; then
+  echo "   └─ already $NOW; naught to apply"
+  exit 0
+fi
+
 # plan stops here
 if [[ "$RUN_MODE" == "plan" ]]; then
   echo "   ├─ after: $AFTER"

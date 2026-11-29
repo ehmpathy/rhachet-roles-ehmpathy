@@ -150,6 +150,22 @@ describe('git.repo.chmod', () => {
       });
     });
 
+    // .why = a plan on a bit already set once named an apply to run, as if apply would
+    //        change the mode; the plan now says naught is owed, and names no apply
+    when('[t3b] plan on, with the bit already set', () => {
+      then('it says the mode is already set, and names no apply', () => {
+        const res = run({
+          cwd: root,
+          args: ['--path', 'tool.sh', '--exec', 'on'],
+        });
+        expect(res.status).toBe(0);
+        expect(res.stdout).toContain('already 755; naught to apply');
+        expect(res.stdout).not.toContain('--mode apply');
+        expect(modeOf({ path: file })).toBe(0o755);
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
     when('[t4] apply off', () => {
       then('it clears the exec bit and reads it back', () => {
         const res = run({

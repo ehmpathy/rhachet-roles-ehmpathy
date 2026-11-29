@@ -49,6 +49,18 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t3] apply on 
 "
 `;
 
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t3b] plan on, with the bit already set then: it says the mode is already set, and names no apply 1`] = `
+"🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: tool.sh
+   ├─ exec: on
+   ├─ mode: plan
+   ├─ now:  755
+   └─ already 755; naught to apply
+"
+`;
+
 exports[`git.repo.chmod given: [case1] a file inside a repo when: [t4] apply off then: it clears the exec bit and reads it back 1`] = `
 "🐢 sweet
 

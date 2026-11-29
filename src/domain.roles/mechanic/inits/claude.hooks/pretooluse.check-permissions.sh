@@ -1510,6 +1510,49 @@ for part in "${BLOCKED_PARTS[@]}"; do
   set_blocked_part_row part="$part"
 done
 
+# the first blocked part that a Bash deny entry refuses, as that entry reads (`chmod`, `npm install`)
+# .why = claude code refuses a whole call when any part meets a deny entry, so a retry of a denied
+#        part never reaches a human; the refusal must not promise that it will
+# .note = reads the deny entries from the same layers claude loads, so no second list needs upkeep.
+#         the layer read resets its globals, which the malfunction lines read later, so they are
+#         kept aside and put back. runs on the block path only: the clean path never comes here
+DENIED_HEAD=""
+set_denied_head() {
+  local -a kept_patterns=("${PERMISSIONS_LAYER_PATTERNS[@]}") kept_states=("${PERMISSIONS_LAYER_STATES[@]}")
+  local -a kept_fault_files=("${PERMISSIONS_LAYER_FAULT_FILES[@]}") kept_fault_causes=("${PERMISSIONS_LAYER_FAULT_CAUSES[@]}")
+  local kept_hint="${PERMISSIONS_FIX_HINT:-}" kept_absent="${PERMISSIONS_ACTOR_FILE_ABSENT:-}"
+  local -a denied=()
+  local part entry
+
+  set_permissions_layers deny
+  denied=("${PERMISSIONS_LAYER_PATTERNS[@]}")
+
+  PERMISSIONS_LAYER_PATTERNS=("${kept_patterns[@]}")
+  PERMISSIONS_LAYER_STATES=("${kept_states[@]}")
+  PERMISSIONS_LAYER_FAULT_FILES=("${kept_fault_files[@]}")
+  PERMISSIONS_LAYER_FAULT_CAUSES=("${kept_fault_causes[@]}")
+  PERMISSIONS_FIX_HINT="$kept_hint"
+  PERMISSIONS_ACTOR_FILE_ABSENT="$kept_absent"
+
+  for part in "${PART_TEXT[@]}"; do
+    for entry in "${denied[@]}"; do
+      [[ -z "$entry" ]] && continue
+      if [[ "$entry" == *":*" ]] && match_prefix "$part" "${entry%:*}"; then
+        DENIED_HEAD="${entry%:*}"
+        return 0
+      fi
+      if [[ "$part" == "$entry" ]]; then
+        DENIED_HEAD="$entry"
+        return 0
+      fi
+    done
+  done
+  return 0
+}
+
+# only a render that offers a retry needs it: LOOKUP and SOFTNUDGE offer none
+[[ "$MODE" == "LOOKUP" || "$MODE" == "SOFTNUDGE" ]] || set_denied_head
+
 # append one ledger row per blocked part
 # .why = accrue demand for paved paths; append-only jsonl never rewrites a row
 # .how = the rows are serialized first, then appended one printf per row to an O_APPEND
@@ -1815,6 +1858,12 @@ get_nudge_lines() {
   OUT+=("🥥 did you know?")
   OUT+=("   ├─ 1. $see_all")
   OUT+=("   ├─ 2. a need that recurs deserves a paved rhx skill — pave it")
+  # .why = a denied head never reaches a human: a retry meets the deny entry, so the hint
+  #        that promises an ask would send the reader into a second refusal
+  if [[ -n "$DENIED_HEAD" ]]; then
+    OUT+=("   └─ 3. \`$DENIED_HEAD\` is denied here: a retry is refused too, and asks no human; take the paved move above")
+    return 0
+  fi
   OUT+=("   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask")
   return 0
 }

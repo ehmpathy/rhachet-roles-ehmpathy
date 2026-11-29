@@ -3948,6 +3948,79 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
       },
     );
 
+    // .why = clamp (5.3 live walk): raw chmod and raw install sit on the Bash deny list, yet
+    //        the refusal promised that a retry would ask the human; a retry meets the deny
+    when('[t4] a head on the deny list', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'chmod +x src/surfer.sh',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(chmod:*)'] },
+        }),
+      );
+
+      then(
+        'the retry hint says the retry is denied too, and names no ask',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(
+            '└─ 3. `chmod` is denied here: a retry is refused too, and asks no human; take the paved move above',
+          );
+          expect(result.stderr).not.toContain('retry it unchanged');
+        },
+      );
+    });
+
+    when('[t5] a compound with one denied part', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'npm install kelp && echo tide',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(npm install:*)'] },
+        }),
+      );
+
+      then(
+        'the denied part names the hint: claude denies the whole compound',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain('3. `npm install` is denied here');
+          expect(result.stderr).not.toContain('retry it unchanged');
+        },
+      );
+    });
+
+    when('[t6] a blocked head that no deny entry refuses', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'chmod +x src/surfer.sh',
+          settings: { allow: ['Bash(rhx:*)'], deny: ['Bash(chmodx:*)'] },
+        }),
+      );
+
+      then('the retry hint stays: a retry there does ask the human', () => {
+        // .note = `chmodx:*` shares the letters but not the word, so it never denies `chmod`
+        expect(result.exitCode).toBe(2);
+        expect(result.stderr).toContain(
+          '└─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask',
+        );
+        expect(result.stderr).not.toContain('is denied here');
+      });
+    });
+
+    when('[t7] a deny entry in the local layer', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          command: 'mv waves.txt tides.txt',
+          settings: { allow: ['Bash(rhx:*)'] },
+          settingsLocal: { deny: ['Bash(mv:*)'] },
+        }),
+      );
+
+      then('it counts: the hint reads every layer claude loads', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stderr).toContain('3. `mv` is denied here');
+      });
+    });
+
     when('[t1] a weak fit is withheld (case=7 [t0])', () => {
       then('the ledger row records { kind: novel, head: du }', () => {
         const result = runHook({
