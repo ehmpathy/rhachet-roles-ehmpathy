@@ -42,6 +42,7 @@ describe('globsafe.sh', () => {
   const runInTempGitRepo = (args: {
     files?: Record<string, string>;
     dirs?: string[];
+    locked?: string[];
     globsafeArgs: string[];
   }): { stdout: string; stderr: string; exitCode: number; tempDir: string } => {
     const tempDir = genTempDirTracked({ slug: 'globsafe-test', git: true });
@@ -62,12 +63,18 @@ describe('globsafe.sh', () => {
       }
     }
 
+    // lock each dir named, so a walk cannot enter it (mode 000); unlocked after the run, for teardown
+    for (const dir of args.locked ?? [])
+      fs.chmodSync(path.join(tempDir, dir), 0o000);
+
     // run globsafe.sh
     const result = spawnSync('bash', [scriptPath, ...args.globsafeArgs], {
       cwd: tempDir,
       encoding: 'utf-8', // node api param name
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    for (const dir of args.locked ?? [])
+      fs.chmodSync(path.join(tempDir, dir), 0o755);
 
     return {
       stdout: result.stdout ?? '',
@@ -1104,6 +1111,31 @@ describe('globsafe.sh', () => {
           skipped: withHidden.stdout.includes('skipped:'),
         }).toEqual({ found: true, scope: true, skipped: false });
       });
+    });
+
+    // .why = a --hidden list answers "what files are here?"; a dir the walk skipped must never
+    //        read as a dir with no match
+    when('[t4b] --hidden, and one dir the walk cannot enter', () => {
+      then(
+        'it halts, exit 1, names the dir, and never returns a partial list',
+        () => {
+          if (process.getuid?.() === 0)
+            throw new Error(
+              'fixture: a mode-000 dir is readable to root; run as a regular user',
+            );
+          const result = runInTempGitRepo({
+            files: { ...TREE, 'locked/c.md': 'x' },
+            locked: ['locked'],
+            globsafeArgs: ['--pattern', '**/*.md', '--hidden'],
+          });
+          expect(result.exitCode).toEqual(1);
+          expect(result.stdout).toContain(
+            'could not enter 1 dir(s) under the pattern',
+          );
+          expect(result.stdout).toContain('dir: locked');
+          expect(result.stdout).not.toContain('a/one.md');
+        },
+      );
     });
 
     when('[t5] 🟢 CONTROL — no hidden path would match', () => {

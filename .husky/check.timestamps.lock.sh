@@ -45,8 +45,17 @@ timestamps_lock_malfunction() {
 # halt if the hook is absent
 [ -f "$TIMESTAMPS_LOCK_HOOK" ] || timestamps_lock_halt 'absent' 'on disk'
 
+# halt when git cannot hash the hook on disk; a read fault never reads as "the hook was changed"
+timestamps_lock_malfunction_disk() {
+  printf '💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk, so the lock cannot verify it\n' >&2
+  printf '   ├─ found: unreadable (on disk)\n' >&2
+  printf '   ├─ why: a failed read halts the commit, never reads as "changed"\n' >&2
+  printf '   └─ fix: check the file is readable and git works here (git status names the fault), then commit again\n' >&2
+  exit 1
+}
+
 # halt if the hook on disk differs
-TIMESTAMPS_LOCK_DISK=$(git hash-object -- "$TIMESTAMPS_LOCK_HOOK")
+TIMESTAMPS_LOCK_DISK=$(git hash-object -- "$TIMESTAMPS_LOCK_HOOK") || timestamps_lock_malfunction_disk
 [ "$TIMESTAMPS_LOCK_DISK" = "$TIMESTAMPS_LOCK_EXPECTED" ] || timestamps_lock_halt "$TIMESTAMPS_LOCK_DISK" 'on disk'
 
 # halt if the hook in the index differs (a staged edit, then a revert on disk, still commits the edit)

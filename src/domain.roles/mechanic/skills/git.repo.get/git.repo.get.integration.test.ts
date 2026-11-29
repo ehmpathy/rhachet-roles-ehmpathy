@@ -2538,6 +2538,64 @@ describe('git.repo.get.sh', () => {
         },
       );
 
+      // .why = each guard must read the file the read lands on: an in-tree link whose own name
+      //        is clean may point at ignored scratch, or into node_modules
+      when(
+        '[t7] lines --tree --paths names an in-tree link to the ignored scratch note',
+        () => {
+          then(
+            'read mode refuses it, exit 2, and never serves the scratch',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                const { worktreePath } = genWorktreeWithScratch({ gitRoot });
+                fs.symlinkSync(
+                  '../scratch.local',
+                  path.join(worktreePath, 'src', 'cfg'),
+                );
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --paths src/cfg',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(2);
+                expect(result.stdout).not.toContain('scratchSymbol');
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
+      when(
+        '[t8] lines --tree --ignored include --paths names an in-tree link into node_modules',
+        () => {
+          then(
+            'read mode refuses it, exit 2, as a direct node_modules path',
+            () => {
+              const { homeDir, gitRoot, cleanup } = genTempDir();
+              try {
+                const { worktreePath } = genWorktreeWithScratch({ gitRoot });
+                fs.symlinkSync(
+                  '../node_modules/reef/index.js',
+                  path.join(worktreePath, 'src', 'dep'),
+                );
+                const result = runSkill(
+                  'lines --in testorg/short --tree feat/inflight --ignored include --paths src/dep',
+                  { HOME: homeDir },
+                );
+                expect(result.exitCode).toBe(2);
+                expect(result.stdout).toContain(
+                  '--paths names a file inside node_modules',
+                );
+              } finally {
+                cleanup();
+              }
+            },
+          );
+        },
+      );
+
       when('[t3] the same files call with no --ignored', () => {
         then('the scratch note stays hidden, as before', () => {
           const { homeDir, gitRoot, cleanup } = genTempDir();

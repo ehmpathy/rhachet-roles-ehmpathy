@@ -841,6 +841,9 @@ describe('git.package.patch.sh', () => {
           expect(result.stdout).toContain(
             '└─ rhx git.package.patch set --package is-number --mode apply',
           );
+          expect(
+            asStableOutput({ stdout: result.stdout, dir: scene.dir }),
+          ).toMatchSnapshot();
         },
       );
 
@@ -2272,6 +2275,7 @@ describe('git.package.patch.sh', () => {
               path.join(hoistedYaml.dir, 'node_modules', '.pnpm_patches'),
             ),
           ).toEqual(false);
+          expectStableSnapshot({ result, dir: hoistedYaml.dir });
         });
       },
     );
@@ -2295,7 +2299,36 @@ describe('git.package.patch.sh', () => {
         expect(result.stdout).toContain(
           '✋ ConstraintError: this repo installs with node-linker=hoisted',
         );
+        expectStableSnapshot({ result, dir: hoistedNote.dir });
       });
+    });
+
+    // .why = get's own flag refusals were driven by no case, so a change to either text passed green
+    when('[t7] get runs with a flag it does not know', () => {
+      then('it refuses, exit 2, and its render is snapped', () => {
+        const dir = genOnDiskRepo({ slug: 'git-package-patch-get-flag' });
+        const result = runSkill({ cwd: dir, args: ['get', '--reef'] });
+        expect(result.exitCode).toEqual(2);
+        expect(result.stdout).toContain('--reef');
+        expectStableSnapshot({ result, dir });
+      });
+    });
+
+    when('[t8] get runs with a --when it does not know', () => {
+      then(
+        'it refuses, exit 2, names the valid values, and its render is snapped',
+        () => {
+          const dir = genOnDiskRepo({ slug: 'git-package-patch-get-when' });
+          const result = runSkill({
+            cwd: dir,
+            args: ['get', '--when', 'reef'],
+          });
+          expect(result.exitCode).toEqual(2);
+          expect(result.stdout).toContain('hook.onStop');
+          expect(result.stdout).toContain('install.guard');
+          expectStableSnapshot({ result, dir });
+        },
+      );
     });
   });
 
@@ -4433,5 +4466,74 @@ describe('git.package.patch.sh', () => {
         );
       }),
     );
+  });
+
+  // .why = aside, commit, and revert are one unit per patch; a second seal that raced the first
+  //        could revert over the patch the first just recorded, and leave its entry bare
+  given('[case16] a seal of a patch whose seal lock another run owns', () => {
+    const scene = useBeforeAll(async () => {
+      const dir = genPnpmRepo({
+        slug: 'git-package-patch-seal-lock',
+        dependencies: { 'is-number': '7.0.0' },
+      });
+      const opened = runSkill({
+        cwd: dir,
+        args: ['set', '--package', 'is-number', '--mode', 'apply'],
+      });
+      if (opened.exitCode !== 0)
+        throw new MalfunctionError('fixture: begin is-number@7.0.0 failed', {
+          stdout: opened.stdout,
+          hint: 'run the open by hand in the fixture dir to read the refusal',
+        });
+      editIsNumber({ dir });
+      const lock = path.join(
+        dir,
+        '.git',
+        'package.patch.seal.patches__is-number@7.0.0.patch.lock',
+      );
+      return { dir, lock };
+    });
+    const sealArgs = [
+      'set',
+      '--package',
+      'is-number',
+      '--why',
+      WHY,
+      '--upstream',
+      UPSTREAM,
+      '--mode',
+      'apply',
+    ];
+
+    when('[t0] the lock owner still runs', () => {
+      then(
+        'the seal is refused as a constraint, exit 2, and writes no patch',
+        () => {
+          fs.mkdirSync(scene.lock);
+          fs.writeFileSync(path.join(scene.lock, 'owner'), `${process.pid}\n`);
+          const result = runSkill({ cwd: scene.dir, args: sealArgs });
+          expect(result.exitCode).toEqual(2);
+          expect(result.stdout).toContain(
+            `✋ ConstraintError: another seal of ${PATCH_REL} is in progress`,
+          );
+          expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(false);
+          // the refused seal never removes a lock it does not own
+          expect(fs.existsSync(scene.lock)).toEqual(true);
+        },
+      );
+    });
+
+    when('[t1] the lock owner is gone', () => {
+      then(
+        'the stale lock is reaped, the seal lands, and the lock is released',
+        () => {
+          fs.writeFileSync(path.join(scene.lock, 'owner'), '2147483646\n');
+          const result = runSkill({ cwd: scene.dir, args: sealArgs });
+          expect(result.exitCode).toEqual(0);
+          expect(fs.existsSync(path.join(scene.dir, PATCH_REL))).toEqual(true);
+          expect(fs.existsSync(scene.lock)).toEqual(false);
+        },
+      );
+    });
   });
 });

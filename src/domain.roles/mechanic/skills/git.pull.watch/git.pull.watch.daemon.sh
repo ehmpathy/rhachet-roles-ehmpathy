@@ -589,7 +589,11 @@ set_watch_alert_for_record() {
 
   # queue the alert first, then advance the cursors (F6, F7); a queue write that
   # does not land holds the cursors too, so the next tick queues it again
-  text="$(as_watch_alert_text "$repo" "$pr" "$events" "$end" "$closed_by")"
+  # an alert that does not render leaves the cursors as they were: an unknown end never closes the watch
+  text="$(as_watch_alert_text "$repo" "$pr" "$events" "$end" "$closed_by")" || {
+    log_watch "alert render failed for $(basename "$record") (end '$end'; cause above); cursors stay, the watch stays open"
+    return 0
+  }
   if [[ -n "$text" ]] && ! set_watch_outbox_entry "$record" "$text"; then
     log_watch "outbox write failed for $(basename "$record") (cause above); cursors hold, so its alert is queued again next tick"
     return 0

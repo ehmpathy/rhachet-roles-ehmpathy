@@ -44,6 +44,8 @@
 trap '' PIPE
 trap 'hook_exit=$?; if [[ $hook_exit -ne 0 && $hook_exit -ne 2 ]]; then hook_crash="💥 MalfunctionError: forbid-on-write hook crashed (exit $hook_exit); the write stays blocked — retry once; if it recurs, report the defect to the ehmpathy mechanic role repo"; printf "%s\n" "$hook_crash" || true; printf "%s\n" "$hook_crash" >&2 || true; exit 2; fi' EXIT
 
+# the hook's start, by the clock builtin: the doubt path bounds its chain from it
+printf -v FAST_HOOK_STARTED_AT '%(%s)T' -1
 FAST_HOOK_SELF="${BASH_SOURCE[0]}"
 FAST_HOOK_DIR="${FAST_HOOK_SELF%/*}"
 [[ "$FAST_HOOK_DIR" == "$FAST_HOOK_SELF" ]] && FAST_HOOK_DIR="."
@@ -447,4 +449,8 @@ ABSORBED_CHAIN_HOOKS=(
 ABSORBED_CHAIN_SELF=""
 ABSORBED_CHAIN_STDIN="$FAST_STDIN_RAW"
 ABSORBED_CHAIN_LABEL=forbid-on-write
+# the chain stops itself before the harness kill (30s, getMechanicRole.ts): a killed hook reads
+# as a permit, so no check begins past 20s, and each runs under a timeout of the window left
+ABSORBED_CHAIN_STARTED_AT="$FAST_HOOK_STARTED_AT"
+ABSORBED_CHAIN_DEADLINE=20
 run_absorbed_chain

@@ -215,7 +215,11 @@ get_skip_worktree_changed_files() {
   while IFS= read -r -d '' line; do
     path="${line#* }"
     [[ -L "$root/$path" || -f "$root/$path" ]] || continue
-    blob=$(cd "$root" && git rev-parse -q --verify ":$path") || continue
+    # ls-files just listed the path, so a failed blob read is a fault, never "not in the index"
+    blob=$(cd "$root" && git rev-parse -q --verify ":$path") || {
+      echo "💥 MalfunctionError: could not read the index blob of the skip-worktree path $path" >&2
+      return 1
+    }
     # a link hashes as its target text, a file as its bytes
     [[ -L "$root/$path" ]] && now=$(printf '%s' "$(readlink -- "$root/$path")" | git hash-object --stdin)
     [[ -L "$root/$path" ]] || now=$(cd "$root" && git hash-object -- "$path")
@@ -509,7 +513,13 @@ try_one_path_put_back() {
   err=$(cp -a -- "$store/tree/$path" "$root/$path" 2>&1) || { echo "$err"; return 1; }
 
   # a path that had the skip-worktree bit gets it again, while the index has the path
-  grep -qxF -- "$path" "$store/skipworktree" 2>/dev/null || return 0
+  # .note = the list is written only when a path had the bit, so its absence is benign; a list that
+  #         is present yet unreadable is a fault, never "this path had no bit"
+  [[ -e "$store/skipworktree" ]] || return 0
+  local had_bit=0
+  err=$(grep -qxF -- "$path" "$store/skipworktree" 2>&1) || had_bit=$?
+  (( had_bit == 1 )) && return 0
+  (( had_bit == 0 )) || { echo "could not read $store/skipworktree: $err"; return 1; }
   (cd "$root" && git rev-parse -q --verify ":$path" &>/dev/null) || return 0
   err=$(cd "$root" && git --literal-pathspecs update-index --skip-worktree -- "$path" 2>&1) || { echo "$err"; return 1; }
 }

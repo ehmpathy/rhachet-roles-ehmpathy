@@ -905,13 +905,40 @@ describe('git.pull.watch.operations', () => {
             ].join('\n'),
           }),
         );
-        then('it fails loud, never reads as a close', () => {
+        then('it fails loud on both streams, never reads as a close', () => {
           expect(result.stdout).toContain('rc=1');
           expect(result.stdout).not.toContain('watch ended');
+          expect(result.stdout).toContain(
+            "💥 MalfunctionError: as_watch_closure_text got an unknown end reason 'vanished' for #1220",
+          );
           expect(result.stderr).toContain(
             "💥 MalfunctionError: as_watch_closure_text got an unknown end reason 'vanished' for #1220",
           );
         });
+      });
+
+      // .why = the daemon composes the note through as_watch_alert_text; a swallow there would
+      //        queue the alert and close the watch on an end it never knew
+      when('[t1] the whole alert is rendered with that end', () => {
+        const result = useThen('the render runs', async () =>
+          runOps({
+            home: genTempDir({ slug: 'watch-ops-alert-unknown', git: false }),
+            snippet: [
+              `source "${path.join(__dirname, 'git.pull.watch.alert.sh')}"`,
+              'as_watch_alert_text ehmpathy/reef 1220 "[]" vanished ""; echo "rc=$?"',
+            ].join('\n'),
+          }),
+        );
+        then(
+          'the alert fails too, so the caller never reads it as a close',
+          () => {
+            expect(result.stdout).toContain('rc=1');
+            expect(result.stdout).not.toContain('watch ended');
+            expect(result.stderr).toContain(
+              "unknown end reason 'vanished' for #1220",
+            );
+          },
+        );
       });
     },
   );

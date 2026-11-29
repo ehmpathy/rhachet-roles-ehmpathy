@@ -1993,11 +1993,18 @@ cmd_lines() {
       # search already do — otherwise read mode alone serves the scratch
       # the other two modes report as absent. `--ignored include` lifts it in
       # all three modes at once, so one flag keeps one sense
-      if [[ "${IGNORED:-exclude}" != "include" ]] && is_path_gitignored_in_tree "$tree_path" "$PATHS_GLOB"; then
+      # .note = each guard reads the path as typed AND the file the read lands on: an in-tree
+      #         symlink whose own name is clean may point at an ignored file or into node_modules
+      local tree_root_real path_landed
+      tree_root_real="$(realpath -m "$tree_path" 2>/dev/null)" || fail_path_escapes_tree "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
+      path_landed="${TREE_PATH_VETTED#"$tree_root_real"/}"
+      if [[ "${IGNORED:-exclude}" != "include" ]] \
+        && { is_path_gitignored_in_tree "$tree_path" "$PATHS_GLOB" || is_path_gitignored_in_tree "$tree_path" "$path_landed"; }; then
         fail_path_gitignored "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
       fi
       # under --ignored include, node_modules stays unread, as list and search keep it out by pathspec
-      if [[ "${IGNORED:-exclude}" == "include" ]] && is_path_under_node_modules "$PATHS_GLOB"; then
+      if [[ "${IGNORED:-exclude}" == "include" ]] \
+        && { is_path_under_node_modules "$PATHS_GLOB" || is_path_under_node_modules "$path_landed"; }; then
         fail_path_under_node_modules "lines" "$REPO_SLUG" "$TREE_NAME" "$PATHS_GLOB"
       fi
 

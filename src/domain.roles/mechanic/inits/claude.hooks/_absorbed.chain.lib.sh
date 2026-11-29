@@ -43,6 +43,14 @@ get_chain_window_left() {
   CHAIN_WINDOW_LEFT=$(( ABSORBED_CHAIN_DEADLINE - (now - ABSORBED_CHAIN_STARTED_AT) ))
 }
 
+# .what = print one of the chain's own malfunction lines to stdout and stderr
+# .why  = a fault of the chain itself is no absorbed check's verdict, so it owes both streams
+#         (rule.require.skill-output-streams); it exits 2, where the harness reads no stdout
+emit_chain_fault() {
+  printf '%s\n' "$1"
+  printf '%s\n' "$1" >&2
+}
+
 # block, loud, once the window is spent: a check begun past it could outrun the harness kill
 # .note = named arg `scratch=`, removed before the exit
 fail_if_chain_window_spent() {
@@ -51,7 +59,7 @@ fail_if_chain_window_spent() {
   get_chain_window_left
   [[ -z "$CHAIN_WINDOW_LEFT" || "$CHAIN_WINDOW_LEFT" -gt 0 ]] && return 0
   rm -rf "$scratch"
-  printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL ran out of its ${ABSORBED_CHAIN_DEADLINE}s window before every check ran; the call stays blocked — retry once the host is less loaded" >&2
+  emit_chain_fault "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL ran out of its ${ABSORBED_CHAIN_DEADLINE}s window before every check ran; the call stays blocked — retry once the host is less loaded"
   exit 2
 }
 
@@ -59,13 +67,13 @@ run_absorbed_chain() {
   local scratch hook i rc text json="" crash_code=0 blocked=false
   local -a codes=() errs=() outs=() bound=()
   scratch="$(mktemp -d)" || {
-    printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not make a scratch dir; the call stays blocked — retry once" >&2
+    emit_chain_fault "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not make a scratch dir; the call stays blocked — retry once"
     exit 2
   }
   for hook in "${ABSORBED_CHAIN_HOOKS[@]}"; do
     if [[ ! -f "$hook" ]]; then
       rm -rf "$scratch"
-      printf '%s\n' "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not find the absorbed check $hook; the call stays blocked — reinstall the mechanic role" >&2
+      emit_chain_fault "💥 MalfunctionError: $ABSORBED_CHAIN_LABEL could not find the absorbed check $hook; the call stays blocked — reinstall the mechanic role"
       exit 2
     fi
     fail_if_chain_window_spent scratch="$scratch"

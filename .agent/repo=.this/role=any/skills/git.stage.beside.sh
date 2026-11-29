@@ -49,7 +49,7 @@ while [[ $# -gt 0 ]]; do
     --skill|--repo|--role) shift 2 ;;
     --path) FILE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --blob) BLOB="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
-    --help|-h) echo "usage: git.stage.beside.sh begin|end --path <file> | repair --path <file> --blob <sha>"; exit 0 ;;
+    --help|-h) echo "usage: rhx git.stage.beside begin|end --path <file> | repair --path <file> --blob <sha>"; exit 0 ;;
     begin|end|repair) VERB="$1"; shift ;;
     *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
   esac

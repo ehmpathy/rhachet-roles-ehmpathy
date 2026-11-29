@@ -180,7 +180,7 @@ describe('git.branch.merge.pr.sh', () => {
         const scene = genScene({ slug: 'git-branch-merge-pr-help' });
         const res = scene.run({ args: ['--help'] });
         expect(res.code).toEqual(0);
-        expect(res.stdout).toContain('usage: git.branch.merge.pr.sh --pr <n>');
+        expect(res.stdout).toContain('usage: rhx git.branch.merge.pr --pr <n>');
         expect(res.stdout).toMatchSnapshot();
       });
     });
@@ -443,6 +443,21 @@ describe('git.branch.merge.pr.sh', () => {
           expect(scene.asSnap(res.stdout)).toMatchSnapshot();
         },
       );
+    });
+  });
+
+  given('[case9] a cwd outside a git repo', () => {
+    when('[t0] each entry runs: a merge, a restore, an abort', () => {
+      then('each refuses as a constraint, exit 2, on both streams, never a raw git fatal', () => {
+        const outside = genTempDir({ slug: 'git-branch-merge-pr-outside' });
+        [['--pr', '42'], ['--pr', '42', '--restore'], ['--abort']].forEach((args) => {
+          const res = spawnSync('bash', [SKILL, ...args], { cwd: outside });
+          expect(res.status).toEqual(2);
+          expect(res.stdout.toString()).toContain('✋ ConstraintError: not inside a git repo');
+          expect(res.stdout.toString()).not.toContain('fatal:');
+          expect(res.stderr.toString()).toEqual(res.stdout.toString());
+        });
+      });
     });
   });
 

@@ -260,6 +260,8 @@ as_watch_closure_text() {
       as_watch_gone_text "$pr" "$detail"
       ;;
     *)
+      # both streams: a caller that reads only stdout still sees the fault
+      echo "💥 MalfunctionError: as_watch_closure_text got an unknown end reason '$end' for #$pr"
       echo "💥 MalfunctionError: as_watch_closure_text got an unknown end reason '$end' for #$pr" >&2
       return 1
       ;;
@@ -274,7 +276,10 @@ as_watch_alert_text() {
   count="$(printf '%s' "$events" | jq 'length')"
   [[ "$count" != "0" ]] && as_watch_events_text "$repo" "$pr" "$events"
   [[ "$count" != "0" && -n "$end" ]] && echo ""
-  [[ -n "$end" ]] && as_watch_closure_text "$pr" "$end" "$closed_by"
+  # an end the switch does not know fails the whole alert, so the caller never reads it as a close
+  if [[ -n "$end" ]]; then
+    as_watch_closure_text "$pr" "$end" "$closed_by" || return 1
+  fi
   return 0
 }
 

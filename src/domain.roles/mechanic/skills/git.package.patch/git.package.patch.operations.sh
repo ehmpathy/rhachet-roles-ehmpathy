@@ -1471,8 +1471,9 @@ set_patch_failure_tolerated() {
   for key in "${PATCH_TOLERANCE_KEYS[@]}"; do
     grep -Eq "^${key}:[[:space:]]*true[[:space:]]*(#.*)?$" "$file" && continue
     if grep -Eq "^${key}:" "$file"; then
-      awk -v key="$key" '$0 ~ "^" key ":" { print key ": true"; next } { print }' "$file" >"$file.tmp" \
-        && mv "$file.tmp" "$file" || return 2
+      # a temp per process: two writers never share one stage, and a failed write leaves none
+      awk -v key="$key" '$0 ~ "^" key ":" { print key ": true"; next } { print }' "$file" >"$file.tmp.$$" \
+        && mv "$file.tmp.$$" "$file" || { rm -f "$file.tmp.$$"; return 2; }
       continue
     fi
     # keep the file newline-terminated before an append
@@ -1496,7 +1497,7 @@ del_patch_entry() {
         | if (.pnpm.patchedDependencies | length) == 0 then del(.pnpm.patchedDependencies) else . end
         | if (.pnpm | length) == 0 then del(.pnpm) else . end
       else . end
-    ' "$file" >"$file.tmp" && mv "$file.tmp" "$file" || return 2
+    ' "$file" >"$file.tmp.$$" && mv "$file.tmp.$$" "$file" || { rm -f "$file.tmp.$$"; return 2; }
     return 0
   fi
   awk -v target="$patch_rel" '
@@ -1529,7 +1530,7 @@ del_patch_entry() {
       print
     }
     END { if (inblock) flush() }
-  ' "$file" >"$file.tmp" && mv "$file.tmp" "$file" || return 2
+  ' "$file" >"$file.tmp.$$" && mv "$file.tmp.$$" "$file" || { rm -f "$file.tmp.$$"; return 2; }
 }
 
 ######################################################################

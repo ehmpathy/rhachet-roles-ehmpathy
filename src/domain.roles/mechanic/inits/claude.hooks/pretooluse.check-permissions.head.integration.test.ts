@@ -276,6 +276,48 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
       },
     );
 
+    // .why = every split costs more per byte as the command grows; a ~32 KiB compound took ~22s
+    //        through the doubt path and the body, past the harness kill, which reads as a permit
+    when('[tcap] a compound of thousands of allowed parts, past 8 KiB', () => {
+      const result = useBeforeAll(async () => {
+        const startedAt = Date.now();
+        const run = scene.runOne({
+          hook: HOOK,
+          stdin: asPayload({ command: Array(4000).fill('ls src').join('; ') }),
+          flags: [],
+          head: 'on',
+        });
+        return { run, elapsedMs: Date.now() - startedAt };
+      });
+      then(
+        'it refuses loud on both streams, exit 2, well inside the 10s window',
+        () => {
+          expect(result.run.code).toEqual(2);
+          expect(result.run.stdout).toContain(
+            '✋ ConstraintError: this command is too large for the permission check',
+          );
+          expect(result.run.stderr).toEqual(result.run.stdout);
+          expect(result.elapsedMs).toBeLessThan(9000);
+          expect(result.run.stdout).toMatchSnapshot();
+        },
+      );
+    });
+    when('[tcap8k] a compound just under 8 KiB of allowed parts', () => {
+      const result = useBeforeAll(async () =>
+        scene.runOne({
+          hook: HOOK,
+          stdin: asPayload({ command: Array(900).fill('ls src').join('; ') }),
+          flags: [],
+          head: 'on',
+        }),
+      );
+      then('the cap leaves it to the gates as before: no size refusal', () => {
+        expect(result.stdout).not.toContain(
+          'too large for the permission check',
+        );
+      });
+    });
+
     when('[tnojq] the hook runs on a host with no jq', () => {
       const result = useBeforeAll(async () =>
         scene.runOne({

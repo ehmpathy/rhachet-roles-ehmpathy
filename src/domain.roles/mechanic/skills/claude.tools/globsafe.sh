@@ -336,9 +336,12 @@ expand_pruned() {
   local rest="$1" dir="$2" f child path pruned skip walk
   local prefix=""
   [[ "$dir" != "." ]] && prefix="$dir/"
+  # a dir the walk cannot enter is written to WALK_FAULTS, never read as "no match"; the eval's
+  # own nonzero is benign (nullglob is on, so it can only be a last match that does not exist)
   while IFS= read -r f; do
     [[ -n "$f" ]] && printf '%s\n' "$prefix$f"
-  done < <(cd "$dir" && eval "for f in $rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+  done < <(cd "$dir" 2>/dev/null || { [[ -z "$WALK_FAULTS" ]] || printf '%s\n' "$dir" >> "$WALK_FAULTS"; exit 0; }
+    eval "for f in $rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
   for child in "$dir"/*/; do
     child="${child%/}"
     [[ -L "$child" ]] && continue
@@ -356,7 +359,8 @@ expand_pruned() {
     fi
     while IFS= read -r f; do
       [[ -n "$f" ]] && printf '%s\n' "$path/$f"
-    done < <(cd "$path" && eval "for f in **/$rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
+    done < <(cd "$path" 2>/dev/null || { [[ -z "$WALK_FAULTS" ]] || printf '%s\n' "$path" >> "$WALK_FAULTS"; exit 0; }
+      eval "for f in **/$rest; do [[ -e \"\$f\" ]] && printf '%s\n' \"\$f\"; done" 2>/dev/null || true)
   done
 }
 
@@ -393,10 +397,26 @@ expand_all() {
 
 # collect matched files. --hidden lets a wildcard match a dot path
 [[ "$HIDDEN" == true ]] && shopt -s dotglob
+# the dirs a by-hand walk could not enter: only a --hidden walk answers "what files are here?"
+# by hand, so only it pays the scratch file; the hint pass below only counts, and records none
+WALK_FAULTS=""
+if [[ "$HIDDEN" == true ]]; then
+  WALK_FAULTS="$(mktemp)" || { emit_refusal_with_hint "error: could not make a scratch file for the walk" "retry once" "rhx globsafe --help"; exit 1; }
+  trap 'rm -f "$WALK_FAULTS"' EXIT
+fi
 FILES=()
 while IFS= read -r line; do
   FILES+=("$line")
 done < <(expand_all)
+
+# a walk that skipped a dir would return a partial list as if whole: halt, loud
+if [[ -n "$WALK_FAULTS" && -s "$WALK_FAULTS" ]]; then
+  emit_refusal_with_hint "error: could not enter $(wc -l < "$WALK_FAULTS") dir(s) under the pattern; the list would be partial
+$(sed 's/^/   dir: /' "$WALK_FAULTS")" \
+    "check each dir is readable, or narrow --path past it" \
+    "rhx globsafe --pattern '<glob>' --path <readable-dir> --hidden"
+  exit 1
+fi
 
 # the hidden files a wildcard skipped: re-expand under dotglob, keep what the
 # walk above did not return. literal mode expands naught, so it skips none

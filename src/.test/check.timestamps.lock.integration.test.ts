@@ -29,9 +29,10 @@ describe('check.timestamps.lock.sh', () => {
     if (added.status !== 0)
       throw new Error(`fixture git add failed: ${added.stderr}`);
     const hook = path.join(sceneHusky, 'check.timestamps.sh');
-    const run = () => {
+    const run = (opts?: { env?: NodeJS.ProcessEnv }) => {
       const result = spawnSync('bash', [path.join(sceneHusky, 'check.timestamps.lock.sh')], {
         cwd,
+        env: opts?.env ?? process.env,
         encoding: 'utf-8', // node api param name
         stdio: ['pipe', 'pipe', 'pipe'],
       });
@@ -123,6 +124,34 @@ describe('check.timestamps.lock.sh', () => {
         );
         expect(result.stderr).not.toContain('was changed');
         expect(result.stderr.slice(result.stderr.indexOf('💥'))).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case6] git cannot hash the hook on disk', () => {
+    when('[t0] the lock runs', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'check-timestamps-lock-hash-fault' });
+        // a git on PATH that refuses hash-object, as a broken object database would
+        const binDir = genTempDir({ slug: 'check-timestamps-lock-git-stub' });
+        const gitReal = spawnSync('bash', ['-c', 'command -v git']).stdout.toString().trim();
+        if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+        fs.writeFileSync(
+          path.join(binDir, 'git'),
+          `#!/usr/bin/env bash\n[[ "\${1:-}" == "hash-object" ]] && { echo "fatal: unable to hash" >&2; exit 128; }\nexec "${gitReal}" "$@"\n`,
+          { mode: 0o755 },
+        );
+        return scene.run({
+          env: { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}` },
+        });
+      });
+
+      then('it halts as a malfunction, exit 1, and never says the hook was changed', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr).toContain(
+          '💥 MalfunctionError: git could not hash .husky/check.timestamps.sh on disk',
+        );
+        expect(result.stderr).not.toContain('was changed');
       });
     });
   });

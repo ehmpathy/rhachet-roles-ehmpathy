@@ -47,16 +47,23 @@ const genRepo = (input: { slug: string }): string => {
   return dir;
 };
 
-const runRead = (input: { cwd: string }): { stdout: string; code: number } => {
+const runRead = (input: {
+  cwd: string;
+  env?: NodeJS.ProcessEnv;
+}): { stdout: string; stderr: string; code: number } => {
   const result = spawnSync(
     'bash',
     [
       '-c',
       `set -uo pipefail; source "${OPS}"; get_unstaged_files_with_skip_worktree`,
     ],
-    { cwd: input.cwd, encoding: 'utf-8' }, // node api param name
+    { cwd: input.cwd, env: input.env ?? process.env, encoding: 'utf-8' }, // node api param name
   );
-  return { stdout: result.stdout ?? '', code: result.status ?? 1 };
+  return {
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+    code: result.status ?? 1,
+  };
 };
 
 describe('git.branch.rebase.aside.operations.sh', () => {
@@ -110,6 +117,44 @@ describe('git.branch.rebase.aside.operations.sh', () => {
       });
       then('it fails with exit 1, never a partial list', () => {
         expect(result.code).toEqual(1);
+      });
+    });
+  });
+
+  // .why = ls-files just listed the path; a blob read that faults must fail the list, or the
+  //        path is never set aside and the rebase refuses with no word of the broken read
+  given('[case3] a skip-worktree edit whose index blob git cannot read', () => {
+    when('[t0] the read runs', () => {
+      const result = useBeforeAll(async () => {
+        const dir = genRepo({ slug: 'rebase-aside-blob-fault' });
+        gitq({
+          cwd: dir,
+          args: ['update-index', '--skip-worktree', 'tide.md'],
+        });
+        fs.writeFileSync(path.join(dir, 'tide.md'), 'high\n');
+        const binDir = genTempDir({ slug: 'rebase-aside-git-stub' });
+        const gitReal = spawnSync('bash', ['-c', 'command -v git'])
+          .stdout.toString()
+          .trim();
+        if (!gitReal) throw new Error('fixture: no git on PATH to wrap');
+        fs.writeFileSync(
+          path.join(binDir, 'git'),
+          `#!/usr/bin/env bash\n[[ "$*" == "rev-parse -q --verify :tide.md" ]] && exit 1\nexec "${gitReal}" "$@"\n`,
+          { mode: 0o755 },
+        );
+        return runRead({
+          cwd: dir,
+          env: {
+            ...process.env,
+            PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
+          },
+        });
+      });
+      then('it fails loud, exit 1, and never drops the path in silence', () => {
+        expect(result.code).toEqual(1);
+        expect(result.stderr).toContain(
+          '💥 MalfunctionError: could not read the index blob of the skip-worktree path tide.md',
+        );
       });
     });
   });

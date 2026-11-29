@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --skill|--repo|--role) shift 2 ;;
     --mode) MODE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
-    --help|-h) echo "usage: git.stage.timestamps.sh [--mode plan|apply]"; exit 0 ;;
+    --help|-h) echo "usage: rhx git.stage.timestamps [--mode plan|apply]"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
   esac
 done
@@ -77,13 +77,33 @@ say_blob_fault() {
   exit 1
 }
 
+# halt on a scan or a list git or grep could not finish: a fault must never read as clean
+# args: $1 = what could not be read, $2 = what the tool said
+say_scan_fault() {
+  local fault="💥 MalfunctionError: could not scan $1
+   └─ said: $2"
+  printf '%s\n' "$fault"
+  printf '%s\n' "$fault" >&2
+  exit 1
+}
+
 # the hit lines of a text, as "<line>:<text>", durations struck first; empty if none
+# returns 2 on a sed or grep fault (a bad pattern, an io error), never "no hits"
 get_all_hits_in() {
-  sed -E "s/$DURATION_PATTERN//g" <<< "$1" | grep -nIE "$TIMESTAMP_PATTERN" || [[ $? -eq 1 ]]
+  local struck hits status=0
+  struck=$(sed -E "s/$DURATION_PATTERN//g" <<< "$1") || return 2
+  hits=$(grep -nIE "$TIMESTAMP_PATTERN" <<< "$struck") || status=$?
+  (( status <= 1 )) || return 2
+  [[ -z "$hits" ]] || printf '%s\n' "$hits"
+  return 0
 }
 
 # scan each staged blob
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | emit_both; exit 2; }
+
+# the staged list, read in the main shell: a failed diff halts, never reads as an empty list
+STAGED=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM 2>&1) \
+  || say_scan_fault "the staged file list" "$STAGED"
 
 HITS=0
 HIT_LINES=()
@@ -92,14 +112,14 @@ while IFS= read -r file; do
   [[ -n "$file" ]] || continue
   case "$file" in *.ts | *.sh) continue ;; esac
   blob=$(git show ":$file" 2>&1) || say_blob_fault "$file" "$blob"
-  matches=$(get_all_hits_in "$blob")
+  matches=$(get_all_hits_in "$blob") || say_scan_fault "$file for timestamps" "sed or grep faulted on the pattern"
   [[ -n "$matches" ]] || continue
   HIT_FILES+=("$file")
   while IFS= read -r m; do
     HITS=$((HITS + 1))
     HIT_LINES+=("$file:${m:0:160}")
   done <<< "$matches"
-done < <(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM)
+done <<< "$STAGED"
 
 echo "🐢 timestamps in the staged files"
 echo ""
@@ -154,7 +174,8 @@ done
 LEFT=0
 for file in "${HIT_FILES[@]}"; do
   blob=$(git show ":$file" 2>&1) || say_blob_fault "$file" "$blob"
-  if [[ -n "$(get_all_hits_in "$blob")" ]]; then
+  hits_left=$(get_all_hits_in "$blob") || say_scan_fault "$file for timestamps" "sed or grep faulted on the pattern"
+  if [[ -n "$hits_left" ]]; then
     LEFT=$((LEFT + 1))
     echo "   ✋ still a hit: $file"
   fi

@@ -279,12 +279,13 @@ describe('_absorbed.chain.lib.sh', () => {
           args: [],
         }),
       );
-      then('it blocks loud and names the absent check', () => {
+      then('it blocks loud on both streams and names the absent check', () => {
         expect(result.code).toEqual(2);
-        expect(result.stdout).toEqual('');
         expect(result.stderr).toContain(
           '💥 MalfunctionError: probe could not find the absorbed check /reef/absent.sh',
         );
+        // a fault of the chain itself, no check's verdict: it owes both streams
+        expect(result.stdout).toEqual(result.stderr);
       });
     });
   });

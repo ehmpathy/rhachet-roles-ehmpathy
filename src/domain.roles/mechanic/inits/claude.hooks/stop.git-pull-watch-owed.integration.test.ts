@@ -290,5 +290,34 @@ describe('stop.git-pull-watch-owed.sh', () => {
         expect(result.stderr).toMatchSnapshot();
       });
     });
+
+    // .why = the entry is cleared only once its text reached both streams; an entry whose text
+    //        cannot be read must stay for the next stop, never be deleted after a blank print
+    when('[t2] the owed entry carries no readable text', () => {
+      then(
+        'it names the fault on both streams, exits 0, and the entry stays',
+        () => {
+          const { home, entry } = genOwedHome();
+          fs.writeFileSync(
+            entry,
+            JSON.stringify({
+              tries: 1,
+              cause: 'the say was withheld',
+              text: '',
+            }),
+          );
+          const result = runHookAt({ hook: HOOK, home });
+          expect(result.status).toEqual(0);
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: stop.git-pull-watch-owed.sh could not read the owed alert',
+          );
+          expect(result.stdout).toContain(
+            'it stays in the outbox for the next stop',
+          );
+          expect(result.stderr).toEqual(result.stdout);
+          expect(fs.existsSync(entry)).toBe(true);
+        },
+      );
+    });
   });
 });

@@ -6,9 +6,9 @@
 #         needs a count, not a guess (rule.require.count-starts-with-strace)
 #
 # usage:
-#   measure.hook.starts.sh --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
-#   measure.hook.starts.sh --hook <path> --stdin-from <payload.json>   # a payload a hook would refuse on the command line
-#   measure.hook.starts.sh --pid <pid> --seconds <n>                   # a live process (a daemon), over a window
+#   rhx measure.hook.starts --hook <path> [--stdin '<json>'] [--env KEY=VAL]...
+#   rhx measure.hook.starts --hook <path> --stdin-from <payload.json>   # a payload a hook would refuse on the command line
+#   rhx measure.hook.starts --pid <pid> --seconds <n>                   # a live process (a daemon), over a window
 #
 # guarantee:
 #   - a hook runs once under strace -f, with stdin and env as given

@@ -59,7 +59,7 @@ while [[ $# -gt 0 ]]; do
     --abort) ABORT="true"; shift ;;
     --restore) RESTORE="true"; shift ;;
     --help|-h)
-      echo "usage: git.branch.merge.pr.sh --pr <n> [--mode plan|apply] [--unstaged aside] | --pr <n> --restore | --abort"
+      echo "usage: rhx git.branch.merge.pr --pr <n> [--mode plan|apply] [--unstaged aside] | --pr <n> --restore | --abort"
       exit 0
       ;;
     *)
@@ -69,7 +69,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-REPO_ROOT=$(git rev-parse --show-toplevel)
+REPO_ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || { echo "✋ ConstraintError: not inside a git repo; run from the repo whose pr you merge" | emit_both; exit 2; }
 cd "$REPO_ROOT"
 
 # the paths a patch file changes, one per line (the path field of `git apply --numstat`)

@@ -25,6 +25,7 @@ const runSkillOnStaged = (input: {
   relPath: string;
   content: string;
   blobDamaged?: boolean;
+  indexDamaged?: true;
   args?: string[];
   hookAbsent?: true;
   editAfterStage?: string;
@@ -49,6 +50,9 @@ const runSkillOnStaged = (input: {
     }).stdout.trim();
     fs.rmSync(path.join(cwd, '.git', 'objects', sha.slice(0, 2), sha.slice(2)));
   }
+
+  // a corrupt index, so git cannot list what is staged
+  if (input.indexDamaged) fs.writeFileSync(path.join(cwd, '.git', 'index'), 'not an index\n');
   const result = spawnSync('bash', [SKILL, ...(input.args ?? [])], {
     cwd,
     encoding: 'utf-8', // node api param name
@@ -137,6 +141,29 @@ describe('git.stage.timestamps.sh', () => {
         );
         expect(result.stderr).toEqual(result.stdout);
         expect(asSnap(result.stdout)).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case8] an index git cannot read', () => {
+    when('[t0] the skill runs in plan', () => {
+      const result = useBeforeAll(async () =>
+        runSkillOnStaged({
+          slug: 'git-stage-timestamps-badindex',
+          hookText,
+          relPath: 'reef.md',
+          content: 'observed 2026-08-08T14:30:00Z\n',
+          indexDamaged: true,
+        }),
+      );
+
+      then('it halts as a malfunction on both streams, exit 1, never a clean scan', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain(
+          '💥 MalfunctionError: could not scan the staged file list',
+        );
+        expect(result.stdout).not.toContain('the hook will pass');
+        expect(result.stderr).toEqual(result.stdout);
       });
     });
   });

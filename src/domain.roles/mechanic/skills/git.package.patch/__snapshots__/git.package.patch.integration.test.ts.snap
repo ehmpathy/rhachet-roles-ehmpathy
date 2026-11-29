@@ -292,6 +292,18 @@ exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed vers
 "
 `;
 
+exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t12] a global flag is passed then: begin refuses -g given before --package, and its hint still names the package 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: unknown flag -g
+
+🥥 did you know?
+   ├─ drop -g; this verb patches the current tree only (flags: --package, --edit-dir, --mode)
+   └─ rhx git.package.patch set --package is-number --mode apply
+"
+`;
+
 exports[`git.package.patch.sh given: [case1] a pnpm repo with one installed version of is-number when: [t12] a global flag is passed then: set (open) refuses -g 1`] = `
 "🐢 bummer dude...
 
@@ -1126,6 +1138,55 @@ exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb ref
 🥥 did you know?
    ├─ a hoisted repo is out of scope for this verb; its patch would never apply
    └─ the hoisted path is tracked at https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/772
+"
+`;
+
+exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t5] the repo declares nodeLinker: hoisted in pnpm-workspace.yaml then: set (open) is refused before any write, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: this repo installs with node-linker=hoisted; pnpm cannot apply a patch there
+
+🥥 did you know?
+   ├─ a hoisted repo is out of scope for this verb; its patch would never apply
+   └─ the hoisted path is tracked at https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/772
+"
+`;
+
+exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t6] the .npmrc hoisted line carries a trail comment then: set (open) is refused before any write, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch set
+   └─ ✋ ConstraintError: this repo installs with node-linker=hoisted; pnpm cannot apply a patch there
+
+🥥 did you know?
+   ├─ a hoisted repo is out of scope for this verb; its patch would never apply
+   └─ the hoisted path is tracked at https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/772
+"
+`;
+
+exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t7] get runs with a flag it does not know then: it refuses, exit 2, and its render is snapped 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch get
+   └─ ✋ ConstraintError: unknown flag --reef
+
+🥥 did you know?
+   ├─ get takes only --when hook.onStop|install.guard
+   └─ rhx git.package.patch get
+"
+`;
+
+exports[`git.package.patch.sh given: [case5] a dir whose repo shape the verb refuses when: [t8] get runs with a --when it does not know then: it refuses, exit 2, names the valid values, and its render is snapped 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.patch get
+   ├─ ✋ ConstraintError: --when must be hook.onStop or install.guard
+   └─ given: reef
+
+🥥 did you know?
+   ├─ omit --when to get by hand
+   └─ rhx git.package.patch get
 "
 `;
 

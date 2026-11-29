@@ -219,10 +219,15 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   # chars the stock loop passes over (outside quotes: all but ' " \ & | ;; in double quotes: all
   # but " \; in single quotes: all but '), so the parts are the same. sets FAST_PARTS (one part
   # per line); nonzero when a run cannot be read (an invalid byte), which is doubt
+  # .note = each step matches the whole rest, so the cost grows with steps × bytes. past 8 KiB or
+  #         256 steps the head gives up as doubt: the body decides it, under its own deadlines,
+  #         and the head never runs long enough for the harness kill to read as a permit
   fast_set_parts() {
-    local rest="$1" result="" current="" c re sq=false dq=false
+    local rest="$1" result="" current="" c re sq=false dq=false steps=0
     local re_out='^([^'\''"\&|;]*)(.*)$' re_dq='^([^"\]*)(.*)$' re_sq="^([^']*)(.*)$"
+    (( ${#rest} <= 8192 )) || return 1
     while [[ -n "$rest" ]]; do
+      (( ++steps <= 256 )) || return 1
       # the run's pattern, by the quote it sits in (never both)
       re="$re_out"
       [[ "$dq" == true ]] && re="$re_dq"
@@ -337,8 +342,24 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   # route the call: allowed => exit 0; proven clear of the checks => the body; doubt => the chain
   # .note = `type -P` is a builtin PATH search: with no jq, each absorbed check refuses on its
   #         own, so the chain shows those refusals
+  # .what = refuse a command too large to judge inside the 10s window
+  # .why  = every split (the head's, the body's, each absorbed check's) costs more per byte as the
+  #         command grows; past 8 KiB the whole path can outrun the harness kill, which reads as
+  #         a permit. a loud refusal is the one verdict that cannot be killed into a permit
+  fail_if_command_too_large() {
+    (( ${#FAST_COMMAND} <= 8192 )) && return 0
+    local too_large="✋ ConstraintError: this command is too large for the permission check (${#FAST_COMMAND} bytes, past 8192)
+
+🥥 did you know?
+   └─ split it into smaller calls, or move a long body into a file and pass its path"
+    printf '%s\n' "$too_large"
+    printf '%s\n' "$too_large" >&2
+    exit 2
+  }
+
   FAST_COMMAND=""
   if fast_is_gate_args "$@"; then
+    fast_get_command "$STDIN_INPUT" && fail_if_command_too_large
     # doubt: the chain judges, and exits
     fast_get_command "$STDIN_INPUT" && [[ -n "$FAST_COMMAND" ]] && fast_is_forbid_clean "$FAST_COMMAND" && type -P jq > /dev/null || fast_run_absorbed_chain "$@"
     # proven clear of the checks: an allowed command exits here; any other falls to the body

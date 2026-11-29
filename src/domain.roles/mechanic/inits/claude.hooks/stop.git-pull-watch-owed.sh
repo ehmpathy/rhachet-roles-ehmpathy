@@ -80,8 +80,13 @@ set_watch_outbox_printed_of_key() {
   }
   while IFS= read -r entry; do
     [[ -n "$entry" ]] || continue
-    IFS=$'\t' read -r tries cause < <(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")
-    text="$(jq -r '.text' "$entry")"
+    # read the entry in the main shell: a read that faults leaves the alert for the next stop, never a drop
+    meta="$(jq -r '[(.tries // 0), (.cause // "no cause given")] | @tsv' "$entry")" \
+      && text="$(jq -er '.text | select(type == "string" and length > 0)' "$entry")" || {
+      emit_both "💥 MalfunctionError: ${0##*/} could not read the owed alert $entry; it stays in the outbox for the next stop" || true
+      continue
+    }
+    IFS=$'\t' read -r tries cause <<< "$meta"
     # mark the alert's first 🐚 line with why it waited
     block="$(printf '%s\n' "$text" | awk -v mark=" (held $tries ticks; clone say refused: $cause)" \
       '!done && /^🐚 / { print $0 mark; done = 1; next } { print }')" || continue
