@@ -13,20 +13,28 @@ set -eu
 
 # the key shapes, one per line as `name|regex`. each regex starts at a word edge, so a
 # vendor prefix inside a longer word (e.g. `disk-`) does not match
+# .note = the first shape found names the key, so a narrow shape sits above a wider one
+#         that would also match it (anthropic's `sk-ant-` above the openai-style `sk-`)
 EDGE='(^|[^A-Za-z0-9_])'
 SHAPES="aws access key id|${EDGE}(AKIA|ASIA)[0-9A-Z]{16}([^0-9A-Z]|\$)
 private key block|-----BEGIN [A-Z ]*PRIVATE KEY-----
 github token|${EDGE}(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})
-openai-style key|${EDGE}sk-(proj-)?[A-Za-z0-9_-]{20,}
 anthropic key|${EDGE}sk-ant-[A-Za-z0-9_-]{20,}
+openai-style key|${EDGE}sk-(proj-)?[A-Za-z0-9_-]{20,}
 xai key|${EDGE}xai-[A-Za-z0-9]{20,}
 fireworks key|${EDGE}fw_[A-Za-z0-9]{20,}
 slack token|${EDGE}xox[abposr]-[A-Za-z0-9-]{10,}
 stripe secret key|${EDGE}(sk|rk)_live_[A-Za-z0-9]{16,}"
 
 # the line number of the first line of text ($2) that matches an extended regex ($1); empty if none
+# returns 2 on a grep fault (a bad regex, an io error): a fault must never read as "no match",
+# or a broken shape would admit its key while every commit reads clean
 as_first_line_number_of_match() {
-  printf '%s\n' "$2" | grep -nIE -e "$1" | head -n 1 | cut -d: -f1
+  hits=""
+  grep_status=0
+  hits=$(printf '%s\n' "$2" | grep -nIE -e "$1") || grep_status=$?
+  [ "$grep_status" -le 1 ] || return 2
+  printf '%s\n' "$hits" | head -n 1 | cut -d: -f1
 }
 
 # collect staged files (added/copied/modified); skip deletions
@@ -50,7 +58,12 @@ while IFS= read -r file; do
   # halt on the first shape found; print the line number only, so the key never echoes
   while IFS='|' read -r name regex; do
     [ -n "$name" ] || continue
-    line=$(as_first_line_number_of_match "$regex" "$content")
+    line=$(as_first_line_number_of_match "$regex" "$content") || {
+      printf '💥 MalfunctionError: check.secrets could not scan for a key shape; the commit stays blocked\n' >&2
+      printf '   ├─ shape: %s\n' "$name" >&2
+      printf '   └─ file: %s\n' "$file" >&2
+      exit 1
+    }
     if [ -n "$line" ]; then
       printf '✋ ConstraintError: a secret key shape is staged. remove it, and rotate the key if it ever left this machine\n' >&2
       printf '   ├─ shape: %s\n' "$name" >&2

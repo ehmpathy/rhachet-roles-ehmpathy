@@ -101,8 +101,20 @@ if [[ "$RESTORE" == "true" ]]; then
   }
   mapfile -t LEFT_LIST <<< "$LEFT_PATHS"
   # the index before the apply: `apply --3way` stages the local edits, and they must stay unstaged
-  LEFT_INDEX_TREE=$(git write-tree)
-  git apply --3way "$LEFT_PATCH" > /dev/null
+  LEFT_INDEX_TREE=$(git write-tree 2>&1) || {
+    LEFT_FAULT="💥 MalfunctionError: could not read the index before the restore; the patch is kept at $LEFT_PATCH
+   └─ git said: $LEFT_INDEX_TREE"
+    printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
+  }
+  # the local edits no longer fit the tree: a constraint the caller reconciles, the patch kept
+  LEFT_APPLY=$(git apply --3way "$LEFT_PATCH" 2>&1) || {
+    LEFT_FAULT="✋ ConstraintError: the local edits in the aside patch did not re-apply; the patch is kept at $LEFT_PATCH
+   └─ git said: $LEFT_APPLY
+
+🥥 did you know?
+   └─ the patch above names each local edit; reapply them by hand, then delete the patch"
+    printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 2
+  }
   [[ -n "$LEFT_PATHS" ]] && git reset -q "$LEFT_INDEX_TREE" -- "${LEFT_LIST[@]}"
   rm -f "$LEFT_PATCH"
   echo "🐢 restored ${#LEFT_LIST[@]} local edit(s) from pr #$PR's aside patch"
@@ -111,8 +123,46 @@ fi
 
 # undo a stopped merge
 if [[ "$ABORT" == "true" ]]; then
-  git merge --abort
-  echo "🐢 merge aborted; the branch is back where it was"
+  ABORT_GIT_DIR=$(git rev-parse --absolute-git-dir 2>&1) || {
+    echo "✋ ConstraintError: not inside a git repo; run --abort from the repo whose merge stopped" | emit_both
+    exit 2
+  }
+  [[ -f "$ABORT_GIT_DIR/MERGE_HEAD" ]] || {
+    echo "✋ ConstraintError: no merge is in progress; naught to abort" | emit_both
+    exit 2
+  }
+  ABORT_OUT=$(git merge --abort 2>&1) || {
+    ABORT_FAULT="💥 MalfunctionError: git could not abort the merge
+   └─ git said: $ABORT_OUT"
+    printf '%s\n' "$ABORT_FAULT"; printf '%s\n' "$ABORT_FAULT" >&2; exit 1
+  }
+  # a prior apply may have set local edits aside: the branch is back, but those edits are not
+  shopt -s nullglob
+  ABORT_ASIDE=("$ABORT_GIT_DIR"/merge.pr.*.aside.patch)
+  shopt -u nullglob
+  if [[ ${#ABORT_ASIDE[@]} -eq 0 ]]; then
+    echo "🐢 merge aborted; the branch is back where it was"
+    exit 0
+  fi
+  echo "🐢 merge aborted; the commits are back where they were, but local edits are still set aside"
+  ABORT_RESTORES=()
+  for index in "${!ABORT_ASIDE[@]}"; do
+    each="${ABORT_ASIDE[$index]}"
+    each_pr="${each##*/merge.pr.}"
+    each_pr="${each_pr%.aside.patch}"
+    glyph="├─"
+    [[ $index -eq $(( ${#ABORT_ASIDE[@]} - 1 )) ]] && glyph="└─"
+    echo "   $glyph aside: $each"
+    ABORT_RESTORES+=("rhx git.branch.merge.pr --pr $each_pr --restore")
+  done
+  echo ""
+  echo "🥥 did you know?"
+  echo "   ├─ restore puts the set-aside edits back into the worktree"
+  for index in "${!ABORT_RESTORES[@]}"; do
+    glyph="├─"
+    [[ $index -eq $(( ${#ABORT_RESTORES[@]} - 1 )) ]] && glyph="└─"
+    echo "   $glyph ${ABORT_RESTORES[$index]}"
+  done
   exit 0
 fi
 

@@ -193,13 +193,18 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
         stdin: string;
         flags: string[];
         head: 'on' | 'off';
+        pathDirs?: string;
       }): HookRun => {
         fs.rmSync(recordPath, { force: true });
         const result = spawnSync('bash', [input.hook, ...input.flags], {
           cwd: tempDir,
           input: input.stdin,
           encoding: 'utf-8',
-          env: { ...env, MECHANIC_HOOK_FAST_HEAD: input.head },
+          env: {
+            ...env,
+            MECHANIC_HOOK_FAST_HEAD: input.head,
+            ...(input.pathDirs ? { PATH: input.pathDirs } : {}),
+          },
         });
         return {
           code: result.status ?? 1,
@@ -207,7 +212,50 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
           stderr: result.stderr ?? '',
         };
       };
-      return { runOne, cacheDir };
+      // a bin dir with every host program but jq: bash and the core utils stay, so a refusal
+      // names the absent jq and never an absent shell
+      const genBinDirSansJq = (): string => {
+        const binDir = path.join(tempDir, 'nojq-bin');
+        if (fs.existsSync(binDir)) return binDir;
+        fs.mkdirSync(binDir, { recursive: true });
+        const namesLinked = new Set<string>(['jq']);
+        (process.env.PATH ?? '')
+          .split(':')
+          .filter((dir) => dir && fs.existsSync(dir))
+          .forEach((dir) =>
+            fs.readdirSync(dir).forEach((name) => {
+              if (namesLinked.has(name)) return;
+              namesLinked.add(name);
+              fs.symlinkSync(path.join(dir, name), path.join(binDir, name));
+            }),
+          );
+        return binDir;
+      };
+      return { runOne, cacheDir, genBinDirSansJq };
+    });
+
+    when('[tnojq] the hook runs on a host with no jq', () => {
+      const result = useBeforeAll(async () =>
+        scene.runOne({
+          hook: HOOK,
+          stdin: asPayload({ command: 'curlx surf' }),
+          flags: [],
+          head: 'on',
+          pathDirs: scene.genBinDirSansJq(),
+        }),
+      );
+      then(
+        'it blocks, exit 2, and names the absent jq, never a bad payload',
+        () => {
+          expect(result.code).toEqual(2);
+          expect(result.stderr).toContain(
+            'PreToolUse hook requires jq, which was not found on PATH',
+          );
+          expect(result.stderr).not.toContain('is not valid json');
+          expect(result.stderr).not.toContain('retry the call');
+          expect(result.stderr).toMatchSnapshot();
+        },
+      );
     });
 
     CASES.map((thisCase, index) =>
@@ -396,7 +444,7 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
           'pretooluse.forbid-test-background.sh':
             '182efc5d3dd102805ab9de4c24d15b31db1c569c924cbe66cba1b7cbe19381ab',
           'pretooluse.forbid-sedreplace-special-chars.sh':
-            '9adf7c29bd3722c102c4fd7c5acf811ed80ac38b82c4140b5383d23c48486d83',
+            '8083a2e961c5ad254e6c1bfabfe6a6834d251ab0d16677591f66e241f2abc4db',
         });
       },
     );

@@ -26,6 +26,7 @@ describe('check.secrets.sh', () => {
     relPath: string;
     content: string;
     blobDamaged?: boolean;
+    env?: NodeJS.ProcessEnv;
   }): { stdout: string; stderr: string; exitCode: number } => {
     const cwd = genTempDir({ slug: input.slug, git: true });
     fs.mkdirSync(path.dirname(path.join(cwd, input.relPath)), {
@@ -48,6 +49,7 @@ describe('check.secrets.sh', () => {
       cwd,
       encoding: 'utf-8', // node api param name
       stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, ...input.env },
     });
     return {
       stdout: result.stdout ?? '',
@@ -155,6 +157,65 @@ describe('check.secrets.sh', () => {
         expect(result.stderr).toContain('└─ notes/reef.md');
         expect(result.stdout).toEqual('');
         // the render from the hook's own header on; git's fatal line above it varies by version
+        expect(result.stderr.slice(result.stderr.indexOf('💥'))).toMatchSnapshot();
+      });
+    });
+  });
+
+  // .why = a typo in any one shape's regex would turn that shape off with every other case
+  //        green; each declared shape is pinned to a fake key it must catch, by its own name
+  given('[case6] a staged file per declared key shape', () => {
+    const SHAPE_CASES = [
+      { shape: 'private key block', key: ['-----BEGIN ', 'RSA PRIVATE', ' KEY-----'].join('') },
+      { shape: 'anthropic key', key: ['sk', '-ant-', 'wave'.repeat(6)].join('') },
+      { shape: 'openai-style key', key: ['sk', '-proj-', 'wave'.repeat(6)].join('') },
+      { shape: 'xai key', key: ['xa', 'i-', 'wave'.repeat(6)].join('') },
+      { shape: 'fireworks key', key: ['fw', '_', 'wave'.repeat(6)].join('') },
+      { shape: 'slack token', key: ['xo', 'xb-', 'reefwave1234'].join('') },
+      { shape: 'stripe secret key', key: ['sk', '_live_', 'wave'.repeat(5)].join('') },
+    ];
+    SHAPE_CASES.forEach((each) =>
+      when(`[t0] the key is a ${each.shape}`, () => {
+        then('it halts, exit 2, names that shape, and never echoes the key', () => {
+          const result = runHookOnStaged({
+            slug: 'check-secrets-shape',
+            relPath: 'notes/reef.md',
+            content: `the reef\nkey ${each.key}\n`,
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain(`├─ shape: ${each.shape}`);
+          expect(result.stderr).toContain('└─ notes/reef.md:2');
+          expect(result.stderr).not.toContain(each.key);
+        });
+      }),
+    );
+  });
+
+  given('[case7] a grep that faults on the scan', () => {
+    when('[t0] the hook runs', () => {
+      const result = useBeforeAll(async () => {
+        // a grep on PATH that faults as a bad regex does (exit 2)
+        const binDir = genTempDir({ slug: 'check-secrets-grep-stub' });
+        fs.writeFileSync(
+          path.join(binDir, 'grep'),
+          '#!/usr/bin/env bash\necho "grep: Unmatched ( or \\(" >&2\nexit 2\n',
+          { mode: 0o755 },
+        );
+        return runHookOnStaged({
+          slug: 'check-secrets-grep-fault',
+          relPath: 'notes/reef.md',
+          content: 'the reef is calm today\n',
+          env: { PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}` },
+        });
+      });
+
+      then('it halts as a malfunction, exit 1: a fault never reads as a clean scan', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr).toContain(
+          '💥 MalfunctionError: check.secrets could not scan for a key shape; the commit stays blocked',
+        );
+        expect(result.stderr).toContain('├─ shape: aws access key id');
+        expect(result.stderr).toContain('└─ file: notes/reef.md');
         expect(result.stderr.slice(result.stderr.indexOf('💥'))).toMatchSnapshot();
       });
     });

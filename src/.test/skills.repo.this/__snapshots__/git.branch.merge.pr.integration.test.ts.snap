@@ -117,3 +117,30 @@ exports[`git.branch.merge.pr.sh given: [case6] a local edit on a path the pr tou
    └─ echo $MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore
 "
 `;
+
+exports[`git.branch.merge.pr.sh given: [case7] an aside patch left on disk that no longer fits the tree when: [t0] --restore then: it refuses as a constraint, exit 2, on both streams, and keeps the patch 1`] = `
+"✋ ConstraintError: the local edits in the aside patch did not re-apply; the patch is kept at <git-dir>/merge.pr.42.aside.patch
+   └─ git said: error: repository lacks the necessary blob to perform 3-way merge.
+Falling back to direct application...
+error: patch failed: reef.md:1
+error: reef.md: patch does not apply
+
+🥥 did you know?
+   └─ the patch above names each local edit; reapply them by hand, then delete the patch
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t0] no merge is in progress then: it refuses as a constraint, exit 2, on both streams 1`] = `
+"✋ ConstraintError: no merge is in progress; naught to abort
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case8] --abort, with and without a stopped merge when: [t1] a stopped merge, with local edits set aside then: it aborts, names the aside patch and the restore, and never claims the branch is whole 1`] = `
+"🐢 merge aborted; the commits are back where they were, but local edits are still set aside
+   └─ aside: <git-dir>/merge.pr.42.aside.patch
+
+🥥 did you know?
+   ├─ restore puts the set-aside edits back into the worktree
+   └─ rhx git.branch.merge.pr --pr 42 --restore
+"
+`;

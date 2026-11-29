@@ -1219,6 +1219,9 @@ if [[ "$TOOL_NAME" == "Bash" ]]; then
   #        'a|b' carries a `|`. they are cut before the chain check, so only
   #        operators the shell would act on count. the cut is pure bash: this
   #        hook runs on every Bash call, so it forks no sed
+  # .why = a backslash anywhere refuses the admission: the cut pairs quotes with no
+  #        sense of escapes, so `\'a; cat <peer>\'` would hide a live `;` inside a
+  #        span the cut deletes. a bare git.repo.get call needs no backslash
   GIT_REPO_GET_PREFIX='^[[:space:]]*(rhx|npx[[:space:]]+rhx|npx[[:space:]]+rhachet[[:space:]]+run[[:space:]]+--skill)[[:space:]]+git\.repo\.get([[:space:]]|$)'
   QUOTED_SEGMENT_PATTERN="^(.*)'[^']*'(.*)$"
   COMMAND_SANS_QUOTES="$COMMAND"
@@ -1226,6 +1229,7 @@ if [[ "$TOOL_NAME" == "Bash" ]]; then
     COMMAND_SANS_QUOTES="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
   done
   if [[ "$COMMAND" =~ $GIT_REPO_GET_PREFIX \
+     && "$COMMAND" != *'\'* \
      && "$COMMAND_SANS_QUOTES" != *"'"* \
      && "$COMMAND_SANS_QUOTES" != *'"'* \
      && "$COMMAND_SANS_QUOTES" != *";"* \

@@ -556,6 +556,14 @@ get_payload_command() {
 # .note = a payload jq cannot parse is a harness malfunction: it blocks, never permits.
 #         a valid payload with no command (a non-Bash tool) still passes below
 COMMAND=""
+# an absent jq is the cause, never the payload: name it before the parse blames the input
+if ! type -P jq > /dev/null; then
+  print_to_both "💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked
+
+🥥 did you know?
+   └─ install jq on this host, or put it on the PATH claude code starts hooks with"
+  exit 2
+fi
 if ! get_payload_command payload="$STDIN_INPUT"; then
   print_to_both "💥 MalfunctionError: PreToolUse payload is not valid json ($PAYLOAD_ERROR) — the command stays blocked; retry the call (the harness sent a malformed payload)"
   exit 2

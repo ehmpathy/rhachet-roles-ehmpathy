@@ -2491,8 +2491,9 @@ describe('git.package.patch.sh', () => {
               .map((file) => fs.readFileSync(file, 'utf-8'));
             const recorded = manifests.some((text) => text.includes(PATCH_REL));
             const present = fs.existsSync(path.join(scene.dir, PATCH_REL));
-            expect({ recorded, present: recorded ? present : true }).toEqual({
-              recorded,
+            // pnpm writes the entry and the patch file before its install fails: the entry stays, backed
+            expect({ recorded, present }).toEqual({
+              recorded: true,
               present: true,
             });
           },
@@ -3389,7 +3390,14 @@ describe('git.package.patch.sh', () => {
                 args: ['add', 'is-number@7.0.0'],
               });
               fs.writeFileSync(workspacePath, workspace);
-              expect(result.exitCode).not.toEqual(0);
+              // pnpm's own refusal of the stale patch, never a broken fixture
+              expect(result.exitCode).toEqual(1);
+              expect(`${result.stdout}${result.stderr}`).toContain(
+                'ERR_PNPM_UNUSED_PATCH',
+              );
+              expect(`${result.stdout}${result.stderr}`).toContain(
+                'The following patches were not used: is-number@6.0.0',
+              );
             },
           );
         },
@@ -4166,7 +4174,7 @@ describe('git.package.patch.sh', () => {
           });
 
           then('it halts, and writes naught out of the tree', () => {
-            expect(result.run.exitCode).not.toEqual(0);
+            expect(result.run.exitCode).toEqual(1);
             expect(result.run.stderr).toContain('leads out of the tree');
             expect(result.outsideAfter).toEqual([]);
           });

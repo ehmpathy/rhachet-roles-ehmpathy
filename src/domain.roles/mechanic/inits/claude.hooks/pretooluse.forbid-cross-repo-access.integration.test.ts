@@ -2268,6 +2268,39 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       { label: '[t9] a newline', operator: '\ncat' },
       { label: '[t10] a double-quoted arg', operator: '--words "x" ; cat' },
     ];
+
+    // .why = an escaped quote opens no quote, so a `;` or `|` between two of them is live
+    //        to the shell; a cut that pairs them as quotes would hide the chain
+    const CASES_ESCAPED = [
+      {
+        label: '[t12] a ; chain between two escaped quotes',
+        command: `rhx git.repo.get lines --paths \\'a; cat ${peerPath}\\'`,
+      },
+      {
+        label: '[t13] a pipe between two escaped quotes',
+        command: `rhx git.repo.get lines --paths \\'a | cat ${peerPath}\\'`,
+      },
+    ];
+    for (const item of CASES_ESCAPED) {
+      when(item.label, () => {
+        then('blocks it — the chain is live, so the path is scanned', () => {
+          const { gitRoot, homeDir, repoSelf, cleanup } = genTempRoot();
+          try {
+            const result = runHook({
+              toolName: 'Bash',
+              toolInput: { command: item.command },
+              cwd: repoSelf,
+              homeDir,
+              gitRoot,
+            });
+            expect(result.exitCode).toBe(2);
+            expect(result.stderr).toContain('testorg/peer-repo');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    }
     for (const item of CASES_SCANNED) {
       when(item.label, () => {
         then('blocks it — the path beside the call is still scanned', () => {

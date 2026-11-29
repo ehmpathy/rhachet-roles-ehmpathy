@@ -372,4 +372,80 @@ describe('git.branch.merge.pr.sh', () => {
       });
     });
   });
+
+  given('[case8] --abort, with and without a stopped merge', () => {
+    when('[t0] no merge is in progress', () => {
+      then('it refuses as a constraint, exit 2, on both streams', () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-abort-none' });
+        const res = scene.run({ args: ['--abort'] });
+        expect(res.code).toEqual(2);
+        expect(res.stdout).toContain(
+          '✋ ConstraintError: no merge is in progress; naught to abort',
+        );
+        expect(res.stderr).toEqual(res.stdout);
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] a stopped merge, with local edits set aside', () => {
+      then(
+        'it aborts, names the aside patch and the restore, and never claims the branch is whole',
+        () => {
+          const scene = genScene({
+            slug: 'git-branch-merge-pr-abort-aside',
+            localCommit: true,
+          });
+          fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'ONE\ntwo\nthree\nfour\nfive!\n');
+          const stopped = scene.run({
+            args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'],
+          });
+          expect(stopped.code).toEqual(2);
+          const res = scene.run({ args: ['--abort'] });
+          expect(res.code).toEqual(0);
+          expect(res.stdout).toContain('local edits are still set aside');
+          expect(res.stdout).not.toContain('the branch is back where it was');
+          expect(res.stdout).toContain('rhx git.branch.merge.pr --pr 42 --restore');
+          expect(scene.isMergeInProgress()).toEqual(false);
+          expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+        },
+      );
+    });
+  });
+
+  given('[case7] an aside patch left on disk that no longer fits the tree', () => {
+    when('[t0] --restore', () => {
+      then(
+        'it refuses as a constraint, exit 2, on both streams, and keeps the patch',
+        () => {
+          const scene = genScene({ slug: 'git-branch-merge-pr-restore-misfit' });
+          // a hunk whose context line the tree never had: it cannot apply, 3-way or not
+          const patch = path.join(scene.gitDir, 'merge.pr.42.aside.patch');
+          fs.writeFileSync(
+            patch,
+            [
+              'diff --git a/reef.md b/reef.md',
+              '--- a/reef.md',
+              '+++ b/reef.md',
+              '@@ -1,2 +1,2 @@',
+              '-a wave the reef never had',
+              '+a wave set aside',
+              ' two',
+              '',
+            ].join('\n'),
+          );
+          const res = scene.run({ args: ['--pr', '42', '--restore'] });
+          expect(res.code).toEqual(2);
+          expect(res.stdout).toContain(
+            '✋ ConstraintError: the local edits in the aside patch did not re-apply',
+          );
+          expect(res.stderr).toEqual(res.stdout);
+          expect(fs.existsSync(patch)).toEqual(true);
+          expect(
+            fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8'),
+          ).toEqual('one\ntwo\nthree\nfour\nfive\n');
+          expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+        },
+      );
+    });
+  });
 });

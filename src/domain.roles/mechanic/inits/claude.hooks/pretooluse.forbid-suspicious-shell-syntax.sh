@@ -49,6 +49,15 @@ if [[ -z "$STDIN_INPUT" ]]; then
   exit 2
 fi
 
+# failfast: name an absent jq as itself, never as a bad payload
+# .why = a jq fault below reads "not valid json", which sends the caller to retry a sound call
+if ! type -P jq >/dev/null; then
+  jq_absent="💥 MalfunctionError: PreToolUse hook requires jq, which was not found on PATH; the command stays blocked"
+  printf '%s\n' "$jq_absent" || true
+  printf '%s\n' "$jq_absent" >&2 || true
+  exit 2
+fi
+
 # extract command from stdin JSON
 # Claude passes: {"tool_name": "Bash", "tool_input": {"command": "..."}}
 # .why = a payload jq cannot parse blocks, loud. `|| echo ""` once read it as "not a Bash call"
