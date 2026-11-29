@@ -39,13 +39,44 @@ describe('mech.yml', () => {
     'timer',
   ];
   const EVENTS_RHACHET = ['onBoot', 'onTool', 'onTalk', 'onStop'] as const;
+  const EVENTS_BRAIN = [
+    'SessionStart',
+    'PreCompact',
+    'PostCompact',
+    'PreToolUse',
+    'PostToolUse',
+    'Stop',
+    'SubagentStop',
+    'UserPromptSubmit',
+    'PermissionRequest',
+  ];
+
+  // the boot source a mech line names, per the brain event an onBoot filter names today
+  // .why = rhachet's onBoot filter carries the brain event (`PostCompact`); a mech line keys
+  //        on the generic boot source that event stands for (`compact`), never the brain word
+  const BOOT_SOURCE_OF_BRAIN_EVENT: Record<string, string> = {
+    PostCompact: 'compact',
+  };
+
+  /**
+   * .what = the matcher a mech line restates for a declared hook
+   * .why  = an onBoot filter names a brain event; its mech line names the boot source instead
+   */
+  const asMechMatcher = (input: {
+    event: string;
+    what: string | null;
+  }): string | null => {
+    if (input.what === null) return null;
+    if (input.event !== 'onBoot') return input.what;
+    return BOOT_SOURCE_OF_BRAIN_EVENT[input.what] ?? input.what;
+  };
 
   // the declared hooks, one entry per hook, in the shape a mech line restates
   const hooksDeclared = EVENTS_RHACHET.flatMap((event) =>
     (ROLE_MECHANIC.hooks?.onBrain?.[event] ?? []).map((hook) => ({
       event,
       run: hook.command,
-      matcher: hook.filter?.what ?? null,
+      matcher: asMechMatcher({ event, what: hook.filter?.what ?? null }),
       when: hook.filter?.when === 'after' ? 'after' : null,
       timeoutSeconds: Number(/^PT(\d+)S$/.exec(String(hook.timeout))?.[1]),
     })),
@@ -123,6 +154,20 @@ describe('mech.yml', () => {
           expect(eventsUnknown).toEqual([]);
         },
       );
+
+      then('no `on:` filter names a brain event, such as PostCompact', () => {
+        const filtersOfBrain = scene.lines
+          .filter(([, line]) =>
+            String(line.on)
+              .split(' ')
+              .slice(1)
+              .join(' ')
+              .split('|')
+              .some((part) => EVENTS_BRAIN.includes(part)),
+          )
+          .map(([name, line]) => `${name}: ${String(line.on)}`);
+        expect(filtersOfBrain).toEqual([]);
+      });
     });
 
     when('[t1] its lines are compared with the declared hooks', () => {

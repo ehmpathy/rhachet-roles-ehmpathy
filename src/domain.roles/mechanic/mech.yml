@@ -23,7 +23,7 @@ hook:
     timeout: 45
     why: brings back the pr-watch daemon of a clone with a live watch
   postcompact.trust-but-verify:
-    on: onBoot PostCompact
+    on: onBoot compact
     run: bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/postcompact.trust-but-verify.sh
     timeout: 30
     why: reminds a compacted clone to verify inherited claims
