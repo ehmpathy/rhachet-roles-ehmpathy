@@ -356,6 +356,7 @@ exports[`pretooluse.check-permissions.sh given: [case35] the inventory file when
    └─ paved alternatives for \`pnpm install\`
       ├─ rhx git.package.install --mode apply
       ├─ rhx git.package.install --mode apply --lock refresh
+      ├─ rhx git.package.install --mode apply --lock refresh --store tree --birth
       └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
 
 🐚 pave what recurs

@@ -1,0 +1,18 @@
+# F35 — the render contracts amended in 5.3, each named
+
+- **fork**: revert each render change so the assertions and snaps committed at `dcb37563` pass again · or keep each change and name, on record, the contract it replaced
+- **taken**: the second. each assertion below is glue (a render contract, `rule.forbid.test-edit-without-named-proof`), never an invariant: no `[iN]` governs its text. each change answers a peer concern, so a revert would reopen it. the invariant asserts beside each are unchanged
+- **the amendments** (old contract → new contract; why):
+  1. post-apply tree leaf: `tree: fresh (no node_modules)` → `tree: live (linked now)` on an apply that births a fresh tree. the old leaf sat beside a `(linked now)` link leaf and said the opposite. touches integration `[case8]`, `[case8.1]`, `[case9]`, `[case12]`, `[case34]` snaps; acceptance `[case1]`, `[case2]`, `[case4]`. `[case29.1]` t0's apply assert moved to t1 (a plan), where the fresh read is true; `[i1]` (no purge owed) stays asserted in both
+  2. rehearse link leaf: one leaf that named the copy's cold fetch and the apply's target → two leaves, the target as the plan shows it, then `copy fetch: cold, into the copy's own dir (a full relink)`. one leaf carried two facts. integration `[case6]`, `[case32]`, `[case37]`; acceptance `[case1]` t4
+  3. fix labels: lockless refusal `birth the lock, then stage it…` → `refresh the lock; once an apply writes it, stage it with package.json`, since its command is a plan, which births no lock. the alien-lock fix: `install it with the package manager that owns package-lock.json` → `install it with npm, which owns package-lock.json`, and yarn or bun → an ask of the human, since no rhx verb runs those (`rule.forbid.unpaved-commands-in-hints`). `[case39]`, acceptance `[case1]` t1
+  4. bad flag value: the `[case16]` fix keeps the caller's own mode, so a bad value on a plan names a plan, never an apply the caller did not ask for
+  5. host fault causes: `mkdir: …`, `find: …`, `pid: …`, `gate: …` → `why: …`, since each tool prefixes its own name and the render read `find: find: …`. `[case41]` (new) asserts the single prefix
+  6. purge detail keys: the camelCase `.modules.yaml` keys → `node-linker:` and the kebab `.npmrc` key for the virtual dir, the words the `why:` line and `--help` use. `[case21.1]`, `[case21.2]`, acceptance `[case3]`
+  7. hook offer for `pnpm install` / `pnpm i`: two verb lines → three, the birth line added, since a fresh tree (no lock, no `node_modules`) is the tree the verb exists for and the old offer named no first install. the exact-list `toEqual` in the hook integration suite and the `[case35]` and acceptance `[case21]` snaps follow
+  8. acceptance snap masks: the pnpm version (`pnpm v<pin>`) and the cache layout dir (`/v<major>`). the pin lives in `package.json`, which #1388 owns, and no criterion of this verb is a pnpm version; pnpm itself enforces the `packageManager` pin
+  9. bad `--purge` / `--scripts` value: the refusal fires once all flags are read, not as the flag is read, so its fix can name the caller's own command with one value swapped (item 4). a call with two bad values names the first in the order the checks run, not the first typed
+- **rework**: clean. each is one label in `git.package.install.sh` and a resnap
+- **confidence**: 90%. each new render reads truer than the old; the risk is only that a consumer greps an old label, and the verb is unreleased
+- **where**: `5.3.verification.yield.md` snapshot change rationalization; lane r12 of `.reviews/peer/5.3.verification._.review.i004.0f644f00e774439cd7.*`
+- **verdict**: —

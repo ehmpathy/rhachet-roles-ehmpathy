@@ -2225,6 +2225,8 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           const pnpmInstallOffer = [
             'rhx git.package.install --mode apply',
             'rhx git.package.install --mode apply --lock refresh',
+            // a fresh tree's first install: no lock yet, its own pnpm cache dir, hooks on
+            'rhx git.package.install --mode apply --lock refresh --store tree --birth',
             "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'",
           ];
           expect(offerFor({ head: 'pnpm install' })).toEqual(pnpmInstallOffer);
@@ -2283,6 +2285,51 @@ Co-authored-by: Human <human@example.com>" | rhx git.commit.set -m @stdin`;
           );
           expect(result.stderr).toContain('rhx set.package.install');
           expect(result.stderr).not.toContain('npm ci');
+        },
+      );
+
+      then(
+        'the hook keeps the npm heads on npm ci and set.package.install, and never names the verb (vision case=5 t1)',
+        () => {
+          const settings = {
+            allow: ['Bash(rhx:*)'],
+            ask: ['Bash(npm install:*)', 'Bash(npm i:*)'],
+          };
+          const long = runHook({
+            command: 'npm install zod',
+            settings,
+            clearNudges: true,
+          });
+          const short = runHook({
+            command: 'npm i zod',
+            settings,
+            clearNudges: true,
+          });
+          [long, short].forEach((result) => {
+            expect(result.exitCode).toBe(2);
+            expect(result.stderr).toContain('npm ci');
+            expect(result.stderr).toContain('rhx set.package.install');
+            expect(result.stderr).not.toContain('rhx git.package.install');
+          });
+        },
+      );
+
+      then(
+        'the hook offers `pnpm add` the add verb alone: no npm ci, no install verb (vision case=5 t2)',
+        () => {
+          const result = runHook({
+            command: 'pnpm add zod',
+            settings: {
+              allow: ['Bash(rhx:*)'],
+              ask: ['Bash(pnpm add:*)'],
+            },
+            clearNudges: true,
+          });
+          expect(result.exitCode).toBe(2);
+          expect(result.stderr).toContain('paved alternatives for `pnpm add`');
+          expect(result.stderr).toContain('rhx set.package.install');
+          expect(result.stderr).not.toContain('npm ci');
+          expect(result.stderr).not.toContain('rhx git.package.install');
         },
       );
 
