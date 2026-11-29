@@ -19,3 +19,4 @@
 | F15 | port the takeover into stock, not the whole mod daemon | clean | best-guessed: port what #1563 names; keep F11, S1, the 404 end | 88% |
 | F16 | a watch under a key with no live daemon is taken by the box's daemon | clean | best-guessed: take it, per the mod's key order | 85% |
 | F17 | the held note counts tries, not ticks | clean | best-guessed: tries, named in the pr body | 90% |
+| F18 | the mechanic boot drops tests and snaps beside a skill, not a budget raise | clean | best-guessed: exclude via `not:` globs | 92% |

@@ -159,6 +159,9 @@ always:
       - skills/permissions.nudges.sh
 
     not:
+      # tests beside a skill are no skill: dist ships none, so no consumer boots them
+      - skills/**/*.test.ts
+      - skills/**/*.snap
       # the cutover + meter sub-files: the dispatchers in ref name each subcommand
       # (`help`); operations + output are sourced libraries no human calls
       - skills/git.branch.cutover/git.branch.cutover.abort.sh
