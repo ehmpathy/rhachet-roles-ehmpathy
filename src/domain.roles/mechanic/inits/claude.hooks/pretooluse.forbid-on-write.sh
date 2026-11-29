@@ -450,7 +450,9 @@ ABSORBED_CHAIN_SELF=""
 ABSORBED_CHAIN_STDIN="$FAST_STDIN_RAW"
 ABSORBED_CHAIN_LABEL=forbid-on-write
 # the chain stops itself before the harness kill (30s, getMechanicRole.ts): a killed hook reads
-# as a permit, so no check begins past 20s, and each runs under a timeout of the window left
+# as a permit, so no check begins past 20s, and each is stopped at 27s, so the merge and exit
+# end inside the window
 ABSORBED_CHAIN_STARTED_AT="$FAST_HOOK_STARTED_AT"
 ABSORBED_CHAIN_DEADLINE=20
+ABSORBED_CHAIN_END_BY=27
 run_absorbed_chain

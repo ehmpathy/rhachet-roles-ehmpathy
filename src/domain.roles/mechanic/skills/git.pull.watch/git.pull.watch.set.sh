@@ -180,7 +180,8 @@ for one in "${RECORDS_PRIOR[@]+"${RECORDS_PRIOR[@]}"}"; do
     "lock: $(as_watch_key_dir_of_record "$one")/daemon.lock" -- "rerun this command; it moves the watch again"
 done
 
-# a push or a fresh watch wants news now: the pr is due at the next tick, its idle clock restarted
+# a push, a fresh watch, or a re-set of a found one wants news now: the pr is due at the next
+# tick, its idle clock restarted. a re-set is the lever a clone pulls on a quiet pr (case=17)
 del_watch_pr_cadence "$KEY_DIR" "$WATCH_REPO" "$PR"
 
 # findsert the daemon of this key

@@ -104,8 +104,64 @@ describe('_absorbed.chain.lib.sh', () => {
       fs.symlinkSync(found, path.join(binNoTimeout, tool));
     }
 
-    return { genStub, runChain, readSeen, slowCheck, binNoTimeout };
+    // a slow self body: it starts a grandchild (as a body's git or jq would), names its pid,
+    // then waits on it, so only a stop of the whole process group ends the grandchild too
+    const slowSelfPidFile = path.join(tempDir, 'slow-self.child.pid');
+    const slowSelf = path.join(tempDir, 'slow-self.sh');
+    fs.writeFileSync(
+      slowSelf,
+      [
+        '#!/usr/bin/env bash',
+        'sleep 30 &',
+        `echo "$!" > ${JSON.stringify(slowSelfPidFile)}`,
+        'wait',
+        'exit 0',
+        '',
+      ].join('\n'),
+    );
+
+    return {
+      genStub,
+      runChain,
+      readSeen,
+      slowCheck,
+      binNoTimeout,
+      slowSelf,
+      slowSelfPidFile,
+    };
   });
+
+  /**
+   * .what = whether a pid names a live process (a zombie counts as gone)
+   * .note = reads /proc, so it is true only on linux, where ci runs
+   */
+  const isProcessLive = (input: { pid: number }): boolean => {
+    // a pid gone between two reads has no /proc entry: ENOENT alone means gone
+    const stat = (() => {
+      try {
+        return fs.readFileSync(`/proc/${input.pid}/stat`, 'utf-8');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    })();
+    if (stat === null) return false;
+    const close = stat.lastIndexOf(')');
+    return stat.slice(close + 2, close + 3) !== 'Z';
+  };
+
+  /**
+   * .what = wait up to 2s for a pid to be gone; a TERM lands within a moment
+   */
+  const isProcessGoneSoon = async (input: {
+    pid: number;
+  }): Promise<boolean> => {
+    for (const _ of Array.from({ length: 20 })) {
+      if (!isProcessLive(input)) return true;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    return !isProcessLive(input);
+  };
 
   given('[case1] every check permits', () => {
     when('[t0] two checks and a self body each print a line', () => {
@@ -356,6 +412,69 @@ describe('_absorbed.chain.lib.sh', () => {
             '💥 MalfunctionError: probe stopped the absorbed check slow.sh at the end of its 2s window',
           );
           expect(result.elapsedMs).toBeLessThan(6000);
+        },
+      );
+    });
+  });
+
+  given('[case6] a self body that would outrun the window', () => {
+    // begin by 1s, end by 3s: the self body begins in time, then hangs on a grandchild
+    const runSlowSelf = async (input: { path: string | null }) => {
+      fs.rmSync(scene.slowSelfPidFile, { force: true });
+      const startedAt = Math.floor(Date.now() / 1000);
+      const began = Date.now();
+      const result = scene.runChain({
+        checks: [],
+        self: scene.slowSelf,
+        stdin: '{}',
+        args: [],
+        env: {
+          ABSORBED_CHAIN_STARTED_AT: `${startedAt}`,
+          ABSORBED_CHAIN_DEADLINE: '1',
+          ABSORBED_CHAIN_END_BY: '3',
+          ...(input.path ? { PATH: input.path } : {}),
+        },
+      });
+      const elapsedMs = Date.now() - began;
+      const grandchild = Number(
+        fs.readFileSync(scene.slowSelfPidFile, 'utf-8').trim(),
+      );
+      const isGrandchildGone = await isProcessGoneSoon({ pid: grandchild });
+      return { ...result, elapsedMs, isGrandchildGone };
+    };
+
+    when('[t0] the host has `timeout`', () => {
+      const result = useBeforeAll(async () => runSlowSelf({ path: null }));
+      then('the body is stopped at the end-by, and the call blocks', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stderr).toContain(
+          '💥 MalfunctionError: probe stopped its own body at the end of its 3s window',
+        );
+        expect(result.elapsedMs).toBeLessThan(7000);
+      });
+      then('the body grandchild is stopped with it', () => {
+        expect(result.isGrandchildGone).toEqual(true);
+      });
+    });
+
+    when('[t1] the host has no `timeout`', () => {
+      const result = useBeforeAll(async () =>
+        runSlowSelf({ path: scene.binNoTimeout }),
+      );
+      then(
+        'the watchdog stops the body at the end-by, and the call blocks, never a quiet permit',
+        () => {
+          expect(result.code).toEqual(2);
+          expect(result.stderr).toContain(
+            '💥 MalfunctionError: probe stopped its own body at the end of its 3s window',
+          );
+          expect(result.elapsedMs).toBeLessThan(7000);
+        },
+      );
+      then(
+        'the watchdog stops the body grandchild too, by process group',
+        () => {
+          expect(result.isGrandchildGone).toEqual(true);
         },
       );
     });

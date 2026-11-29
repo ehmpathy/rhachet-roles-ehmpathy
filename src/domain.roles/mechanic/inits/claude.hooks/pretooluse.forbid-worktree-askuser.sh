@@ -66,7 +66,8 @@ fi
 case "$TOOL_NAME" in
   EnterWorktree)
     emit_both '✋ ConstraintError: EnterWorktree is forbidden to the mechanic
-   └─ why: it moves this seat, its cwd and its hooks, into another tree
+   ├─ why: it moves this seat, its cwd and its hooks, into another tree
+   └─ a director makes a crew'"'"'s tree before the crew boots, never a seat mid-drive
 
 🥥 did you know?
    ├─ hand the work to a crew in its own tree
@@ -77,8 +78,8 @@ case "$TOOL_NAME" in
    └─ why: its modal parks the seat until a human answers, and an unattended seat waits for hours
 
 🥥 did you know?
-   ├─ ask in plain chat text: name the question and its options in your reply
-   └─ carry on with the work that does not wait on the answer'
+   ├─ best-guess it, itemize the guess as a fulcrum, and drive on
+   └─ name the guess in your reply, so a human can flip it later'
     ;;
   *)
     emit_both "💥 MalfunctionError: ${0##*/} names no tool it knows (tool: '${TOOL_NAME}'); the call stays blocked

@@ -115,9 +115,13 @@ audit_decision() {
   #   a group with `2>&1` OUTSIDE the failing redirect points the group's fd 2 at the
   #   capture pipe, so the redirect-open error (disk full, permission denied, path is a
   #   directory) lands in `$err` — the REAL cause, as the .why promises.
-  local line
-  line="$(printf '{"verdict":"%s","reason":"%s","command":%s}' \
-    "$verdict" "$reason" "$(printf '%s' "$CMD" | jq -R -s .)")"
+  # .json = each value through the one escaper (_permission.decision.lib.sh), never raw:
+  #   valid json no longer rests on a literal reason, and the line costs no jq fork
+  local line verdict_json reason_json
+  as_json_string_escaped "$verdict"; verdict_json="$JSON_STRING_ESCAPED"
+  as_json_string_escaped "$reason"; reason_json="$JSON_STRING_ESCAPED"
+  as_json_string_escaped "$CMD"
+  line="{\"verdict\":\"$verdict_json\",\"reason\":\"$reason_json\",\"command\":\"$JSON_STRING_ESCAPED\"}"
   if ! err="$( { printf '%s\n' "$line" >> "$claude_dir/permission.decisions.local.log"; } 2>&1 )"; then
     # $err is bash's raw redirect-failure trace ("<hook>: line <N>: <path>: <errno>").
     # strip the "<hook>: line <N>: " prefix so the human sees the actionable

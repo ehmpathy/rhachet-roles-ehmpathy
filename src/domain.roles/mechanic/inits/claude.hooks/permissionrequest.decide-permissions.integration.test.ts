@@ -719,8 +719,8 @@ describe('permissionrequest.decide-permissions.sh', () => {
       then(
         'the audit line stays valid jsonl and the command round-trips',
         () => {
-          // a naive printf of this command would break the json; the jq -R -s .
-          // escape is what keeps the line parseable — this clamps that escape.
+          // a naive printf of this command would break the json; the one escaper
+          // (as_json_string_escaped) keeps the line parseable — this clamps that escape.
           // .note = the chain's second segment (curl to an un-allowlisted host) is
           // NOT safe, so the && chain denies — a denied command that carries a
           // double-quote, exactly what the escape clamp needs to exercise.
@@ -734,6 +734,24 @@ describe('permissionrequest.decide-permissions.sh', () => {
         },
       );
     });
+
+    when(
+      '[t4] the command carries a backslash, a newline, a tab, and a control char',
+      () => {
+        then(
+          'the audit line stays one valid jsonl line, and the command round-trips byte for byte',
+          () => {
+            const command =
+              'rhx foo && curl "http://evil.example/a\\b"\n\tx\u0001y';
+            const { auditLines } = decideAndReadAudit(command);
+            expect(auditLines).toHaveLength(1);
+            const entry = JSON.parse(auditLines[0]!); // throws if the escape failed
+            expect(entry.verdict).toBe('deny');
+            expect(entry.command).toEqual(command);
+          },
+        );
+      },
+    );
   });
 
   /**

@@ -119,11 +119,14 @@
       "alternatives": ["rhx git.repo.test --what unit --scope <scope>"]
     },
     {
+      // one head covers two intents: an add (a package named) and a restore (none). the
+      // advice tells them apart, so an add is never sent to `npm ci`, which adds naught
       "heads": ["npm install", "npm i", "pnpm add", "pnpm install", "pnpm i"],
       "alternatives": [
-        "npm ci",
-        "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
-      ]
+        "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'",
+        "npm ci"
+      ],
+      "advice": "to add a package, run set.package.install; to restore the lockfile's set, run npm ci, which adds no package"
     },
     {
       "heads": ["pnpm patch", "pnpm patch-commit"],

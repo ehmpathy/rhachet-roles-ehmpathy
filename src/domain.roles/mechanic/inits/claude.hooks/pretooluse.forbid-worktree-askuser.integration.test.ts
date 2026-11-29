@@ -43,6 +43,9 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
         );
         expect(result.stderr).toContain('🥥 did you know?');
         expect(result.stderr).toContain('rhx clone --help');
+        expect(result.stderr).toContain(
+          "a director makes a crew's tree before the crew boots",
+        );
         expect(result.stderr).toMatchSnapshot();
       });
     });
@@ -62,7 +65,11 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
           '✋ ConstraintError: AskUserQuestion is forbidden to the mechanic',
         );
         expect(result.stdout).toEqual(result.stderr);
-        expect(result.stderr).toContain('ask in plain chat text');
+        // the cure is never another ask: a plain-text ask parks the seat as the modal does
+        expect(result.stderr).toContain(
+          'best-guess it, itemize the guess as a fulcrum, and drive on',
+        );
+        expect(result.stderr).not.toContain('ask in plain chat text');
         expect(result.stderr).toMatchSnapshot();
       });
     });

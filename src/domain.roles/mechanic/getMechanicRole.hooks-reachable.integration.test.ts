@@ -576,6 +576,47 @@ describe('getMechanicRole · every registered hook is reachable', () => {
       );
 
       then(
+        'every pretooluse hook in the role runs for at least one tool, and never twice for one tool',
+        () => {
+          // 🔴 a gate that is neither registered nor absorbed never runs, and no other check
+          //    sees it: the exact list above pins the absorbed set, but a new check left out
+          //    of both the registry and every absorber would leave it green. a gate that runs
+          //    twice for one tool (registered and absorbed, or absorbed twice) shows each
+          //    refusal twice. a gate may run once per tool by two seats: forbid-tmp-writes is
+          //    registered for Read|Bash and absorbed for Write|Edit
+          const hooksDir = path.join(__dirname, 'inits', 'claude.hooks');
+          const names = readdirSync(hooksDir).filter((name) =>
+            /^pretooluse\..+\.sh$/.test(name),
+          );
+          const onTool = ROLE_MECHANIC.hooks?.onBrain?.onTool ?? [];
+          // each seat a gate runs from: its own registration, or a registered hook that absorbs it
+          const getToolsOfGate = (input: { name: string }): string[] =>
+            onTool.flatMap((entry) => {
+              const isSelf = asBashInvokedPaths({
+                commands: [entry.command],
+              }).some((shipped) => path.basename(shipped) === input.name);
+              const isAbsorber = asAbsorbedHookPaths({
+                commands: [entry.command],
+              }).some((hook) => path.basename(hook) === input.name);
+              if (!isSelf && !isAbsorber) return [];
+              return (entry.filter?.what ?? '*').split('|');
+            });
+          const strays = names
+            .map((name) => ({ name, tools: getToolsOfGate({ name }) }))
+            .filter(
+              (each) =>
+                each.tools.length === 0 ||
+                new Set(each.tools).size !== each.tools.length,
+            );
+          expect(strays).toEqual([]);
+          // positive control: the walk saw the registered and the absorbed gates alike
+          expect(
+            getToolsOfGate({ name: 'pretooluse.forbid-tmp-writes.sh' }).sort(),
+          ).toEqual(['Bash', 'Edit', 'Read', 'Write']);
+        },
+      );
+
+      then(
         'every absorbed hook and each lib it sources ships beside it',
         () => {
           const reached = asReachedCommands({ commands: registry.commands });

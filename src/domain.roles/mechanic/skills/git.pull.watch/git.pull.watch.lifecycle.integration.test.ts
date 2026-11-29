@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
 import { getError, given, then, useThen, when } from 'test-fns';
 
@@ -158,19 +159,55 @@ describe('git.pull.watch lifecycle', () => {
     });
 
     when('[t1] clone A watches #1220 again', () => {
-      const result = useThen('it succeeds', async () =>
-        scene.runSkill({
+      // a quiet pr: its next read sits far ahead, as a doubled poll gap would leave it
+      const POLL_NEXT_FAR = 4_000_000_000;
+      const getPollNextPath = (): string => {
+        const found = scene
+          .getAllWatchRecords()
+          .find((each) => each.record.pr === 1220);
+        if (!found)
+          throw new MalfunctionError('fixture: no watch record for #1220', {
+            hint: 'the [t0] set of #1220 must run first',
+          });
+        const keyDir = path.dirname(path.dirname(found.path));
+        const [owner, name] = found.record.repo.split('/');
+        return path.join(
+          keyDir,
+          'cache',
+          `${owner}.${name}.pr=1220`,
+          'poll.next',
+        );
+      };
+      const result = useThen('it succeeds', async () => {
+        const pollNext = getPollNextPath();
+        fs.mkdirSync(path.dirname(pollNext), { recursive: true });
+        fs.writeFileSync(pollNext, `${POLL_NEXT_FAR}\n`);
+        const run = scene.runSkill({
           verb: 'set',
           args: ['--which', '1220', '--mode', 'apply'],
           root: scene.roots['surf-demo']!,
           serial: SERIAL_A,
-        }),
-      );
+        });
+        const pollNextAfter = fs.existsSync(pollNext)
+          ? Number(fs.readFileSync(pollNext, 'utf-8').trim())
+          : null;
+        return { ...run, pollNextAfter };
+      });
       then('the watch reads found; no twin record is written', () => {
         expect(result.stdout).toContain('watch: found → @:mechanic');
         expect(scene.getAllWatchRecords()).toHaveLength(2);
         expect(scene.asMasked(result.stdout)).toMatchSnapshot();
       });
+      then(
+        'the re-set makes a quiet pr due at the next tick: the lever a clone pulls for news now',
+        () => {
+          // absent, or rewritten by a tick that read the pr since: either way the far gap is gone
+          expect(
+            result.pollNextAfter === null ||
+              result.pollNextAfter < POLL_NEXT_FAR,
+          ).toEqual(true);
+        },
+      );
     });
 
     when('[t2] clone B watches #1220 too, and #1220 fails ci', () => {

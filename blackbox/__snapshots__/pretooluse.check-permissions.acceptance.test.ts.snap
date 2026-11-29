@@ -655,9 +655,10 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw pack
 "
 ✋ ConstraintError: this command is not paved
    ├─ blocked: npm install reef-board
+   ├─ to add a package, run set.package.install; to restore the lockfile's set, run npm ci, which adds no package
    ├─ paved alternatives for \`npm install\`
-   │  ├─ npm ci
-   │  └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+   │  ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+   │  └─ npm ci
    ├─ nearest paved patterns
    │  └─ [p] npx rhachet run --skill set.package.install
    │
@@ -681,9 +682,10 @@ exports[`pretooluse.check-permissions.sh (acceptance) given: [case23] a raw pack
 "
 ✋ ConstraintError: this command is not paved
    ├─ blocked: pnpm install reef-board
+   ├─ to add a package, run set.package.install; to restore the lockfile's set, run npm ci, which adds no package
    └─ paved alternatives for \`pnpm install\`
-      ├─ npm ci
-      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+      ├─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+      └─ npm ci
 
 🐚 pave what recurs
    ├─ you will use it again? pave it

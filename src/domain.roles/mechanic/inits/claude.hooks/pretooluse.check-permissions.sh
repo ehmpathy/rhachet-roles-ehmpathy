@@ -332,10 +332,12 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
     ABSORBED_CHAIN_SELF="$FAST_HOOK_SELF"
     ABSORBED_CHAIN_STDIN="$STDIN_INPUT"
     ABSORBED_CHAIN_LABEL=check-permissions
-    # 🔴 the absorbed checks and the body share one 10s window: no check begins past 5s, so the
-    #    body's own whole-window deadlines (allow 6s, rank 5s, lock 7s) still end inside it
+    # 🔴 the absorbed checks and the body share one 10s window: no check begins past 5s, and
+    #    every check, the body too, is stopped at 8s, so the merge and exit end inside it. the
+    #    body's own whole-window deadlines (allow 6s, rank 5s, lock 7s) end before the stop
     ABSORBED_CHAIN_STARTED_AT="$CHECK_PERMISSIONS_STARTED_AT"
     ABSORBED_CHAIN_DEADLINE=5
+    ABSORBED_CHAIN_END_BY=8
     run_absorbed_chain "$@"
   }
 
@@ -424,9 +426,12 @@ RANK_TIMEOUT=3
 #         this body runs as a child after the absorbed checks, and its deadlines must span the
 #         one registered window. a value that is not a whole number, or older than the window,
 #         is no start of this call: the body takes its own
+# .note = HOOK_WINDOW_SECONDS is the window getMechanicRole.ts registers (PT10S); the windows
+#         suite pins the two equal, and each deadline below inside the chain's end-by
+HOOK_WINDOW_SECONDS=10
 printf -v HOOK_STARTED_AT '%(%s)T' -1
 HOOK_STARTED_AT_HEAD="${CHECK_PERMISSIONS_STARTED_AT:-}"
-if [[ "$HOOK_STARTED_AT_HEAD" =~ ^[0-9]{1,18}$ ]] && (( HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD >= 0 && HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD < 10 )); then
+if [[ "$HOOK_STARTED_AT_HEAD" =~ ^[0-9]{1,18}$ ]] && (( HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD >= 0 && HOOK_STARTED_AT - HOOK_STARTED_AT_HEAD < HOOK_WINDOW_SECONDS )); then
   HOOK_STARTED_AT="$HOOK_STARTED_AT_HEAD"
 fi
 ALLOW_DEADLINE=6

@@ -35,6 +35,9 @@ describe('pretooluse.forbid-worktree-askuser (acceptance)', () => {
           '✋ ConstraintError: EnterWorktree is forbidden to the mechanic',
         );
         expect(res.stderr).toContain('rhx clone --help');
+        expect(res.stderr).toContain(
+          "a director makes a crew's tree before the crew boots",
+        );
       });
 
       then('the render matches snapshot', () => {
@@ -56,13 +59,17 @@ describe('pretooluse.forbid-worktree-askuser (acceptance)', () => {
         }),
       );
 
-      then('it blocks, exit 2, on both streams, and names plain chat as the fix', () => {
+      then('it blocks, exit 2, on both streams, and names the best guess as the fix', () => {
         expect(res.code).toBe(2);
         expect(res.stdout).toEqual(res.stderr);
         expect(res.stderr).toContain(
           '✋ ConstraintError: AskUserQuestion is forbidden to the mechanic',
         );
-        expect(res.stderr).toContain('ask in plain chat text');
+        // the cure is never another ask: a plain-text ask parks the seat as the modal does
+        expect(res.stderr).toContain(
+          'best-guess it, itemize the guess as a fulcrum, and drive on',
+        );
+        expect(res.stderr).not.toContain('ask in plain chat text');
       });
 
       then('the render matches snapshot', () => {
