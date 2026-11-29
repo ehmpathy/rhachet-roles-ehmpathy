@@ -37,11 +37,33 @@ DEP_TYPE=""
 REASON=""
 
 ######################################################################
+# show usage
+######################################################################
+show_usage() {
+  print_turtle_header "heres the wave..."
+  print_tree_start "set.package.install"
+  print_tree_branch "usage"
+  print_nested_branch "rhx set.package.install --package <name> --at <version> --for prod|prep --reason <text|@stdin>" "false" "true"
+  print_tree_branch "flags"
+  print_nested_leaf "--package (required)" "the package to add" "false" "false"
+  print_nested_leaf "--at (required)" "the version to pin; a range expands to one exact version" "false" "false"
+  print_nested_leaf "--for (required)" "prod for a runtime dependency, prep for a dev-time one" "false" "false"
+  print_nested_leaf "--reason (required)" "why the repo needs it; saved under .route/" "false" "true"
+  print_tree_branch "examples" "true"
+  print_nested_branch "rhx set.package.install --package zod --at 3.22.4 --for prod --reason 'runtime validation'" "true" "false"
+  print_nested_branch "echo 'type checks' | rhx set.package.install --package typescript --at 5.4.5 --for prep --reason @stdin" "true" "true"
+}
+
+######################################################################
 # parse command line arguments
 ######################################################################
 parse_args() {
   while [[ $# -gt 0 ]]; do
     case $1 in
+      --help|-h)
+        show_usage
+        exit 0
+        ;;
       --package)
         PACKAGE="$2"
         shift 2

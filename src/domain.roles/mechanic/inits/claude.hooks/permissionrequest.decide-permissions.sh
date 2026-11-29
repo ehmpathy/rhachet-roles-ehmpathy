@@ -57,7 +57,7 @@
 # usage:
 #   configure in .claude/settings.json under hooks.PermissionRequest
 #
-# verdict schema (nested — proven on claude-cli 2.1.87):
+# verdict schema (nested — proven on claude-cli 2.1.87; rests on [a003]):
 #   allow: {"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"},...}}
 #   deny:  {"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny"},...}}
 #   lift:  (no stdout)
@@ -206,7 +206,7 @@ emit_warn() {
 
 # .what = transformer: is this request raised from a subagent?
 # .why  = a subagent has no human to ask; its prompt lands on a human who never spawned it
-# .how  = claude code marks a subagent's hook payload (hooks reference, agent fields):
+# .how  = claude code marks a subagent's hook payload ([a004]; hooks reference, agent fields):
 #         - a top-level `agent_id` that is not empty
 #         - fallback: a top-level transcript_path of the form .../subagents/agent-<id>.jsonl
 #         the top level alone: a tool input that names an `agent_id` is no subagent.

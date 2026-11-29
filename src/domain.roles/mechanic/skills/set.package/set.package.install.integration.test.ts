@@ -1076,6 +1076,25 @@ echo '${input.answer ?? '{}'}'
     });
   });
 
+  given('[case18b] a caller asks for help', () => {
+    when('[t0] install is called with --help', () => {
+      then('exit 0, usage + flags + examples on stdout alone', () => {
+        const result = runSkill(['--help']);
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain('rhx set.package.install --package');
+        expect(result.stdout).toContain('--for (required)');
+        expect(result.stdout).toContain('examples');
+        expect(result.stderr).toBe('');
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+    when('[t1] install is called with -h', () => {
+      then('the same usage as --help', () => {
+        expect(runSkill(['-h']).stdout).toEqual(runSkill(['--help']).stdout);
+      });
+    });
+  });
+
   given('[case19] a host with no jq', () => {
     when('[t0] install is called', () => {
       // a PATH that holds only what the skill needs before its dependency check

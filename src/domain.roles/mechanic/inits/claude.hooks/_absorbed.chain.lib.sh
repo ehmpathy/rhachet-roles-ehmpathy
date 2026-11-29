@@ -29,7 +29,7 @@
 #     stops the check's whole process group); a spent window, or a stopped check, blocks, loud
 #
 # 🔴 .note = the harness kills a PreToolUse hook at its registered timeout, and claude code reads a
-#            killed PreToolUse hook as a permit. the absorbed checks once each had a window of their
+#            killed PreToolUse hook as a permit ([a002]). the absorbed checks once each had a window of their
 #            own; merged, they share one, so the chain must stop itself before the harness does
 #
 # .note = sourced, never run. it runs only on the doubt path, so its forks (mktemp, rm) and

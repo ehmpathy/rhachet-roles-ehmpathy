@@ -414,7 +414,7 @@ FAILFAST_TIMEOUT=4
 # the candidate search budget (seconds) on the block path; past it, a part is left unranked
 # 🔴 .note = the allow check (≤4s) plus the search (≤3s, overshot by one part at most) must end
 #            well inside the hook's registered timeout (10s). a hook the harness kills never
-#            reaches its EXIT trap, and claude code reads a killed PreToolUse hook as a permit —
+#            reaches its EXIT trap, and claude code reads a killed PreToolUse hook as a permit ([a002]) —
 #            so a search that scaled with the part count would open the gate on a long compound
 RANK_TIMEOUT=3
 

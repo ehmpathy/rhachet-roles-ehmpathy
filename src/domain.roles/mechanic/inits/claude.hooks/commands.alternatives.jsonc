@@ -120,13 +120,15 @@
     },
     {
       // one head covers two intents: an add (a package named) and a restore (none). the
-      // advice tells them apart, so an add is never sent to `npm ci`, which adds naught
+      // advice tells them apart, so an add is never sent to `npm ci`, which adds naught.
+      // `npm ci` reads only package-lock.json; a pnpm repo has no paved restore (F35), so
+      // the advice names the human ask there rather than a command that cannot run
       "heads": ["npm install", "npm i", "pnpm add", "pnpm install", "pnpm i"],
       "alternatives": [
         "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'",
         "npm ci"
       ],
-      "advice": "to add a package, run set.package.install; to restore the lockfile's set, run npm ci, which adds no package"
+      "advice": "to add a package, run set.package.install. to restore the lockfile's set: in a package-lock.json repo, run npm ci; a pnpm-lock.yaml repo has no paved restore yet, so ask your human to run pnpm install --frozen-lockfile"
     },
     {
       "heads": ["pnpm patch", "pnpm patch-commit"],
