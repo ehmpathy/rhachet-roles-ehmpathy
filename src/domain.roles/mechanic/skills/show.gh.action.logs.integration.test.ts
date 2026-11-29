@@ -76,6 +76,21 @@ describe('show.gh.action.logs.sh', () => {
     };
   };
 
+  /**
+   * .what = the render, with the temp dir and the run's created stamp masked
+   * .why = the temp dir path differs per run; a clock stamp is forbidden in a tracked file
+   */
+  const asStableRender = (input: {
+    result: { stdout: string; exitCode: number };
+    tempDir: string;
+  }): { exitCode: number; stdout: string } => ({
+    exitCode: input.result.exitCode,
+    stdout: input.result.stdout
+      .split(input.tempDir)
+      .join('<temp>')
+      .replace(/created: \S+/g, 'created: <created>'),
+  });
+
   given('[case1] logs are immediately available', () => {
     when('[t0] api returns logs on first attempt', () => {
       then('shows logs without retry message', () => {
@@ -117,6 +132,7 @@ esac
         expect(result.stdout).toContain('expected 1 to equal 2');
         expect(result.stdout).not.toContain('logs not ready');
         expect(result.exitCode).toBe(0);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });
@@ -167,6 +183,7 @@ esac
         expect(result.stdout).not.toContain('terminal escape sequences');
         expect(result.stdout).not.toContain('\u001b[');
         expect(result.exitCode).toBe(0);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });
@@ -214,6 +231,7 @@ esac
           expect(result.stdout).toContain('reads as HTTP 404');
           expect(result.stdout).not.toContain('logs not ready');
           expect(result.exitCode).toBe(0);
+          expect(asStableRender({ result, tempDir })).toMatchSnapshot();
         });
       },
     );
@@ -276,6 +294,7 @@ esac
         expect(result.stdout).toContain('logs not ready');
         expect(result.stdout).toContain('FAIL src/delayed.ts');
         expect(result.exitCode).toBe(0);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });
@@ -321,6 +340,7 @@ esac
         expect(result.stdout).toContain('💥 logs unavailable after');
         expect(result.stdout).toContain('gh run view 123 --log-failed');
         expect(result.exitCode).toBe(0); // continues to next job, does not fail
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });
@@ -342,6 +362,7 @@ exit 0
 
         expect(result.stdout).toContain('✋ error: --flow is required');
         expect(result.exitCode).toBe(2);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
 
@@ -371,6 +392,7 @@ esac
 
         expect(result.stdout).toContain('✋ no runs found');
         expect(result.exitCode).toBe(2);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });
@@ -399,6 +421,7 @@ esac
 
         expect(result.stdout).toContain('✋ error: not authenticated');
         expect(result.exitCode).toBe(2);
+        expect(asStableRender({ result, tempDir })).toMatchSnapshot();
       });
     });
   });

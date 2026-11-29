@@ -70,7 +70,14 @@ describe('measure.hook.starts.sh', () => {
       };
     };
     const pathWithStub = `${stubDir}:${process.env.PATH ?? ''}`;
-    return { tempDir, stubDir, hook, runSkill, pathWithStub };
+    // the temp dir and the pid differ per run; mask both, so the render reads the same anywhere
+    const asStable = (input: { stdout: string }): string =>
+      input.stdout
+        .split(tempDir)
+        .join('<temp>')
+        .split(String(process.pid))
+        .join('<pid>');
+    return { tempDir, stubDir, hook, runSkill, pathWithStub, asStable };
   });
 
   given('[case1] a hook run under the trace', () => {
@@ -113,9 +120,7 @@ describe('measure.hook.starts.sh', () => {
         expect(result.envSeen).toEqual('trestles');
       });
       then('the output matches the snapshot', () => {
-        expect(
-          result.run.stdout.replaceAll(scene.tempDir, '$TEMP'),
-        ).toMatchSnapshot();
+        expect(scene.asStable({ stdout: result.run.stdout })).toMatchSnapshot();
       });
     });
 
@@ -130,6 +135,9 @@ describe('measure.hook.starts.sh', () => {
       then('the measure still succeeds and names the hook exit', () => {
         expect(result.code).toEqual(0);
         expect(result.stdout).toContain('└─ exit: 2');
+      });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
       });
     });
 
@@ -153,6 +161,9 @@ describe('measure.hook.starts.sh', () => {
         expect(result.run.code).toEqual(0);
         expect(result.stdinSeen).toEqual('{"tool_name":"Write"}');
       });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.run.stdout })).toMatchSnapshot();
+      });
     });
   });
 
@@ -170,6 +181,9 @@ describe('measure.hook.starts.sh', () => {
           `├─ target: pid ${process.pid}, 1s`,
         );
         expect(result.stdout).toContain('├─ starts: 2 (execve)');
+      });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
       });
     });
 
@@ -194,6 +208,9 @@ describe('measure.hook.starts.sh', () => {
       then('it writes the same refusal to stderr', () => {
         expect(result.stderr).toEqual(result.stdout);
       });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
+      });
     });
 
     when('[t2] strace fails with a fault that names no attach', () => {
@@ -211,6 +228,9 @@ describe('measure.hook.starts.sh', () => {
         );
         expect(result.stdout).not.toContain('starts:');
         expect(result.stderr).toEqual(result.stdout);
+      });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
       });
     });
   });
@@ -231,6 +251,24 @@ describe('measure.hook.starts.sh', () => {
         );
         expect(result.stdout).not.toContain('starts:');
         expect(result.stderr).toEqual(result.stdout);
+      });
+      then('the output matches the snapshot', () => {
+        expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case5] a human asks for help', () => {
+    when('[t0] --help', () => {
+      const result = useBeforeAll(async () =>
+        scene.runSkill({ args: ['--help'], path: scene.pathWithStub }),
+      );
+      then('it exits 0 and names the usage', () => {
+        expect(result.code).toEqual(0);
+        expect(result.stdout).toContain('rhx measure.hook.starts --hook <path>');
+      });
+      then('the help matches the snapshot', () => {
+        expect(result.stdout).toMatchSnapshot();
       });
     });
   });
@@ -273,6 +311,17 @@ describe('measure.hook.starts.sh', () => {
         args: () => ['--wave', 'big'],
         expected: 'unknown argument: --wave',
       },
+      // a value flag as the last arg: the refusal, never a raw `shift` fault
+      {
+        title: 'a bare --hook',
+        args: () => ['--hook'],
+        expected: '--hook names no file: <none>',
+      },
+      {
+        title: 'a bare --seconds',
+        args: () => ['--pid', String(process.pid), '--seconds'],
+        expected: '--pid names no live process, or --seconds is no whole number',
+      },
     ];
     cases.map((thisCase, index) =>
       when(`[t${index}] ${thisCase.title}`, () => {
@@ -291,10 +340,7 @@ describe('measure.hook.starts.sh', () => {
             `✋ ConstraintError: ${thisCase.expected}`,
           );
           expect(result.stdout).toContain('└─ fix: ');
-          // the temp dir differs per run; mask it, so the render reads the same anywhere
-          expect(
-            result.stdout.split(scene.tempDir).join('<temp>'),
-          ).toMatchSnapshot();
+          expect(scene.asStable({ stdout: result.stdout })).toMatchSnapshot();
         });
         then('it writes the same refusal to stderr', () => {
           expect(result.stderr).toEqual(result.stdout);

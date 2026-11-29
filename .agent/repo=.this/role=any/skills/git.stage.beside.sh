@@ -46,7 +46,7 @@ FILE=""
 BLOB=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --skill|--repo|--role) shift 2 ;;
+    --skill|--repo|--role) shift $(( $# > 1 ? 2 : 1 )) ;;
     --path) FILE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --blob) BLOB="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --help|-h) echo "usage: rhx git.stage.beside begin|end --path <file> | repair --path <file> --blob <sha>"; exit 0 ;;

@@ -45,6 +45,62 @@ emit_both() {
   printf '%s\n' "$text" >&2
 }
 
+# .what = render each line of a text as a branch under a label; the last one closes with └─
+# .why  = a multi-line tool reply stays inside the tree, never flush-left below it
+# usage: print_tree_list --stem '   ' --glyph '└─' --label 'paths' --text "$lines"
+print_tree_list() {
+  local stem="" glyph="└─" label="" text="" rail="   " lines=() each index branch
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --stem) stem="${2:-}" ;;
+      --glyph) glyph="${2:-}" ;;
+      --label) label="${2:-}" ;;
+      --text) text="${2:-}" ;;
+      *) echo "print_tree_list: unknown argument: $1" >&2; return 1 ;;
+    esac
+    shift $(( $# > 1 ? 2 : 1 ))
+  done
+  # each line, its tabs and lead blanks trimmed; blank lines dropped
+  while IFS= read -r each; do
+    each="${each//$'\t'/ }"
+    each="${each#"${each%%[![:space:]]*}"}"
+    [[ -n "$each" ]] && lines+=("$each")
+  done <<< "$text"
+  [[ "$glyph" == "├─" ]] && rail="│  "
+  printf '%s%s %s\n' "$stem" "$glyph" "$label"
+  for index in "${!lines[@]}"; do
+    branch="├─"
+    [[ $index -eq $(( ${#lines[@]} - 1 )) ]] && branch="└─"
+    printf '%s%s%s %s\n' "$stem" "$rail" "$branch" "${lines[$index]}"
+  done
+}
+
+# .what = render a tool's reply under a label: inline when it is one line, else one branch per line
+# usage: print_said --stem '   ' --glyph '└─' --label 'git said' --text "$out"
+print_said() {
+  local stem="" glyph="└─" label="" text="" count=0 first="" each
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --stem) stem="${2:-}" ;;
+      --glyph) glyph="${2:-}" ;;
+      --label) label="${2:-}" ;;
+      --text) text="${2:-}" ;;
+      *) echo "print_said: unknown argument: $1" >&2; return 1 ;;
+    esac
+    shift $(( $# > 1 ? 2 : 1 ))
+  done
+  while IFS= read -r each; do
+    [[ -z "${each//[[:space:]]/}" ]] && continue
+    count=$(( count + 1 ))
+    [[ $count -eq 1 ]] && first="$each"
+  done <<< "$text"
+  if [[ $count -le 1 ]]; then
+    printf '%s%s %s: %s\n' "$stem" "$glyph" "$label" "$first"
+    return 0
+  fi
+  print_tree_list --stem "$stem" --glyph "$glyph" --label "$label" --text "$text"
+}
+
 PR=""
 MODE="plan"
 ABORT="false"
@@ -52,10 +108,11 @@ UNSTAGED="refuse"
 RESTORE="false"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --skill|--repo|--role) shift 2 ;;
-    --pr) PR="${2:-}"; shift 2 ;;
-    --mode) MODE="${2:-}"; shift 2 ;;
-    --unstaged) UNSTAGED="${2:-}"; shift 2 ;;
+    # a value flag at the end of the args shifts once, so its empty value meets the refusal below
+    --skill|--repo|--role) shift $(( $# > 1 ? 2 : 1 )) ;;
+    --pr) PR="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --mode) MODE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --unstaged) UNSTAGED="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --abort) ABORT="true"; shift ;;
     --restore) RESTORE="true"; shift ;;
     --help|-h)
@@ -96,20 +153,20 @@ if [[ "$RESTORE" == "true" ]]; then
   # `git reset --`, which would unstage the whole index
   LEFT_PATHS=$(get_all_paths_of_patch "$LEFT_PATCH" 2>&1) || {
     LEFT_FAULT="💥 MalfunctionError: could not read the paths of $LEFT_PATCH; the patch is kept
-   └─ git said: $LEFT_PATHS"
+$(print_said --stem '   ' --label 'git said' --text "$LEFT_PATHS")"
     printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
   }
   mapfile -t LEFT_LIST <<< "$LEFT_PATHS"
   # the index before the apply: `apply --3way` stages the local edits, and they must stay unstaged
   LEFT_INDEX_TREE=$(git write-tree 2>&1) || {
     LEFT_FAULT="💥 MalfunctionError: could not read the index before the restore; the patch is kept at $LEFT_PATCH
-   └─ git said: $LEFT_INDEX_TREE"
+$(print_said --stem '   ' --label 'git said' --text "$LEFT_INDEX_TREE")"
     printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
   }
   # the local edits no longer fit the tree: a constraint the caller reconciles, the patch kept
   LEFT_APPLY=$(git apply --3way "$LEFT_PATCH" 2>&1) || {
     LEFT_FAULT="✋ ConstraintError: the local edits in the aside patch did not re-apply; the patch is kept at $LEFT_PATCH
-   └─ git said: $LEFT_APPLY
+$(print_said --stem '   ' --label 'git said' --text "$LEFT_APPLY")
 
 🥥 did you know?
    └─ the patch above names each local edit; reapply them by hand, then delete the patch"
@@ -119,7 +176,7 @@ if [[ "$RESTORE" == "true" ]]; then
   if [[ -n "$LEFT_PATHS" ]]; then
     LEFT_RESET=$(git reset -q "$LEFT_INDEX_TREE" -- "${LEFT_LIST[@]}" 2>&1) || {
       LEFT_FAULT="💥 MalfunctionError: the local edits re-applied, but git could not unstage them; unstage them before the commit, the patch is kept at $LEFT_PATCH
-   └─ git said: $LEFT_RESET"
+$(print_said --stem '   ' --label 'git said' --text "$LEFT_RESET")"
       printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
     }
   fi
@@ -140,7 +197,7 @@ if [[ "$ABORT" == "true" ]]; then
   }
   ABORT_OUT=$(git merge --abort 2>&1) || {
     ABORT_FAULT="💥 MalfunctionError: git could not abort the merge
-   └─ git said: $ABORT_OUT"
+$(print_said --stem '   ' --label 'git said' --text "$ABORT_OUT")"
     printf '%s\n' "$ABORT_FAULT"; printf '%s\n' "$ABORT_FAULT" >&2; exit 1
   }
   # a prior apply may have set local edits aside: the branch is back, but those edits are not
@@ -159,7 +216,7 @@ if [[ "$ABORT" == "true" ]]; then
     each_pr="${each_pr%.aside.patch}"
     glyph="├─"
     [[ $index -eq $(( ${#ABORT_ASIDE[@]} - 1 )) ]] && glyph="└─"
-    echo "   $glyph aside: $each"
+    echo "   $glyph set aside: $each"
     ABORT_RESTORES+=("rhx git.branch.merge.pr --pr $each_pr --restore")
   done
   echo ""
@@ -197,7 +254,7 @@ fi
 # read the pr's head from github
 PR_HEAD=$(get_pr_head_of "$PR" 2>&1) || {
   PR_FAULT="💥 MalfunctionError: could not read pr #$PR from github
-   └─ gh said: $PR_HEAD"
+$(print_said --stem '   ' --label 'gh said' --text "$PR_HEAD")"
   printf '%s\n' "$PR_FAULT"
   printf '%s\n' "$PR_FAULT" >&2
   exit 1
@@ -254,7 +311,7 @@ fi
 if [[ ${#ASIDE_LIST[@]} -gt 0 ]]; then
   git diff --binary HEAD -- "${ASIDE_LIST[@]}" > "$ASIDE_PATCH"
   git checkout HEAD -- "${ASIDE_LIST[@]}"
-  echo "   ├─ aside: ${#ASIDE_LIST[@]} local edit(s)"
+  echo "   ├─ set aside: ${#ASIDE_LIST[@]} local edit(s)"
 fi
 
 # put the aside edits back; name a patch that will not re-apply
@@ -310,7 +367,12 @@ if git merge --no-ff --no-commit "origin/$HEAD_REF" > "$MERGE_LOG" 2> "$MERGE_LO
   echo ""
   echo "🥥 did you know?"
   [[ "$RESTORE_CODE" == "0" ]] || echo "   ├─ after the commit, re-apply the local edits: rhx git.branch.merge.pr --pr $PR --restore"
-  echo "   ├─ commit the staged merge, local edits left out"
+  # a failed restore may leave the local edits staged; never promise they are left out
+  if [[ "$RESTORE_CODE" == "0" ]]; then
+    echo "   ├─ commit the staged merge, local edits left out"
+  else
+    echo "   ├─ check the index for the edits named above, then commit the staged merge"
+  fi
   echo "   └─ echo \$MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore"
   exit "$RESTORE_CODE"
 fi
@@ -321,10 +383,7 @@ if ! git rev-parse --verify --quiet MERGE_HEAD > /dev/null; then
   restore_aside --patch "$ASIDE_PATCH" -- "${ASIDE_LIST[@]}" || :
   {
     echo "   ├─ ✋ ConstraintError: git refused to begin the merge; naught changed"
-    echo "   │  └─ git said"
-    while IFS= read -r line; do
-      [[ -n "$line" ]] && echo "   │     ├─ $line"
-    done < "$MERGE_LOG.err"
+    print_said --stem '   │  ' --label 'git said' --text "$(< "$MERGE_LOG.err")"
     echo "   └─ fix: rerun with --unstaged aside, or commit the named local edits"
   } | emit_both
   exit 2
@@ -333,11 +392,11 @@ fi
 CONFLICTS=$(git diff --name-only --diff-filter=U)
 {
   echo "   ├─ ✋ ConstraintError: the merge stopped on conflicts"
-  echo "   │  └─ paths"
-  while IFS= read -r path; do
-    [[ -n "$path" ]] && echo "   │     ├─ $path"
-  done <<< "$CONFLICTS"
-  [[ ${#ASIDE_LIST[@]} -gt 0 ]] && echo "   │  aside patch, re-apply after the commit: rhx git.branch.merge.pr --pr $PR --restore"
+  # the paths close the branch, unless an aside patch line follows them
+  PATHS_GLYPH="└─"
+  [[ ${#ASIDE_LIST[@]} -gt 0 ]] && PATHS_GLYPH="├─"
+  print_tree_list --stem '   │  ' --glyph "$PATHS_GLYPH" --label 'paths' --text "$CONFLICTS"
+  [[ ${#ASIDE_LIST[@]} -gt 0 ]] && echo "   │  └─ re-apply the set-aside edits after the commit: rhx git.branch.merge.pr --pr $PR --restore"
   echo "   └─ fix: settle each path, stage it (rhx git.stage.add), then commit (rhx git.commit.set); or undo (rhx git.branch.merge.pr --abort)"
 } | emit_both
 exit 2

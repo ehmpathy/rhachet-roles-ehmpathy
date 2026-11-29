@@ -39,7 +39,7 @@ emit_both() {
 MODE="plan"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --skill|--repo|--role) shift 2 ;;
+    --skill|--repo|--role) shift $(( $# > 1 ? 2 : 1 )) ;;
     --mode) MODE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --help|-h) echo "usage: rhx git.stage.timestamps [--mode plan|apply]"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
@@ -171,16 +171,22 @@ for file in "${HIT_FILES[@]}"; do
 done
 
 # confirm the hook would pass now
-LEFT=0
+LEFT_FILES=()
 for file in "${HIT_FILES[@]}"; do
   blob=$(git show ":$file" 2>&1) || say_blob_fault "$file" "$blob"
   hits_left=$(get_all_hits_in "$blob") || say_scan_fault "$file for timestamps" "sed or grep faulted on the pattern"
-  if [[ -n "$hits_left" ]]; then
-    LEFT=$((LEFT + 1))
-    echo "   ✋ still a hit: $file"
-  fi
+  [[ -n "$hits_left" ]] && LEFT_FILES+=("$file")
 done
 echo ""
-[[ "$LEFT" == "0" ]] && { echo "🐢 masked ${#HIT_FILES[@]} file(s); the hook will pass"; exit 0; }
-echo "✋ ConstraintError: $LEFT file(s) contain a stamp form past the bare-clock mask; mask by hand as [timestamp]" | emit_both
+[[ ${#LEFT_FILES[@]} -eq 0 ]] && { echo "🐢 masked ${#HIT_FILES[@]} file(s); the hook will pass"; exit 0; }
+# the files the mask could not clear, as children of the refusal
+{
+  echo "✋ ConstraintError: ${#LEFT_FILES[@]} file(s) contain a stamp form past the bare-clock mask; mask by hand as [timestamp]"
+  echo "   └─ still a hit"
+  for index in "${!LEFT_FILES[@]}"; do
+    glyph="├─"
+    [[ $index -eq $(( ${#LEFT_FILES[@]} - 1 )) ]] && glyph="└─"
+    echo "      $glyph ${LEFT_FILES[$index]}"
+  done
+} | emit_both
 exit 2

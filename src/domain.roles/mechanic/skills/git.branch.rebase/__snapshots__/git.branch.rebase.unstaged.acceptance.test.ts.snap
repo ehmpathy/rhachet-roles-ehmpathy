@@ -629,6 +629,22 @@ exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey1
 "
 `;
 
+exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey14] a skip-worktree path with a local edit that main also changes when: [t0] begin --mode apply, with no --unstaged choice then: the refusal render matches snapshot 1`] = `
+"🐢 hold up dude...
+
+🐚 git.branch.rebase begin
+   └─ ✋ ConstraintError: unstaged changes found
+      ├─ why: a skip-worktree path below has a local edit; git status shows it clean, yet the rebase would write over it: package.json
+      ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.grove.json
+      ├─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.of.repo.json
+      └─ package.json
+
+🥥 did you know?
+   ├─ you can set them aside for the rebase; each is put back after
+   └─ rhx git.branch.rebase begin --mode apply --unstaged ignore
+"
+`;
+
 exports[`git.branch.rebase --unstaged (acceptance, built skill) given: [journey14] a skip-worktree path with a local edit that main also changes when: [t1] begin --mode apply --unstaged ignore then: no set-aside dir remains, and the render is stable 1`] = `
 "🐢 righteous!
 

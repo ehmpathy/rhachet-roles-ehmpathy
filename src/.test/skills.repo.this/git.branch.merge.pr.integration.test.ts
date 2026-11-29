@@ -223,6 +223,22 @@ describe('git.branch.merge.pr.sh', () => {
         args: ['--restore'],
         expected: '--restore needs --pr <n>',
       },
+      // a value flag as the last arg: the refusal, never a raw `shift` fault
+      {
+        title: 'a bare --pr',
+        args: ['--pr'],
+        expected: '--pr <n> is required, a pr number',
+      },
+      {
+        title: 'a bare --mode',
+        args: ['--pr', '42', '--mode'],
+        expected: "--mode must be plan or apply, got ''",
+      },
+      {
+        title: 'a bare --unstaged',
+        args: ['--pr', '42', '--unstaged'],
+        expected: "--unstaged must be aside, got ''",
+      },
     ];
 
     REFUSALS.forEach((thisCase, index) =>
@@ -268,6 +284,7 @@ describe('git.branch.merge.pr.sh', () => {
         const res = scene.run({ args: ['--pr', '42', '--restore'] });
         expect(res.code).toEqual(0);
         expect(res.stdout).toContain('no aside patch left for pr #42; naught to restore');
+        expect(scene.asSnap(res.stdout)).toMatchSnapshot();
       });
     });
   });
@@ -297,6 +314,7 @@ describe('git.branch.merge.pr.sh', () => {
         expect(res.stdout).toContain('new commits: 0');
         expect(res.stdout).toContain('already carried; naught to merge');
         expect(scene.isMergeInProgress()).toEqual(false);
+        expect(scene.asSnap(res.stdout)).toMatchSnapshot();
       });
     });
   });
@@ -314,7 +332,7 @@ describe('git.branch.merge.pr.sh', () => {
       then('it stops on the conflict, exit 2, names the path, and leaves the merge open', () => {
         expect(result.res.code).toEqual(2);
         expect(result.res.stdout).toContain('✋ ConstraintError: the merge stopped on conflicts');
-        expect(result.res.stdout).toContain('├─ reef.md');
+        expect(result.res.stdout).toContain('│  └─ paths\n   │     └─ reef.md');
         expect(result.res.stdout).toContain('rhx git.branch.merge.pr --abort');
         expect(result.res.stderr).toContain('the merge stopped on conflicts');
         expect(result.mergeAfter).toEqual(true);
@@ -345,6 +363,7 @@ describe('git.branch.merge.pr.sh', () => {
         expect(result.res.stderr).toContain('git refused to begin the merge');
         expect(result.worktree).toEqual('ONE\ntwo\nthree\nfour\nfive\n');
         expect(result.scene.isMergeInProgress()).toEqual(false);
+        expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
       });
     });
 
@@ -364,7 +383,7 @@ describe('git.branch.merge.pr.sh', () => {
 
       then('it sets the edit aside, merges, and puts the edit back, exit 0', () => {
         expect(result.res.code).toEqual(0);
-        expect(result.res.stdout).toContain('├─ aside: 1 local edit(s)');
+        expect(result.res.stdout).toContain('├─ set aside: 1 local edit(s)');
         expect(result.res.stdout).toContain('├─ restored: 1 local edit(s)');
         expect(result.res.stdout).toContain('merged into the index; commit owed');
         expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
@@ -397,6 +416,7 @@ describe('git.branch.merge.pr.sh', () => {
         );
         const res = scene.run({ args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'] });
         return {
+          scene,
           res,
           patchLeft: fs.existsSync(path.join(scene.gitDir, 'merge.pr.42.aside.patch')),
         };
@@ -408,6 +428,7 @@ describe('git.branch.merge.pr.sh', () => {
         expect(result.res.stdout).toContain('git could not unstage them; unstage them before the commit');
         expect(result.res.stderr).toContain('git could not unstage them');
         expect(result.patchLeft).toEqual(true);
+        expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
       });
     });
   });
@@ -455,13 +476,15 @@ describe('git.branch.merge.pr.sh', () => {
     when('[t0] each entry runs: a merge, a restore, an abort', () => {
       then('each refuses as a constraint, exit 2, on both streams, never a raw git fatal', () => {
         const outside = genTempDir({ slug: 'git-branch-merge-pr-outside' });
-        [['--pr', '42'], ['--pr', '42', '--restore'], ['--abort']].forEach((args) => {
+        const renders = [['--pr', '42'], ['--pr', '42', '--restore'], ['--abort']].map((args) => {
           const res = spawnSync('bash', [SKILL, ...args], { cwd: outside });
           expect(res.status).toEqual(2);
           expect(res.stdout.toString()).toContain('✋ ConstraintError: not inside a git repo');
           expect(res.stdout.toString()).not.toContain('fatal:');
           expect(res.stderr.toString()).toEqual(res.stdout.toString());
+          return { args: args.join(' '), stdout: res.stdout.toString().split(outside).join('<temp>') };
         });
+        expect(renders).toMatchSnapshot();
       });
     });
   });
@@ -542,6 +565,39 @@ describe('git.branch.merge.pr.sh', () => {
           );
           expect(res.stderr).toEqual(res.stdout);
           expect(fs.existsSync(patch)).toEqual(true);
+          expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+        },
+      );
+    });
+
+    when('[t2] --restore of a patch that fits', () => {
+      then(
+        'it re-applies the local edits unstaged, removes the patch, and says restored, exit 0',
+        () => {
+          const scene = genScene({ slug: 'git-branch-merge-pr-restore-fits' });
+          const patch = path.join(scene.gitDir, 'merge.pr.42.aside.patch');
+          fs.writeFileSync(
+            patch,
+            [
+              'diff --git a/reef.md b/reef.md',
+              '--- a/reef.md',
+              '+++ b/reef.md',
+              '@@ -1,2 +1,2 @@',
+              '-one',
+              '+ONE',
+              ' two',
+              '',
+            ].join('\n'),
+          );
+          const res = scene.run({ args: ['--pr', '42', '--restore'] });
+          expect(res.code).toEqual(0);
+          expect(res.stdout).toContain('restored');
+          expect(
+            fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8'),
+          ).toEqual('ONE\ntwo\nthree\nfour\nfive\n');
+          expect(gitq({ cwd: scene.cwd, args: ['diff', '--cached', '--name-only'] })).toEqual('');
+          expect(fs.existsSync(patch)).toEqual(false);
+          expect(scene.asSnap(res.stdout)).toMatchSnapshot();
         },
       );
     });

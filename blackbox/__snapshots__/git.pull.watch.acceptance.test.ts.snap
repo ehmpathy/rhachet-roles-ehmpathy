@@ -212,13 +212,13 @@ exports[`git.pull.watch, via rhachet given: [case1] a repo with the mechanic rol
 
 🥥 did you know?
    ├─ daemon v1.0.0+cafe0001 is stale; it serves no watch
-   │  ├─ 1. read why it stopped: cat <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.0+cafe0001/daemon.log
+   │  ├─ 1. read why it stopped: <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.0+cafe0001/daemon.log
    │  └─ 2. start a fresh one: rhx git.pull.watch set --which <n> --mode apply
    ├─ daemon v1.0.1+cafe0002 is absent; it serves no watch
-   │  ├─ 1. read why it stopped: cat <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.1+cafe0002/daemon.log
+   │  ├─ 1. read why it stopped: <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.1+cafe0002/daemon.log
    │  └─ 2. start a fresh one: rhx git.pull.watch set --which <n> --mode apply
    └─ a watch record that does not parse is held, never served
-      ├─ 1. read it: cat <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.0+cafe0001/watches/surf-demo.1221.json
+      ├─ 1. read it: <home>/.rhachet/storage/repo=ehmpathy/role=mechanic/skill=git.pull.watch/v=1.0.0+cafe0001/watches/surf-demo.1221.json
       └─ 2. rewrite it from its clone: rhx git.pull.watch set --which <n> --mode apply
 "
 `;

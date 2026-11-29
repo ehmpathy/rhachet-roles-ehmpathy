@@ -145,8 +145,8 @@ describe('git.stage.beside.sh', () => {
       { title: 'a begin on a file with staged changes', args: ['begin', '--path', 'kelp.md'], expected: 'kelp.md has staged changes' },
       { title: 'an end with no begin open', args: ['end', '--path', 'reef.md'], expected: 'no begin is open for reef.md' },
     ];
-    CASES.forEach((thisCase) =>
-      when(`[t] ${thisCase.title}`, () => {
+    CASES.forEach((thisCase, index) =>
+      when(`[t${index}] ${thisCase.title}`, () => {
         then('it refuses, exit 2, on both streams, and names the fix', () => {
           const result = scene.repo.run({
             args: thisCase.args,
@@ -161,7 +161,7 @@ describe('git.stage.beside.sh', () => {
       }),
     );
 
-    when('[t] a second begin while one is open', () => {
+    when(`[t${CASES.length}] a second begin while one is open`, () => {
       then('it refuses, exit 2, and names end as the fix', () => {
         const first = scene.repo.run({ args: ['begin', '--path', 'reef.md'] });
         const second = scene.repo.run({ args: ['begin', '--path', 'reef.md'] });
@@ -170,6 +170,51 @@ describe('git.stage.beside.sh', () => {
         expect(second.code).toEqual(2);
         expect(second.stdout).toContain('a begin is already open; run end first');
         expect(second.stdout).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case4] an index entry to set to a known blob', () => {
+    when('[t0] repair with a blob present in the repo', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-stage-beside-repair' });
+        const blob = spawnSync('git', ['hash-object', '-w', '--stdin'], {
+          cwd: scene.cwd,
+          input: 'one\ntwo\nthree\nfour\nWAVE\n',
+          encoding: 'utf-8', // node api param name
+        }).stdout.trim();
+        const res = scene.run({ args: ['repair', '--path', 'reef.md', '--blob', blob] });
+        const staged = spawnSync('git', ['show', ':reef.md'], {
+          cwd: scene.cwd,
+          encoding: 'utf-8', // node api param name
+        }).stdout;
+        const worktree = fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8');
+        return { res, blob, staged, worktree, cwd: scene.cwd };
+      });
+
+      then('it sets the index entry to the blob, exit 0', () => {
+        expect(result.res.code).toEqual(0);
+        expect(result.staged).toEqual('one\ntwo\nthree\nfour\nWAVE\n');
+      });
+      then('the worktree copy is left as it was', () => {
+        expect(result.worktree).toEqual('ONE\ntwo\nthree\nfour\nfive\n');
+      });
+      then('the render matches snapshot', () => {
+        expect(
+          asSnap({ text: result.res.stdout, cwd: result.cwd }).split(result.blob).join('<blob>'),
+        ).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case5] a human asks for help', () => {
+    when('[t0] --help', () => {
+      then('it prints the usage, exit 0', () => {
+        const scene = genScene({ slug: 'git-stage-beside-help' });
+        const res = scene.run({ args: ['--help'] });
+        expect(res.code).toEqual(0);
+        expect(res.stdout).toContain('usage: rhx git.stage.beside begin|end --path <file>');
+        expect(res.stdout).toMatchSnapshot();
       });
     });
   });

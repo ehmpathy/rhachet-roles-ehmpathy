@@ -32,35 +32,37 @@ exports[`git.stage.beside.sh given: [case2] a local copy that git merge-file can
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a bare --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t0] an unknown argument then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: unknown argument: --reef (see --help)
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t1] no verb then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: verb must be begin, end, or repair
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t2] no --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
 "✋ ConstraintError: --path <file> is required
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a begin on a file with staged changes then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"🐢 stage beside the local edits
-
-🐚 git.stage.beside begin
-   ├─ path: kelp.md
-   └─ ✋ ConstraintError: kelp.md has staged changes; commit or unstage them first
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t3] a bare --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: --path <file> is required
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a cwd outside a git repo then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t4] a cwd outside a git repo then: it refuses, exit 2, on both streams, and names the fix 1`] = `
 "✋ ConstraintError: not inside a git repo; run from the repo whose file you stage
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a repair with an absent blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"🐢 stage beside the local edits
-
-🐚 git.stage.beside repair
-   ├─ path: reef.md
-   └─ ✋ ConstraintError: blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is absent
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t5] an untracked file then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"✋ ConstraintError: drift.md is not tracked
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a repair with no blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t6] a repair with no blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
 "🐢 stage beside the local edits
 
 🐚 git.stage.beside repair
@@ -69,16 +71,25 @@ exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when:
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] a second begin while one is open then: it refuses, exit 2, and names end as the fix 1`] = `
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t7] a repair with an absent blob then: it refuses, exit 2, on both streams, and names the fix 1`] = `
 "🐢 stage beside the local edits
 
-🐚 git.stage.beside begin
+🐚 git.stage.beside repair
    ├─ path: reef.md
-   └─ ✋ ConstraintError: a begin is already open; run end first
+   └─ ✋ ConstraintError: blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is absent
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an end with no begin open then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t8] a begin on a file with staged changes then: it refuses, exit 2, on both streams, and names the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside begin
+   ├─ path: kelp.md
+   └─ ✋ ConstraintError: kelp.md has staged changes; commit or unstage them first
+"
+`;
+
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t9] an end with no begin open then: it refuses, exit 2, on both streams, and names the fix 1`] = `
 "🐢 stage beside the local edits
 
 🐚 git.stage.beside end
@@ -87,22 +98,25 @@ exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when:
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an unknown argument then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"✋ ConstraintError: unknown argument: --reef (see --help)
+exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t10] a second begin while one is open then: it refuses, exit 2, and names end as the fix 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside begin
+   ├─ path: reef.md
+   └─ ✋ ConstraintError: a begin is already open; run end first
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] an untracked file then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"✋ ConstraintError: drift.md is not tracked
+exports[`git.stage.beside.sh given: [case4] an index entry to set to a known blob when: [t0] repair with a blob present in the repo then: the render matches snapshot 1`] = `
+"🐢 stage beside the local edits
+
+🐚 git.stage.beside repair
+   ├─ path: reef.md
+   └─ index entry set to ad34c7f5
 "
 `;
 
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] no --path then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"✋ ConstraintError: --path <file> is required
-"
-`;
-
-exports[`git.stage.beside.sh given: [case3] each refusal a caller can meet when: [t] no verb then: it refuses, exit 2, on both streams, and names the fix 1`] = `
-"✋ ConstraintError: verb must be begin, end, or repair
+exports[`git.stage.beside.sh given: [case5] a human asks for help when: [t0] --help then: it prints the usage, exit 0 1`] = `
+"usage: rhx git.stage.beside begin|end --path <file> | repair --path <file> --blob <sha>
 "
 `;

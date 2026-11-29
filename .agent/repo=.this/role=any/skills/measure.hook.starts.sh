@@ -50,15 +50,15 @@ STDIN_TEXT=""
 ENV_PAIRS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --hook) HOOK="${2:-}"; shift 2 ;;
-    --pid) PID="${2:-}"; shift 2 ;;
-    --seconds) SECONDS_FOR="${2:-}"; shift 2 ;;
-    --stdin) STDIN_TEXT="${2:-}"; shift 2 ;;
+    --hook) HOOK="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --pid) PID="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --seconds) SECONDS_FOR="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --stdin) STDIN_TEXT="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     --stdin-from)
       [[ -f "${2:-}" ]] || refuse code=2 head="✋ ConstraintError: --stdin-from names no file: ${2:-<none>}" fix="pass the path of a payload file"
-      STDIN_TEXT="$(cat "$2")"; shift 2 ;;
-    --env) ENV_PAIRS+=("${2:-}"); shift 2 ;;
-    --skill|--repo|--role) shift 2 ;; # forwarded by rhx; not ours
+      STDIN_TEXT="$(cat "$2")"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --env) ENV_PAIRS+=("${2:-}"); shift $(( $# > 1 ? 2 : 1 )) ;;
+    --skill|--repo|--role) shift $(( $# > 1 ? 2 : 1 )) ;; # forwarded by rhx; not ours
     --help | -h)
       sed -n '2,19p' "$0"
       exit 0

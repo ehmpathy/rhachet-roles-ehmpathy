@@ -995,6 +995,9 @@ describe('git.branch.rebase --unstaged (acceptance, built skill)', () => {
             expect(result.stdout).toContain('package.json');
           },
         );
+        then('the refusal render matches snapshot', () => {
+          expect(asStableOutput(result.stdout)).toMatchSnapshot();
+        });
       });
 
       when('[t1] begin --mode apply --unstaged ignore', () => {

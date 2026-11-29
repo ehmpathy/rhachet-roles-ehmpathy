@@ -164,6 +164,7 @@ describe('git.stage.timestamps.sh', () => {
         );
         expect(result.stdout).not.toContain('the hook will pass');
         expect(result.stderr).toEqual(result.stdout);
+        expect(asSnap(result.stdout)).toMatchSnapshot();
       });
     });
   });
@@ -203,7 +204,7 @@ describe('git.stage.timestamps.sh', () => {
       { title: 'a bare --mode', args: ['--mode'], content: 'calm\n', expected: '--mode must be plan or apply' },
       { title: 'a repo with no hook', args: [], content: 'calm\n', hookAbsent: true, expected: '.husky/check.timestamps.sh absent' },
       { title: 'apply on a hit file with an unstaged edit', args: ['--mode', 'apply'], content: 'meet at 14:02\n', editAfterStage: 'meet at 14:02, and more\n', expected: 'reef.md has an unstaged edit' },
-      { title: 'apply on a stamp form past the bare-clock mask', args: ['--mode', 'apply'], content: 'observed 2026-08-08T14:30:00Z\n', expected: 'contain a stamp form past the bare-clock mask' },
+      { title: 'apply on a stamp form past the bare-clock mask', args: ['--mode', 'apply'], content: 'observed 2026-08-08T14:30:00Z\n', expected: 'past the bare-clock mask; mask by hand as [timestamp]\n   └─ still a hit\n      └─ reef.md' },
     ];
     CASES.forEach((thisCase, index) =>
       when(`[t${index}] ${thisCase.title}`, () => {
@@ -259,6 +260,21 @@ describe('git.stage.timestamps.sh', () => {
         expect(result.stdout).toContain('not inside a git repo');
         expect(result.stdout).not.toContain('fatal:');
         expect(asSnap(result.stdout)).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case9] a human asks for help', () => {
+    when('[t0] --help', () => {
+      then('it prints the usage, exit 0', () => {
+        const cwd = genTempDir({ slug: 'git-stage-timestamps-help', git: true });
+        const result = spawnSync('bash', [SKILL, '--help'], {
+          cwd,
+          encoding: 'utf-8', // node api param name
+        });
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('usage: rhx git.stage.timestamps [--mode plan|apply]');
+        expect(result.stdout).toMatchSnapshot();
       });
     });
   });

@@ -48,11 +48,14 @@ const ALLOW = [
 const genHookRepo = async (input: {
   slug: string;
   allow?: string[];
+  deny?: string[];
 }): Promise<{ dir: string }> => {
   const dir = await genTestDir({ slug: input.slug });
   setTestRepoSettings({
     dir,
-    settings: { permissions: { allow: input.allow ?? ALLOW, deny: [], ask: [] } },
+    settings: {
+      permissions: { allow: input.allow ?? ALLOW, deny: input.deny ?? [], ask: [] },
+    },
   });
   return { dir };
 };
@@ -864,6 +867,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         expect(res.code).toBe(2);
         expect(res.stderr).toContain('blocked: rhxploit --reef');
       });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
     });
 
     when('[t1] the bot runs `rhx grepsafe --pattern wave`', () => {
@@ -957,7 +964,7 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
   });
 
   given('[case22] a raw chmod, under the paved verb allow lines only', () => {
-    // the allow lines git.repo.chmod ships with; raw chmod is no longer an ask, it is refused
+    // the allow and deny lines git.repo.chmod ships with; raw chmod is no longer an ask, it is refused
     const repo = useBeforeAll(async () =>
       genHookRepo({
         slug: 'cp-raw-chmod',
@@ -965,6 +972,7 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
           'Bash(rhx git.repo.chmod:*)',
           'Bash(npx rhachet run --skill git.repo.chmod:*)',
         ],
+        deny: ['Bash(chmod:*)'],
       }),
     );
 
@@ -978,6 +986,11 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
         expect(res.stderr).toContain('blocked: chmod +x reef.sh');
         expect(res.stderr).toContain('paved alternatives for `chmod`');
         expect(res.stderr).toContain('rhx git.repo.chmod --path <file> --exec on --mode apply');
+      });
+
+      then('the hint says a retry is refused too, never an ask', () => {
+        expect(res.stderr).toContain('`chmod` is denied here: a retry is refused too');
+        expect(res.stderr).not.toContain('retry it unchanged');
       });
 
       then('the render matches snapshot', () => {
@@ -1000,6 +1013,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
           stderr: '',
         });
       });
+
+      then('the silent pass matches snapshot', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toMatchSnapshot();
+      });
     });
   });
 
@@ -1011,6 +1028,8 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
           'Bash(rhx set.package.install:*)',
           'Bash(npx rhachet run --skill set.package.install:*)',
         ],
+        // the deny lines the mechanic role ships with
+        deny: ['Bash(npm install:*)', 'Bash(pnpm install:*)'],
       }),
     );
 
@@ -1025,6 +1044,11 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
           expect(res.code).toBe(2);
           expect(res.stderr).toContain(`blocked: ${command}`);
           expect(res.stderr).toContain('rhx set.package.install --package <name>');
+        });
+
+        then('the hint says a retry is refused too, never an ask', () => {
+          expect(res.stderr).toContain('is denied here: a retry is refused too');
+          expect(res.stderr).not.toContain('retry it unchanged');
         });
 
         then('the render matches snapshot', () => {
@@ -1048,6 +1072,10 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
           stdout: '',
           stderr: '',
         });
+      });
+
+      then('the silent pass matches snapshot', () => {
+        expect({ code: res.code, stdout: res.stdout, stderr: res.stderr }).toMatchSnapshot();
       });
     });
   });

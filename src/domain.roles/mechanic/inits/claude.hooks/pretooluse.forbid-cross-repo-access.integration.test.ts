@@ -2367,8 +2367,9 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       return { binDir, logPath };
     };
 
-    // .what = run one payload with the head on and with it off, under the stubs
-    const runBoth = (input: {
+    // .what = one run of the hook under the stubs, the head as given
+    // .why  = returns its verdict and the tools it reached
+    const runOnce = (input: {
       toolName: string;
       toolInput: Record<string, unknown>;
       cwd: string;
@@ -2376,38 +2377,41 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
       gitRoot: string;
       binDir: string;
       logPath: string;
+      head: 'on' | 'off';
     }) => {
-      // .what = one run of the hook, the head as given; returns its verdict and the tools it reached
-      const runOnce = (run: { head: 'on' | 'off' }) => {
-        fs.rmSync(input.logPath, { force: true });
-        const result = spawnSync('bash', [scriptPath], {
-          cwd: input.cwd,
-          encoding: 'utf-8',
-          input: JSON.stringify({
-            tool_name: input.toolName,
-            tool_input: input.toolInput,
-          }),
-          stdio: ['pipe', 'pipe', 'pipe'],
-          env: {
-            ...process.env,
-            HOME: input.homeDir,
-            GIT_REPO_ROOT: input.gitRoot,
-            PATH: `${input.binDir}:${process.env.PATH ?? ''}`,
-            MECHANIC_HOOK_FAST_HEAD: run.head,
-          },
-        });
-        const tools = fs.existsSync(input.logPath)
-          ? fs.readFileSync(input.logPath, 'utf-8').split('\n').filter(Boolean)
-          : [];
-        return {
-          exitCode: result.status ?? 1,
-          stdout: result.stdout ?? '',
-          stderr: result.stderr ?? '',
-          tools,
-        };
+      fs.rmSync(input.logPath, { force: true });
+      const result = spawnSync('bash', [scriptPath], {
+        cwd: input.cwd,
+        encoding: 'utf-8',
+        input: JSON.stringify({
+          tool_name: input.toolName,
+          tool_input: input.toolInput,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: {
+          ...process.env,
+          HOME: input.homeDir,
+          GIT_REPO_ROOT: input.gitRoot,
+          PATH: `${input.binDir}:${process.env.PATH ?? ''}`,
+          MECHANIC_HOOK_FAST_HEAD: input.head,
+        },
+      });
+      const tools = fs.existsSync(input.logPath)
+        ? fs.readFileSync(input.logPath, 'utf-8').split('\n').filter(Boolean)
+        : [];
+      return {
+        exitCode: result.status ?? 1,
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+        tools,
       };
-      return { on: runOnce({ head: 'on' }), off: runOnce({ head: 'off' }) };
     };
+
+    // .what = run one payload with the head on and with it off, under the stubs
+    const runBoth = (input: Omit<Parameters<typeof runOnce>[0], 'head'>) => ({
+      on: runOnce({ ...input, head: 'on' }),
+      off: runOnce({ ...input, head: 'off' }),
+    });
 
     // .what = a temp root with self and peer repos, its paths resolved to the physical ones
     // .why  = the head doubts a symlinked root, so a scene under one would never reach the head
@@ -2502,8 +2506,13 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
         const scene = genScene();
         try {
           for (const payload of CLEAN({ scene })) {
-            const both = runBoth({ ...payload, ...scene, cwd: scene.repoSelf });
-            expect({ payload, ...both.on }).toEqual({
+            const run = runOnce({
+              ...payload,
+              ...scene,
+              cwd: scene.repoSelf,
+              head: 'on',
+            });
+            expect({ payload, ...run }).toEqual({
               payload,
               exitCode: 0,
               stdout: '',
@@ -2594,47 +2603,56 @@ describe('pretooluse.forbid-cross-repo-access.sh', () => {
         },
       ];
 
-      then('a clean call there exits 0, silent, through the head alone', () => {
+      // .why = one worktree scene, shared by both claims: each scene adds a git worktree
+      const runs = useThen('each payload runs from the worktree', async () => {
         const scene = genWorktreeScene();
         try {
-          for (const payload of CLEAN_IN_TREE(scene)) {
-            const both = runBoth({ ...payload, ...scene, cwd: scene.worktree });
-            expect({ payload, ...both.on }).toEqual({
-              payload,
-              exitCode: 0,
-              stdout: '',
-              stderr: '',
-              tools: [],
-            });
-          }
+          const clean = CLEAN_IN_TREE(scene).map((payload) => ({
+            payload,
+            ...runOnce({
+              ...payload,
+              ...scene,
+              cwd: scene.worktree,
+              head: 'on',
+            }),
+          }));
+          const blocked = BLOCKED({ scene }).map((payload) => ({
+            payload,
+            ...runBoth({ ...payload, ...scene, cwd: scene.worktree }),
+          }));
+          return { clean, blocked };
         } finally {
           scene.cleanup();
+        }
+      });
+
+      then('a clean call there exits 0, silent, through the head alone', () => {
+        for (const run of runs.clean) {
+          expect(run).toEqual({
+            payload: run.payload,
+            exitCode: 0,
+            stdout: '',
+            stderr: '',
+            tools: [],
+          });
         }
       });
 
       then(
         'a peer read from there blocks, and matches the body byte for byte',
         () => {
-          const scene = genWorktreeScene();
-          try {
-            for (const payload of BLOCKED({ scene })) {
-              const both = runBoth({
-                ...payload,
-                ...scene,
-                cwd: scene.worktree,
-              });
-              expect({ payload, exitCode: both.on.exitCode }).toEqual({
-                payload,
+          for (const run of runs.blocked) {
+            expect({ payload: run.payload, exitCode: run.on.exitCode }).toEqual(
+              {
+                payload: run.payload,
                 exitCode: 2,
-              });
-              expect({ payload, ...both.on, tools: null }).toEqual({
-                payload,
-                ...both.off,
-                tools: null,
-              });
-            }
-          } finally {
-            scene.cleanup();
+              },
+            );
+            expect({ payload: run.payload, ...run.on, tools: null }).toEqual({
+              payload: run.payload,
+              ...run.off,
+              tools: null,
+            });
           }
         },
       );
