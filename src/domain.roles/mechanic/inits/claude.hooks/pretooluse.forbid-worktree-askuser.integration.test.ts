@@ -90,6 +90,9 @@ describe('pretooluse.forbid-worktree-askuser.sh', () => {
         const result = runHook({ stdin: '' });
         expect(result.exitCode).toBe(2);
         expect(result.stderr).toContain('💥 MalfunctionError');
+        expect(result.stderr).toContain("tool: ''");
+        expect(result.stdout).toEqual(result.stderr);
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });

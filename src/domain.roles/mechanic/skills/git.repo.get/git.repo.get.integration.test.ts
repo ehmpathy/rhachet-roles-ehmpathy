@@ -2699,4 +2699,114 @@ describe('git.repo.get.sh', () => {
       });
     });
   });
+
+  // .why = --limit and --ignored include reach three call sites past the single-repo file
+  //        list: the multi-repo file list, the multi-repo line list, and the files --words
+  //        search of a tree. each renders on its own, so each is clamped on its own
+  given(
+    '[case49] --limit and --ignored include past the single-repo list',
+    () => {
+      when(
+        '[t0] files --repos --words --limit 1, two files match per repo',
+        () => {
+          then('each repo renders one file and names the one left', () => {
+            const { homeDir, cleanup } = genTempDir();
+            try {
+              const result = runSkill(
+                'files --repos testorg/* --words hello|add --limit 1',
+                { HOME: homeDir },
+              );
+              expect(result.exitCode).toBe(0);
+              expect(result.stdout).toContain('src/index.ts');
+              expect(result.stdout).not.toContain('src/utils.ts');
+              expect(result.stdout).toContain(
+                '└─ ... 1 more (--limit all to see every one)',
+              );
+              expect(result.stdout).toMatchSnapshot();
+            } finally {
+              cleanup();
+            }
+          });
+        },
+      );
+
+      when('[t1] files --repos --words, no --limit', () => {
+        then('each repo renders both files, with no more line', () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            const result = runSkill(
+              'files --repos testorg/* --words hello|add',
+              {
+                HOME: homeDir,
+              },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('src/utils.ts');
+            expect(result.stdout).not.toContain('more (--limit all');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t2] lines --repos --words --limit 1, two matches per repo', () => {
+        then('each repo renders one match and names the one left', () => {
+          const { homeDir, cleanup } = genTempDir();
+          try {
+            const result = runSkill(
+              'lines --repos testorg/* --words hello|add --limit 1',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('— 2 matches');
+            expect(result.stdout).toContain(
+              '└─ ... 1 more matches (--limit all to see every one)',
+            );
+            expect(result.stdout).not.toContain('src/utils.ts');
+            // the one file shown is not the last of its repo, so its connector stays open
+            expect(result.stdout).toContain('├─ src/index.ts');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t3] files --tree --ignored include --words', () => {
+        then('the search finds the scratch note, never node_modules', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight --ignored include --words scratchSymbol',
+              { HOME: homeDir },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('scratch.local');
+            expect(result.stdout).not.toContain('node_modules');
+            expect(result.stdout).toMatchSnapshot();
+          } finally {
+            cleanup();
+          }
+        });
+      });
+
+      when('[t4] files --tree --words, no --ignored', () => {
+        then('the scratch note stays out of the search, as before', () => {
+          const { homeDir, gitRoot, cleanup } = genTempDir();
+          try {
+            genWorktreeWithScratch({ gitRoot });
+            const result = runSkill(
+              'files --in testorg/short --tree feat/inflight --words scratchSymbol',
+              { HOME: homeDir },
+            );
+            expect(result.stdout).not.toContain('scratch.local');
+            expect(result.stdout).not.toContain('node_modules');
+          } finally {
+            cleanup();
+          }
+        });
+      });
+    },
+  );
 });

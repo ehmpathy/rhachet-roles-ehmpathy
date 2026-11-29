@@ -2037,6 +2037,7 @@ describe('permissionrequest.decide-permissions.sh', () => {
         expect(parsed.hookSpecificOutput.decision.message).toContain(
           'this WebFetch call',
         );
+        expect(result.stdout).toMatchSnapshot();
       });
     });
 
@@ -2108,6 +2109,11 @@ describe('permissionrequest.decide-permissions.sh', () => {
           });
           const parsed = JSON.parse(result.stdout);
           expect(parsed.hookSpecificOutput.decision.behavior).toBe('deny');
+          // no tool name is readable, so the message names the bare fallback word
+          expect(parsed.hookSpecificOutput.decision.message).toContain(
+            'this tool call',
+          );
+          expect(result.stdout).toMatchSnapshot();
         },
       );
     });

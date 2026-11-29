@@ -296,7 +296,80 @@ describe('pretooluse.check-permissions.sh · fast head', () => {
     );
   });
 
-  given('[case3] the three absorbed hooks the head mirrors by hand', () => {
+  given('[case3] a warm allowlist cache, then a settings edit', () => {
+    // .note = the head trusts its cache only while it is newer than every layer file;
+    //         a settings edit after the warm must reach the verdict, never the stale cache
+    const scene = useBeforeAll(async () => {
+      const tempDir = genTempDir({
+        slug: 'check-permissions-head-invalidate',
+        git: true,
+      });
+      const settingsPath = path.join(tempDir, '.claude', 'settings.json');
+      fs.rmSync(path.join(tempDir, '.claude'), {
+        recursive: true,
+        force: true,
+      });
+      fs.rmSync(path.join(tempDir, '.agent'), { recursive: true, force: true });
+      fs.mkdirSync(path.join(tempDir, '.claude'), { recursive: true });
+      fs.writeFileSync(
+        settingsPath,
+        JSON.stringify({ permissions: { allow: ALLOW } }),
+      );
+      const { CLAUDE_CONFIG_DIR: _configDir, ...envRest } = process.env;
+      const env = {
+        ...envRest,
+        HOME: path.join(tempDir, 'home'),
+        MECHANIC_HOOK_FAST_HEAD: 'on',
+      };
+      // one hook run on `git status`; each starts with no nudge record, so no run reads as a retry
+      const runOne = (): HookRun => {
+        fs.rmSync(
+          path.join(tempDir, '.claude', 'permission.nudges.local.json'),
+          {
+            force: true,
+          },
+        );
+        const result = spawnSync('bash', [HOOK], {
+          cwd: tempDir,
+          input: asPayload({ command: 'git status' }),
+          encoding: 'utf-8',
+          env,
+        });
+        return {
+          code: result.status ?? 1,
+          stdout: result.stdout ?? '',
+          stderr: result.stderr ?? '',
+        };
+      };
+      const cold = runOne();
+      const warm = runOne();
+      // drop the allow, and date the edit past the cache, as a later write would land
+      fs.writeFileSync(
+        settingsPath,
+        JSON.stringify({
+          permissions: {
+            allow: ALLOW.filter((rule) => rule !== 'Bash(git status)'),
+          },
+        }),
+      );
+      const later = new Date(Date.now() + 60_000);
+      fs.utimesSync(settingsPath, later, later);
+      const edited = runOne();
+      return { cold, warm, edited };
+    });
+
+    then('the cold and warm runs allow `git status`', () => {
+      expect(scene.cold.code).toEqual(0);
+      expect(scene.warm.code).toEqual(0);
+    });
+
+    then('the run after the edit blocks it: the cache was not trusted', () => {
+      expect(scene.edited.code).toEqual(2);
+      expect(scene.edited.stderr).toContain('git status');
+    });
+  });
+
+  given('[case4] the three absorbed hooks the head mirrors by hand', () => {
     // .note = fast_is_forbid_clean restates the refusal of each of these three in a cheap test;
     //         a pin per file means a hook edit cannot land while the head's twin goes stale.
     //         on red: confirm fast_is_forbid_clean still covers each refusal, then re-pin

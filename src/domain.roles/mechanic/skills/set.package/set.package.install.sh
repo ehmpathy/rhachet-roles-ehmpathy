@@ -14,8 +14,10 @@
 # guarantee:
 #   - fails fast if security audit fails
 #   - fails fast if package already installed (use upgrade instead)
-#   - refuses, before any write, while a patched installed copy has an edit
-#     its patch lacks: the install would rebuild that copy and wipe the edit
+#   - refuses, before package.json, the lockfile, or node_modules change, while a
+#     patched installed copy has an edit its patch lacks: the install would rebuild
+#     that copy and wipe the edit. the check itself writes one scratch copy under
+#     node_modules/.pnpm_patches/.install-guard/, and removes it before it returns
 #   - persists reason to .route/v{date}.package.install/
 #   - uses pnpm by default, npm if package-lock.json extant
 ######################################################################

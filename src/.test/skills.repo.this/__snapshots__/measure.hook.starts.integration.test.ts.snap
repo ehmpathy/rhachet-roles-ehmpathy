@@ -11,3 +11,39 @@ exports[`measure.hook.starts.sh given: [case1] a hook run under the trace when: 
    └─ exit: 0
 "
 `;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t0] no strace on PATH then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: strace is not installed
+   └─ fix: ask your human to install strace on this host, then rerun
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t1] a --hook that names no file then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --hook names no file: reef/absent.sh
+   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t2] no --hook and no --pid then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --hook names no file: <none>
+   └─ fix: pass the path of the hook to measure, or --pid <pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t3] a --stdin-from that names no file then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --stdin-from names no file: reef/absent.json
+   └─ fix: pass the path of a payload file
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t4] a --pid with no whole-number --seconds then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: --pid names no live process, or --seconds is no whole number
+   └─ fix: --pid <live pid> --seconds <n>
+"
+`;
+
+exports[`measure.hook.starts.sh given: [case3] an input the skill refuses when: [t5] an unknown argument then: it exits 2 with a ConstraintError that names the fix 1`] = `
+"✋ ConstraintError: unknown argument: --wave
+   └─ fix: rhx measure.hook.starts --hook <path> | --pid <pid> --seconds <n>
+"
+`;

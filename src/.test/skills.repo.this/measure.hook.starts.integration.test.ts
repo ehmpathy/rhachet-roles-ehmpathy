@@ -291,6 +291,10 @@ describe('measure.hook.starts.sh', () => {
             `✋ ConstraintError: ${thisCase.expected}`,
           );
           expect(result.stdout).toContain('└─ fix: ');
+          // the temp dir differs per run; mask it, so the render reads the same anywhere
+          expect(
+            result.stdout.split(scene.tempDir).join('<temp>'),
+          ).toMatchSnapshot();
         });
         then('it writes the same refusal to stderr', () => {
           expect(result.stderr).toEqual(result.stdout);

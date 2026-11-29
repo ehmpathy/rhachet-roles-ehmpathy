@@ -26,20 +26,30 @@
 ######################################################################
 set -euo pipefail
 
+# print stdin to stdout and to stderr
+# .note = not `tee /dev/stderr`: a socket stderr (node spawn, rhx) refuses that open, and
+#         pipefail turns each refusal into a tee fault on exit 1
+emit_both() {
+  local text
+  text=$(cat)
+  printf '%s\n' "$text"
+  printf '%s\n' "$text" >&2
+}
+
 MODE="plan"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skill|--repo|--role) shift 2 ;;
     --mode) MODE="${2:-}"; shift 2 ;;
     --help|-h) echo "usage: git.stage.timestamps.sh [--mode plan|apply]"; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | tee /dev/stderr; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
   esac
 done
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 HOOK=".husky/check.timestamps.sh"
-[[ -f "$HOOK" ]] || { echo "✋ ConstraintError: $HOOK absent; naught to read the pattern from" | tee /dev/stderr; exit 2; }
+[[ -f "$HOOK" ]] || { echo "✋ ConstraintError: $HOOK absent; naught to read the pattern from" | emit_both; exit 2; }
 
 # load the pattern definitions from the hook, one source of truth
 eval "$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTERN)=' "$HOOK")"
@@ -68,7 +78,7 @@ get_all_hits_in() {
 }
 
 # scan each staged blob
-[[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | tee /dev/stderr; exit 2; }
+[[ "$MODE" == "plan" || "$MODE" == "apply" ]] || { echo "✋ ConstraintError: --mode must be plan or apply" | emit_both; exit 2; }
 
 HITS=0
 OUT=""
@@ -109,7 +119,7 @@ fi
 # refuse a hit file with an unstaged edit
 for file in "${HIT_FILES[@]}"; do
   if ! git diff --quiet -- "$file"; then
-    echo "✋ ConstraintError: $file has an unstaged edit; stage or drop it, then rerun" | tee /dev/stderr
+    echo "✋ ConstraintError: $file has an unstaged edit; stage or drop it, then rerun" | emit_both
     exit 2
   fi
 done
@@ -132,5 +142,5 @@ for file in "${HIT_FILES[@]}"; do
 done
 echo ""
 [[ "$LEFT" == "0" ]] && { echo "🐢 masked ${#HIT_FILES[@]} file(s); the hook will pass"; exit 0; }
-echo "✋ ConstraintError: $LEFT file(s) contain a stamp form past the bare-clock mask; mask by hand as [timestamp]" | tee /dev/stderr
+echo "✋ ConstraintError: $LEFT file(s) contain a stamp form past the bare-clock mask; mask by hand as [timestamp]" | emit_both
 exit 2

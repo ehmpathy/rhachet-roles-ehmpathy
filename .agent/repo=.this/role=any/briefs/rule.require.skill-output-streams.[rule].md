@@ -22,10 +22,20 @@ output_success "$WHAT" "$LOG_PATH"
 ### failure: both stdout and stderr
 
 ```bash
-output_failure "$WHAT" "$LOG_PATH" | tee /dev/stderr
+# print stdin to stdout and to stderr
+emit_both() {
+  local text
+  text=$(cat)
+  printf '%s\n' "$text"
+  printf '%s\n' "$text" >&2
+}
+
+output_failure "$WHAT" "$LOG_PATH" | emit_both
 ```
 
-the `tee /dev/stderr` pattern sends output to both streams.
+`emit_both` sends output to both streams. never `| tee /dev/stderr`: where stderr is a socket
+(node spawn, rhx), the open of `/dev/stderr` fails with "No such device or address", and under
+`pipefail` each refusal turns into a tee fault on exit 1.
 
 ## .examples
 
@@ -40,7 +50,7 @@ fi
 
 # failure case - both streams
 if [[ "$HAS_ERRORS" == "true" ]]; then
-  output_failure "$WHAT" "$REL_STDOUT_LOG" "$REL_STDERR_LOG" | tee /dev/stderr
+  output_failure "$WHAT" "$REL_STDOUT_LOG" "$REL_STDERR_LOG" | emit_both
   exit 2
 fi
 
@@ -50,7 +60,7 @@ if [[ -z "$REQUIRED_ARG" ]]; then
     print_turtle_header "bummer dude..."
     print_tree_start "skill-name"
     echo "   └─ error: --required-arg is required"
-  } | tee /dev/stderr
+  } | emit_both
   exit 2
 fi
 ```
@@ -68,6 +78,9 @@ output_failure "$WHAT" "$LOG_PATH" >&2
 {
   echo "error: task broke"
 } >&2
+
+# bad: tee to /dev/stderr (a socket stderr refuses the open; the refusal exits 1, not 2)
+echo "✋ ConstraintError: --path is required" | tee /dev/stderr
 ```
 
 ## .rule
@@ -83,3 +96,4 @@ output_failure "$WHAT" "$LOG_PATH" >&2
 
 - skill output to stderr only = blocker
 - error output without stdout = blocker
+- `| tee /dev/stderr` as the both-streams write = blocker

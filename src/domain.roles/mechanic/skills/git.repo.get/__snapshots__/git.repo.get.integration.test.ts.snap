@@ -1047,3 +1047,79 @@ exports[`git.repo.get.sh given: [case47] a worktree with more files than one lis
    └─ rhx git.repo.get --help
 "
 `;
+
+exports[`git.repo.get.sh given: [case49] --limit and --ignored include past the single-repo list when: [t0] files --repos --words --limit 1, two files match per repo then: each repo renders one file and names the one left 1`] = `
+"🐢 far out
+
+🐚 git.repo.get files
+   ├─ repos: testorg/*
+   ├─ words: hello|add
+   │
+   ├─ testorg/a (local)
+   │  ├─ src/index.ts
+   │  └─ ... 1 more (--limit all to see every one)
+   │
+   ├─ testorg/medium-name (local)
+   │  ├─ src/index.ts
+   │  └─ ... 1 more (--limit all to see every one)
+   │
+   ├─ testorg/short (local)
+   │  ├─ src/index.ts
+   │  └─ ... 1 more (--limit all to see every one)
+   │
+   ├─ testorg/very-long-repo-name (local)
+   │  ├─ src/index.ts
+   │  └─ ... 1 more (--limit all to see every one)
+   │
+   └─ found: 8 files in 4 repos
+"
+`;
+
+exports[`git.repo.get.sh given: [case49] --limit and --ignored include past the single-repo list when: [t2] lines --repos --words --limit 1, two matches per repo then: each repo renders one match and names the one left 1`] = `
+"🐢 far out
+
+🐚 git.repo.get lines
+   ├─ repos: testorg/*
+   ├─ words: hello|add
+   │
+   ├─ testorg/a (local) — 2 matches
+   │  ├─ src/index.ts
+   │  │  >    1: export const hello = "world";
+   │  │
+   │  └─ ... 1 more matches (--limit all to see every one)
+   │
+   ├─ testorg/medium-name (local) — 2 matches
+   │  ├─ src/index.ts
+   │  │  >    1: export const hello = "world";
+   │  │
+   │  └─ ... 1 more matches (--limit all to see every one)
+   │
+   ├─ testorg/short (local) — 2 matches
+   │  ├─ src/index.ts
+   │  │  >    1: export const hello = "world";
+   │  │
+   │  └─ ... 1 more matches (--limit all to see every one)
+   │
+   ├─ testorg/very-long-repo-name (local) — 2 matches
+   │  ├─ src/index.ts
+   │  │  >    1: export const hello = "world";
+   │  │
+   │  └─ ... 1 more matches (--limit all to see every one)
+   │
+   └─ found: 8 matches in 4 repos
+"
+`;
+
+exports[`git.repo.get.sh given: [case49] --limit and --ignored include past the single-repo list when: [t3] files --tree --ignored include --words then: the search finds the scratch note, never node_modules 1`] = `
+"🐢 far out
+
+🐚 git.repo.get files
+   ├─ repo: testorg/short (local)
+   ├─ tree: feat/inflight (inflight)
+   ├─ words: scratchSymbol
+   │
+   ├─ scratch.local
+   │
+   └─ found: 1 files
+"
+`;

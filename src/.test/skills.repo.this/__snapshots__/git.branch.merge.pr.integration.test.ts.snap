@@ -1,0 +1,119 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one commit ahead when: [t0] plan, the default then: it names the pr head and the one new commit, and changes naught 1`] = `
+"🐢 build on pr #42
+
+🐚 git.branch.merge.pr --pr 42
+   ├─ branch: turtle/build-on
+   ├─ merge:  origin/turtle/reef-fix @ <pr-oid8>
+   ├─ new commits: 1
+   ├─ mode: plan
+   └─ plan only; naught changed
+
+🥥 did you know?
+   └─ rhx git.branch.merge.pr --pr 42 --mode apply
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one commit ahead when: [t1] apply, then abort then: apply merges into the index, exit 0, and names the commit owed 1`] = `
+"🐢 build on pr #42
+
+🐚 git.branch.merge.pr --pr 42
+   ├─ branch: turtle/build-on
+   ├─ merge:  origin/turtle/reef-fix @ <pr-oid8>
+   ├─ new commits: 1
+   ├─ mode: apply
+   └─ merged into the index; commit owed
+
+🥥 did you know?
+   ├─ commit the staged merge, local edits left out
+   └─ echo $MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case1] a feature branch, and a pr one commit ahead when: [t2] --help then: it prints the usage, exit 0 1`] = `
+"usage: git.branch.merge.pr.sh --pr <n> [--mode plan|apply] [--unstaged aside] | --pr <n> --restore | --abort
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t0] no --pr then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: --pr <n> is required, a pr number
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t1] a --pr that is not a number then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: --pr <n> is required, a pr number
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t2] a --mode that is neither plan nor apply then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: --mode must be plan or apply, got 'yolo'
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t3] an --unstaged other than aside then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: --unstaged must be aside, got 'include'
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t4] an unknown argument then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: unknown argument: --wave (see --help)
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t5] --restore with no --pr then: it refuses, exit 2, on both streams, and changes naught 1`] = `
+"✋ ConstraintError: --restore needs --pr <n>
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t6] the local origin ref lags the pr head on github then: it refuses, exit 2, names both oids, and changes naught 1`] = `
+"✋ ConstraintError: origin/turtle/reef-fix lags pr #42's head
+   ├─ local:  <pr-oid>
+   ├─ github: ffffffffffffffffffffffffffffffffffffffff
+   └─ fix: ask your human to fetch origin in their own shell, then rerun
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case2] input or a place the skill must refuse when: [t7] gh cannot read the pr then: it halts as a malfunction, exit 1, on both streams, with what gh said 1`] = `
+"💥 MalfunctionError: could not read pr #42 from github
+   └─ gh said: gh: no pull request found for 42
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case3] the checkout is on main when: [t0] apply then: it refuses, exit 2: a pr merges into a feature branch only 1`] = `
+"✋ ConstraintError: this branch is main; merge a pr into a feature branch only
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case5] a branch commit that collides with the pr on one line when: [t0] apply then: it stops on the conflict, exit 2, names the path, and leaves the merge open 1`] = `
+"🐢 build on pr #42
+
+🐚 git.branch.merge.pr --pr 42
+   ├─ branch: turtle/build-on
+   ├─ merge:  origin/turtle/reef-fix @ <pr-oid8>
+   ├─ new commits: 1
+   ├─ mode: apply
+   ├─ ✋ ConstraintError: the merge stopped on conflicts
+   │  └─ paths
+   │     ├─ reef.md
+   └─ fix: settle each path, stage it (rhx git.stage.add), then commit (rhx git.commit.set); or undo (rhx git.branch.merge.pr --abort)
+"
+`;
+
+exports[`git.branch.merge.pr.sh given: [case6] a local edit on a path the pr touches when: [t1] apply with --unstaged aside then: it sets the edit aside, merges, and puts the edit back, exit 0 1`] = `
+"🐢 build on pr #42
+
+🐚 git.branch.merge.pr --pr 42
+   ├─ branch: turtle/build-on
+   ├─ merge:  origin/turtle/reef-fix @ <pr-oid8>
+   ├─ new commits: 1
+   ├─ mode: apply
+   ├─ aside: 1 local edit(s)
+   ├─ restored: 1 local edit(s)
+   └─ merged into the index; commit owed
+
+🥥 did you know?
+   ├─ commit the staged merge, local edits left out
+   └─ echo $MESSAGE | rhx git.commit.set -m @stdin --mode apply --unstaged ignore
+"
+`;

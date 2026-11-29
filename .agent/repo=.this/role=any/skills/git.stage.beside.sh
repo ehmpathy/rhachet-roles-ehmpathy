@@ -26,6 +26,16 @@
 ######################################################################
 set -euo pipefail
 
+# print stdin to stdout and to stderr
+# .note = not `tee /dev/stderr`: a socket stderr (node spawn, rhx) refuses that open, and
+#         pipefail turns each refusal into a tee fault on exit 1
+emit_both() {
+  local text
+  text=$(cat)
+  printf '%s\n' "$text"
+  printf '%s\n' "$text" >&2
+}
+
 # the staged lines added and deleted of one file, as "<added>/<deleted>"
 get_staged_delta_of() {
   git diff --cached --numstat -- "$1" | cut -f1,2 | tr '\t' '/'
@@ -41,15 +51,15 @@ while [[ $# -gt 0 ]]; do
     --blob) BLOB="${2:-}"; shift 2 ;;
     --help|-h) echo "usage: git.stage.beside.sh begin|end --path <file> | repair --path <file> --blob <sha>"; exit 0 ;;
     begin|end|repair) VERB="$1"; shift ;;
-    *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | tee /dev/stderr; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both; exit 2 ;;
   esac
 done
-[[ -n "$VERB" ]] || { echo "✋ ConstraintError: verb must be begin, end, or repair" | tee /dev/stderr; exit 2; }
-[[ -n "$FILE" ]] || { echo "✋ ConstraintError: --path <file> is required" | tee /dev/stderr; exit 2; }
+[[ -n "$VERB" ]] || { echo "✋ ConstraintError: verb must be begin, end, or repair" | emit_both; exit 2; }
+[[ -n "$FILE" ]] || { echo "✋ ConstraintError: --path <file> is required" | emit_both; exit 2; }
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
-git ls-files --error-unmatch -- "$FILE" > /dev/null || { echo "✋ ConstraintError: $FILE is not tracked" | tee /dev/stderr; exit 2; }
+git ls-files --error-unmatch -- "$FILE" > /dev/null || { echo "✋ ConstraintError: $FILE is not tracked" | emit_both; exit 2; }
 SLUG=$(printf '%s' "$FILE" | tr '/' '_')
 GIT_DIR_ABS=$(git rev-parse --absolute-git-dir)
 LOCAL_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.local"
@@ -61,8 +71,8 @@ echo "   ├─ path: $FILE"
 
 # repair: set a stuck index entry to a known blob
 if [[ "$VERB" == "repair" ]]; then
-  [[ "$BLOB" =~ ^[0-9a-f]{40}$ ]] || { echo "   └─ ✋ ConstraintError: --blob <sha> is required, 40 hex chars" | tee /dev/stderr; exit 2; }
-  git cat-file -e "$BLOB" || { echo "   └─ ✋ ConstraintError: blob $BLOB is absent" | tee /dev/stderr; exit 2; }
+  [[ "$BLOB" =~ ^[0-9a-f]{40}$ ]] || { echo "   └─ ✋ ConstraintError: --blob <sha> is required, 40 hex chars" | emit_both; exit 2; }
+  git cat-file -e "$BLOB" || { echo "   └─ ✋ ConstraintError: blob $BLOB is absent" | emit_both; exit 2; }
   git update-index --force-remove -- "$FILE"
   git update-index --add --cacheinfo "100644,$BLOB,$FILE"
   echo "   └─ index entry set to ${BLOB:0:8}"
@@ -71,8 +81,8 @@ fi
 
 # begin: save the local copy, expose the HEAD copy
 if [[ "$VERB" == "begin" ]]; then
-  [[ -f "$LOCAL_COPY" ]] && { echo "   └─ ✋ ConstraintError: a begin is already open; run end first" | tee /dev/stderr; exit 2; }
-  git diff --cached --quiet -- "$FILE" || { echo "   └─ ✋ ConstraintError: $FILE has staged changes; commit or unstage them first" | tee /dev/stderr; exit 2; }
+  [[ -f "$LOCAL_COPY" ]] && { echo "   └─ ✋ ConstraintError: a begin is already open; run end first" | emit_both; exit 2; }
+  git diff --cached --quiet -- "$FILE" || { echo "   └─ ✋ ConstraintError: $FILE has staged changes; commit or unstage them first" | emit_both; exit 2; }
   cp -- "$FILE" "$LOCAL_COPY"
   git checkout HEAD -- "$FILE"
   echo "   ├─ saved: the local copy"
@@ -81,7 +91,7 @@ if [[ "$VERB" == "begin" ]]; then
 fi
 
 # end: stage the edit, then write the worktree as local copy + the edit
-[[ -f "$LOCAL_COPY" ]] || { echo "   └─ ✋ ConstraintError: no begin is open for $FILE" | tee /dev/stderr; exit 2; }
+[[ -f "$LOCAL_COPY" ]] || { echo "   └─ ✋ ConstraintError: no begin is open for $FILE" | emit_both; exit 2; }
 git add -- "$FILE"
 echo "   ├─ staged: $(get_staged_delta_of "$FILE") lines (+/-)"
 BASE_COPY="$GIT_DIR_ABS/stage.beside.$SLUG.base"

@@ -27,3 +27,11 @@ exports[`pretooluse.forbid-worktree-askuser.sh given: [case3] a tool the hook wa
    └─ register it for EnterWorktree or AskUserQuestion only
 "
 `;
+
+exports[`pretooluse.forbid-worktree-askuser.sh given: [case3] a tool the hook was never registered for when: [t1] stdin is empty then: it fails closed, exit 2 1`] = `
+"💥 MalfunctionError: pretooluse.forbid-worktree-askuser.sh names no tool it knows (tool: ''); the call stays blocked
+
+🥥 did you know?
+   └─ register it for EnterWorktree or AskUserQuestion only
+"
+`;

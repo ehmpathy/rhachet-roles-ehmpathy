@@ -1,0 +1,375 @@
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+
+/**
+ * .what = the git.branch.merge.pr skill: merge an open pr's head into this branch, plan by default
+ * .why  = a crew that builds on a pr must carry its commits, never twin them; the skill refuses a
+ *         stale local ref, the default branch, and bad input, never commits, and names each conflict
+ * .note = gh is the one remote boundary: a stub on PATH answers `gh pr view` with the head the
+ *         scene declares (howto.mock-cli-via-path); git runs for real in a temp repo
+ */
+const SKILL = path.join(
+  __dirname,
+  '../../../.agent/repo=.this/role=any/skills/git.branch.merge.pr.sh',
+);
+
+const PR_REF = 'turtle/reef-fix';
+
+/**
+ * .what = run one git command in the scene; throw on a nonzero exit
+ * .why  = a half-built fixture would read as a skill defect downstream (rule.require.failfast)
+ */
+const gitq = (input: { cwd: string; args: string[] }): string => {
+  const result = spawnSync(
+    'git',
+    ['-c', 'user.name=Test Human', '-c', 'user.email=human@test.com', ...input.args],
+    { cwd: input.cwd, encoding: 'utf-8' }, // node api param name
+  );
+  if (result.status !== 0)
+    throw new Error(
+      `fixture git ${input.args.join(' ')} failed in ${input.cwd} (exit ${result.status}): ${result.stderr}`,
+    );
+  return (result.stdout ?? '').trim();
+};
+
+/**
+ * .what = a repo on a feature branch, whose origin/<pr ref> is one commit ahead of it
+ * .note = the pr commit edits the last line of reef.md; `localCommit` adds a feature-branch
+ *         commit on that same line, so the merge conflicts
+ */
+const genScene = (input: {
+  slug: string;
+  branch?: string;
+  localCommit?: boolean;
+}) => {
+  const cwd = genTempDir({ slug: input.slug, git: true });
+  fs.writeFileSync(path.join(cwd, 'reef.md'), 'one\ntwo\nthree\nfour\nfive\n');
+  gitq({ cwd, args: ['add', 'reef.md'] });
+  gitq({ cwd, args: ['commit', '-qm', 'init'] });
+  gitq({ cwd, args: ['checkout', '-qB', 'base'] });
+
+  // the pr: one commit on its own branch, published as origin/<pr ref>
+  gitq({ cwd, args: ['checkout', '-qb', 'pr-work'] });
+  fs.writeFileSync(path.join(cwd, 'reef.md'), 'one\ntwo\nthree\nfour\nFIVE\n');
+  gitq({ cwd, args: ['commit', '-qam', 'pr: raise the last wave'] });
+  const prOid = gitq({ cwd, args: ['rev-parse', 'HEAD'] });
+  gitq({ cwd, args: ['update-ref', `refs/remotes/origin/${PR_REF}`, prOid] });
+
+  // this branch: from the base, with an optional commit that collides with the pr
+  // .note = -B: the temp repo already has a main, and the case3 scene checks out main itself
+  gitq({ cwd, args: ['checkout', '-qB', input.branch ?? 'turtle/build-on', 'base'] });
+  if (input.localCommit) {
+    fs.writeFileSync(path.join(cwd, 'reef.md'), 'one\ntwo\nthree\nfour\nfive!\n');
+    gitq({ cwd, args: ['commit', '-qam', 'local: a different last wave'] });
+  }
+  const headBefore = gitq({ cwd, args: ['rev-parse', 'HEAD'] });
+  const gitDir = gitq({ cwd, args: ['rev-parse', '--absolute-git-dir'] });
+
+  // the gh stub: answers `gh pr view` with the head ref and the oid the scene names
+  const stubDir = path.join(gitDir, 'stub-bin');
+  fs.mkdirSync(stubDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(stubDir, 'gh'),
+    [
+      '#!/usr/bin/env bash',
+      'if [[ -n "${STUB_GH_FAIL:-}" ]]; then echo "gh: no pull request found for 42" >&2; exit 1; fi',
+      `echo "${PR_REF} \${STUB_GH_OID}"`,
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  );
+
+  const run = (verb: { args: string[]; ghOid?: string; ghFail?: boolean }) => {
+    const result = spawnSync('bash', [SKILL, ...verb.args], {
+      cwd,
+      encoding: 'utf-8', // node api param name
+      env: {
+        ...process.env,
+        PATH: `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`,
+        STUB_GH_OID: verb.ghOid ?? prOid,
+        ...(verb.ghFail ? { STUB_GH_FAIL: '1' } : {}),
+      },
+    });
+    return {
+      code: result.status ?? 1,
+      stdout: result.stdout ?? '',
+      stderr: result.stderr ?? '',
+    };
+  };
+
+  // a render with the per-run oids and the temp git dir masked, so a snapshot reads the same anywhere
+  const asSnap = (text: string): string =>
+    text
+      .split(gitDir)
+      .join('<git-dir>')
+      .split(prOid)
+      .join('<pr-oid>')
+      .split(prOid.slice(0, 8))
+      .join('<pr-oid8>');
+
+  const isMergeInProgress = (): boolean =>
+    fs.existsSync(path.join(gitDir, 'MERGE_HEAD'));
+
+  return { cwd, run, prOid, headBefore, gitDir, asSnap, isMergeInProgress };
+};
+
+describe('git.branch.merge.pr.sh', () => {
+  given('[case1] a feature branch, and a pr one commit ahead', () => {
+    when('[t0] plan, the default', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-plan' });
+        return { scene, res: scene.run({ args: ['--pr', '42'] }) };
+      });
+
+      then('it names the pr head and the one new commit, and changes naught', () => {
+        expect(result.res.code).toEqual(0);
+        expect(result.res.stdout).toContain(`merge:  origin/${PR_REF}`);
+        expect(result.res.stdout).toContain('new commits: 1');
+        expect(result.res.stdout).toContain('plan only; naught changed');
+        expect(result.scene.isMergeInProgress()).toEqual(false);
+        expect(
+          fs.readFileSync(path.join(result.scene.cwd, 'reef.md'), 'utf-8'),
+        ).toEqual('one\ntwo\nthree\nfour\nfive\n');
+        expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] apply, then abort', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-apply' });
+        const applied = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        const staged = gitq({ cwd: scene.cwd, args: ['show', ':reef.md'] });
+        const mergeAfterApply = scene.isMergeInProgress();
+        const headAfterApply = gitq({ cwd: scene.cwd, args: ['rev-parse', 'HEAD'] });
+        const aborted = scene.run({ args: ['--abort'] });
+        return {
+          scene,
+          applied,
+          staged,
+          mergeAfterApply,
+          headAfterApply,
+          aborted,
+          mergeAfterAbort: scene.isMergeInProgress(),
+        };
+      });
+
+      then('apply merges into the index, exit 0, and names the commit owed', () => {
+        expect(result.applied.code).toEqual(0);
+        expect(result.applied.stdout).toContain('merged into the index; commit owed');
+        expect(result.applied.stdout).toContain('rhx git.commit.set');
+        expect(result.staged).toEqual('one\ntwo\nthree\nfour\nFIVE');
+        expect(result.mergeAfterApply).toEqual(true);
+        expect(result.scene.asSnap(result.applied.stdout)).toMatchSnapshot();
+      });
+
+      then('apply never commits: the head stays where it was', () => {
+        expect(result.headAfterApply).toEqual(result.scene.headBefore);
+      });
+
+      then('abort undoes the merge, exit 0', () => {
+        expect(result.aborted.code).toEqual(0);
+        expect(result.aborted.stdout).toContain('merge aborted');
+        expect(result.mergeAfterAbort).toEqual(false);
+      });
+    });
+
+    when('[t2] --help', () => {
+      then('it prints the usage, exit 0', () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-help' });
+        const res = scene.run({ args: ['--help'] });
+        expect(res.code).toEqual(0);
+        expect(res.stdout).toContain('usage: git.branch.merge.pr.sh --pr <n>');
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case2] input or a place the skill must refuse', () => {
+    const scene = useBeforeAll(async () =>
+      genScene({ slug: 'git-branch-merge-pr-refuse' }),
+    );
+
+    const REFUSALS: { title: string; args: string[]; expected: string }[] = [
+      { title: 'no --pr', args: [], expected: '--pr <n> is required, a pr number' },
+      {
+        title: 'a --pr that is not a number',
+        args: ['--pr', 'reef'],
+        expected: '--pr <n> is required, a pr number',
+      },
+      {
+        title: 'a --mode that is neither plan nor apply',
+        args: ['--pr', '42', '--mode', 'yolo'],
+        expected: "--mode must be plan or apply, got 'yolo'",
+      },
+      {
+        title: 'an --unstaged other than aside',
+        args: ['--pr', '42', '--unstaged', 'include'],
+        expected: "--unstaged must be aside, got 'include'",
+      },
+      {
+        title: 'an unknown argument',
+        args: ['--pr', '42', '--wave'],
+        expected: 'unknown argument: --wave',
+      },
+      {
+        title: '--restore with no --pr',
+        args: ['--restore'],
+        expected: '--restore needs --pr <n>',
+      },
+    ];
+
+    REFUSALS.forEach((thisCase, index) =>
+      when(`[t${index}] ${thisCase.title}`, () => {
+        then('it refuses, exit 2, on both streams, and changes naught', () => {
+          const res = scene.run({ args: thisCase.args });
+          expect(res.code).toEqual(2);
+          expect(res.stdout).toContain(`✋ ConstraintError: ${thisCase.expected}`);
+          expect(res.stderr).toContain(`✋ ConstraintError: ${thisCase.expected}`);
+          expect(scene.isMergeInProgress()).toEqual(false);
+          expect(res.stdout).toMatchSnapshot();
+        });
+      }),
+    );
+
+    when(`[t${REFUSALS.length}] the local origin ref lags the pr head on github`, () => {
+      then('it refuses, exit 2, names both oids, and changes naught', () => {
+        const githubOid = 'f'.repeat(40);
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply'], ghOid: githubOid });
+        expect(res.code).toEqual(2);
+        expect(res.stdout).toContain(`✋ ConstraintError: origin/${PR_REF} lags pr #42's head`);
+        expect(res.stdout).toContain(`├─ local:  ${scene.prOid}`);
+        expect(res.stdout).toContain(`├─ github: ${githubOid}`);
+        expect(res.stderr).toContain('lags pr #42');
+        expect(scene.isMergeInProgress()).toEqual(false);
+        expect(scene.asSnap(res.stdout)).toMatchSnapshot();
+      });
+    });
+
+    when(`[t${REFUSALS.length + 1}] gh cannot read the pr`, () => {
+      then('it halts as a malfunction, exit 1, on both streams, with what gh said', () => {
+        const res = scene.run({ args: ['--pr', '42'], ghFail: true });
+        expect(res.code).toEqual(1);
+        expect(res.stdout).toContain('💥 MalfunctionError: could not read pr #42 from github');
+        expect(res.stdout).toContain('gh said: gh: no pull request found for 42');
+        expect(res.stderr).toContain('💥 MalfunctionError');
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
+    when(`[t${REFUSALS.length + 2}] --restore with no aside patch on disk`, () => {
+      then('it says naught is left to restore, exit 0', () => {
+        const res = scene.run({ args: ['--pr', '42', '--restore'] });
+        expect(res.code).toEqual(0);
+        expect(res.stdout).toContain('no aside patch left for pr #42; naught to restore');
+      });
+    });
+  });
+
+  given('[case3] the checkout is on main', () => {
+    when('[t0] apply', () => {
+      then('it refuses, exit 2: a pr merges into a feature branch only', () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-main', branch: 'main' });
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        expect(res.code).toEqual(2);
+        expect(res.stdout).toContain(
+          '✋ ConstraintError: this branch is main; merge a pr into a feature branch only',
+        );
+        expect(scene.isMergeInProgress()).toEqual(false);
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case4] the branch already carries the pr head', () => {
+    when('[t0] apply after a merge was committed', () => {
+      then('it says already carried, exit 0, and changes naught', () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-carried' });
+        gitq({ cwd: scene.cwd, args: ['merge', '-q', '--no-ff', '-m', 'carry', `origin/${PR_REF}`] });
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        expect(res.code).toEqual(0);
+        expect(res.stdout).toContain('new commits: 0');
+        expect(res.stdout).toContain('already carried; naught to merge');
+        expect(scene.isMergeInProgress()).toEqual(false);
+      });
+    });
+  });
+
+  given('[case5] a branch commit that collides with the pr on one line', () => {
+    when('[t0] apply', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-conflict', localCommit: true });
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        const mergeAfter = scene.isMergeInProgress();
+        scene.run({ args: ['--abort'] });
+        return { scene, res, mergeAfter };
+      });
+
+      then('it stops on the conflict, exit 2, names the path, and leaves the merge open', () => {
+        expect(result.res.code).toEqual(2);
+        expect(result.res.stdout).toContain('✋ ConstraintError: the merge stopped on conflicts');
+        expect(result.res.stdout).toContain('├─ reef.md');
+        expect(result.res.stdout).toContain('rhx git.branch.merge.pr --abort');
+        expect(result.res.stderr).toContain('the merge stopped on conflicts');
+        expect(result.mergeAfter).toEqual(true);
+        expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case6] a local edit on a path the pr touches', () => {
+    when('[t0] apply with no --unstaged', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-dirty' });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'ONE\ntwo\nthree\nfour\nfive\n');
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply'] });
+        return {
+          scene,
+          res,
+          worktree: fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8'),
+        };
+      });
+
+      then('git refuses to begin: exit 2, git named, the edit kept, naught merged', () => {
+        expect(result.res.code).toEqual(2);
+        expect(result.res.stdout).toContain(
+          '✋ ConstraintError: git refused to begin the merge; naught changed',
+        );
+        expect(result.res.stdout).toContain('fix: rerun with --unstaged aside');
+        expect(result.res.stderr).toContain('git refused to begin the merge');
+        expect(result.worktree).toEqual('ONE\ntwo\nthree\nfour\nfive\n');
+        expect(result.scene.isMergeInProgress()).toEqual(false);
+      });
+    });
+
+    when('[t1] apply with --unstaged aside', () => {
+      const result = useBeforeAll(async () => {
+        const scene = genScene({ slug: 'git-branch-merge-pr-aside' });
+        fs.writeFileSync(path.join(scene.cwd, 'reef.md'), 'ONE\ntwo\nthree\nfour\nfive\n');
+        const res = scene.run({ args: ['--pr', '42', '--mode', 'apply', '--unstaged', 'aside'] });
+        return {
+          scene,
+          res,
+          staged: gitq({ cwd: scene.cwd, args: ['show', ':reef.md'] }),
+          worktree: fs.readFileSync(path.join(scene.cwd, 'reef.md'), 'utf-8'),
+          patchLeft: fs.existsSync(path.join(scene.gitDir, 'merge.pr.42.aside.patch')),
+        };
+      });
+
+      then('it sets the edit aside, merges, and puts the edit back, exit 0', () => {
+        expect(result.res.code).toEqual(0);
+        expect(result.res.stdout).toContain('├─ aside: 1 local edit(s)');
+        expect(result.res.stdout).toContain('├─ restored: 1 local edit(s)');
+        expect(result.res.stdout).toContain('merged into the index; commit owed');
+        expect(result.scene.asSnap(result.res.stdout)).toMatchSnapshot();
+      });
+
+      then('the index has the pr alone; the worktree has the pr plus the local edit', () => {
+        expect(result.staged).toEqual('one\ntwo\nthree\nfour\nFIVE');
+        expect(result.worktree).toEqual('ONE\ntwo\nthree\nfour\nFIVE\n');
+        expect(result.patchLeft).toEqual(false);
+      });
+    });
+  });
+});

@@ -134,6 +134,8 @@ describe('check.timestamps.sh', () => {
         );
         expect(result.stderr).toContain('└─ notes/reef.md');
         expect(result.stdout).toEqual('');
+        // the render from the hook's own header on; git's fatal line above it varies by version
+        expect(result.stderr.slice(result.stderr.indexOf('💥'))).toMatchSnapshot();
       });
     });
   });

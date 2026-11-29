@@ -3,6 +3,7 @@ import {
   chmodSync,
   mkdirSync,
   realpathSync,
+  rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
@@ -18,16 +19,22 @@ import { genTempDir, given, then, when } from 'test-fns';
  */
 const SKILL = join(__dirname, 'git.repo.chmod.sh');
 
-const run = (input: { cwd: string; args: string[]; pathPrefix?: string }) => {
+const run = (input: {
+  cwd: string;
+  args: string[];
+  pathPrefix?: string;
+  env?: Record<string, string>;
+}) => {
   const res = spawnSync('bash', [SKILL, ...input.args], {
     cwd: input.cwd,
     encoding: 'utf-8', // node api param name
-    env: input.pathPrefix
-      ? {
-          ...process.env,
-          PATH: `${input.pathPrefix}:${process.env.PATH ?? ''}`,
-        }
-      : process.env,
+    env: {
+      ...process.env,
+      ...(input.pathPrefix
+        ? { PATH: `${input.pathPrefix}:${process.env.PATH ?? ''}` }
+        : {}),
+      ...(input.env ?? {}),
+    },
   });
   return {
     status: res.status,
@@ -66,6 +73,20 @@ const genRepo = (input: { slug: string }): string =>
 
 const genDir = (input: { slug: string }): string =>
   realpathSync(genTempDir({ slug: input.slug }));
+
+/**
+ * .what = replace each temp dir in a render with its name, so a snapshot reads the same on any box
+ */
+const asMasked = (input: {
+  text: string;
+  dirs: Record<string, string>;
+}): string =>
+  Object.entries(input.dirs)
+    .sort(([, a], [, b]) => b.length - a.length)
+    .reduce(
+      (text, [name, dir]) => text.split(dir).join(`<${name}>`),
+      input.text,
+    );
 
 describe('git.repo.chmod', () => {
   given('[case1] a file inside a repo', () => {
@@ -138,6 +159,7 @@ describe('git.repo.chmod', () => {
         expect(res.status).toBe(0);
         expect(res.stdout).toContain('read back: 644');
         expect(modeOf({ path: file })).toBe(0o644);
+        expect(res.stdout).toMatchSnapshot();
       });
     });
 
@@ -161,6 +183,7 @@ describe('git.repo.chmod', () => {
         const res = run({ cwd: root, args: ['--path', 'tool.sh'] });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('--exec on|off');
+        expect(res.stdout).toMatchSnapshot();
       });
     });
 
@@ -171,7 +194,48 @@ describe('git.repo.chmod', () => {
           args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'yolo'],
         });
         expect(res.status).toBe(2);
+        expect(res.stdout).toContain(
+          "--mode must be plan or apply, got: 'yolo'",
+        );
         expect(modeOf({ path: file })).toBe(0o644);
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t8] an unknown argument', () => {
+      then('it refuses, exit 2, and points to --help', () => {
+        const res = run({
+          cwd: root,
+          args: ['--path', 'tool.sh', '--exec', 'on', '--wave', 'big'],
+        });
+        expect(res.status).toBe(2);
+        expect(res.stdout).toContain('unknown argument: --wave');
+        expect(res.stdout).toContain('rhx git.repo.chmod --help');
+        expect(res.stderr).toContain('unknown argument: --wave');
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t9] --path is absent', () => {
+      then('it refuses, exit 2, and names the flag', () => {
+        const res = run({ cwd: root, args: ['--exec', 'on'] });
+        expect(res.status).toBe(2);
+        expect(res.stdout).toContain('--path is required');
+        expect(res.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t10] git finds no repository', () => {
+      then('it refuses, exit 2, and changes naught', () => {
+        const res = run({
+          cwd: root,
+          args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'apply'],
+          env: { GIT_DIR: join(root, 'no-such-git-dir') },
+        });
+        expect(res.status).toBe(2);
+        expect(res.stdout).toContain('not in a git repository');
+        expect(modeOf({ path: file })).toBe(0o644);
+        expect(res.stdout).toMatchSnapshot();
       });
     });
   });
@@ -181,6 +245,8 @@ describe('git.repo.chmod', () => {
     const outside = genDir({ slug: 'git-repo-chmod-out' });
     const outsideFile = join(outside, 'far.sh');
     writeFileSync(outsideFile, 'x\n', { mode: 0o644 });
+    const asSnap = (text: string): string =>
+      asMasked({ text, dirs: { root, outside } });
 
     when('[t0] the path is outside the repo root', () => {
       then('it refuses, exit 2, and leaves the file as is', () => {
@@ -191,6 +257,7 @@ describe('git.repo.chmod', () => {
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('outside');
         expect(modeOf({ path: outsideFile })).toBe(0o644);
+        expect(asSnap(res.stdout)).toMatchSnapshot();
       });
     });
 
@@ -204,6 +271,7 @@ describe('git.repo.chmod', () => {
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('symlink');
         expect(modeOf({ path: outsideFile })).toBe(0o644);
+        expect(asSnap(res.stdout)).toMatchSnapshot();
       });
     });
 
@@ -216,6 +284,7 @@ describe('git.repo.chmod', () => {
         });
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('directory');
+        expect(asSnap(res.stdout)).toMatchSnapshot();
       });
     });
 
@@ -243,6 +312,7 @@ describe('git.repo.chmod', () => {
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('beyond the exec bit');
         expect(modeOf({ path: f })).toBe(0o4755);
+        expect(asSnap(res.stdout)).toMatchSnapshot();
       });
     });
 
@@ -258,6 +328,23 @@ describe('git.repo.chmod', () => {
         expect(res.status).toBe(2);
         expect(res.stdout).toContain('beyond the exec bit');
         expect(modeOf({ path: f })).toBe(0o666);
+        expect(asSnap(res.stdout)).toMatchSnapshot();
+      });
+    });
+
+    when('[t6] the path is neither a file nor a directory (a fifo)', () => {
+      then('it refuses, exit 2, and names one regular file as the fix', () => {
+        rmSync(join(root, 'pipe'), { force: true });
+        const fifo = spawnSync('mkfifo', [join(root, 'pipe')]);
+        if (fifo.status !== 0)
+          throw new Error(`fixture mkfifo failed: ${fifo.stderr}`);
+        const res = run({
+          cwd: root,
+          args: ['--path', 'pipe', '--exec', 'on', '--mode', 'apply'],
+        });
+        expect(res.status).toBe(2);
+        expect(res.stdout).toContain('path is not a regular file: pipe');
+        expect(asSnap(res.stdout)).toMatchSnapshot();
       });
     });
   });
@@ -293,6 +380,30 @@ describe('git.repo.chmod', () => {
           );
           expect(res.stdout).toContain(res.stderr.trim());
           expect(modeOf({ path: file })).toBe(0o644);
+        },
+      );
+    });
+
+    when('[t1] a chmod that claims success but keeps no write', () => {
+      then(
+        'the read-back names the gap as a malfunction on both streams, exit 1',
+        () => {
+          const stubNoop = genDir({ slug: 'git-repo-chmod-stub-noop' });
+          writeFileSync(join(stubNoop, 'chmod'), '#!/bin/sh\nexit 0\n', {
+            mode: 0o755,
+          });
+          const res = run({
+            cwd: root,
+            args: ['--path', 'tool.sh', '--exec', 'on', '--mode', 'apply'],
+            pathPrefix: stubNoop,
+          });
+          expect(res.status).toBe(1);
+          expect(res.stdout).toContain(
+            '💥 MalfunctionError: read-back differs: wanted 755, read 644 for tool.sh',
+          );
+          expect(res.stderr).toContain('read-back differs');
+          expect(modeOf({ path: file })).toBe(0o644);
+          expect(res.stdout).toMatchSnapshot();
         },
       );
     });
@@ -350,31 +461,72 @@ describe('git.repo.chmod', () => {
       );
 
       const viaThis = join(skillsRel, 'tool.sh');
+      // the line that proves the carve-out was taken, and into which main worktree
+      const viaLine = `├─ via:  .agent/repo=.this, into the main worktree ${main} (same git common dir)`;
+      const asSnap = (text: string): string =>
+        asMasked({ text, dirs: { main, worktree, outside } });
 
       when('[t0] plan on a role skill through the link', () => {
-        then('it plans, shows the real path, and changes naught', () => {
-          const res = run({
-            cwd: worktree,
-            args: ['--path', viaThis, '--exec', 'on'],
-          });
-          expect(res.status).toBe(0);
-          expect(res.stdout).toContain(live);
-          expect(res.stdout).toContain('644');
-          expect(res.stdout).toContain('755');
-          expect(res.stdout).toContain('plan only');
-          expect(modeOf({ path: live })).toBe(0o644);
-        });
+        then(
+          'it plans, names the link it went through, shows the real path, and changes naught',
+          () => {
+            chmodSync(live, 0o644);
+            const res = run({
+              cwd: worktree,
+              args: ['--path', viaThis, '--exec', 'on'],
+            });
+            expect(res.status).toBe(0);
+            expect(res.stdout).toContain(`├─ file: ${live}`);
+            expect(res.stdout).toContain(viaLine);
+            expect(res.stdout).toContain('644');
+            expect(res.stdout).toContain('755');
+            expect(res.stdout).toContain('plan only');
+            expect(modeOf({ path: live })).toBe(0o644);
+            expect(asSnap(res.stdout)).toMatchSnapshot();
+          },
+        );
       });
 
       when('[t1] apply on a role skill through the link', () => {
-        then('it sets the exec bit on the real file', () => {
-          const res = run({
-            cwd: worktree,
-            args: ['--path', viaThis, '--exec', 'on', '--mode', 'apply'],
-          });
-          expect(res.status).toBe(0);
-          expect(modeOf({ path: live })).toBe(0o755);
-        });
+        then(
+          'it sets the exec bit on the real file, and names the link it went through',
+          () => {
+            const res = run({
+              cwd: worktree,
+              args: ['--path', viaThis, '--exec', 'on', '--mode', 'apply'],
+            });
+            expect(res.status).toBe(0);
+            expect(res.stdout).toContain(viaLine);
+            expect(res.stdout).toContain('read back: 755');
+            expect(modeOf({ path: live })).toBe(0o755);
+            expect(asSnap(res.stdout)).toMatchSnapshot();
+          },
+        );
+      });
+
+      when('[t6] the path through the link has a `..` segment', () => {
+        then(
+          'it refuses, exit 2: the lexical path must sit under the link with no `..`',
+          () => {
+            chmodSync(live, 0o644);
+            const res = run({
+              cwd: worktree,
+              args: [
+                '--path',
+                // a string, not join(): join would cut the `..` before the skill sees it
+                `${skillsRel}/../skills/tool.sh`,
+                '--exec',
+                'on',
+                '--mode',
+                'apply',
+              ],
+            });
+            expect(res.status).toBe(2);
+            expect(res.stdout).toContain('outside');
+            expect(res.stdout).not.toContain('via:');
+            expect(modeOf({ path: live })).toBe(0o644);
+          },
+        );
       });
 
       when('[t2] the .agent/repo=.this link points into a foreign repo', () => {

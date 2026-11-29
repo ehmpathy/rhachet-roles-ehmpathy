@@ -6,3 +6,9 @@ exports[`check.timestamps.sh given: [case1] a staged snapshot that embeds a raw 
    └─ __snapshots__/reef.test.ts.snap:1:wave report observed at 2026-08-08<time>
 "
 `;
+
+exports[`check.timestamps.sh given: [case4] a staged file whose blob git cannot read when: [t0] the hook runs then: it halts as a malfunction on stderr, exit 1, and names the file 1`] = `
+"💥 MalfunctionError: check.timestamps could not read the staged blob
+   └─ notes/reef.md
+"
+`;

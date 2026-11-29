@@ -173,7 +173,7 @@ if [[ "${MECHANIC_HOOK_FAST_HEAD:-on}" != off ]]; then
   # .note = each line names the check it covers. forbid-suspicious-shell-syntax reads its 9
   #         patterns from syntax.suspicious.jsonc; the head's suite asserts that file still has
   #         exactly the 9 declared here, so a new pattern turns that suite red. the other three
-  #         hooks are pinned by content in that suite ([case3]): an edit to any of them turns it
+  #         hooks are pinned by content in that suite ([case4]): an edit to any of them turns it
   #         red until this test is checked against the edit and the pin renewed
   fast_is_forbid_clean() {
     local c="$1"

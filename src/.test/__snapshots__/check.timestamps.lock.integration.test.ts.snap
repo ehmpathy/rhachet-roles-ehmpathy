@@ -1,0 +1,27 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`check.timestamps.lock.sh given: [case2] the hook was edited on disk when: [t0] the lock runs then: it halts as a constraint on stderr, exit 2, and names the disk copy 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook, zero exceptions — remove all timestamps
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: afea02deb1cb378e08af49b86070c37cacd5b032
+   ├─ found: 3d1a49aa962e59638b0adee2c9b97fedd1c5644f (on disk)
+   └─ fix: npx declapract apply --practice husky
+"
+`;
+
+exports[`check.timestamps.lock.sh given: [case3] an edit was staged, then reverted on disk when: [t0] the lock runs then: it halts, exit 2, and names the index copy: the edit would still commit 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook, zero exceptions — remove all timestamps
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: afea02deb1cb378e08af49b86070c37cacd5b032
+   ├─ found: 3d1a49aa962e59638b0adee2c9b97fedd1c5644f (in the index)
+   └─ fix: npx declapract apply --practice husky
+"
+`;
+
+exports[`check.timestamps.lock.sh given: [case5] the git index cannot be read when: [t0] the lock runs then: it halts as a malfunction, exit 1, and never says the hook was changed 1`] = `
+"💥 MalfunctionError: the git index is unreadable, so the lock cannot verify .husky/check.timestamps.sh
+   ├─ found: unreadable (in the index)
+   ├─ why: a failed read halts the commit, never reads as "not staged"
+   └─ fix: repair the git index (git status names the fault), then commit again
+"
+`;

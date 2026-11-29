@@ -49,6 +49,19 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t3] apply on 
 "
 `;
 
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t4] apply off then: it clears the exec bit and reads it back 1`] = `
+"🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: tool.sh
+   ├─ exec: off
+   ├─ mode: apply
+   ├─ now:  755
+   ├─ after: 644
+   └─ applied; read back: 644
+"
+`;
+
 exports[`git.repo.chmod given: [case1] a file inside a repo when: [t5] a numeric mode is given as --exec then: it refuses, exit 2, and names the fix 1`] = `
 "🐢 bummer dude...
 
@@ -62,6 +75,105 @@ exports[`git.repo.chmod given: [case1] a file inside a repo when: [t5] a numeric
 "
 `;
 
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t6] --exec is absent then: it refuses, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: --exec must be on or off
+      └─ no numeric modes, no setuid, no world-write: only the exec bit moves
+
+🥥 did you know?
+   ├─ pass --exec on|off
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t7] --mode is neither plan nor apply then: it refuses, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: --mode must be plan or apply, got: 'yolo'
+
+🥥 did you know?
+   ├─ pass --mode plan|apply (plan is the default)
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t8] an unknown argument then: it refuses, exit 2, and points to --help 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: unknown argument: --wave
+
+🥥 did you know?
+   ├─ see: rhx git.repo.chmod --help
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t9] --path is absent then: it refuses, exit 2, and names the flag 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: --path is required
+
+🥥 did you know?
+   ├─ name the file: --path <file>
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case1] a file inside a repo when: [t10] git finds no repository then: it refuses, exit 2, and changes naught 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: not in a git repository
+
+🥥 did you know?
+   ├─ run from inside the repo
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t0] the path is outside the repo root then: it refuses, exit 2, and leaves the file as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is outside the repo root: <outside>/far.sh
+      └─ repo root: <root>; path: <outside>/far.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t1] a symlink inside the repo resolves outside then: it refuses, exit 2, and leaves the target as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: symlink resolves outside the repo: link.sh
+      └─ repo root: <root>; target: <outside>/far.sh
+
+🥥 did you know?
+   ├─ name a file inside the repo root, or the symlink's in-repo target
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t2] the path is a directory then: it refuses, exit 2 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is a directory: adir
+
+🥥 did you know?
+   ├─ name one file; a directory's mode is not moved here
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
 exports[`git.repo.chmod given: [case2] a path that must be refused when: [t3] the file is absent then: it refuses, exit 2 1`] = `
 "🐢 bummer dude...
 
@@ -71,5 +183,93 @@ exports[`git.repo.chmod given: [case2] a path that must be refused when: [t3] th
 🥥 did you know?
    ├─ name a file that exists in the repo
    └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t4] the file carries setuid then: it refuses, exit 2, and leaves the mode as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: file carries a mode beyond the exec bit: suid.sh is 4755
+      └─ setuid, setgid, sticky, or world-write is never touched here
+
+🥥 did you know?
+   ├─ cure the mode by a human hand; this skill moves only the exec bit
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t5] the file is world-writable then: it refuses, exit 2, and leaves the mode as is 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: file carries a mode beyond the exec bit: ww.sh is 666
+      └─ setuid, setgid, sticky, or world-write is never touched here
+
+🥥 did you know?
+   ├─ cure the mode by a human hand; this skill moves only the exec bit
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case2] a path that must be refused when: [t6] the path is neither a file nor a directory (a fifo) then: it refuses, exit 2, and names one regular file as the fix 1`] = `
+"🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ ✋ ConstraintError: path is not a regular file: pipe
+
+🥥 did you know?
+   ├─ name one regular file in the repo
+   └─ rhx git.repo.chmod --path <file> --exec on|off [--mode plan|apply]
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t0] plan on a role skill through the link then: it plans, names the link it went through, shows the real path, and changes naught 1`] = `
+"🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: <main>/.agent/repo=.this/role=director/skills/tool.sh
+   ├─ via:  .agent/repo=.this, into the main worktree <main> (same git common dir)
+   ├─ exec: on
+   ├─ mode: plan
+   ├─ now:  644
+   ├─ after: 755
+   └─ plan only; naught changed
+
+🥥 did you know?
+   └─ rhx git.repo.chmod --path .agent/repo=.this/role=director/skills/tool.sh --exec on --mode apply
+"
+`;
+
+exports[`git.repo.chmod given: [case3] a worktree whose .agent/repo=.this links into the main worktree when: [t1] apply on a role skill through the link then: it sets the exec bit on the real file, and names the link it went through 1`] = `
+"🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: <main>/.agent/repo=.this/role=director/skills/tool.sh
+   ├─ via:  .agent/repo=.this, into the main worktree <main> (same git common dir)
+   ├─ exec: on
+   ├─ mode: apply
+   ├─ now:  644
+   ├─ after: 755
+   └─ applied; read back: 755
+"
+`;
+
+exports[`git.repo.chmod given: [case4] a chmod that the system refuses when: [t1] a chmod that claims success but keeps no write then: the read-back names the gap as a malfunction on both streams, exit 1 1`] = `
+"🐢 sweet
+
+🐚 git.repo.chmod
+   ├─ file: tool.sh
+   ├─ exec: on
+   ├─ mode: apply
+   ├─ now:  644
+🐢 bummer dude...
+
+🐚 git.repo.chmod
+   └─ 💥 MalfunctionError: read-back differs: wanted 755, read 644 for tool.sh
+      └─ the filesystem did not keep the write
+
+🥥 did you know?
+   └─ check the file's mount and owner, then rerun
 "
 `;

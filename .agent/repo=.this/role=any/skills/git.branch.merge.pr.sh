@@ -35,6 +35,16 @@
 ######################################################################
 set -euo pipefail
 
+# print stdin to stdout and to stderr
+# .note = not `tee /dev/stderr`: a socket stderr (node spawn, rhx) refuses that open, and
+#         pipefail turns each refusal into a tee fault on exit 1
+emit_both() {
+  local text
+  text=$(cat)
+  printf '%s\n' "$text"
+  printf '%s\n' "$text" >&2
+}
+
 PR=""
 MODE="plan"
 ABORT="false"
@@ -53,7 +63,7 @@ while [[ $# -gt 0 ]]; do
       exit 0
       ;;
     *)
-      echo "✋ ConstraintError: unknown argument: $1 (see --help)" | tee /dev/stderr
+      echo "✋ ConstraintError: unknown argument: $1 (see --help)" | emit_both
       exit 2
       ;;
   esac
@@ -79,7 +89,7 @@ get_pr_head_of() {
 
 # re-apply an aside patch a prior run left on disk
 if [[ "$RESTORE" == "true" ]]; then
-  [[ "$PR" =~ ^[0-9]+$ ]] || { echo "✋ ConstraintError: --restore needs --pr <n>" | tee /dev/stderr; exit 2; }
+  [[ "$PR" =~ ^[0-9]+$ ]] || { echo "✋ ConstraintError: --restore needs --pr <n>" | emit_both; exit 2; }
   LEFT_PATCH="$(git rev-parse --absolute-git-dir)/merge.pr.$PR.aside.patch"
   [[ -f "$LEFT_PATCH" ]] || { echo "🐢 no aside patch left for pr #$PR; naught to restore"; exit 0; }
   # read the paths in the main shell, so a failed numstat halts; an empty list never reaches
@@ -90,8 +100,10 @@ if [[ "$RESTORE" == "true" ]]; then
     printf '%s\n' "$LEFT_FAULT"; printf '%s\n' "$LEFT_FAULT" >&2; exit 1
   }
   mapfile -t LEFT_LIST <<< "$LEFT_PATHS"
+  # the index before the apply: `apply --3way` stages the local edits, and they must stay unstaged
+  LEFT_INDEX_TREE=$(git write-tree)
   git apply --3way "$LEFT_PATCH" > /dev/null
-  [[ -n "$LEFT_PATHS" ]] && git reset -q -- "${LEFT_LIST[@]}"
+  [[ -n "$LEFT_PATHS" ]] && git reset -q "$LEFT_INDEX_TREE" -- "${LEFT_LIST[@]}"
   rm -f "$LEFT_PATCH"
   echo "🐢 restored ${#LEFT_LIST[@]} local edit(s) from pr #$PR's aside patch"
   exit 0
@@ -106,22 +118,22 @@ fi
 
 # validate input
 if [[ ! "$PR" =~ ^[0-9]+$ ]]; then
-  echo "✋ ConstraintError: --pr <n> is required, a pr number" | tee /dev/stderr
+  echo "✋ ConstraintError: --pr <n> is required, a pr number" | emit_both
   exit 2
 fi
 if [[ "$MODE" != "plan" && "$MODE" != "apply" ]]; then
-  echo "✋ ConstraintError: --mode must be plan or apply, got '$MODE'" | tee /dev/stderr
+  echo "✋ ConstraintError: --mode must be plan or apply, got '$MODE'" | emit_both
   exit 2
 fi
 if [[ "$UNSTAGED" != "refuse" && "$UNSTAGED" != "aside" ]]; then
-  echo "✋ ConstraintError: --unstaged must be aside, got '$UNSTAGED'" | tee /dev/stderr
+  echo "✋ ConstraintError: --unstaged must be aside, got '$UNSTAGED'" | emit_both
   exit 2
 fi
 
 # refuse the default branch
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 if [[ "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
-  echo "✋ ConstraintError: this branch is $BRANCH; merge a pr into a feature branch only" | tee /dev/stderr
+  echo "✋ ConstraintError: this branch is $BRANCH; merge a pr into a feature branch only" | emit_both
   exit 2
 fi
 
@@ -143,7 +155,7 @@ if [[ "$LOCAL_OID" != "$HEAD_OID" ]]; then
     echo "   ├─ local:  ${LOCAL_OID:-absent}"
     echo "   ├─ github: $HEAD_OID"
     echo "   └─ fix: ask your human to fetch origin in their own shell, then rerun"
-  } | tee /dev/stderr
+  } | emit_both
   exit 2
 fi
 
@@ -192,11 +204,14 @@ fi
 # args: --patch <file> -- <path>...  (no paths → naught to restore)
 # returns: 2 when the patch will not re-apply; the patch stays on disk
 restore_aside() {
-  local patch="$2" fault
+  local patch="$2" fault index_tree
   shift 3
   [[ $# -eq 0 ]] && return 0
+  # the index as the merge left it: `apply --3way` stages the local edits, and a reset of
+  # those paths to HEAD would drop the pr's own change to them from the merge commit
+  index_tree=$(git write-tree)
   if git apply --3way "$patch" > /dev/null; then
-    git reset -q -- "$@"
+    git reset -q "$index_tree" -- "$@"
     rm -f "$patch"
     echo "   ├─ restored: $# local edit(s)"
     return 0
@@ -234,7 +249,7 @@ if ! git rev-parse --verify --quiet MERGE_HEAD > /dev/null; then
       [[ -n "$line" ]] && echo "   │     ├─ $line"
     done < "$MERGE_LOG.err"
     echo "   └─ fix: rerun with --unstaged aside, or commit the named local edits"
-  } | tee /dev/stderr
+  } | emit_both
   exit 2
 fi
 
@@ -247,5 +262,5 @@ CONFLICTS=$(git diff --name-only --diff-filter=U)
   done <<< "$CONFLICTS"
   [[ ${#ASIDE_LIST[@]} -gt 0 ]] && echo "   │  aside patch, re-apply after the commit: rhx git.branch.merge.pr --pr $PR --restore"
   echo "   └─ fix: settle each path, stage it (rhx git.stage.add), then commit (rhx git.commit.set); or undo (rhx git.branch.merge.pr --abort)"
-} | tee /dev/stderr
+} | emit_both
 exit 2

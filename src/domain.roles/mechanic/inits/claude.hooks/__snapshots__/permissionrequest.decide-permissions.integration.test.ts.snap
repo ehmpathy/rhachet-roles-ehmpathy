@@ -210,3 +210,13 @@ exports[`permissionrequest.decide-permissions.sh given: [case99] a request raise
 "{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this Bash call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
 "
 `;
+
+exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent when: [t2] a non-Bash request carries a top-level agent_id then: it is denied and names the tool 1`] = `
+"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this WebFetch call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
+"
+`;
+
+exports[`permissionrequest.decide-permissions.sh given: [case99] a request raised from a subagent when: [t7] a payload jq cannot parse still names an agent_id then: it is denied: a doubt never lets a subagent reach the human 1`] = `
+"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"denied: this tool call is not pre-approved, and a subagent has no human to ask. do not retry it, unchanged or reworded. use a paved path instead: an rhx skill (run 'rhx list' to see them, 'rhx <skill> --help' for its flags), or the Read, Edit, and Write tools for files. no paved path fits? report that gap in your final message rather than ask.","interrupt":false}}}
+"
+`;

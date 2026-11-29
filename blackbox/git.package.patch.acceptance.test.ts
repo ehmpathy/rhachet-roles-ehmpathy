@@ -109,10 +109,17 @@ const runViaRhachet = (input: {
   dir: string;
   args: string[];
   pnpmBinDir?: string;
+  skill?: string;
 }): { stdout: string; stderr: string; code: number } => {
   const result = spawnSync(
     'npx',
-    ['rhachet', 'run', '--skill', 'git.package.patch', ...input.args],
+    [
+      'rhachet',
+      'run',
+      '--skill',
+      input.skill ?? 'git.package.patch',
+      ...input.args,
+    ],
     {
       cwd: input.dir,
       encoding: 'utf-8',
@@ -264,6 +271,81 @@ describe('git.package.patch (acceptance)', () => {
         expect(res.stdout).toContain('get    each patch: apply state');
         expect(res.stdout).toContain('del    retire a patch');
         expect(res.stdout).toContain('help   show this usage');
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t3] the crew runs `rhx git.package.patch get` before any patch', () => {
+      const res = useBeforeAll(async () =>
+        runViaRhachet({ dir: repo.dir, args: ['get'] }),
+      );
+
+      then('rhachet finds the verb, and get reports no patch, exit 0', () => {
+        expect(res.code).toBe(0);
+        expect(res.stdout).toContain('🐚 git.package.patch get');
+        expect(res.stdout).not.toContain('is-number@7.0.0');
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t4] the crew runs `rhx git.package.patch get --help`', () => {
+      const res = useBeforeAll(async () =>
+        runViaRhachet({ dir: repo.dir, args: ['get', '--help'] }),
+      );
+
+      then('the help names each apply status, exit 0', () => {
+        expect(res.code).toBe(0);
+        expect(res.stdout).toContain('unapplied');
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t5] the crew runs `rhx git.package.patch del` with no --package', () => {
+      const res = useBeforeAll(async () =>
+        runViaRhachet({ dir: repo.dir, args: ['del'] }),
+      );
+
+      then('it is refused as a constraint, exit 2, on both streams', () => {
+        expect(res.code).toBe(2);
+        expect(res.stdout).toContain('✋ ConstraintError');
+        expect(res.stdout).toContain('--package');
+        expect(res.stderr).toContain('✋ ConstraintError');
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t6] the crew runs `rhx git.package.patch.uses get`', () => {
+      const res = useBeforeAll(async () =>
+        runViaRhachet({
+          dir: repo.dir,
+          args: ['get'],
+          skill: 'git.package.patch.uses',
+        }),
+      );
+
+      then('rhachet finds the meter, and it reports its grants, exit 0', () => {
+        expect(res.code).toBe(0);
+        expect(res.stdout).toContain('git.package.patch.uses');
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t7] a clone, with no tty, runs `rhx git.package.patch.uses allow`', () => {
+      const res = useBeforeAll(async () =>
+        runViaRhachet({
+          dir: repo.dir,
+          args: ['allow', '--package', 'rhachet', '--why', 'reef check'],
+          skill: 'git.package.patch.uses',
+        }),
+      );
+
+      then('it is refused, exit 2: a grant is a human act', () => {
+        expect(res.code).toBe(2);
+        expect(res.stdout).toContain('✋ ConstraintError');
+        expect(res.stderr).toContain('✋ ConstraintError');
+        expect(
+          fs.existsSync(path.join(repo.dir, '.meter', 'git.package.patch.uses.jsonc')),
+        ).toBe(false);
         expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
       });
     });
@@ -431,6 +513,98 @@ describe('git.package.patch (acceptance)', () => {
         expect(asStableOutput({ stdout: rerun.stdout, dir: repo.dir })).toMatchSnapshot();
       });
     });
+
+    when('[t4] the crew runs `rhx git.package.patch get` after the seal', () => {
+      const res = useThen('get exits 0', async () => {
+        const result = runViaRhachet({
+          dir: repo.dir,
+          args: ['get'],
+          pnpmBinDir: tools.binDir,
+        });
+        expect(result.code).toBe(0);
+        return result;
+      });
+
+      then('it names the patch, its why, and its upstream', () => {
+        expect(res.stdout).toContain('is-number@7.0.0');
+        expect(res.stdout).toContain(WHY);
+        expect(res.stdout).toContain(UPSTREAM);
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when('[t5] the crew plans `rhx git.package.patch del --package is-number`', () => {
+      const res = useThen('del plans, exit 0', async () => {
+        const result = runViaRhachet({
+          dir: repo.dir,
+          args: ['del', '--package', 'is-number'],
+          pnpmBinDir: tools.binDir,
+        });
+        expect(result.code).toBe(0);
+        return result;
+      });
+
+      then('the plan names what it would retire, and writes naught', () => {
+        expect(res.stdout).toContain('is-number@7.0.0');
+        expect(fs.existsSync(path.join(repo.dir, PATCH_REL))).toBe(true);
+        expect(fs.existsSync(path.join(repo.dir, NOTE_REL))).toBe(true);
+        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t6] the installed copy gets an edit its patch lacks, then the crew runs `rhx set.package.install`',
+      () => {
+        const res = useThen('install is refused, exit 2', async () => {
+          // pnpm hardlinks the installed copy from its global cache: unlink first, so the
+          // edit lands on this copy alone
+          const installed = path.join(repo.dir, 'node_modules', 'is-number', 'index.js');
+          const sealedContent = fs.readFileSync(installed, 'utf-8');
+          fs.rmSync(installed);
+          fs.writeFileSync(installed, `${sealedContent}\n// reef edit: never sealed\n`);
+          const result = runViaRhachet({
+            dir: repo.dir,
+            skill: 'set.package.install',
+            args: [
+              '--package',
+              'is-odd',
+              '--at',
+              '3.0.1',
+              '--for',
+              'prod',
+              '--reason',
+              'reef check: an odd wave count',
+            ],
+            pnpmBinDir: tools.binDir,
+          });
+          const pkgJson = JSON.parse(
+            fs.readFileSync(path.join(repo.dir, 'package.json'), 'utf-8'),
+          ) as { dependencies: Record<string, string> };
+          const editKept = fs.readFileSync(installed, 'utf-8').includes('reef edit');
+          fs.rmSync(installed);
+          fs.writeFileSync(installed, sealedContent);
+          expect(result.code).toBe(2);
+          return { result, pkgJson, editKept };
+        });
+
+        then('it names the unsaved file and the seal path, on both streams', () => {
+          expect(res.result.stdout).toContain('unsaved edits');
+          expect(res.result.stdout).toContain('index.js');
+          expect(res.result.stdout).toContain(
+            'rhx git.package.patch set --package is-number@7.0.0 --mode apply',
+          );
+          expect(res.result.stderr).toContain(
+            'a patched installed copy has an edit its patch lacks',
+          );
+          expect(asStableOutput({ stdout: res.result.stdout, dir: repo.dir })).toMatchSnapshot();
+        });
+
+        then('no dependency is added, and the edit is kept', () => {
+          expect(res.pkgJson.dependencies['is-odd']).toBeUndefined();
+          expect(res.editKept).toBe(true);
+        });
+      },
+    );
   });
 
   given('[case3] a linked repo whose is-number pnpm never installed', () => {
