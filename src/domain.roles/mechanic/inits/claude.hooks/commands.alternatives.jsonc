@@ -115,7 +115,19 @@
       "alternatives": ["rhx git.repo.test --what unit --scope <scope>"]
     },
     {
-      "heads": ["npm install", "npm i", "pnpm add", "pnpm install"],
+      // a pnpm tree has no package-lock.json, so `npm ci` cannot serve it;
+      // the verb installs headless and asks consent before a purge.
+      // `pnpm install --no-frozen-lockfile` rewrites the lock, which `--lock refresh` does.
+      // `pnpm install <pkg>` adds a package, which only set.package.install does
+      "heads": ["pnpm install", "pnpm i"],
+      "alternatives": [
+        "rhx git.package.install --mode apply",
+        "rhx git.package.install --mode apply --lock refresh",
+        "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
+      ]
+    },
+    {
+      "heads": ["npm install", "npm i"],
       "alternatives": [
         "npm ci",
         "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
@@ -126,6 +138,13 @@
       "alternatives": [
         "rhx git.package.patch set --package <name> --mode apply",
         "rhx git.package.patch set --package <name> --why '<why>' --upstream '<issue-url>' --mode apply"
+      ]
+    },
+    {
+      // `pnpm add` adds a package; `npm ci` cannot serve a pnpm tree
+      "heads": ["pnpm add"],
+      "alternatives": [
+        "rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'"
       ]
     },
     {

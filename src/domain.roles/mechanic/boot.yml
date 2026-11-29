@@ -126,6 +126,8 @@ always:
       # package management — rare, deliberate acts
       - skills/declapract.upgrade.sh
       - skills/git.package.patch/git.package.patch.sh
+      # the hook names git.package.install when it blocks a raw `pnpm install`
+      - skills/git.package.install/git.package.install.sh
       - skills/set.package/set.package.install.sh
       - skills/set.package/set.package.upgrade.sh
 

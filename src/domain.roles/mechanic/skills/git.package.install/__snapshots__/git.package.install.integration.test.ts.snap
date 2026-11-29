@@ -1,0 +1,988 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.package.install.sh given: [case1] a live tree on the shared pnpm store, the bare call when: [t0] the verb runs with no flags then: the plan matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: plan
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ would run
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true
+   └─ to apply
+      └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case2] a live tree on the shared pnpm store when: [t0] --mode apply runs then: the apply matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case3] a live tree on the shared pnpm store, asked to move to the tree store when: [t0] --store tree runs with no consent then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ linked today: <tree>/.temp/home/.local/share/pnpm/store/v10
+   └─ ✋ ConstraintError: a store move would purge node_modules
+      ├─ why: pnpm must remove and relink node_modules to move its store
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --store tree --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case3] a live tree on the shared pnpm store, asked to move to the tree store when: [t1] --force runs on the same move, still with no consent then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ linked today: <tree>/.temp/home/.local/share/pnpm/store/v10
+   └─ ✋ ConstraintError: a store move would purge node_modules
+      ├─ why: pnpm must remove and relink node_modules to move its store
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --store tree --purge allow --force
+"
+`;
+
+exports[`git.package.install.sh given: [case4] a live tree on the shared pnpm store, with consent to move when: [t0] --store tree --purge allow runs then: the apply matches its snapshot 1`] = `
+"🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — a store move would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case6] a live tree, rehearsed when: [t0] --mode rehearse runs then: the rehearse matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ lock: frozen
+   ├─ store: the copy's own (cold, a full relink); the apply targets kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ copy: <tree>/.temp/git.package.install/rehearse.<stamp> (removed)
+   ├─ ran (in the copy)
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/git.package.install/rehearse.<stamp>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, in the copy)
+   ├─ real tree: untouched ✔
+   ├─ patches: none declared
+   └─ to apply
+      └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case6] a live tree, rehearsed when: [t1] pnpm writes a path outside the copy then: the malfunction matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ copy: <tree>/.temp/git.package.install/rehearse.<stamp> (kept for inspection)
+   ├─ real tree: touched ✗
+   └─ 💥 MalfunctionError: rehearse wrote outside its copy
+      ├─ alien: <tree>/node_modules/wave-board/index.js
+      ├─ why: the copy is not sealed; an apply would not be proven safe
+      └─ fix: do not apply on this rehearse; if you or a tool wrote these paths while it ran, retry; else send them to the role's maintainers
+"
+`;
+
+exports[`git.package.install.sh given: [case7] a lock that no longer fits package.json when: [t0] --mode apply runs under frozen then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ ✋ ConstraintError: pnpm-lock.yaml does not fit package.json
+      ├─ pnpm: ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile" because pnpm-lock.yaml is not up to date with package.json
+      └─ fix: refresh the lock, then stage it with the package.json edit
+         └─ rhx git.package.install --mode apply --lock refresh
+"
+`;
+
+exports[`git.package.install.sh given: [case7] a lock that no longer fits package.json when: [t1] --lock refresh runs then: the refresh matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: refresh
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --no-frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ pnpm-lock.yaml: changed — stage it with the package.json edit
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case7] a lock that no longer fits package.json when: [t2] a stale lock meets an apply that also moves its store then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   └─ ✋ ConstraintError: pnpm-lock.yaml does not fit package.json
+      ├─ pnpm: ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile" because pnpm-lock.yaml is not up to date with package.json
+      └─ fix: refresh the lock, then stage it with the package.json edit
+         └─ rhx git.package.install --mode apply --lock refresh --store tree --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case8.1] a fresh tree, the day-one steer when: [t0] the bare plan runs then: the plan matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: plan
+   ├─ lock: frozen
+   ├─ store: kept → pnpm default (none linked today; --store tree gives the tree its own)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: off — hooks run only at a tree's birth; to run them, add --birth
+   ├─ would run
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=true
+   ├─ to apply
+   │  └─ rhx git.package.install --mode apply
+   └─ or, to birth it with hooks on, on the tree's own store
+      └─ rhx git.package.install --mode apply --store tree --birth
+"
+`;
+
+exports[`git.package.install.sh given: [case8.1] a fresh tree, the day-one steer when: [t1] the bare apply runs then: the apply matches its snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked now)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: off — the birth ran with hooks off; to run them, clear node_modules, then --birth
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case8] a fresh tree with no node_modules when: [t0] --scripts on runs then: the birth matches its snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked now)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: on (birth)
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case8] a fresh tree with no node_modules when: [t1] --birth runs then: the birth matches its snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked now)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: on (birth)
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case9] two trees on one machine: a peer on the shared store, a fresh tree when: [t0] the fresh tree is born on its own store, then applies bare later then: the birth and the later apply match their snapshots 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: on (birth)
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case9] two trees on one machine: a peer on the shared store, a fresh tree when: [t0] the fresh tree is born on its own store, then applies bare later then: the birth and the later apply match their snapshots 2`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/pnpm.store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case10] the first day of a clone when: [t0] it plans, is refused, consents, and applies again then: each step of the day matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: plan
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: needs consent
+   │  ├─ a store move would purge node_modules
+   │  └─ why: pnpm must remove and relink node_modules to move its store
+   ├─ would run
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true
+   └─ to apply
+      └─ rhx git.package.install --mode apply --store tree --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case10] the first day of a clone when: [t0] it plans, is refused, consents, and applies again then: each step of the day matches its snapshot 2`] = `
+"🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — a store move would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case10] the first day of a clone when: [t0] it plans, is refused, consents, and applies again then: each step of the day matches its snapshot 3`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/pnpm.store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case11] pnpm faults mid-apply on a down registry when: [t0] --mode apply runs, then runs again once the registry answers then: the fault matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: pnpm install failed (pnpm exit 1)
+      ├─ pnpm: ERR_PNPM_FETCH_503  GET https://registry.npmjs.org/zod: Service Unavailable
+      ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+      └─ fix: read the log for the cause; a transient one (network, registry) clears on a retry, any other needs its own fix first
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case11] pnpm faults mid-apply on a down registry when: [t1] the fault meets an apply with flags then: the fault matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   └─ 💥 MalfunctionError: pnpm install failed (pnpm exit 1)
+      ├─ pnpm: ERR_PNPM_FETCH_503  GET https://registry.npmjs.org/zod: Service Unavailable
+      ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+      └─ fix: read the log for the cause; a transient one (network, registry) clears on a retry, any other needs its own fix first
+         └─ rhx git.package.install --mode apply --store tree --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case11] pnpm faults mid-apply on a down registry when: [t2] a first install faults after pnpm linked part of node_modules then: the fault matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: pnpm install failed (pnpm exit 1)
+      ├─ pnpm: ERR_PNPM_FETCH_503  GET https://registry.npmjs.org/zod: Service Unavailable
+      ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+      └─ fix: retry once the cause clears; pnpm left a partial node_modules, so the retry consents to relink it
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case11] pnpm faults mid-apply on a down registry when: [t3] a first install with --birth faults after pnpm linked part of node_modules then: the fault matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: pnpm install failed (pnpm exit 1)
+      ├─ pnpm: ERR_PNPM_FETCH_503  GET https://registry.npmjs.org/zod: Service Unavailable
+      ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+      └─ fix: pnpm left a partial node_modules, and hooks run only at a birth; once the cause clears, clear it, then rerun the birth
+         ├─ rhx rmsafe --path <tree>/node_modules --recursive
+         └─ rhx git.package.install --mode apply --birth
+"
+`;
+
+exports[`git.package.install.sh given: [case12] a live tree, asked for lifecycle hooks when: [t0] --scripts on runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ tree: live (node_modules present)
+   └─ ✋ ConstraintError: lifecycle hooks (--scripts on) run only at a tree's birth
+      ├─ fix: drop --scripts on; the apply relinks with hooks off
+      │  └─ rhx git.package.install --mode apply
+      └─ or, to rerun the hooks: clear node_modules, then run the birth
+         ├─ rhx rmsafe --path <tree>/node_modules --recursive
+         └─ rhx git.package.install --mode apply --scripts on
+"
+`;
+
+exports[`git.package.install.sh given: [case12] a live tree, asked for lifecycle hooks when: [t1] --birth runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ tree: live (node_modules present)
+   └─ ✋ ConstraintError: lifecycle hooks (--birth) run only at a tree's birth
+      ├─ fix: drop --birth; the apply relinks with hooks off
+      │  └─ rhx git.package.install --mode apply
+      └─ or, to rerun the hooks: clear node_modules, then run the birth
+         ├─ rhx rmsafe --path <tree>/node_modules --recursive
+         └─ rhx git.package.install --mode apply --birth
+"
+`;
+
+exports[`git.package.install.sh given: [case12] a live tree, asked for lifecycle hooks when: [t2] --birth --purge allow runs on a tree a faulted birth left unreadable then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ tree: live (node_modules present, no .modules.yaml)
+   └─ ✋ ConstraintError: lifecycle hooks (--birth) run only at a tree's birth
+      ├─ fix: drop --birth; the apply relinks with hooks off
+      │  └─ rhx git.package.install --mode apply --purge allow
+      └─ or, to rerun the hooks: clear node_modules, then run the birth
+         ├─ rhx rmsafe --path <tree>/node_modules --recursive
+         └─ rhx git.package.install --mode apply --birth
+"
+`;
+
+exports[`git.package.install.sh given: [case12] a live tree, asked for lifecycle hooks when: [t4] a bare apply on a cleared tree that owns its pnpm store then: the apply matches its snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/pnpm.store (the tree's own, found on disk)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: off — the birth ran with hooks off; to run them, clear node_modules, then --birth
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case14] a tree with a declared patch when: [t0] the installed package carries the patch then: the apply matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: 1 declared, 1 read back ✔
+"
+`;
+
+exports[`git.package.install.sh given: [case14] a tree with a declared patch when: [t1] the installed package lacks the patch then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: a declared patch did not read back
+      ├─ patch: patches/wave-board@1.0.0.patch
+      ├─ check: git apply -R --check failed against node_modules/wave-board
+      ├─ why: git: error: index.js: patch does not apply
+      └─ fix: rerun the apply; if it fails again, refresh the patch against the installed version
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case14] a tree with a declared patch when: [t2] pnpm leaves the patched package uninstalled then: the malfunction matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: a declared patch did not read back
+      ├─ patch: patches/wave-board@1.0.0.patch
+      ├─ check: node_modules/wave-board is absent, at the top level and under the virtual store, so the patch has no package to read back against
+      ├─ why: pnpm did not install wave-board
+      └─ fix: rerun the apply; if it fails again, refresh the patch against the installed version
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case14] a tree with a declared patch when: [t5] the yaml declares the patch in flow form, which the verb cannot read then: the malfunction matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ 💥 MalfunctionError: a declared patch did not read back
+      ├─ patch: pnpm-workspace.yaml
+      ├─ check: patchedDependencies is declared in a form the verb cannot read; it reads the block form, one patch per line
+      ├─ why: an unread patch would pass with no read back
+      └─ fix: rewrite patchedDependencies in pnpm-workspace.yaml in block form, one patch per line, then rerun the apply
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case15] --force on a tree with no purge cause when: [t0] --mode apply --force runs then: the apply matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --force --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a bad input when: [t0] --store has a value outside its set then: it exits 2 and names the valid values 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: --store must be kept or tree, got: shared
+      └─ fix: rhx git.package.install --mode apply --store tree
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a bad input when: [t1] an unknown argument is passed then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: unknown argument: --wipe
+      └─ fix: rhx git.package.install --help
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a bad input when: [t2] a value flag comes last, with no value then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: --store needs a value
+      └─ fix: rhx git.package.install --help
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a bad input when: [t3] the verb runs outside a git repo then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: not inside a git repo (fatal: not a git repository (or any of the parent directories): .git)
+      └─ fix: cd into the tree to install, then rhx git.package.install
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a bad input when: [t4] the tree root has no package.json then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: no package.json at the tree root (<tree>)
+      └─ fix: cd into a tree with a package.json, then rhx git.package.install
+"
+`;
+
+exports[`git.package.install.sh given: [case16] a value outside the set for --purge when: [t0] --purge ask runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: --purge must be allow, got: ask
+      └─ fix: rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case17] pnpm absent from PATH when: [t0] the verb runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: pnpm is required but not on PATH
+      └─ fix: ask the human to install pnpm, then retry
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case17] pnpm absent from PATH when: [t1] the pnpm on PATH answers --version with no version then: the malfunction matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ 💥 MalfunctionError: pnpm --version did not answer with a version, got: corepack: no pnpm here
+      ├─ pnpm stderr: none
+      └─ fix: ask the human to repair the pnpm at <tree>/.temp/bin/pnpm, then retry
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree linked by pnpm 10, now run by pnpm 11 when: [t0] --mode apply runs with no consent then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ pnpm: 10.24.0 → 11.0.2
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: pnpm relinks node_modules from scratch when its major version moves
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree linked by pnpm 10, now run by pnpm 11 when: [t1] --purge allow runs then: the apply matches its snapshot 1`] = `
+"🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — this install would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree whose node-linker moves when: [t0] .npmrc asks for a node-linker the tree was not linked with then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ nodeLinker: isolated → hoisted
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: pnpm relinks node_modules from scratch when its node-linker moves
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree whose node-linker moves when: [t1] pnpm-workspace.yaml asks for a node-linker, quoted, and .npmrc names none then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ nodeLinker: isolated → hoisted
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: pnpm relinks node_modules from scratch when its node-linker moves
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree whose virtual store dir moves when: [t0] .npmrc asks for a virtual store dir the tree was not linked with then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ virtualStoreDir: node_modules/.pnpm → .vstore
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: pnpm relinks node_modules from scratch when its virtual store dir moves
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case21] a live tree whose virtual store dir moves when: [t2] --purge allow runs on the move then: the apply matches its snapshot 1`] = `
+"🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — this install would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case23] two calls on one tree at once when: [t0] an apply runs while a live call has claimed the tree then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ claim: <tree>/.temp/git.package.install/install.claim
+   └─ ✋ ConstraintError: another install runs on this tree (pid <pid>)
+      ├─ why: two pnpm installs on one node_modules interleave its relink
+      └─ fix: wait for it to finish, then retry; if no install runs, clear the claim with rhx rmsafe --path <tree>/.temp/git.package.install/install.claim --recursive
+         └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case23] two calls on one tree at once when: [t1] a rehearse runs while a live call has claimed the tree then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ claim: <tree>/.temp/git.package.install/install.claim
+   └─ ✋ ConstraintError: another install runs on this tree (pid <pid>)
+      ├─ why: two pnpm installs on one node_modules interleave its relink
+      └─ fix: wait for it to finish, then retry; if no install runs, clear the claim with rhx rmsafe --path <tree>/.temp/git.package.install/install.claim --recursive
+         └─ rhx git.package.install --mode rehearse
+"
+`;
+
+exports[`git.package.install.sh given: [case27] consent to a purge where naught would purge when: [t0] --mode apply --purge allow runs on a tree with no purge cause then: the apply matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed (naught to purge)
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case29] a live tree whose node_modules has no .modules.yaml when: [t0] --mode apply runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: kept → pnpm default (none linked today; --store tree gives the tree its own)
+   └─ ✋ ConstraintError: this install would purge node_modules
+      ├─ why: node_modules has no .modules.yaml, so pnpm relinks it from scratch
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case29] a node_modules with only dot metadata, as pnpm leaves for a tree with no dependencies when: [t0] --mode apply runs then: the apply matches its snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked now)
+   ├─ tree: fresh (no package linked)
+   ├─ scripts: off — the birth ran with hooks off; to run them, clear node_modules, then --birth
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in 1.2s
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install.sh given: [case31] a purge the verb did not predict when: [t0] pnpm aborts on it with no tty then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ ✋ ConstraintError: pnpm would purge node_modules
+      ├─ pnpm: ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY  Aborted removal of modules directory due to no TTY
+      ├─ why: pnpm asked to remove node_modules; consent is given up front, never at a prompt
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case32] a live tree whose files sit at the filesystem link limit when: [t0] --mode rehearse runs and cp cannot hardlink one file then: the rehearse matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ lock: frozen
+   ├─ store: the copy's own (cold, a full relink); the apply targets kept → <tree>/.temp/home/.local/share/pnpm/store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ copy: <tree>/.temp/git.package.install/rehearse.<stamp> (removed)
+   ├─ ran (in the copy)
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/git.package.install/rehearse.<stamp>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, in the copy)
+   ├─ real tree: untouched ✔
+   ├─ patches: 1 declared, 1 read back ✔
+   └─ to apply
+      └─ rhx git.package.install --mode apply
+"
+`;
+
+exports[`git.package.install.sh given: [case32] a live tree whose files sit at the filesystem link limit when: [t1] cp faults for another cause then: the malfunction matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ real tree: untouched ✔ (pnpm never ran)
+   └─ 💥 MalfunctionError: the rehearse copy could not be made
+      ├─ cp: cp: cannot create directory '<tree>/.temp/git.package.install/rehearse.<stamp>/node_modules': Permission denied
+      ├─ log: <tree>/.temp/git.package.install/rehearse.<stamp>.cp.log
+      └─ fix: naught was applied; clear the cause cp names, then retry
+         └─ rhx git.package.install --mode rehearse
+"
+`;
+
+exports[`git.package.install.sh given: [case33] a human asks for help when: [t0] --help runs then: the help matches its snapshot 1`] = `
+"🐢 git.package.install — install this tree's packages via pnpm, headless
+
+usage:
+  rhx git.package.install [--mode plan|rehearse|apply] [--lock frozen|refresh]
+                          [--store kept|tree] [--purge allow]
+                          [--scripts on | --birth] [--force]
+
+inputs:
+  --mode     plan (default) shows what would run · rehearse runs it in a hardlink
+             copy under .temp/ and proves the real tree untouched · apply runs it
+  --lock     frozen (default) = --frozen-lockfile · refresh = --no-frozen-lockfile
+  --store    kept (default) = the pnpm store node_modules links today (a fresh
+             tree takes pnpm's default) · tree = .temp/pnpm.store, owned by this tree
+  --purge    allow = consent to a purge of a live node_modules (a pnpm store move,
+             a pnpm major move, a node-linker move, a virtual store dir move,
+             an unreadable .modules.yaml)
+  --scripts  on = run package lifecycle hooks; a fresh tree only. --birth is an alias
+  --force    a pass-through to \`pnpm install --force\`; it grants no consent
+
+examples:
+  rhx git.package.install
+  rhx git.package.install --mode apply
+  rhx git.package.install --mode apply --store tree --purge allow
+"
+`;
+
+exports[`git.package.install.sh given: [case34] real pnpm, a tree whose dependencies are local when: [t0] a lock refresh, a frozen apply, then a stale lock then: each real render matches its snapshot 1`] = `
+{
+  "frozen": "🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: kept → <tree>/.temp/pnpm.store/v10 (linked today)
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+",
+  "refresh": "🐢 cowabunga!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: refresh
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: off — the birth ran with hooks off; to run them, clear node_modules, then --birth
+   ├─ ran
+   │  └─ pnpm install --no-frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ pnpm-lock.yaml: changed — stage it with the package.json edit
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+",
+  "stale": "🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ ✋ ConstraintError: pnpm-lock.yaml does not fit package.json
+      ├─ pnpm: ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile" because pnpm-lock.yaml is not up to date with <ROOT>/package.json
+      └─ fix: refresh the lock, then stage it with the package.json edit
+         └─ rhx git.package.install --mode apply --lock refresh
+",
+}
+`;
+
+exports[`git.package.install.sh given: [case34] real pnpm, a tree whose dependencies are local when: [t1] a store move on a live tree, with no tty then: each real render matches its snapshot 1`] = `
+{
+  "allowed": "🐢 shell yeah!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ tree: live (node_modules present)
+   ├─ scripts: off
+   ├─ purge: allowed — a store move would purge node_modules
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
+   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
+   └─ patches: none declared
+",
+  "refused": "🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ store: tree → <tree>/.temp/pnpm.store
+   ├─ linked today: <tree>/.temp/elsewhere.store/v10
+   └─ ✋ ConstraintError: a store move would purge node_modules
+      ├─ why: pnpm must remove and relink node_modules to move its store
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --store tree --purge allow
+",
+}
+`;
+
+exports[`git.package.install.sh given: [case37] a fresh tree rehearses its birth when: [t0] --mode rehearse --birth runs then: the rehearse matches its snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ lock: frozen
+   ├─ store: the copy's own (cold, a full relink); the apply targets kept → pnpm default (none linked today; --store tree gives the tree its own)
+   ├─ tree: fresh (no node_modules)
+   ├─ scripts: off in the copy; hooks run only at the apply
+   ├─ copy: <tree>/.temp/git.package.install/rehearse.<stamp> (removed)
+   ├─ ran (in the copy)
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/git.package.install/rehearse.<stamp>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, in the copy)
+   ├─ real tree: untouched ✔
+   ├─ patches: none declared
+   └─ to apply
+      └─ rhx git.package.install --mode apply --birth
+"
+`;
+
+exports[`git.package.install.sh given: [case39] a tree the verb cannot install frozen when: [t0] no pnpm-lock.yaml, --mode apply under frozen then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: pnpm-lock.yaml is absent; a frozen install needs one
+      └─ fix: birth the lock, then stage it with package.json
+         └─ rhx git.package.install --mode apply --lock refresh
+"
+`;
+
+exports[`git.package.install.sh given: [case39] a tree the verb cannot install frozen when: [t1] an npm tree, under --lock refresh then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: this tree is locked by package-lock.json, not pnpm
+      ├─ why: the verb installs pnpm trees only; a pnpm install here would birth a second lock
+      └─ fix: install it with the package manager that owns package-lock.json
+         └─ npm ci
+"
+`;
+
+exports[`git.package.install.sh given: [case39] a tree the verb cannot install frozen when: [t2] a lock whose config no longer fits, under frozen then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ lock: frozen
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/home/.local/share/pnpm/store --config.confirmModulesPurge=true (stdin /dev/null)
+   └─ ✋ ConstraintError: pnpm-lock.yaml does not fit package.json
+      ├─ pnpm: ERR_PNPM_LOCKFILE_CONFIG_MISMATCH  Cannot proceed with the frozen installation. The current "overrides" configuration does not match the value found in the lockfile
+      └─ fix: refresh the lock, then stage it with the package.json edit
+         └─ rhx git.package.install --mode apply --lock refresh
+"
+`;
+
+exports[`git.package.install.sh given: [case40] a tree whose virtual dir is an absolute path when: [t0] --mode rehearse runs then: the refusal matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   ├─ mode: rehearse
+   ├─ real tree: untouched ✔ (pnpm never ran)
+   └─ ✋ ConstraintError: the virtual store dir resolves outside the rehearse copy
+      ├─ virtual store dir: <tree>/.temp/home/vdir-outside
+      ├─ why: an absolute virtual-store-dir sends the copy's links into a real path, so a rehearse cannot seal it
+      └─ fix: set virtual-store-dir relative to the tree root, or skip the rehearse and run the plan
+         └─ rhx git.package.install --mode plan
+"
+`;
