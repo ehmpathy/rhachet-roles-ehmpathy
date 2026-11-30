@@ -18,12 +18,13 @@ exports[`git.repo.test.sh given: [case2] lint fails when: [t0] \`rhx git.repo.te
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ defects: 3
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -31,6 +32,7 @@ exports[`git.repo.test.sh given: [case3] npm error (malfunction) when: [t0] \`rh
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
+   ├─ status
    │  └─ 💥 malfunction (Xs)
    └─ log: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
 
@@ -93,11 +95,12 @@ exports[`git.repo.test.sh given: [case10] lint exits with non-zero (warnings or 
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -119,11 +122,12 @@ exports[`git.repo.test.sh given: [case12] types fails when: [t0] \`rhx git.repo.
 "🐢 bummer dude...
 
 🐚 git.repo.test --what types
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=types/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=types/ISOTIME.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -145,11 +149,12 @@ exports[`git.repo.test.sh given: [case14] format fails when: [t0] \`rhx git.repo
 "🐢 bummer dude...
 
 🐚 git.repo.test --what format
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=format/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=format/ISOTIME.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -173,7 +178,6 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -216,18 +220,36 @@ hint: create jest.unit.config.ts for unit tests
 exports[`git.repo.test.sh given: [case22] --timeout flag when: [t0] \`rhx git.repo.test --what lint --timeout 1\` with slow command then: output matches snapshot 1`] = `
 "🐢 lets ride...
 
-🐚 git.repo.test --what lint
+🐚 git.repo.test --what lint --timeout 1
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
-   │  └─ ⏱️ timeout (Xs)
-   ├─ status: malfunction
-   ├─ error: test exceeded 1s timeout
-   └─ log
-      ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
-      └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
+   │  └─ ⏱️ too slow (Xs)
+   ├─ log
+   │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
+   │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
+   └─ ✋ ConstraintError: woah, too slow — past the 1s bound set by --timeout
+      ├─ 7 minutes is the max any --what type should take, as a best practice budget
+      ├─ this speed defect is yours to root cause and repair
+      └─ repair the speed to fit within the budget and try again
 
-hint: increase --timeout or check for slow tests
+🥥 did you know?
+   ├─ time the tool alone: npm run test:lint
+   └─ no --what type may run past 420s: make the suite fast, never the bound wide
+"
+`;
+
+exports[`git.repo.test.sh given: [case22] --timeout flag when: [t1] \`rhx git.repo.test --what lint --timeout 10\` with fast command then: completes normally when under timeout 1`] = `
+"🐢 lets ride...
+
+🐚 git.repo.test --what lint --timeout 10
+   ├─ status
+   │  ├─ 💤 inflight (Xs)
+   │  ├─ 💤 inflight __xN__
+   │  └─ 🎉 passed (Xs)
+   └─ log
+      ├─ omitted on success by default
+      └─ hint: use \`--log always\` to persist when desired
 "
 `;
 

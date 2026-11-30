@@ -29,6 +29,7 @@ always:
       - briefs/practices/lang.prose/define.simplified-technical-english.md
       - briefs/practices/lang.prose/rule.require.brevity.md
       - briefs/practices/lang.prose/rule.forbid.rambles.md
+      - briefs/practices/lang.prose/rule.forbid.parenthetical-explanations.md
       - briefs/practices/lang.prose/rule.forbid.chronological-accretion.md
       - briefs/practices/lang.prose/rule.prefer.short-sentences.md
       - briefs/practices/lang.prose/rule.avoid.passive-voice.md
