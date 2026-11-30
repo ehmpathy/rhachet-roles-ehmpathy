@@ -1,0 +1,6 @@
+# rule.forbid.parenthetical-explanations
+
+parens hold a value (`(12s)`, a count), never a reason. lift a reason out: a sub branch, a new sentence, or `, since …`. scope: cli output, logs, docs
+👎 `not run: format (the call stopped at lint)` → 👍 `not run: format, since the call stopped at lint`
+enforcement: explanation in parentheses = blocker
+

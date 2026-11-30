@@ -24,7 +24,7 @@ options:
                         local = test against local server (test:acceptance:locally)
                         cloud = test against deployed service (test:acceptance)
                         note: --env test --against cloud is invalid
-  --timeout <secs>    bound per --what type, in whole seconds (default and max: 420, 7 minutes)
+  --timeout <secs>    bound per --what type, in whole seconds; default and max: 420, which is 7 minutes
                         may only narrow it, e.g. --timeout 120; past it: "woah, too slow", exit 2
                         shown only on a cut; a caller's shell limit must outlast Xs per type
   --log <mode>        auto | always (default: auto)

@@ -31,7 +31,7 @@ exports[`git.repo.test given: [case2] repo with tests that fail when: [t0] --wha
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -88,7 +88,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t1] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -125,7 +125,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t3] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -162,7 +162,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t5] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -199,7 +199,7 @@ exports[`git.repo.test given: [case5] repo with integration tests when: [t1] --w
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -283,7 +283,7 @@ exports[`git.repo.test given: [case9] repo with lint command when: [t1] --what l
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -320,7 +320,7 @@ exports[`git.repo.test given: [case10] repo with acceptance tests when: [t1] --w
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -424,10 +424,10 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t1] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 
 🐚 git.repo.test --what all --mode apply --against local
-   └─ 🌙 not run: unit integration acceptance (the call stopped at lint)
+   └─ 🌙 not run: unit integration acceptance, since the call stopped at lint
 "
 `;
 
@@ -444,10 +444,10 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t2] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 
 🐚 git.repo.test --what all --mode apply --against local
-   └─ 🌙 not run: integration acceptance (the call stopped at unit)
+   └─ 🌙 not run: integration acceptance, since the call stopped at unit
 "
 `;
 
@@ -465,10 +465,10 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t3] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 
 🐚 git.repo.test --what all --mode apply --against local
-   └─ 🌙 not run: acceptance (the call stopped at integration)
+   └─ 🌙 not run: acceptance, since the call stopped at integration
 "
 `;
 
@@ -486,7 +486,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t4] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -521,7 +521,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t1
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -558,7 +558,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t3
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -595,7 +595,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t5
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -656,7 +656,7 @@ options:
                         local = test against local server (test:acceptance:locally)
                         cloud = test against deployed service (test:acceptance)
                         note: --env test --against cloud is invalid
-  --timeout <secs>    bound per --what type, in whole seconds (default and max: 420, 7 minutes)
+  --timeout <secs>    bound per --what type, in whole seconds; default and max: 420, which is 7 minutes
                         may only narrow it, e.g. --timeout 120; past it: "woah, too slow", exit 2
                         shown only on a cut; a caller's shell limit must outlast 450s per type
   --log <mode>        auto | always (default: auto)

@@ -43,8 +43,9 @@ the bound is per type, never per call. cicd runs the types at once, so integrati
 
 | scenario | behavior |
 |----------|----------|
-| no `--timeout`, run past 420s | cut short, exit 2, `past the 420s bound (default: the 7 minute budget per --what type)` |
-| `--timeout N` (N ≤ 420), run past N | cut short, exit 2, `past the Ns bound (--timeout)` |
+| no `--timeout`, run past 420s | cut short, exit 2, `past the 420s bound` |
+| `--timeout N` (N ≤ 420), run past N | cut short, exit 2, `past the Ns bound set by --timeout` |
+| any cut | sub branches: the 7 minute best practice budget, the owner, the slowest suites for a jest type, then `repair the speed to fit within the budget and try again`; no explanation sits in parentheses (`rule.forbid.parenthetical-explanations`) |
 | `--timeout N`, N > 420 | exit 2 at parse; no suite runs; "fix its speed, never its bound" |
 | `--what all` (or `lint,format`) | each type gets its own full bound; one type's time never shrinks the next one's |
 | a run that ends inside its bound | no bound line on either stream: the bound shows only on a cut |

@@ -6,7 +6,7 @@
 |---|---|---|---|
 | **bound** | dobj | `BOUND_SECONDS` + `BOUND_SOURCE` (`default` \| `--timeout`) | the most wall time a git.repo.test run may take before it is cut short |
 
-ops that compose it: `run_bounded`, `run_bounded_via_watchdog`, `is_bound_valid`, `get_bound_fuse` (`skills/git.repo.test/git.repo.test.operations.sh`). shown only on a cut, as `past the 420s bound (default: the 7 minute budget per --what type)`; a run inside its bound never names it.
+ops that compose it: `run_bounded`, `run_bounded_via_watchdog`, `is_bound_valid`, `get_bound_fuse` (`skills/git.repo.test/git.repo.test.operations.sh`). shown only on a cut, as `past the 420s bound`, with a sub branch that names the 7 minute best practice budget; a run inside its bound never names it.
 
 ## .the etymology
 

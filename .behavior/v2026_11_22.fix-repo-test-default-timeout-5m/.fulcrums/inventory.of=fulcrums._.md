@@ -9,7 +9,7 @@
 | F5 | no opt-out value (`--timeout none`) | clean | best-guess, awaits vision review | 80% |
 | F6 | host without gnu `timeout`: fall back, never fail | clean | best-guess, awaits vision review | 75% |
 | F7 | the `.husky/*` concerns are out of this wish's scope | clean | disputed at execution review | 90% |
-| F8 | "Read the log" keeps its capital R (names the tool) | clean | disputed at execution review | 85% |
+| F8 | "Read the log" keeps its capital R (names the tool) | clean | RULED by the commander: lowercase, "read the log" (r4734514474, seed S4); reworked | 100% |
 | F9 | `run_bounded` keeps a bash command wrapper's shape | clean | disputed at execution review | 85% |
 | F10 | the caller-clock line stays in the published howto | clean | disputed at execution review (two lanes opposed) | 80% |
 | F11 | no PreToolUse hook to enforce the caller's shell limit | clean | settled by the driver (delegated, seed S1): no hook; the 420s max sits inside the 600s shell cap and the skill prints the figure | 85% |

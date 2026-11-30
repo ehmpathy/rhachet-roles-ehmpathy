@@ -266,7 +266,13 @@ describe('git.repo.test.sh bound', () => {
         then('stdout says woah, too slow, and names the default bound', () => {
           expect(result.run.stdout).toContain('⏱️ too slow');
           expect(result.run.stdout).toContain(
-            'woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)',
+            '✋ ConstraintError: woah, too slow — past the 420s bound\n',
+          );
+        });
+
+        then('a sub branch names the 7 minute best practice budget', () => {
+          expect(result.run.stdout).toContain(
+            '├─ 7 minutes is the max any --what type should take, as a best practice budget',
           );
         });
 
@@ -274,8 +280,11 @@ describe('git.repo.test.sh bound', () => {
           expect(result.run.stdout).toContain(
             'this speed defect is yours to root cause and repair',
           );
+          expect(result.run.stdout).toContain(
+            '└─ repair the speed to fit within the budget and try again',
+          );
+          expect(result.run.stdout).not.toContain('find why');
           expect(result.run.stdout).toContain('🥥 did you know?');
-          expect(result.run.stdout).toContain('find why the lint tool is slow');
           expect(result.run.stdout).toContain(
             'time the tool alone: npm run test:lint',
           );
@@ -444,7 +453,7 @@ describe('git.repo.test.sh bound', () => {
       then('the parent stops at the cut and returns its exit 2', () => {
         expect(result.run.exitCode).toBe(2);
         expect(result.run.stdout).toContain(
-          'woah, too slow — past the 1s bound (--timeout)',
+          'woah, too slow — past the 1s bound set by --timeout',
         );
         expect(result.calls).toHaveLength(1);
       });
@@ -452,7 +461,7 @@ describe('git.repo.test.sh bound', () => {
       then('both streams name the type that never ran', () => {
         [result.run.stdout, result.run.stderr].forEach((stream) =>
           expect(stream).toContain(
-            '🌙 not run: format (the call stopped at lint)',
+            '🌙 not run: format, since the call stopped at lint',
           ),
         );
       });
@@ -512,14 +521,14 @@ describe('git.repo.test.sh bound', () => {
           expect(getShimBound({ call: result.calls[0]! })).toBe(420);
           expect(result.run.exitCode).toBe(2);
           expect(result.run.stdout).toContain(
-            'woah, too slow — past the 420s bound (default: the 7 minute budget per --what type)',
+            'woah, too slow — past the 420s bound',
           );
         });
 
         then('the parent stops there: the second type never runs', () => {
           expect(result.run.stdout).not.toContain('--what format');
           expect(result.run.stdout).toContain(
-            '🌙 not run: format (the call stopped at lint)',
+            '🌙 not run: format, since the call stopped at lint',
           );
         });
 
@@ -735,7 +744,7 @@ describe('git.repo.test.sh bound', () => {
           () => {
             expect(result.run.exitCode).toBe(2);
             expect(result.run.stdout).toContain(
-              `✋ ConstraintError: --timeout ${label} is past the 7 minute budget (420s max per type)`,
+              `✋ ConstraintError: --timeout ${label} is past the 420s max per type, the 7 minute budget`,
             );
             expect(result.run.stdout).toContain(
               'a suite that needs more is too slow: fix its speed, never its bound',
@@ -896,7 +905,7 @@ describe('git.repo.test.sh bound', () => {
       then('the skill cuts the run: woah, too slow, exit 2', () => {
         expect(result.run.exitCode).toBe(2);
         expect(result.run.stdout).toContain(
-          'woah, too slow — past the 1s bound (--timeout)',
+          'woah, too slow — past the 1s bound set by --timeout',
         );
       });
 
@@ -949,9 +958,10 @@ describe('git.repo.test.sh bound', () => {
         then('it is cut: exit 2, with its own explicit bound named', () => {
           expect(result.exitCode).toBe(2);
           expect(result.stdout).toContain(
-            'woah, too slow — past the 2s bound (--timeout)',
+            'woah, too slow — past the 2s bound set by --timeout',
           );
-          expect(result.stdout).not.toContain('minute budget');
+          // the budget is a sub branch, never read as the bound that fired
+          expect(result.stdout).not.toContain('past the 420s');
         });
 
         then(
@@ -961,7 +971,7 @@ describe('git.repo.test.sh bound', () => {
               expect(stream).toContain(
                 [
                   '      ├─ slowest suites',
-                  '      │  ├─ ⏳ src/a.test.js (unfinished at the cut)',
+                  '      │  ├─ ⏳ src/a.test.js, unfinished at the cut',
                   '      │  ├─ 12.4s src/b.test.js',
                   '      │  └─ 6.1s src/c.test.js',
                 ].join('\n'),
@@ -1279,7 +1289,7 @@ describe('git.repo.test.sh bound', () => {
 
       then('the stop hook sees the same too-slow lesson', () => {
         expect(result.stdout).toContain(
-          'woah, too slow — past the 1s bound (--timeout)',
+          'woah, too slow — past the 1s bound set by --timeout',
         );
         expect(result.stderr).toContain(
           'this speed defect is yours to root cause and repair',
@@ -1732,7 +1742,7 @@ describe('git.repo.test.sh bound', () => {
       then('the watchdog cuts it: exit 2, too slow', () => {
         expect(result.exitCode).toBe(2);
         expect(result.stdout).toContain(
-          'woah, too slow — past the 1s bound (--timeout)',
+          'woah, too slow — past the 1s bound set by --timeout',
         );
       });
 
@@ -1810,7 +1820,7 @@ describe('git.repo.test.sh bound', () => {
         then('the watchdog cuts it: exit 2, too slow', () => {
           expect(result.exitCode).toBe(2);
           expect(result.stdout).toContain(
-            'woah, too slow — past the 1s bound (--timeout)',
+            'woah, too slow — past the 1s bound set by --timeout',
           );
         });
       });

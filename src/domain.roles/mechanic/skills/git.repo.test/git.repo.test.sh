@@ -8,10 +8,8 @@
 #         - consistent vibes across mechanic skills
 #
 # usage:
-#   git.repo.test.sh --what types                     # run type check
-#   git.repo.test.sh --what format                    # run format check
-#   git.repo.test.sh --what lint                      # run lint check
-#   git.repo.test.sh --what unit                      # preview matched files (plan mode default)
+#   git.repo.test.sh --what types,format,lint         # run the static checks
+#   git.repo.test.sh --what unit                      # preview matched files; plan is the default mode
 #   git.repo.test.sh --what unit --mode apply         # run unit tests
 #   git.repo.test.sh --what integration --mode apply  # run integration tests
 #   git.repo.test.sh --what acceptance --against local --env test --mode apply   # run against local server
@@ -26,22 +24,13 @@
 #   git.repo.test.sh --what integration --mode apply --env prep  # unlock keyrack for prep, set CONFIG=prep
 #   git.repo.test.sh --what unit --mode apply --timeout 120  # narrow the bound
 #
-# bound: 420s per --what type (also the max), or a lower --timeout <secs>;
-#   past it: "woah, too slow", exit 2. shown only on a cut
+# bound: 420s per --what type, the max; --timeout may narrow it. past it: exit 2
 #
-# acceptance requires --against local|cloud and --env test|prep|prod
-#   (cloud + prod = smoke test; cloud + test is invalid, test is not deployed)
+# acceptance requires --against local|cloud and --env test|prep|prod;
+#   cloud + prod = smoke test; cloud + test is invalid, since test is not deployed
 #
-# mode: plan (default) previews matched files; apply runs tests
-#
-# scope patterns:
-#   'foo'           - match file path (default)
-#   'path://foo'    - match file path (explicit)
-#   'name://foo'    - match test/describe name (jest --testNamePattern)
-#   (multiple --scope flags stack together)
-#
-# best practice: start narrow (--scope path://myfeature --scope name://case3),
-#   widen one scope at a time, and run the full suite (no --scope) last
+# scope: 'foo' or 'path://foo' matches file path; 'name://foo' matches test name;
+#   --scope flags stack. start narrow, widen one scope at a time, full suite last
 #
 # guarantee:
 #   - logs raw output to .log/role=mechanic/skill=git.repo.test/what=${WHAT}/
@@ -734,7 +723,7 @@ while [[ $# -gt 0 ]]; do
       echo "                        local = test against local server (test:acceptance:locally)"
       echo "                        cloud = test against deployed service (test:acceptance)"
       echo "                        note: --env test --against cloud is invalid"
-      echo "  --timeout <secs>    bound per --what type, in whole seconds (default and max: ${GIT_REPO_TEST_BOUND_MAX}, 7 minutes)"
+      echo "  --timeout <secs>    bound per --what type, in whole seconds; default and max: ${GIT_REPO_TEST_BOUND_MAX}, which is 7 minutes"
       echo "                        may only narrow it, e.g. --timeout 120; past it: \"woah, too slow\", exit 2"
       echo "                        shown only on a cut; a caller's shell limit must outlast $(get_bound_shell_clock "$GIT_REPO_TEST_BOUND_MAX")s per type"
       echo "  --log <mode>        auto | always (default: auto)"
@@ -799,7 +788,7 @@ if [[ "$BOUND_SOURCE" == "--timeout" ]] && is_bound_above_max "$BOUND_SECONDS"; 
   {
     print_turtle_header "bummer dude..."
     print_tree_start "git.repo.test${WHAT:+ --what $WHAT} --mode $MODE --timeout $BOUND_SECONDS"
-    echo "   └─ ✋ ConstraintError: --timeout $BOUND_SECONDS is past the 7 minute budget (${GIT_REPO_TEST_BOUND_MAX}s max per type)"
+    echo "   └─ ✋ ConstraintError: --timeout $BOUND_SECONDS is past the ${GIT_REPO_TEST_BOUND_MAX}s max per type, the 7 minute budget"
     echo "      └─ a suite that needs more is too slow: fix its speed, never its bound"
     echo ""
     echo "🥥 did you know?"
@@ -1539,9 +1528,9 @@ output_failure() {
 
     # tip
     if [[ "$test_type" == "lint" ]]; then
-      echo "   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details"
+      echo "   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details"
     else
-      echo "   └─ tip: Read the log for full test output and failure details"
+      echo "   └─ tip: read the log for full test output and failure details"
     fi
   fi
 }
@@ -1640,7 +1629,7 @@ print_cut_suites() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     count_unfinished=$((count_unfinished + 1))
-    [[ $count_unfinished -le 3 ]] && rows+=("⏳ $line (unfinished at the cut)")
+    [[ $count_unfinished -le 3 ]] && rows+=("⏳ $line, unfinished at the cut")
   done <<< "$CUT_SUITES_UNFINISHED"
   [[ $count_unfinished -gt 3 ]] && rows+=("⏳ +$((count_unfinished - 3)) more unfinished")
   while IFS= read -r line; do
@@ -1651,7 +1640,7 @@ print_cut_suites() {
 
   # a cut before any suite reported, with no file list, names none
   if [[ ${#rows[@]} -eq 0 ]]; then
-    echo "      ├─ slowest suites: none reported before the cut; Read the log"
+    echo "      ├─ slowest suites: none reported before the cut; read the log"
     return 0
   fi
   echo "      ├─ slowest suites"
@@ -1664,12 +1653,12 @@ print_cut_suites() {
 
 ######################################################################
 # .what = the bound a cut names, with its source
-# .why  = a default cut names the 7 minute budget per type; an explicit
-#         --timeout cut names the caller's own narrower bound, never the budget
+# .why  = an explicit --timeout cut must name the caller's own narrower bound,
+#         so the caller never reads the 7 minute budget as the bound that fired
 ######################################################################
 get_cut_bound_label() {
-  [[ "$BOUND_SOURCE" == "--timeout" ]] && echo "${BOUND_SECONDS}s bound (--timeout)" && return 0
-  echo "${BOUND_SECONDS}s bound (default: the $((GIT_REPO_TEST_BOUND_MAX / 60)) minute budget per --what type)"
+  [[ "$BOUND_SOURCE" == "--timeout" ]] && echo "${BOUND_SECONDS}s bound set by --timeout" && return 0
+  echo "${BOUND_SECONDS}s bound"
 }
 
 ######################################################################
@@ -1701,32 +1690,17 @@ output_cut_at_bound() {
   echo "   │  ├─ stdout: $rel_stdout"
   echo "   │  └─ stderr: $rel_stderr"
   echo "   └─ ✋ ConstraintError: woah, too slow — past the $(get_cut_bound_label)"
+  echo "      ├─ $((GIT_REPO_TEST_BOUND_MAX / 60)) minutes is the max any --what type should take, as a best practice budget"
   echo "      ├─ this speed defect is yours to root cause and repair"
   # only jest types run suites; lint, types, and format are one tool run
   [[ "$WHAT" != "lint" && "$WHAT" != "types" && "$WHAT" != "format" ]] && print_cut_suites
-  get_cut_lessons_owner "$WHAT"
+  echo "      └─ repair the speed to fit within the budget and try again"
 
   # the next moves
   echo ""
   echo "🥥 did you know?"
   get_cut_lessons_next "$WHAT"
   echo "   └─ no --what type may run past ${GIT_REPO_TEST_BOUND_MAX}s: make the suite fast, never the bound wide"
-}
-
-######################################################################
-# .what = the owner's lessons for a cut, shaped to the test type
-# .why  = jest suites (unit, integration, acceptance) slow down in setup and
-#         waits and skip their teardown on a cut; lint, types, and format are
-#         one tool run, with no suite files and no teardown
-######################################################################
-get_cut_lessons_owner() {
-  local test_type="$1"
-  if [[ "$test_type" == "lint" || "$test_type" == "types" || "$test_type" == "format" ]]; then
-    echo "      └─ find why the $test_type tool is slow: the files it scans, its config, its cache"
-    return
-  fi
-  echo "      ├─ fix why it is slow: shared setup, real waits, redundant calls"
-  echo "      └─ a cut skips jest teardown: a server the suite detached may still run"
 }
 
 ######################################################################
@@ -1762,7 +1736,7 @@ output_multi_types_not_run() {
   [[ ${#not_run[@]} -eq 0 ]] && return 0
   echo ""
   print_tree_start "git.repo.test $DISPLAY_ARGS"
-  echo "   └─ 🌙 not run: ${not_run[*]} (the call stopped at $stopped)"
+  echo "   └─ 🌙 not run: ${not_run[*]}, since the call stopped at $stopped"
 }
 
 ######################################################################

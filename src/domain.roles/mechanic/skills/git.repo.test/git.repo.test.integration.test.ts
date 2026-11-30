@@ -1351,7 +1351,9 @@ module.exports = {
           'stdout says too slow, names the bound, and names the owner',
           () => {
             expect(result.stdout).toContain('woah, too slow');
-            expect(result.stdout).toContain('past the 1s bound (--timeout)');
+            expect(result.stdout).toContain(
+              'past the 1s bound set by --timeout',
+            );
             expect(result.stdout).toContain(
               'this speed defect is yours to root cause and repair',
             );

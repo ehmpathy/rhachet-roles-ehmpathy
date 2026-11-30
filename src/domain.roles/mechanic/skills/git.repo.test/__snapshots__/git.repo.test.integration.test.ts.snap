@@ -24,7 +24,7 @@ exports[`git.repo.test.sh given: [case2] lint fails when: [t0] \`rhx git.repo.te
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -100,7 +100,7 @@ exports[`git.repo.test.sh given: [case10] lint exits with non-zero (warnings or 
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -127,7 +127,7 @@ exports[`git.repo.test.sh given: [case12] types fails when: [t0] \`rhx git.repo.
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=types/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=types/ISOTIME.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -154,7 +154,7 @@ exports[`git.repo.test.sh given: [case14] format fails when: [t0] \`rhx git.repo
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=format/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=format/ISOTIME.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -228,9 +228,10 @@ exports[`git.repo.test.sh given: [case22] --timeout flag when: [t0] \`rhx git.re
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/ISOTIME.stderr.log
-   └─ ✋ ConstraintError: woah, too slow — past the 1s bound (--timeout)
+   └─ ✋ ConstraintError: woah, too slow — past the 1s bound set by --timeout
+      ├─ 7 minutes is the max any --what type should take, as a best practice budget
       ├─ this speed defect is yours to root cause and repair
-      └─ find why the lint tool is slow: the files it scans, its config, its cache
+      └─ repair the speed to fit within the budget and try again
 
 🥥 did you know?
    ├─ time the tool alone: npm run test:lint
