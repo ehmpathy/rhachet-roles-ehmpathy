@@ -15,10 +15,7 @@
 #   git.repo.test.sh --what acceptance --against local --env test --mode apply   # run against local server
 #   git.repo.test.sh --what acceptance --against cloud --env prep --mode apply   # run against deployed prep
 #   git.repo.test.sh --what all --mode apply          # run all test types
-#   git.repo.test.sh --what unit --scope 'invoice'    # filter by file path
-#   git.repo.test.sh --what unit --scope 'path://src/domain' # match file path only
-#   git.repo.test.sh --what unit --scope 'name://should return' # match test name only
-#   git.repo.test.sh --what unit --scope getAllLeads --scope case3  # stack scopes
+#   git.repo.test.sh --what unit --scope 'invoice' --scope 'name://case3'  # stack scopes
 #   git.repo.test.sh --what unit --mode apply --resnap     # update snapshots
 #   git.repo.test.sh --what unit --mode apply --thorough   # run full suite
 #   git.repo.test.sh --what integration --mode apply --env prep  # unlock keyrack for prep, set CONFIG=prep
