@@ -764,12 +764,15 @@ set_prior_patch_laid() {
 # .what = seal an edit dir into a patch via pnpm patch-commit
 # .note = npm_config_confirm_modules_purge=false: patch-commit reinstalls, and
 #         with no tty a purge prompt aborts it (see set_edit_dir_via_pnpm)
+# .note = npm_config_frozen_lockfile=false: patch-commit's reinstall must update
+#         the lockfile with the new entry; under CI=true pnpm (10.34+) freezes it,
+#         which fails with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH (see set_install_via_pnpm)
 # .note = prints pnpm's output; returns pnpm's status
 ######################################################################
 set_patch_via_pnpm() {
   local root="$1"
   local dir="$2"
-  (cd "$root" && npm_config_confirm_modules_purge=false \
+  (cd "$root" && npm_config_confirm_modules_purge=false npm_config_frozen_lockfile=false \
     pnpm patch-commit "$dir" --patches-dir "$PATCHES_DIR_REL" </dev/null 2>&1)
 }
 
