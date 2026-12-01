@@ -2,7 +2,6 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import { MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
-
 import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
 
 import { genTestDir } from './.test/invokeHook';
@@ -54,7 +53,9 @@ const genPnpmToolsBinDir = (): string => {
  * .what = a linked repo whose tree holds an on-disk is-number@7.0.0
  * .note = plan mode reads only the package.json files on disk, so no pnpm install is needed
  */
-const genPatchRepo = async (input: { slug: string }): Promise<{ dir: string }> => {
+const genPatchRepo = async (input: {
+  slug: string;
+}): Promise<{ dir: string }> => {
   const dir = await genTestDir({ slug: input.slug });
   const pkgDir = path.join(dir, 'node_modules', 'is-number');
   fs.mkdirSync(pkgDir, { recursive: true });
@@ -115,7 +116,9 @@ const getHomeGitRoot = (() => {
   return (): string => {
     if (memo.dir) return memo.dir;
     const dir = genTempDir({ slug: 'gpp-acceptance-home-git' });
-    fs.mkdirSync(path.join(dir, 'ehmpathy', 'reef', '.git'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'ehmpathy', 'reef', '.git'), {
+      recursive: true,
+    });
     memo.dir = dir;
     return dir;
   };
@@ -172,26 +175,37 @@ describe('git.package.patch (acceptance)', () => {
   given('[case1] a linked repo with is-number@7.0.0 on disk', () => {
     const repo = useBeforeAll(async () => genPatchRepo({ slug: 'gpp-linked' }));
 
-    when('[t0] the crew runs `rhx git.package.patch set --package is-number`', () => {
-      const res = useBeforeAll(async () =>
-        runViaRhachet({ dir: repo.dir, args: ['set', '--package', 'is-number'] }),
-      );
+    when(
+      '[t0] the crew runs `rhx git.package.patch set --package is-number`',
+      () => {
+        const res = useBeforeAll(async () =>
+          runViaRhachet({
+            dir: repo.dir,
+            args: ['set', '--package', 'is-number'],
+          }),
+        );
 
-      then('rhachet finds the verb, and begin plans the edit dir, exit 0', () => {
-        expect(res.code).toBe(0);
-        expect(res.stdout).toContain('🐚 git.package.patch set');
-        expect(res.stdout).toContain('package: is-number@7.0.0');
-        expect(res.stdout).toContain('would open edit dir: ');
-        expect(res.stdout).toContain('mode: plan (naught changed)');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
+        then(
+          'rhachet finds the verb, and begin plans the edit dir, exit 0',
+          () => {
+            expect(res.code).toBe(0);
+            expect(res.stdout).toContain('🐚 git.package.patch set');
+            expect(res.stdout).toContain('package: is-number@7.0.0');
+            expect(res.stdout).toContain('would open edit dir: ');
+            expect(res.stdout).toContain('mode: plan (naught changed)');
+            expect(
+              asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+            ).toMatchSnapshot();
+          },
+        );
 
-      then('the plan writes naught', () => {
-        expect(
-          fs.existsSync(path.join(repo.dir, 'node_modules', '.pnpm_patches')),
-        ).toBe(false);
-      });
-    });
+        then('the plan writes naught', () => {
+          expect(
+            fs.existsSync(path.join(repo.dir, 'node_modules', '.pnpm_patches')),
+          ).toBe(false);
+        });
+      },
+    );
 
     when('[t1] the crew runs commit with no --why', () => {
       const res = useBeforeAll(async () =>
@@ -212,7 +226,9 @@ describe('git.package.patch (acceptance)', () => {
         expect(res.stdout).toContain('✋ ConstraintError');
         expect(res.stdout).toContain('--why');
         expect(res.stderr).toContain('✋ ConstraintError');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -232,39 +248,61 @@ describe('git.package.patch (acceptance)', () => {
         }),
       );
 
-      then('it is refused as a constraint, exit 2, on both streams: we tag only our own orgs', () => {
-        expect(res.code).toBe(2);
-        expect(res.stdout).toContain(
-          '✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs',
-        );
-        expect(res.stderr).toContain('we tag only our own orgs');
-        expect(res.stdout).toContain('drop --upstream');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
+      then(
+        'it is refused as a constraint, exit 2, on both streams: we tag only our own orgs',
+        () => {
+          expect(res.code).toBe(2);
+          expect(res.stdout).toContain(
+            '✋ ConstraintError: --upstream is in ehm-beaver, which is not cloned under ~/git/; we tag only our own orgs',
+          );
+          expect(res.stderr).toContain('we tag only our own orgs');
+          expect(res.stdout).toContain('drop --upstream');
+          expect(
+            asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t1.2] the crew runs commit before any set', () => {
       const res = useBeforeAll(async () =>
         runViaRhachet({
           dir: repo.dir,
-          args: ['set', '--package', 'is-number', '--why', WHY, '--upstream', UPSTREAM],
+          args: [
+            'set',
+            '--package',
+            'is-number',
+            '--why',
+            WHY,
+            '--upstream',
+            UPSTREAM,
+          ],
         }),
       );
 
-      then('it is refused: no open edit dir, and begin is the named next step', () => {
-        expect(res.code).toBe(2);
-        expect(res.stdout).toContain(`✋ ConstraintError: no open edit dir at ${EDIT_DIR_REL}`);
-        expect(res.stdout).toContain(
-          'rhx git.package.patch set --package is-number@7.0.0 --mode apply',
-        );
-        expect(res.stderr).toContain('no open edit dir');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
+      then(
+        'it is refused: no open edit dir, and begin is the named next step',
+        () => {
+          expect(res.code).toBe(2);
+          expect(res.stdout).toContain(
+            `✋ ConstraintError: no open edit dir at ${EDIT_DIR_REL}`,
+          );
+          expect(res.stdout).toContain(
+            'rhx git.package.patch set --package is-number@7.0.0 --mode apply',
+          );
+          expect(res.stderr).toContain('no open edit dir');
+          expect(
+            asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        },
+      );
 
       then('its stderr, as rhachet hands it back, matches snapshot', () => {
         // rhachet frames a refusal on stderr with its own trailer; snap it once, so the frame is reviewable
         expect(res.stderr).toContain('✋ ConstraintError: no open edit dir');
-        expect(asStableOutput({ stdout: res.stderr, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asStableOutput({ stdout: res.stderr, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -280,7 +318,9 @@ describe('git.package.patch (acceptance)', () => {
         expect(res.code).toBe(2);
         expect(res.stdout).toContain('unknown flag -g');
         expect(res.stderr).toContain('unknown flag -g');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -291,11 +331,15 @@ describe('git.package.patch (acceptance)', () => {
 
       then('the help names every subcommand, exit 0', () => {
         expect(res.code).toBe(0);
-        expect(res.stdout).toContain('set    open an edit dir; with --why + --upstream, seal it');
+        expect(res.stdout).toContain(
+          'set    open an edit dir; with --why + --upstream, seal it',
+        );
         expect(res.stdout).toContain('get    each patch: apply state');
         expect(res.stdout).toContain('del    retire a patch');
         expect(res.stdout).toContain('help   show this usage');
-        expect(asStableOutput({ stdout: res.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asStableOutput({ stdout: res.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
   });
@@ -306,61 +350,68 @@ describe('git.package.patch (acceptance)', () => {
       genSealRepo({ slug: 'gpp-linked-seal', pnpmBinDir: tools.binDir }),
     );
 
-    when('[t0] the crew opens, edits, and seals a patch through rhachet', () => {
-      const opened = useThen('begin opens the edit dir, exit 0', async () => {
-        const res = runViaRhachet({
-          dir: repo.dir,
-          args: ['set', '--package', 'is-number', '--mode', 'apply'],
-          pnpmBinDir: tools.binDir,
+    when(
+      '[t0] the crew opens, edits, and seals a patch through rhachet',
+      () => {
+        const opened = useThen('begin opens the edit dir, exit 0', async () => {
+          const res = runViaRhachet({
+            dir: repo.dir,
+            args: ['set', '--package', 'is-number', '--mode', 'apply'],
+            pnpmBinDir: tools.binDir,
+          });
+          expect(res.code).toBe(0);
+          return res;
         });
-        expect(res.code).toBe(0);
-        return res;
-      });
 
-      const sealed = useThen('commit seals the patch, exit 0', async () => {
-        expect(opened.code).toBe(0);
-        const file = path.join(repo.dir, EDIT_DIR_REL, 'index.js');
-        fs.writeFileSync(
-          file,
-          `${fs.readFileSync(file, 'utf-8')}\n// reef patch: local fix\n`,
-        );
-        const res = runViaRhachet({
-          dir: repo.dir,
-          args: [
-            'set',
-            '--package',
-            'is-number',
-            '--why',
-            WHY,
-            '--upstream',
-            UPSTREAM,
-            '--mode',
-            'apply',
-          ],
-          pnpmBinDir: tools.binDir,
+        const sealed = useThen('commit seals the patch, exit 0', async () => {
+          expect(opened.code).toBe(0);
+          const file = path.join(repo.dir, EDIT_DIR_REL, 'index.js');
+          fs.writeFileSync(
+            file,
+            `${fs.readFileSync(file, 'utf-8')}\n// reef patch: local fix\n`,
+          );
+          const res = runViaRhachet({
+            dir: repo.dir,
+            args: [
+              'set',
+              '--package',
+              'is-number',
+              '--why',
+              WHY,
+              '--upstream',
+              UPSTREAM,
+              '--mode',
+              'apply',
+            ],
+            pnpmBinDir: tools.binDir,
+          });
+          expect(res.code).toBe(0);
+          return res;
         });
-        expect(res.code).toBe(0);
-        return res;
-      });
 
-      then('the patch lands in the tree with the edit, and its note', () => {
-        expect(
-          fs.readFileSync(path.join(repo.dir, PATCH_REL), 'utf-8'),
-        ).toContain('reef patch: local fix');
-        const note = fs.readFileSync(path.join(repo.dir, NOTE_REL), 'utf-8');
-        expect(note).toContain(`- why: ${WHY}`);
-        expect(note).toContain(`- upstream: ${UPSTREAM}`);
-      });
+        then('the patch lands in the tree with the edit, and its note', () => {
+          expect(
+            fs.readFileSync(path.join(repo.dir, PATCH_REL), 'utf-8'),
+          ).toContain('reef patch: local fix');
+          const note = fs.readFileSync(path.join(repo.dir, NOTE_REL), 'utf-8');
+          expect(note).toContain(`- why: ${WHY}`);
+          expect(note).toContain(`- upstream: ${UPSTREAM}`);
+        });
 
-      then('the edit dir is removed', () => {
-        expect(fs.existsSync(path.join(repo.dir, EDIT_DIR_REL))).toBe(false);
-      });
+        then('the edit dir is removed', () => {
+          expect(fs.existsSync(path.join(repo.dir, EDIT_DIR_REL))).toBe(false);
+        });
 
-      then('the begin and seal renders match snapshot', () => {
-        expect(asStableOutput({ stdout: opened.stdout, dir: repo.dir })).toMatchSnapshot();
-        expect(asStableOutput({ stdout: sealed.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
-    });
+        then('the begin and seal renders match snapshot', () => {
+          expect(
+            asStableOutput({ stdout: opened.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+          expect(
+            asStableOutput({ stdout: sealed.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        });
+      },
+    );
 
     when('[t1] the crew reruns the same commit after the seal', () => {
       const rerun = useThen('the rerun exits 0', async () => {
@@ -384,11 +435,15 @@ describe('git.package.patch (acceptance)', () => {
       });
 
       then('it is a no-op: already sealed, naught changed', () => {
-        expect(rerun.stdout).toContain('already sealed with this note; naught changed');
+        expect(rerun.stdout).toContain(
+          'already sealed with this note; naught changed',
+        );
         expect(
           fs.readFileSync(path.join(repo.dir, PATCH_REL), 'utf-8'),
         ).toContain('reef patch: local fix');
-        expect(asStableOutput({ stdout: rerun.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asStableOutput({ stdout: rerun.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -411,62 +466,79 @@ describe('git.package.patch (acceptance)', () => {
         return res;
       });
 
-      then('it names the inside-tree rule on both streams, and opens naught', () => {
-        expect(refused.stdout).toContain(
-          '✋ ConstraintError: --edit-dir must sit inside the tree',
-        );
-        expect(refused.stderr).toContain('--edit-dir must sit inside the tree');
-        expect(
-          fs.existsSync(path.join(repo.dir, '..', 'reef-outside')),
-        ).toBe(false);
-        expect(asStableOutput({ stdout: refused.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
+      then(
+        'it names the inside-tree rule on both streams, and opens naught',
+        () => {
+          expect(refused.stdout).toContain(
+            '✋ ConstraintError: --edit-dir must sit inside the tree',
+          );
+          expect(refused.stderr).toContain(
+            '--edit-dir must sit inside the tree',
+          );
+          expect(fs.existsSync(path.join(repo.dir, '..', 'reef-outside'))).toBe(
+            false,
+          );
+          expect(
+            asStableOutput({ stdout: refused.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        },
+      );
     });
 
-    when('[t3] a rebase drops the lockfile record, and the same commit reruns', () => {
-      const rerun = useThen('it is refused, exit 2', async () => {
-        const lockPath = path.join(repo.dir, 'pnpm-lock.yaml');
-        const lockBefore = fs.readFileSync(lockPath, 'utf-8');
-        fs.writeFileSync(
-          lockPath,
-          lockBefore
-            .split('\n')
-            .filter((line) => !line.includes(`path: ${PATCH_REL}`))
-            .join('\n'),
-        );
-        const res = runViaRhachet({
-          dir: repo.dir,
-          args: [
-            'set',
-            '--package',
-            'is-number',
-            '--why',
-            WHY,
-            '--upstream',
-            UPSTREAM,
-            '--mode',
-            'apply',
-          ],
-          pnpmBinDir: tools.binDir,
+    when(
+      '[t3] a rebase drops the lockfile record, and the same commit reruns',
+      () => {
+        const rerun = useThen('it is refused, exit 2', async () => {
+          const lockPath = path.join(repo.dir, 'pnpm-lock.yaml');
+          const lockBefore = fs.readFileSync(lockPath, 'utf-8');
+          fs.writeFileSync(
+            lockPath,
+            lockBefore
+              .split('\n')
+              .filter((line) => !line.includes(`path: ${PATCH_REL}`))
+              .join('\n'),
+          );
+          const res = runViaRhachet({
+            dir: repo.dir,
+            args: [
+              'set',
+              '--package',
+              'is-number',
+              '--why',
+              WHY,
+              '--upstream',
+              UPSTREAM,
+              '--mode',
+              'apply',
+            ],
+            pnpmBinDir: tools.binDir,
+          });
+          fs.writeFileSync(lockPath, lockBefore);
+          expect(res.code).toBe(2);
+          return res;
         });
-        fs.writeFileSync(lockPath, lockBefore);
-        expect(res.code).toBe(2);
-        return res;
-      });
 
-      then('it names the lost record and pnpm install, never "already sealed"', () => {
-        expect(rerun.stdout).toContain('the lockfile record is absent');
-        expect(rerun.stdout).toContain('run pnpm install');
-        expect(rerun.stdout).not.toContain('already sealed');
-        expect(rerun.stderr).toContain('the lockfile record is absent');
-        expect(asStableOutput({ stdout: rerun.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
-    });
+        then(
+          'it names the lost record and pnpm install, never "already sealed"',
+          () => {
+            expect(rerun.stdout).toContain('the lockfile record is absent');
+            expect(rerun.stdout).toContain('run pnpm install');
+            expect(rerun.stdout).not.toContain('already sealed');
+            expect(rerun.stderr).toContain('the lockfile record is absent');
+            expect(
+              asStableOutput({ stdout: rerun.stdout, dir: repo.dir }),
+            ).toMatchSnapshot();
+          },
+        );
+      },
+    );
   });
 
   given('[case3] a linked repo whose is-number pnpm never installed', () => {
     const tools = useBeforeAll(async () => ({ binDir: genPnpmToolsBinDir() }));
-    const repo = useBeforeAll(async () => genPatchRepo({ slug: 'gpp-linked-uninstalled' }));
+    const repo = useBeforeAll(async () =>
+      genPatchRepo({ slug: 'gpp-linked-uninstalled' }),
+    );
 
     when('[t0] the crew opens an edit dir in apply mode', () => {
       const res = useBeforeAll(async () =>
@@ -477,23 +549,33 @@ describe('git.package.patch (acceptance)', () => {
         }),
       );
 
-      then('pnpm fails under the verb: a malfunction, exit 1, on both streams', () => {
-        expect(res.code).toBe(1);
-        expect(res.stdout).toContain('💥 MalfunctionError: pnpm patch failed');
-        expect(res.stderr).toContain('💥 MalfunctionError: pnpm patch failed');
-      });
-
-      then('the malfunction render, on both streams as rhachet hands it back, matches snapshot', () => {
-        // pnpm's own detail varies by pnpm version and host; mask it, as the integration suite does
-        const asMaskedDetail = (text: string): string =>
-          asStableOutput({ stdout: text, dir: repo.dir }).replace(
-            /(└─ detail\n)[\s\S]*?(\n\n|$)/,
-            '$1      <pnpm detail>\n$2',
+      then(
+        'pnpm fails under the verb: a malfunction, exit 1, on both streams',
+        () => {
+          expect(res.code).toBe(1);
+          expect(res.stdout).toContain(
+            '💥 MalfunctionError: pnpm patch failed',
           );
-        expect(res.stdout).toContain('└─ detail');
-        expect(asMaskedDetail(res.stdout)).toMatchSnapshot();
-        expect(asMaskedDetail(res.stderr)).toMatchSnapshot();
-      });
+          expect(res.stderr).toContain(
+            '💥 MalfunctionError: pnpm patch failed',
+          );
+        },
+      );
+
+      then(
+        'the malfunction render, on both streams as rhachet hands it back, matches snapshot',
+        () => {
+          // pnpm's own detail varies by pnpm version and host; mask it, as the integration suite does
+          const asMaskedDetail = (text: string): string =>
+            asStableOutput({ stdout: text, dir: repo.dir }).replace(
+              /(└─ detail\n)[\s\S]*?(\n\n|$)/,
+              '$1      <pnpm detail>\n$2',
+            );
+          expect(res.stdout).toContain('└─ detail');
+          expect(asMaskedDetail(res.stdout)).toMatchSnapshot();
+          expect(asMaskedDetail(res.stderr)).toMatchSnapshot();
+        },
+      );
     });
   });
 });
