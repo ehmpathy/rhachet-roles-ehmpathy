@@ -1,7 +1,7 @@
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { given, then, useThen, when } from 'test-fns';
+import { getError, given, then, useThen, when } from 'test-fns';
 
 import { genWatchSkillCopy } from './__test_utils__/genWatchSkillCopy';
 import {
@@ -234,7 +234,7 @@ describe('git.pull.watch lifecycle', () => {
     });
   });
 
-  given('[case5] a second version on the box gets its own daemon', () => {
+  given('[case5] a second, newer version on the box takes over (#1563)', () => {
     const scene = genWatchTestScene({
       slug: 'watch-case5',
       repos: ['surf-demo'],
@@ -278,28 +278,37 @@ describe('git.pull.watch lifecycle', () => {
         expect(result.second.daemon.key).toMatch(/^9\.9\.9\+[0-9a-f]{8}$/);
         expect(result.first.daemon.key).not.toEqual(result.second.daemon.key);
       });
-      then('one daemon runs per key', () => {
-        expect(
-          getAllWatchDaemonPids({
-            home: scene.home,
-            key: result.first.daemon.key,
-          }),
-        ).toHaveLength(1);
-        expect(
-          getAllWatchDaemonPids({
-            home: scene.home,
-            key: result.second.daemon.key,
-          }),
-        ).toHaveLength(1);
+    });
+
+    when('[t1] the newer daemon ticks', () => {
+      const result = useThen('the takeover lands', async () => {
+        await waitForWatch({
+          label: 'the older daemon retires',
+          check: () => getAllWatchDaemonPids({ home: scene.home }).length === 1,
+          scene,
+        });
+        const keyNewer = fs
+          .readdirSync(scene.getStateRoot())
+          .filter((name) => name.startsWith('v=9.9.9+'))
+          .map((name) => name.slice('v='.length))[0]!;
+        return {
+          keyNewer,
+          pids: getAllWatchDaemonPids({ home: scene.home }),
+          newer: getAllWatchDaemonPids({ home: scene.home, key: keyNewer }),
+          keys: scene
+            .getAllWatchRecords()
+            .map((found) => `${found.record.pr}:${found.key}`)
+            .sort(),
+        };
       });
-      then('each watch sits under its own key only', () => {
-        const keys = scene
-          .getAllWatchRecords()
-          .map((found) => `${found.record.pr}:${found.key}`)
-          .sort();
-        expect(keys).toEqual([
-          `1220:${result.first.daemon.key}`,
-          `1221:${result.second.daemon.key}`,
+      then('one daemon runs on the box: the newer one', () => {
+        expect(result.pids).toHaveLength(1);
+        expect(result.newer).toEqual(result.pids);
+      });
+      then('both watches sit under the newer key only', () => {
+        expect(result.keys).toEqual([
+          `1220:${result.keyNewer}`,
+          `1221:${result.keyNewer}`,
         ]);
       });
     });
@@ -1898,5 +1907,68 @@ describe('git.pull.watch lifecycle', () => {
         });
       },
     );
+  });
+
+  given('[case21] the scene waits for ticks of a daemon that is gone', () => {
+    /**
+     * .what = the scene's tick wait, against a daemon that crashed and one it stopped
+     * .why  = an absence claim ("no second alert") passes only once ticks pass;
+     *         a crashed daemon ticks no more, so the wait must fail, never pass empty
+     */
+    const scene = genWatchTestScene({
+      slug: 'watch-case21',
+      repos: ['surf-demo'],
+      store: {},
+    });
+    scene.setStore((store) => {
+      store.clones[scene.roots['surf-demo']!] = [
+        { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
+      ];
+    });
+    setPrOpen({ scene, pr: '1220' });
+    afterAll(() => scene.stopAllDaemons());
+
+    // spawn a primed daemon for #1220
+    const setWatchPrimed = async (): Promise<void> => {
+      scene.runSkill({
+        verb: 'set',
+        args: ['--which', '1220', '--mode', 'apply'],
+        root: scene.roots['surf-demo']!,
+        serial: SERIAL_A,
+      });
+      await scene.waitForPrimed();
+    };
+
+    when('[t0] the daemon dies by a hand other than the scene', () => {
+      const result = useThen('the wait runs', async () => {
+        await setWatchPrimed();
+        const [pid] = getAllWatchDaemonPids({ home: scene.home });
+        process.kill(-pid!, 'SIGKILL');
+        await waitForWatch({
+          label: 'daemon dead',
+          check: () => !isPidAlive(pid!),
+        });
+        return {
+          error: await getError(scene.waitForDaemonTicks({ ticks: 1 })),
+        };
+      });
+      then('the wait fails loud, never passes with no tick seen', () => {
+        expect(result.error.message).toContain(
+          'a watch daemon died mid-test; no tick can pass',
+        );
+      });
+    });
+
+    when('[t1] the scene stops the daemon on purpose', () => {
+      const result = useThen('the wait runs', async () => {
+        await setWatchPrimed();
+        scene.stopAllDaemons();
+        await scene.waitForDaemonTicks({ ticks: 1 });
+        return { waited: true };
+      });
+      then('the stopped key is skipped, and the wait resolves', () => {
+        expect(result.waited).toEqual(true);
+      });
+    });
   });
 });
