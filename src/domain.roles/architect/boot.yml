@@ -26,8 +26,7 @@ always:
       - briefs/practices/domain.operations/rule.require.fewer-paths-via-idempotency.md
 
       # ubiquitous language
-      - briefs/ubiqlang.ambiguous-from-overload.md
-      - briefs/practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md
+      - briefs/practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md
 
       # prose overlay — simplified technical english (asd-ste100, telegraphic)
       - briefs/practices/lang.prose/define.wick-dense.md
@@ -77,13 +76,19 @@ always:
       # privacy — the forbid pole; its require twin is ref
       - briefs/practices/domain.privacy/rule.forbid.pii-egress.md
 
+      # contracts — an always rule: it must be in view at the moment a fact is about to cross a boundary
+      - briefs/practices/domain.contracts/rule.always.ask-whether-before-who.md
+
     ref:
+      # the index of every practice read on demand (each listed brief sits under not, below)
+      - briefs/practices/.readme.md
+
       # repo structure — the require twins of the say forbids
       - briefs/practices/repo.structure/rule.require.most-common-denominator.md
       - briefs/practices/repo.structure/rule.require.directory.by-primary-noun.md
 
       # ubiquitous language — the prefer twin of the say avoid
-      - briefs/practices/ubiqlang/rule.prefer.symmetric-term-pairs.md
+      - briefs/practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md
 
       # constraints — the require twins, the ladder, the howto, the why (loaded on demand)
       - briefs/practices/domain.constraints/rule.require.invariant-before-operation.md
@@ -154,3 +159,59 @@ always:
       - briefs/practices/domain.events/catalog.of=pattern.event.facet=*
       - briefs/practices/domain.constraints/howto.itemize-constraints.template=*
       - briefs/practices/domain.constraints/catalog.of=tactic.constraint.kind=*
+
+      # practices read on demand: each listed in briefs/practices/.readme.md (ref, above);
+      # a demo beside its rule as <rule>.demo=*. the one say of domain.contracts stays out of these globs
+      - briefs/practices/domain.contracts/philosophy.*
+      - briefs/practices/domain.contracts/define.*
+      - briefs/practices/domain.contracts/howto.*
+      - briefs/practices/domain.contracts/inventory.*
+      - briefs/practices/domain.contracts/rule.forbid.*
+      - briefs/practices/domain.contracts/rule.require.*
+      - briefs/practices/domain.contracts/*.demo=*
+      - briefs/practices/domain.objects/**
+      # domain.language: the symmetric pair (rule.avoid, rule.prefer) boots above; all else on demand
+      - briefs/practices/domain.language/terms/**
+      - briefs/practices/domain.language/names/kind=contract/**
+      - briefs/practices/domain.language/names/kind=construct/**
+      - briefs/practices/domain.language/names/kind=_/howto.*
+      - briefs/practices/domain.language/names/kind=_/rule.always.*
+      - briefs/practices/domain.language/names/kind=_/rule.forbid.*
+      - briefs/practices/domain.language/names/kind=_/rule.require.*
+      - briefs/practices/domain.operations/catalog.of=decomposition-rules.md
+      - briefs/practices/domain.operations/howto.lint-the-operation-graph.md
+      - briefs/practices/domain.operations/rule.forbid.public-steps-of-a-fact.md
+      - briefs/practices/domain.operations/rule.require.one-home-per-computation.md
+      - briefs/practices/domain.operations/rule.require.sense-and-record-at-the-source.md
+      - briefs/practices/domain.constraints/rule.forbid.contracts-with-unstated-entitlements.md
+      - briefs/practices/domain.constraints/rule.require.contracts-state-what-each-party-receives.md
+      - briefs/practices/domain.constraints/rule.require.enforcers-cite-both-polarities.md
+      - briefs/practices/domain.discovery/lesson.a-type-swap-is-not-a-dimension-walk.md
+      - briefs/practices/domain.discovery/rule.forbid.binaries-before-the-dimension-is-walked.md
+      - briefs/practices/domain.discovery/rule.forbid.classifications-without-a-discriminator.md
+      - briefs/practices/domain.discovery/rule.forbid.verdicts-applied-past-their-dimension.md
+      - briefs/practices/domain.discovery/rule.require.classifications-name-their-discriminator.md
+      - briefs/practices/domain.discovery/rule.require.classifications-name-their-discriminator.demo=*
+      - briefs/practices/domain.discovery/rule.require.dimensions-walked-before-a-type-is-chosen.md
+      - briefs/practices/repo.structure/howto.cluster-subdomains-for-progressive-disclosure.md
+      - briefs/practices/repo.structure/rule.forbid.domain-objects-grouped-by-storage.md
+      - briefs/practices/repo.structure/rule.forbid.flat-interwoven-subdomains.md
+      - briefs/practices/repo.structure/rule.require.subdomains-clustered-by-primary-noun.md
+
+  skills:
+    ref:
+      # the op-graph lint: `rhx domain.operations.lint`
+      - skills/domain.operations/domain.operations.lint.sh
+
+      # the architect rubrics, all at once: `rhx review.by --role architect`
+      - skills/review/review.by.sh
+
+    # never a skill to boot: the lint's node file (its .sh execs it), test files the build drops,
+    # and the rubrics and their output lib, which review.by fans out to
+    not:
+      - skills/domain.operations/domain.operations.lint.js
+      - skills/**/.test/**
+      - skills/**/*.test.ts
+      - skills/**/__snapshots__/**
+      - skills/review/output.sh
+      - skills/review/review.rubric=*

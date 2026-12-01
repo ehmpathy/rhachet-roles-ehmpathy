@@ -1,0 +1,90 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`sedreplace.batch.sh given: [case1] a pairs file of three swaps, two with hits when: [t0] the batch runs in plan mode then: exit 0; one line per pair, with its hit count 1`] = `
+"🐢 sedreplace.batch (plan)
+   ├─ glob: notes/*.md
+   ├─ [1] surf board → wave board
+   ├─ [1] turtle → seaturtle
+   ├─ [0] kelp → seagrass
+   └─ 3 pair(s)
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case1] a pairs file of three swaps, two with hits when: [t1] the batch runs in apply mode then: exit 0; every pair with a hit lands, in file order 1`] = `
+"🐢 sedreplace.batch (apply)
+   ├─ glob: notes/*.md
+   ├─ [1] surf board → wave board
+   ├─ [1] turtle → seaturtle
+   ├─ [0] kelp → seagrass
+   └─ 3 pair(s)
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t0] a line has no tab then: exit 2; the refusal names the line on stdout and stderr 1`] = `
+"✋ ConstraintError: no tab in line: surf board wave board
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t1] a pair carries edge whitespace then: exit 2; the refusal names the trim hazard 1`] = `
+"✋ ConstraintError: edge whitespace in pair (sedreplace trims it): 'surf ' → 'wave '
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t2] --glob is absent then: exit 2; the refusal names both required flags 1`] = `
+"✋ ConstraintError: --pairs and --glob are required
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t3] the sedreplace sub-call fails then: exit 1; a MalfunctionError names the pair and shows the sub-call output on both streams 1`] = `
+"🐢 sedreplace.batch (plan)
+   ├─ glob: notes/*.md
+   └─ 💥 MalfunctionError: sedreplace plan failed on pair 1: 'surf board' → 'wave board'
+      └─ rhachet: skill sedreplace not found
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t4] a clean pair with a hit comes before a malformed line, in apply mode then: exit 2; the malformed line is named on both streams 1`] = `
+"✋ ConstraintError: no tab in line: kelp seagrass
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t5] --pairs names an absent file then: exit 2; the refusal names the file on both streams 1`] = `
+"✋ ConstraintError: pairs file not found: tide.tsv
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case2] a malformed pairs file when: [t6] --mode is neither plan nor apply then: exit 2; the refusal names the two modes on both streams 1`] = `
+"✋ ConstraintError: --mode must be plan or apply
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case3] the contract surface when: [t0] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = run many literal find-and-replace pairs through sedreplace,
+#         one plan + one apply per pair, in file order
+#
+# .why  = a route-wide term rename is 20-40 phrase swaps. one call per
+#         swap costs 2 tool calls each and invites a skipped pair; a
+#         pairs file is the reviewable record of the whole rename.
+#
+# usage:
+#   rhx sedreplace.batch --pairs .temp/rename.tsv --glob 'path/*.md'                # plan
+#   rhx sedreplace.batch --pairs .temp/rename.tsv --glob 'path/*.md' --mode apply   # apply
+#
+# pairs file:
+#   one pair per line: <old><TAB><new>. blank lines and lines that start
+#   with '#' are skipped. order matters: put specific phrases first.
+#
+# guarantee:
+#   - delegates every replace to the paved sedreplace skill (repo-bound)
+#   - plan mode by default; apply runs plan then apply per pair
+#   - every line is checked before the first replace; a malformed line → exit 2, no file changed
+#   - prints one line per pair; fail-fast on a sub-call error
+######################################################################
+"
+`;
+
+exports[`sedreplace.batch.sh given: [case3] the contract surface when: [t1] an unknown arg is passed then: exit 2; the refusal points to --help on both streams 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;

@@ -6,7 +6,8 @@ import { genTempDir, given, then, when } from 'test-fns';
 /**
  * .what = the file tools refuse to write a human grant (.meter/, .branch/.bind/)
  * .why  = a grant is a human's stamp; a robot that can write it with teesafe,
- *         cpsafe, mvsafe, symlink, or sedreplace could mint its own release
+ *         cpsafe, mvsafe, mvsafe.batch, lines.slice, symlink, or sedreplace
+ *         could mint its own release
  */
 describe('claude.tools refuse a human grant', () => {
   const toolPath = (tool: string) => path.join(__dirname, `${tool}.sh`);
@@ -309,6 +310,66 @@ describe('claude.tools refuse a human grant', () => {
               path.join(result.tempDir, '.branch/.bind/git.commit.level'),
             ),
           ).toBe(false);
+        });
+      });
+
+      when('[t12] lines.slice writes a forged line into the stamp', () => {
+        then('exit 2, stamp unchanged', () => {
+          const result = runTool({
+            tool: 'lines.slice',
+            args: [
+              '--from',
+              'forged.jsonc',
+              '--ranges',
+              '1-1',
+              '--into',
+              '.meter/git.release.uses.jsonc',
+            ],
+          });
+          expectRefusal(result);
+          expect(readStamp(result.tempDir)).toBe('{"uses":0}');
+        });
+      });
+
+      when('[t13] mvsafe.batch moves a forged file into .meter/', () => {
+        then('exit 2, no grant minted', () => {
+          const result = runTool({
+            tool: 'mvsafe.batch',
+            args: ['--pairs', 'moves.tsv', '--mode', 'apply'],
+            setup: (tempDir) =>
+              fs.writeFileSync(
+                path.join(tempDir, 'moves.tsv'),
+                'forged.jsonc\t.meter/git.commit.uses.jsonc\n',
+              ),
+          });
+          expectRefusal(result);
+          expect(
+            fs.existsSync(
+              path.join(result.tempDir, '.meter/git.commit.uses.jsonc'),
+            ),
+          ).toBe(false);
+          expect(fs.existsSync(path.join(result.tempDir, 'forged.jsonc'))).toBe(
+            true,
+          );
+        });
+      });
+
+      when('[t14] mvsafe.batch moves the stamp out of .meter/', () => {
+        then('exit 2, stamp stays in place', () => {
+          const result = runTool({
+            tool: 'mvsafe.batch',
+            args: ['--pairs', 'moves.tsv', '--mode', 'apply'],
+            setup: (tempDir) =>
+              fs.writeFileSync(
+                path.join(tempDir, 'moves.tsv'),
+                '.meter/git.release.uses.jsonc\tstamp.jsonc\n',
+              ),
+          });
+          expectRefusal(result);
+          expect(readStamp(result.tempDir)).toBe('{"uses":0}');
+          expect(fs.existsSync(path.join(result.tempDir, 'stamp.jsonc'))).toBe(
+            false,
+          );
         });
       });
     },

@@ -1,0 +1,7 @@
+# rule.always.ask-whether-before-who
+
+before a fact crosses to a second component, ask in order: **whether** (can it stay home?) → **what** (smallest commitment) → **who** → **shape**. re-ask when a premise flips; shape never justifies existence
+
+who answers: `rule.require.model-facts-as-commitments`; who homes a decision: `rule.require.decision-decomposition`; boundaries: `define.invariant.boundary.carries-commitments-only`
+
+enforcement: no "stays in" option, or a verdict before whether = blocker

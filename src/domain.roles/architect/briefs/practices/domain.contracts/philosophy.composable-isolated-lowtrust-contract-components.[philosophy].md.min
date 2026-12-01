@@ -1,0 +1,14 @@
+# philosophy.composable-isolated-lowtrust-contract-components
+
+every unit (function, file, subdomain, service, repo) is a composable, isolated, low-trust contract component, defined by what it keeps inside.
+
+**maximum hermetization. minimum contract surface.** a concept leaves its component only when PROVABLY UNAVOIDABLE: "without exactly this, the consumer cannot ___, and no smaller fact would do." no proof → stays in. default closed. hardest at inter-repo contracts (backcompat pain until the last caller is gone).
+
+ask WHETHER a fact should cross before WHO owns it; offer "stays in" before any home. "it is about the surfer" is not a proof.
+
+leaks: OUT = producer mechanics in the contract (`getAllBuoyGapHours`) · IN = a consumer's algorithm built by the producer (`except: { surfer }`).
+across: read = ask the source when you need it, for the smallest fact · write = ask the owner through its domain-operation endpoint, never into a peer's storage · copy = intra-org, only a read-only, event-fed copy of the fields a peer acts on, never decided from.
+
+root facts cross; derived flags (`is$Xyz`) never: `define.invariant.boundary.carries-root-facts`. bounds: a pii fact crosses as the owner's concept; the owner's materialized entity is its record.
+
+full + demos: the `[philosophy].md` peer, `inventory.of=demo.contract-surface._.md`

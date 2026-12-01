@@ -4,10 +4,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 teesafe
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -16,10 +16,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 cpsafe
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -28,10 +28,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 mvsafe
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -40,10 +40,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 symlink
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -52,10 +52,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 symlink
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -64,10 +64,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 sedreplace
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -76,10 +76,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 sedreplace
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -88,10 +88,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 mvsafe
-   └─ ✋ ConstraintError: .meter/forged-dir holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/forged-dir lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.commit.uses get
 "
 `;
@@ -100,10 +100,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 mvsafe
-   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.release.uses get
 "
 `;
@@ -112,10 +112,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 mvsafe
-   └─ ✋ ConstraintError: .meter holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.commit.uses get
 "
 `;
@@ -124,10 +124,10 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 cpsafe
-   └─ ✋ ConstraintError: .meter/a.jsonc holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .meter/a.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.commit.uses get
 "
 `;
@@ -136,11 +136,47 @@ exports[`claude.tools refuse a human grant given: [case1] a spent release stamp 
 "🐢 bummer dude...
 
 🐚 teesafe
-   └─ ✋ ConstraintError: .branch/.bind/git.commit.level holds a human's grant; no file tool may write it
+   └─ ✋ ConstraintError: .branch/.bind/git.commit.level lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
 
 🥥 did you know?
-   ├─ only a human grants it, at a terminal; read it instead
+   ├─ only a human writes a grant, at a terminal; a robot may read one
    └─ rhx git.commit.bind get
+"
+`;
+
+exports[`claude.tools refuse a human grant given: [case1] a spent release stamp at .meter/git.release.uses.jsonc when: [t12] lines.slice writes a forged line into the stamp then: exit 2, stamp unchanged 1`] = `
+"🐢 bummer dude...
+
+🐚 lines.slice
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
+
+🥥 did you know?
+   ├─ only a human writes a grant, at a terminal; a robot may read one
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`claude.tools refuse a human grant given: [case1] a spent release stamp at .meter/git.release.uses.jsonc when: [t13] mvsafe.batch moves a forged file into .meter/ then: exit 2, no grant minted 1`] = `
+"🐢 bummer dude...
+
+🐚 mvsafe.batch
+   └─ ✋ ConstraintError: .meter/git.commit.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
+
+🥥 did you know?
+   ├─ only a human writes a grant, at a terminal; a robot may read one
+   └─ rhx git.commit.uses get
+"
+`;
+
+exports[`claude.tools refuse a human grant given: [case1] a spent release stamp at .meter/git.release.uses.jsonc when: [t14] mvsafe.batch moves the stamp out of .meter/ then: exit 2, stamp stays in place 1`] = `
+"🐢 bummer dude...
+
+🐚 mvsafe.batch
+   └─ ✋ ConstraintError: .meter/git.release.uses.jsonc lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there
+
+🥥 did you know?
+   ├─ only a human writes a grant, at a terminal; a robot may read one
+   └─ rhx git.release.uses get
 "
 `;
 

@@ -4,3 +4,5 @@ why:
 - clear: shows arguments purpose
 - flexible: reorder without contract break
 - great for: refactors, deprecations, renames
+
+see also: rule.require.purpose-named-inputs — key each input by its purpose (of, by, in, except)

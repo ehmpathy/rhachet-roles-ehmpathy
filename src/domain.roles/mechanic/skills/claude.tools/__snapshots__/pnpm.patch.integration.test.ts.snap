@@ -1,0 +1,89 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`pnpm.patch.sh given: [case1] an installed package when: [t0] a patch is begun then: exit 0; stdout names the edit dir 1`] = `
+"🐢 patch open
+   ├─ pkg: surfwax@1.0.0
+   ├─ from: node_modules/.pnpm/surfwax@1.0.0/node_modules/surfwax
+   └─ edit: .temp/pnpm.patch/surfwax+1.0.0/edit
+"
+`;
+
+exports[`pnpm.patch.sh given: [case1] an installed package when: [t1] a patch is begun, edited, and committed then: exit 0; stdout names the patch file 1`] = `
+"🐢 patch committed
+   ├─ pkg: surfwax@1.0.0
+   ├─ file: patches/surfwax@1.0.0.patch
+   └─ registered: package.json pnpm.patchedDependencies
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t0] a patch is begun twice then: exit 2; the refusal names the commit fix on both streams 1`] = `
+"✋ ConstraintError: a patch is already open at .temp/pnpm.patch/surfwax+1.0.0
+   └─ commit it: rhx pnpm.patch commit --pkg surfwax@1.0.0
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t1] a patch is committed with no edit then: exit 2; the refusal says the edit dir has no change 1`] = `
+"✋ ConstraintError: the edit dir has no change
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t2] begin names a version that is not installed then: exit 2; the refusal names the mismatch and how to see what is 1`] = `
+"✋ ConstraintError: node_modules/surfwax does not point at surfwax@2.0.0
+   └─ see what is: pnpm why surfwax
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t3] commit runs with no open patch then: exit 2; the refusal names the begin fix 1`] = `
+"✋ ConstraintError: no open patch at .temp/pnpm.patch/surfwax+1.0.0
+   └─ open one: rhx pnpm.patch begin --pkg surfwax@1.0.0
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t4] no verb is given then: exit 2; the refusal shows an example call 1`] = `
+"✋ ConstraintError: need a verb (begin|commit) and --pkg <name@version>
+   └─ e.g. rhx pnpm.patch begin --pkg rhachet@1.54.1
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t5] commit runs and pnpm install fails then: the patch file stays, ready for the rerun 1`] = `
+"ERR_PNPM_FETCH registry unreachable
+💥 MalfunctionError: pnpm install failed; the patch is written and registered, not yet applied
+   ├─ file: patches/surfwax@1.0.0.patch
+   └─ fix the install error above, then rerun: pnpm install --no-frozen-lockfile
+"
+`;
+
+exports[`pnpm.patch.sh given: [case2] misuse when: [t6] the run sits outside a git repo then: exit 2; the refusal names the repo root it needs 1`] = `
+"✋ ConstraintError: run pnpm.patch inside a git repo; the patch dir sits under its root
+"
+`;
+
+exports[`pnpm.patch.sh given: [case3] the contract surface when: [t0] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = open and commit a pnpm patch of one dependency, with no tty
+#
+# .why  = the standard cure for a tool defect (patch → clamp → dispatch
+#         upstream) needs \`pnpm patch\`, which is unpaved and, where peer
+#         variants install one version twice, asks a tty which to copy.
+#         this builds the same patch file \`pnpm patch-commit\` writes:
+#         copy the installed package, edit the copy, diff it, register it.
+#
+# usage:
+#   rhx pnpm.patch begin  --pkg rhachet@1.54.1   # copy into .temp/pnpm.patch/
+#   rhx pnpm.patch commit --pkg rhachet@1.54.1   # write patches/, register, install
+#
+# guarantee:
+#   - edit dir = .temp/pnpm.patch/<pkg>/edit (the pristine copy sits beside it)
+#   - begin refuses if a patch is already open for <pkg>
+#   - commit writes patches/<pkg>.patch, sets package.json
+#     pnpm.patchedDependencies[<pkg>], runs pnpm install
+#   - commit refuses an empty diff
+#   - exit 0 = done, 1 = malfunction, 2 = bad input
+######################################################################
+"
+`;
+
+exports[`pnpm.patch.sh given: [case3] the contract surface when: [t1] an unknown arg is passed then: exit 2; the refusal points to --help on both streams 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;

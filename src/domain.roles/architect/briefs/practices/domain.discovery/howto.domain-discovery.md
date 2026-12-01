@@ -59,7 +59,7 @@ discover what the domain holds today; do not invent speculative objects for a fu
 - `rule.require.domain-discovery-for-term-proposals` — when discovery is required before a term proposal
 - `rule.require.persist-domain-term-evidence` — persist this discovery's evidence long-term
 - `rule.require.ubiqlang` — one canonical word per concept
-- `ubiqlang/rule.forbid.term.addition.ambiguous` / `.synonym` — vet a candidate term
+- `rule.forbid.overloaded-terms` / `rule.forbid.term.addition.synonym` — vet a candidate term
 - `rule.require.get-set-gen-verbs` (mechanic) — how a discovered dop is named
 - `rule.require.treestruct` (mechanic) — how a discovered dobj/dop is shaped
 - `philosophy.domain-as-a-garden.[philosophy]` — why discovered pieces compose over time

@@ -1,0 +1,100 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.commit.uses.await.sh given: [case1] the switch reads open (no global blocker) when: [t0] the await runs then: exit 0 after one read, with no shut report 1`] = `
+"🐢 switch open at <iso-time>
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case2] the switch reads shut, then a human lifts it when: [t0] the await polls once a second then: exit 0 once lifted; each shut read names the reason 1`] = `
+"💤 shut (commits blocked globally) at <clock>; next read in <n>s
+🐢 switch open at <iso-time>
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case3] the switch reads shut past the deadline when: [t0] the await runs then: exit 2; the refusal, the reason, and the meter path show on both streams 1`] = `
+"✋ ConstraintError: global commit switch still shut at the deadline <iso-time>
+   └─ why: commits blocked globally (~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.jsonc)
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case4] the contract surface when: [t0] --until is absent then: exit 2; the refusal names the fix on both streams 1`] = `
+"✋ ConstraintError: --until <iso utc time> is required
+   fix: rhx git.commit.uses.await --until <iso-time>
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case4] the contract surface when: [t1] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = wait until the global commit switch reads open, or a deadline passes
+#
+# .why  = a quota granted ahead of a scheduled switch open leaves a
+#         clone to poll \`git.commit.uses get\` by hand; this reads the
+#         meter on an interval so the clone runs it once, in the background
+#
+# usage:
+#   rhx git.commit.uses.await --until <iso-time>
+#   rhx git.commit.uses.await --until <iso-time> --every 120
+#
+# guarantee:
+#   - read-only: asks the commit gate's own reader, check_global_blocker; never grants or sets
+#   - exit 0 = the reader says the global switch is open
+#   - exit 1 = the reader broke; never mistaken for a shut switch
+#   - exit 2 = the deadline passed while the switch stayed shut (a damaged
+#     meter file reads as shut, as the gate reads it), or bad input
+######################################################################
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case4] the contract surface when: [t2] an unknown arg is passed then: exit 2; the refusal names the arg on both streams 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case4] the contract surface when: [t3] --until does not parse as a time then: exit 2; a ConstraintError names the format on both streams 1`] = `
+"✋ ConstraintError: --until must be an iso utc time, got 'low-tide'
+
+🥥 did you know?
+   ├─ --until takes an iso utc time that ends in Z
+   └─ rhx git.commit.uses.await --until <YYYY-MM-DDTHH:MM:SSZ>
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case5] --every is not a whole count of seconds when: [t0] the await runs with --every soon then: exit 2; a ConstraintError names the format on both streams 1`] = `
+"✋ ConstraintError: --every must be a whole count of seconds, 1 or more, got 'soon'
+
+🥥 did you know?
+   ├─ --every takes the seconds between reads, 1 or more
+   └─ rhx git.commit.uses.await --until <YYYY-MM-DDTHH:MM:SSZ> --every 120
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case5] --every is not a whole count of seconds when: [t1] the await runs with --every 0 then: exit 2; a zero interval is refused before any read, so no busy loop 1`] = `
+"✋ ConstraintError: --every must be a whole count of seconds, 1 or more, got '0'
+
+🥥 did you know?
+   ├─ --every takes the seconds between reads, 1 or more
+   └─ rhx git.commit.uses.await --until <YYYY-MM-DDTHH:MM:SSZ> --every 120
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case6] the global meter file is damaged when: [t0] the await runs past the deadline then: exit 2; a damaged file reads as shut, as the commit gate reads it, never as open 1`] = `
+"✋ ConstraintError: global commit switch still shut at the deadline <iso-time>
+   └─ why: global blocker file corrupt (~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.jsonc)
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case7] --until in a form only gnu date reads when: [t0] the await runs with --until tomorrow then: exit 2; the one iso utc form is required on every platform 1`] = `
+"✋ ConstraintError: --until must be an iso utc time, got 'tomorrow'
+
+🥥 did you know?
+   ├─ --until takes an iso utc time that ends in Z
+   └─ rhx git.commit.uses.await --until <YYYY-MM-DDTHH:MM:SSZ>
+"
+`;
+
+exports[`git.commit.uses.await.sh given: [case8] a deadline nearer than one interval when: [t0] the await runs with --every 3600 and the deadline 2s away then: exit 2 at the deadline; each nap is cut to the time left, never the full interval 1`] = `
+"💤 shut (commits blocked globally) at <clock>; next read in <n>s
+✋ ConstraintError: global commit switch still shut at the deadline <iso-time>
+   └─ why: commits blocked globally (~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.jsonc)
+"
+`;

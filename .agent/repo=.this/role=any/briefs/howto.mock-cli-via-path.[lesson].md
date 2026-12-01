@@ -75,6 +75,7 @@ const result = spawnSync('bash', [scriptPath], {
 3. **chmod +x** - mock scripts must be executable
 4. **match command signatures** - check `$1`, `$2`, etc. to match the exact invocation pattern
 5. **return realistic output** - mock should emit output the real CLI would produce
+6. **drop `BASH_ENV`** - a host may set it to an rc file that defines a function of the same name (`npx`, `gh`); bash sources it in every non-interactive shell, and a function outranks any PATH fake. spawn with `Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'BASH_ENV'))`
 
 ## .when to use
 

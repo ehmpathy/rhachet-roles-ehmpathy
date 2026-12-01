@@ -1,0 +1,150 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`mvsafe.batch.sh given: [case1] a pairs file of two clean moves when: [t0] the batch runs in plan mode then: exit 0; each move is listed; comments and blanks are skipped 1`] = `
+"🐢 mvsafe.batch (plan)
+   ├─ pairs: 2
+   ├─ reef.md → ocean/reef.md
+   ├─ kelp.md → ocean/kelp.md
+   └─ plan only; rerun with --mode apply
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case1] a pairs file of two clean moves when: [t1] the batch runs in apply mode then: exit 0; every file moves into its new parent dir 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ moved 2 file(s)
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t0] one target is already present, in apply mode then: exit 2; the bad pair is named; the refusal shows on both streams 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ target present: ocean/kelp.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t1] one source is named in two pairs, in apply mode then: exit 2; the repeat is named on both streams; no file moves, not even the first pair 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ source named twice: reef.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t2] one pair moves a dir, another a file inside it then: exit 2; the nested pair is named on both streams; no file moves 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ a pair nests under the source reef: reef/kelp.md → lagoon/kelp.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t3] a target runs through a symlink that leads out of the repo then: exit 2; the resolved bound is named on both streams; no file moves 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 1
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ path resolves outside the repo: reef.md → exit/reef.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t4] one target sits under another target then: exit 2; the collision is named on both streams; no file moves, not even the first pair 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ a target sits under another target ocean: kelp.md → ocean/kelp.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t5] a target sits inside its own source then: exit 2; the self-nest is named on both streams; no file moves 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 1
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ a target sits inside its own source: reef → reef/deep/reef
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case2] a pairs file with one bad pair when: [t6] a target sits under a file that is already present then: exit 2; the file in the path is named on both streams; no file moves 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 1
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ a target sits under a file, not a dir, shore: reef.md → shore/reef.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case3] the contract surface when: [t0] --help is asked for then: exit 0; the header says what it does and how to call it 1`] = `
+"######################################################################
+# .what = move many files at once, from a tsv of \`from<TAB>to\` pairs
+#
+# .why  = a reorg of a brief tree moves dozens of files; one mvsafe
+#         call per file is slow and easy to half-finish. one plan shows
+#         every move and checks every pair before the first one moves
+#
+# usage:
+#   rhx mvsafe.batch --pairs moves.tsv                # plan (default)
+#   rhx mvsafe.batch --pairs moves.tsv --mode apply   # apply
+#
+# guarantee:
+#   - every path resolves inside the repo, never in .meter/ or .branch/.bind/
+#   - plan checks every pair first: source present, target absent, no path named
+#     twice or nested under another source, no target inside its own source,
+#     under another target, or under a file; any failure → exit 2, no file moved
+#   - apply creates each target's parent dir, then moves
+#   - blank lines and lines that start with \`#\` are skipped
+######################################################################
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case3] the contract surface when: [t1] an unknown arg is passed then: exit 2; the refusal names the arg on stdout and stderr 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case3] the contract surface when: [t2] --pairs names an absent file then: exit 2; the refusal names the fix 1`] = `
+"✋ ConstraintError: --pairs <tsv file> is required and must exist
+   fix: rhx mvsafe.batch --pairs moves.tsv
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case4] each guard that remains, one input per refusal when: [t0] --mode is neither plan nor apply then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: --mode must be plan or apply, got 'swell'
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case4] each guard that remains, one input per refusal when: [t1] the run sits outside a git repo then: exit 2; the refusal shows on both streams 1`] = `
+"✋ ConstraintError: run mvsafe.batch inside a git repo
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case4] each guard that remains, one input per refusal when: [t2] a line names a source and no target then: exit 2; the refusal shows on both streams 1`] = `
+"🐢 mvsafe.batch (plan)
+   ├─ pairs: 1
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ no target for: reef.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case4] each guard that remains, one input per refusal when: [t3] a path climbs out with a '..' segment then: exit 2; the refusal shows on both streams 1`] = `
+"🐢 mvsafe.batch (plan)
+   ├─ pairs: 1
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ path must be repo-relative, no '..': reef.md → ../reef.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case4] each guard that remains, one input per refusal when: [t4] two pairs name one target then: exit 2; the refusal shows on both streams 1`] = `
+"🐢 mvsafe.batch (plan)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 1 pair(s) refused; no file moved
+      └─ target named twice: ocean/shore.md
+"
+`;
+
+exports[`mvsafe.batch.sh given: [case5] a pairs file whose two pairs are both bad when: [t0] both targets are already present, in apply mode then: exit 2; each refusal is a branch of one summary, the last one closed 1`] = `
+"🐢 mvsafe.batch (apply)
+   ├─ pairs: 2
+   └─ ✋ ConstraintError: 2 pair(s) refused; no file moved
+      ├─ target present: ocean/reef.md
+      └─ target present: ocean/kelp.md
+"
+`;
