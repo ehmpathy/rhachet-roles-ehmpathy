@@ -557,6 +557,98 @@ describe('pretooluse.check-permissions.sh (acceptance)', () => {
     });
   });
 
+  given('[case21] a raw `pnpm install`, steered to the headless verb', () => {
+    const repo = useBeforeAll(async () => genHookRepo({ slug: 'cp-pnpm-install' }));
+
+    when('[t0] the bot runs `pnpm install`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm install' }),
+      );
+
+      then('it blocks, and names the verb as the paved alternative', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('─ paved alternatives for `pnpm install`\n');
+        expect(res.stderr).toContain('rhx git.package.install --mode apply');
+        expect(res.stderr).toContain('rhx git.package.install --mode apply --lock refresh');
+        // a fresh tree's first install is offered in one hop, not via a refusal
+        expect(res.stderr).toContain(
+          'rhx git.package.install --mode apply --lock refresh --store tree --birth',
+        );
+        expect(res.stderr).not.toContain('npm ci');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot runs the short head `pnpm i`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm i' }),
+      );
+
+      then('it blocks, and names the verb too', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('rhx git.package.install --mode apply');
+        expect(res.stderr).not.toContain('npm ci');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t2] the bot runs `npm install zod`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'npm install zod' }),
+      );
+
+      then('it blocks toward npm ci and set.package.install, never the pnpm verb', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('npm ci');
+        expect(res.stderr).toContain('set.package.install');
+        expect(res.stderr).not.toContain('git.package.install');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t3] the bot runs `pnpm add zod`', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm add zod' }),
+      );
+
+      then('it blocks toward set.package.install alone', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('set.package.install');
+        expect(res.stderr).not.toContain('npm ci');
+        expect(res.stderr).not.toContain('git.package.install');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+
+    when('[t4] the bot runs `pnpm install zod`, the add-package form of the head', () => {
+      const res = useThen('the hook runs', async () =>
+        invokeBash({ repo: repo.dir, command: 'pnpm install zod' }),
+      );
+
+      then('it blocks, and names set.package.install, the one verb that adds a package', () => {
+        expect(res.code).toBe(2);
+        expect(res.stderr).toContain('rhx set.package.install --package <name>');
+        expect(res.stderr).not.toContain('npm ci');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(res.stderr).toMatchSnapshot();
+      });
+    });
+  });
+
   given('[case7] a command whose only near words are weak fits', () => {
     const repo = useBeforeAll(async () => genHookRepo({ slug: 'cp-weak' }));
 
