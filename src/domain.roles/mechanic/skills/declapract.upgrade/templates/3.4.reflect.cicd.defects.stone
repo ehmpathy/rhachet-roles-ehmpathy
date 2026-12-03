@@ -17,3 +17,7 @@ for practice bugs, search declapract-typescript-ehmpathy via gh cli.
 ## emit
 
 emit `3.4.reflect.cicd.defects.yield.md` with classifications and citations.
+
+## markers
+
+the `3.4` guard also runs `rhx declapract.upgrade markers`. a refusal here means a repair re-left a marker after `3.0`: address it as `3.0` describes, then re-run the tests the fix touched before you pass.

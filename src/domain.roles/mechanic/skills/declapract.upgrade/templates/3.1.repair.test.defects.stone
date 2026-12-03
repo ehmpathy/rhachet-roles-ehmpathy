@@ -41,3 +41,7 @@ each defect entry should have:
 - how: what changed? (diff against origin/main)
 - why: root cause (why the change caused this defect)
 - fix: how it was fixed
+
+## markers
+
+a codemod re-run here can re-leave `@declapract:review` markers. `3.0` has passed, so no stone owns them now: the `3.4` guard refuses passage while any stands. after each re-run, check with `rhx declapract.upgrade markers`, address each new marker as `3.0` describes, and record it in this yield.

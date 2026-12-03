@@ -1,0 +1,15 @@
+slug: 'drive-route-review-markers'
+source: 'peer:human'
+status:
+  choice: 'blocked'
+  reason: '1.vision reviewed clean, awaiting human approval'
+updatedAt: '2026-12-02'
+why:
+  ask: 'hi, please drive'
+  purpose: 'land the declapract.upgrade route fix that refuses passage while @declapract:review markers stand'
+  benefit: 'upgrade prs stop shipping with unresolved review markers'
+what:
+  outcome: 'route fix-route-unresolved-review-markers driven to its final stone'
+how:
+  task: 'drive each stone: vision, execution, verification'
+  gate: 'rhx route.drive reports no next stone'
