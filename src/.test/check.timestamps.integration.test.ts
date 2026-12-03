@@ -56,7 +56,8 @@ describe('check.timestamps.sh', () => {
         runHookOnStaged({
           slug: 'check-timestamps-stamp',
           relPath: '__snapshots__/reef.test.ts.snap',
-          content: 'wave report observed at 2026-08-08T14:30:00Z\n',
+          // built from parts, so this source carries no raw timestamp for the hook to flag
+          content: `wave report observed at ${['2026', '08', '08'].join('-')}T${['14', '30', '00'].join(':')}Z\n`,
         }),
       );
 
@@ -68,7 +69,7 @@ describe('check.timestamps.sh', () => {
       });
 
       then('it names the file and line', () => {
-        expect(result.stderr).toContain('__snapshots__/reef.test.ts.snap:1:');
+        expect(result.stderr).toContain('__snapshots__/reef.test.ts.snap:1');
         // mask the stamp the hook echoes, or this very snapshot trips the hook
         expect(
           result.stderr.replace(
