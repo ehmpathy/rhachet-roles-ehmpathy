@@ -74,6 +74,40 @@ print_tree_item() {
   fi
 }
 
+# print a labeled list as a branch with one child per item
+# usage: print_tree_list label="added" is_last="false" -- "a.stone" "a.guard"
+print_tree_list() {
+  local label="" is_last=""
+  while [[ $# -gt 0 && "$1" != "--" ]]; do
+    local "$1"
+    shift
+  done
+  shift
+  local branch="├─"
+  local indent="   │  "
+  if [[ "$is_last" == "true" ]]; then
+    branch="└─"
+    indent="      "
+  fi
+  echo "   $branch $label"
+
+  # an empty list is read via $#, never as an array: bash < 4.4 treats an
+  # empty array as unbound under `set -u`
+  if [[ $# -eq 0 ]]; then
+    print_tree_leaf "(none)" "" "$indent" "true"
+    return
+  fi
+  local items=("$@")
+  local i item_is_last
+  for i in "${!items[@]}"; do
+    item_is_last="false"
+    if [[ "$i" -eq $((${#items[@]} - 1)) ]]; then
+      item_is_last="true"
+    fi
+    print_tree_leaf "${items[$i]}" "" "$indent" "$item_is_last"
+  done
+}
+
 # print coconut footer with message and optional dimmed bound info
 # usage: print_coconut "hang ten! we'll ride this in" "branch main <-> route .route/..." [dimmed]
 print_coconut() {
@@ -85,6 +119,17 @@ print_coconut() {
     # \033[2m = dim, \033[0m = reset
     echo -e "   └─ \033[2m$bound\033[0m"
   fi
+}
+
+# copy stdin to both stdout and stderr
+# .note = writes to fd 2 directly; `tee /dev/stderr` fails when stderr
+#         is a socket (ENXIO), which would turn a refusal into a malfunction
+# usage: { ...; } | print_to_both_streams
+print_to_both_streams() {
+  local content
+  content="$(cat)"
+  printf '%s\n' "$content"
+  printf '%s\n' "$content" >&2
 }
 
 # print error message

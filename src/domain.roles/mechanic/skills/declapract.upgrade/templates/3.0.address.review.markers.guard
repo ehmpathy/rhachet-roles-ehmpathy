@@ -1,0 +1,28 @@
+reviews:
+  self:
+    - slug: has-addressed-each-marker
+      say: |
+        was each marker addressed in code, not only deleted?
+
+        for each `disposition=fixed` entry in the yield, cite the code
+        change that answers the marker's own instruction. a marker line
+        deleted with no code change is not a fix: either make the change,
+        or reclassify the entry as a false positive with its why.
+
+        a review that names no entries does not pass, unless the yield
+        has no fixed entries — then say so.
+
+    - slug: has-reseeded-each-false-positive
+      say: |
+        does each false positive carry a why and a reseed?
+
+        name each `disposition=false-positive` entry in the yield and, for
+        each, its one-line why and its reseed (an issue url on
+        ehmpathy/declapract-typescript-ehmpathy, or a drafted issue with
+        title + body). name any entry that lacks either, and fix it.
+
+        a review that names no entries does not pass, unless the yield
+        has no false-positive entries — then say so.
+
+judges:
+  - $rhx declapract.upgrade markers
