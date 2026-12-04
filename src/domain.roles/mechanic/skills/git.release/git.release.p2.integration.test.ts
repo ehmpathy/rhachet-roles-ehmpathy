@@ -550,6 +550,18 @@ case "$CMD_KEY" in
   "run rerun")
     echo "rerun triggered"
     ;;
+  "api -X")
+    # the release grant read: these scenes carry no review, so the stamp rules apply
+    if echo "$ALL_ARGS" | grep -q "/reviews"; then
+      exit 0
+    fi
+    if echo "$ALL_ARGS" | grep -q "head.sha"; then
+      echo "feedc0defeedc0defeedc0defeedc0defeedc0de"
+      exit 0
+    fi
+    echo "mock: unhandled gh $*" >&2
+    exit 1
+    ;;
   *)
     echo "mock: unhandled gh $*" >&2
     exit 1

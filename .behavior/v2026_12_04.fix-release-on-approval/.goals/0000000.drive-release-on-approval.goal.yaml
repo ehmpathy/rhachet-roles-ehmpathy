@@ -1,0 +1,15 @@
+slug: 'drive-release-on-approval'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'F5 reversed: build on main in this tree; 15 dep edits stay unstaged'
+updatedAt: '2026-12-04'
+why:
+  ask: 'hi, please drive'
+  purpose: 'human wants the fix-release-on-approval route driven to its end'
+  benefit: 'an approved green pr releases with no hand stamp of the release meter'
+what:
+  outcome: 'route stones 1.vision, 5.1.execution, 5.3.verification pass; git.release reads a human APPROVED review as the release grant'
+how:
+  task: 'write vision, implement guard change, test, verify'
+  gate: 'each stone passes its guard; tests green'

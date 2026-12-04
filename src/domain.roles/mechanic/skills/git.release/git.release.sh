@@ -27,7 +27,9 @@
 #
 # guarantee:
 #   - apply mode requires a git.release.uses stamp (global ∧ org ∧ local),
-#     spends one use per apply; a commit grant never ships
+#     spends one use per apply; a commit grant never ships. a human's approved
+#     review of the pr, on its current head, grants the release in place of the
+#     stamp: no use is spent, and a global or org block still binds
 #   - watches CI until complete or timeout (15 min)
 #   - surfaces errors with links and retry hints
 #
@@ -129,6 +131,8 @@ while [[ $# -gt 0 ]]; do
       echo "  apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends"
       echo "  one use at the arm of the merge; --into prod arms both prs on that one use."
       echo "  a commit grant never ships. see the stamp: rhx git.release.uses get"
+      echo "  a human's approved review of the pr, on its current head, grants the release"
+      echo "  too: no stamp is spent. a global or org block still binds."
       exit 0
       ;;
     *)
@@ -589,11 +593,57 @@ elif [[ -n "$FROM" && "$FROM" != "feat" ]]; then
   RELEASE_BRANCH="$FROM"
 fi
 
+# the release grant from an approval: on the feature-pr path, a human's
+# approval of the pr head grants the local level of the meter, as a stamp
+# would, and spends no use (F4). read once, for the gate and the plan preview
+APPROVAL_PR_NUMBER=""
+APPROVAL_GATE_ARGS=()
+if is_approval_read_due mode="$MODE" from="$GOAL_FROM" watch="$WATCH" retry="$RETRY"; then
+  # a failed read, of the pr or of its reviews, is a malfunction on apply: it
+  # halts before any spend or arm, and the retry is the cure, so a blip never
+  # reads as a stamp refusal. a plan stays soft: it previews the stamp rules,
+  # since a plan never ships, and it never drops its stdout
+  APPROVAL_FAULT_CAUSE=""
+  APPROVAL_FAULT_TEXT=""
+  pr_fault_file=$(mktemp)
+  if ! APPROVAL_PR_NUMBER=$(get_pr_for_branch "$RELEASE_BRANCH" 2>"$pr_fault_file"); then
+    APPROVAL_PR_NUMBER=""
+    APPROVAL_FAULT_CAUSE="the pr of branch '$RELEASE_BRANCH' could not be read"
+    APPROVAL_FAULT_TEXT=$(cat "$pr_fault_file")
+    # a plan names the fault in its preview, as a fault of the reviews read does
+    RELEASE_APPROVAL_CAUSE="$APPROVAL_FAULT_CAUSE"
+  fi
+  rm -f "$pr_fault_file"
+  if [[ -n "$APPROVAL_PR_NUMBER" ]] && ! set_release_approval_from_pr pr_number="$APPROVAL_PR_NUMBER"; then
+    APPROVAL_FAULT_CAUSE="$RELEASE_APPROVAL_CAUSE"
+    APPROVAL_FAULT_TEXT="$RELEASE_APPROVAL_READ_FAULT"
+  fi
+  if [[ -n "$APPROVAL_FAULT_CAUSE" && "$MODE" == "apply" ]]; then
+    # note: emit_both, never `tee /dev/stderr` — a non-tty spawn may not open it
+    APPROVAL_READ_MSG="$(
+      print_turtle_header "bummer dude..."
+      print_tree_start "git.release --mode apply"
+      print_tree_malfunction "$APPROVAL_FAULT_CAUSE"
+      echo "      ├─ cause: $(as_one_line_cause text="$APPROVAL_FAULT_TEXT")"
+      echo "      └─ no use was spent, no pr was armed"
+      print_coconut_hint "the read may be transient; run the same command again" "rhx git.release --into $GOAL_INTO --mode apply"
+    )"
+    emit_both "$APPROVAL_READ_MSG"
+    exit 1
+  fi
+fi
+if [[ -n "$RELEASE_APPROVED_BY" ]]; then
+  APPROVAL_GATE_ARGS+=(--approved-by "$RELEASE_APPROVED_BY")
+fi
+if [[ -n "$RELEASE_APPROVAL_CAUSE" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-cause "$RELEASE_APPROVAL_CAUSE")
+fi
+
 # the release stamp: apply checks it first (global ∧ org ∧ local, read only),
 # so a stampless crew meets the stamp refusal before any other. --watch and
 # --retry read no meter
 if [[ "$MODE" == "apply" ]]; then
-  bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode check || exit $?
+  bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode check ${APPROVAL_GATE_ARGS[@]+"${APPROVAL_GATE_ARGS[@]}"} || exit $?
 fi
 
 # a bare plan previews the same check, read only: it never refuses, it names
@@ -601,7 +651,7 @@ fi
 RELEASE_PLAN_PREVIEW_STATUS=0
 RELEASE_PLAN_PREVIEW_REASON=""
 if [[ "$MODE" == "plan" && "$WATCH" != "true" && "$RETRY" != "true" ]]; then
-  RELEASE_PLAN_PREVIEW_REASON=$(bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode preview 2>/dev/null) \
+  RELEASE_PLAN_PREVIEW_REASON=$(bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode preview ${APPROVAL_GATE_ARGS[@]+"${APPROVAL_GATE_ARGS[@]}"} 2>/dev/null) \
     || RELEASE_PLAN_PREVIEW_STATUS=$?
 fi
 
@@ -616,13 +666,28 @@ fi
 #         so the human must see it on every exit path after the arm
 ######################################################################
 print_release_spend_footer() {
-  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" == "infinite" ]]; then
+  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" == "infinite" || "$RELEASE_USES_LEFT" == "approval" ]]; then
     return 0
   fi
   echo ""
   echo "🐚 release stamp"
   echo "   ├─ release stamp spent: $RELEASE_USES_LEFT left (a red ci or a timeout does not refund it)"
   echo "   └─ --watch and --retry spend none; a red hop needs no new grant to rerun"
+}
+
+######################################################################
+# .what = name whose approval granted the release, once the render is done
+# .why  = the crew and the sponsor see which grant shipped it, and that no
+#         stamp was spent (vision s1)
+######################################################################
+print_release_grant_footer() {
+  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" != "approval" ]]; then
+    return 0
+  fi
+  echo ""
+  echo "🐚 release grant"
+  echo "   ├─ granted by @$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER at $(as_short_sha sha="$RELEASE_APPROVED_HEAD")"
+  echo "   └─ no release stamp spent"
 }
 
 ######################################################################
@@ -638,6 +703,10 @@ print_release_plan_preview() {
   # the preview says only that a meter file is damaged
   local reason="$RELEASE_PLAN_PREVIEW_REASON"
   [[ "$RELEASE_PLAN_PREVIEW_STATUS" -ne 2 ]] && reason="a release meter file is damaged"
+  # the local level blocks and an approval would grant it: name why none counts
+  if [[ -n "$RELEASE_APPROVAL_CAUSE" ]] && is_release_refusal_of_local_level reason="$reason"; then
+    reason="$reason; $RELEASE_APPROVAL_CAUSE"
+  fi
   # one coconut, no extra tree: the refusal reason is the hint's lead line
   echo ""
   echo "🥥 did you know?"
@@ -647,15 +716,18 @@ print_release_plan_preview() {
 
 print_release_footers() {
   print_release_spend_footer
+  print_release_grant_footer
   print_release_plan_preview
 }
 trap 'print_release_footers' EXIT
 
 # refuse a ship with no branch pr: there is naught to merge, so the refusal
 # lands before the arm and spends no release use
-PR_NUMBER_PREFLIGHT=""
+PR_NUMBER_PREFLIGHT="$APPROVAL_PR_NUMBER"
 if is_apply_from_feature mode="$MODE" from="$GOAL_FROM"; then
-  PR_NUMBER_PREFLIGHT=$(get_pr_for_branch "$RELEASE_BRANCH")
+  if [[ -z "$PR_NUMBER_PREFLIGHT" ]]; then
+    PR_NUMBER_PREFLIGHT=$(get_pr_for_branch "$RELEASE_BRANCH")
+  fi
   if [[ -z "$PR_NUMBER_PREFLIGHT" ]]; then
     emit_no_pr_refusal "$RELEASE_BRANCH" "$(get_unpushed_count || true)"
     exit 2
@@ -784,8 +856,11 @@ if [[ "$GOAL_FROM" != "main" ]]; then
     if [[ "$MODE" == "apply" ]]; then
       echo ""
       echo -e "\033[2m🐚 continue?: rhx git.release --into prod --mode apply\033[0m"
-      # a counted stamp: the next apply spends another use, so say so
-      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "infinite" ]]; then
+      # an approval grants the next apply too; a counted stamp spends another use
+      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" == "approval" ]]; then
+        echo -e "\033[2m   └─ the same approval grants it; no release use spent\033[0m"
+      fi
+      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "infinite" && "$RELEASE_USES_LEFT" != "approval" ]]; then
         echo -e "\033[2m   └─ it spends another release use; $RELEASE_USES_LEFT left\033[0m"
       fi
     fi

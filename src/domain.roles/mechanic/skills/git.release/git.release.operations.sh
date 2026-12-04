@@ -75,7 +75,7 @@ get_pr_for_branch() {
   result=$(_gh_with_retry gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty') || query_exit=$?
   if [[ $query_exit -ne 0 ]]; then
     echo "error: could not query github for open prs on '$branch'" >&2
-    echo "   └─ the cause is above; this is NOT the same as 'no pr found'" >&2
+    echo "   └─ this is NOT the same as 'no pr found'" >&2
     return "$query_exit"
   fi
 
@@ -84,7 +84,7 @@ get_pr_for_branch() {
     result=$(_gh_with_retry gh pr list --head "$branch" --state merged --json number --jq '.[0].number // empty') || query_exit=$?
     if [[ $query_exit -ne 0 ]]; then
       echo "error: could not query github for merged prs on '$branch'" >&2
-      echo "   └─ the cause is above; this is NOT the same as 'no pr found'" >&2
+      echo "   └─ this is NOT the same as 'no pr found'" >&2
       return "$query_exit"
     fi
   fi
@@ -421,7 +421,12 @@ spend_release_use_before_arm() {
   fi
   local spend_output spend_status=0
   RELEASE_SPEND_NONCE="$$.$RANDOM$RANDOM.$(date +%s%N)"
-  spend_output=$(bash "$RELEASE_GATE_PATH" --mode spend --spent-nonce "$RELEASE_SPEND_NONCE") || spend_status=$?
+  # a human's approval of the head grants the local level; the gate spends naught
+  local approval_args=()
+  if [[ -n "${RELEASE_APPROVED_BY:-}" ]]; then
+    approval_args=(--approved-by "$RELEASE_APPROVED_BY")
+  fi
+  spend_output=$(bash "$RELEASE_GATE_PATH" --mode spend --spent-nonce "$RELEASE_SPEND_NONCE" "${approval_args[@]}") || spend_status=$?
   if [[ "$spend_status" -ne 0 ]]; then
     echo "$spend_output"
     exit "$spend_status"
@@ -447,8 +452,8 @@ refund_release_use() {
   local stamp_file
   stamp_file="$(git rev-parse --show-toplevel)/.meter/$stamp_name"
 
-  # an unlimited grant spent naught, so there is naught to refund
-  if [[ "$RELEASE_USES_LEFT" == "infinite" ]]; then
+  # an unlimited grant or an approval spent naught, so there is naught to refund
+  if [[ "$RELEASE_USES_LEFT" == "infinite" || "$RELEASE_USES_LEFT" == "approval" ]]; then
     RELEASE_USE_SPENT="false"
     return 0
   fi
@@ -513,7 +518,13 @@ arm_release_merge() {
   fi
 
   # arm; a failed arm returns the use this arm spent, never an earlier hop's
-  if enable_automerge "$pr_number"; then
+  # an approval grants the head of the pr it read, so only that pr is pinned
+  # to it; the release pr of the second hop is another head, never pinned
+  local pin_head=""
+  if [[ -n "$RELEASE_APPROVED_HEAD" && "$pr_number" == "${APPROVAL_PR_NUMBER:-}" ]]; then
+    pin_head="$RELEASE_APPROVED_HEAD"
+  fi
+  if enable_automerge "$pr_number" "$pin_head"; then
     return 0
   fi
   if [[ "$spent_here" == "true" ]]; then
@@ -541,17 +552,25 @@ arm_release_merge() {
 # handles "automerge unavailable" error: when org/repo doesn't support
 # automerge (free tier), falls back to direct merge via gh pr merge --squash
 #
-# usage: enable_automerge "42"
+# an approved head pins the merge: with a second arg, gh merges only that head,
+# so a push after the approval was read is refused, never shipped unreviewed
+#
+# usage: enable_automerge "42" ["<approved head sha>"]
 # returns: 0 on success or "clean status", non-zero on actual errors
 ######################################################################
 enable_automerge() {
   local pr_number="$1"
+  local head_sha="${2:-}"
   local output
   local exit_code
+  local pin_args=()
+  if [[ -n "$head_sha" ]]; then
+    pin_args=(--match-head-commit "$head_sha")
+  fi
 
   # capture output and exit code; avoid set -e exit on failure
   # output goes to /dev/null on success (matches extant alias)
-  output=$(gh pr merge "$pr_number" --auto --squash 2>&1) && exit_code=0 || exit_code=$?
+  output=$(gh pr merge "$pr_number" --auto --squash ${pin_args[@]+"${pin_args[@]}"} 2>&1) && exit_code=0 || exit_code=$?
 
   if [[ $exit_code -eq 0 ]]; then
     # suppress success output (alias sends to /dev/null)
@@ -571,7 +590,7 @@ enable_automerge() {
     # fallback to direct merge (without --auto)
     local direct_output
     local direct_exit_code
-    direct_output=$(gh pr merge "$pr_number" --squash 2>&1) && direct_exit_code=0 || direct_exit_code=$?
+    direct_output=$(gh pr merge "$pr_number" --squash ${pin_args[@]+"${pin_args[@]}"} 2>&1) && direct_exit_code=0 || direct_exit_code=$?
 
     if [[ $direct_exit_code -eq 0 ]]; then
       # direct merge succeeded
@@ -592,6 +611,191 @@ enable_automerge() {
   # actual error - failloud
   echo "$output" >&2
   return $exit_code
+}
+
+######################################################################
+# get_pr_reviews
+# read every review on a PR, flattened to the fields the gate decides on
+#
+# .why  = the rest endpoint carries user.type and author_association,
+#         which `gh pr view --json reviews` does not
+# .note = under --paginate, --jq runs once per page; so --jq only flattens
+#         each page to items, and `jq -s` gathers all pages into one array
+#
+# usage: get_pr_reviews pr_number="42"
+# returns: JSON array of { login, type, association, state, submitted_at, commit_id }
+#          non-zero on query failure (failloud to stderr)
+######################################################################
+GH_REVIEW_ITEMS_JQ='.[] | {login: .user.login, type: .user.type, association: .author_association, state: .state, submitted_at: .submitted_at, commit_id: .commit_id}'
+get_pr_reviews() {
+  local pr_number="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      pr_number=*) pr_number="${arg#pr_number=}" ;;
+    esac
+  done
+
+  # read every page, flattened to items
+  local items
+  items=$(_gh_with_retry gh api -X GET --paginate "repos/{owner}/{repo}/pulls/$pr_number/reviews" \
+    --jq "$GH_REVIEW_ITEMS_JQ") || return $?
+
+  # gather all pages into one array
+  echo "$items" | jq -s '.'
+}
+
+######################################################################
+# get_pr_head_sha
+# read the head commit of a PR
+#
+# .why  = an approval counts only on the commit that would merge; a push
+#         after the approval ships code no human reviewed
+#
+# usage: get_pr_head_sha pr_number="42"
+# returns: the 40-char head sha; non-zero if unread or empty (failloud to stderr)
+######################################################################
+get_pr_head_sha() {
+  local pr_number="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      pr_number=*) pr_number="${arg#pr_number=}" ;;
+    esac
+  done
+
+  local head_sha
+  head_sha=$(_gh_with_retry gh api -X GET "repos/{owner}/{repo}/pulls/$pr_number" --jq '.head.sha') || return $?
+
+  # an empty head cannot be compared against; fail closed
+  # .note = stderr only, on purpose: callers capture stdout as the sha, so a
+  #         stdout line would read as a head. each caller renders the
+  #         qualified 💥 header to both streams
+  if [[ -z "$head_sha" ]]; then
+    echo "💥 MalfunctionError: pr #$pr_number has no head sha" >&2
+    return 1
+  fi
+  echo "$head_sha"
+}
+
+######################################################################
+# _jq_review_gate_rules
+# the jq definitions both review-gate transformers decide by
+#
+# .why  = one set of rules for the verdict and for the cause it names, so
+#         the two can never disagree
+#
+# human     = has a login (a deleted account reads `user: null` and cannot
+#             answer), not `type: Bot`, no `[bot]` in login, not a seaturtle
+#             roster login
+# authority = author_association OWNER, MEMBER, or COLLABORATOR
+# decisive  = APPROVED, CHANGES_REQUESTED, DISMISSED (COMMENTED is not)
+# fresh     = an APPROVED review counts only if its commit_id is the pr head;
+#             an older one reads as APPROVED_STALE
+# latest    = by submitted_at, per login
+######################################################################
+_jq_review_gate_rules() {
+  echo '
+    def is_human($robots): .login != null and .type != "Bot"
+      and ((.login | contains("[bot]")) | not)
+      and (.login as $l | ($robots | index($l)) == null);
+    def has_authority: .association == "OWNER" or .association == "MEMBER" or .association == "COLLABORATOR";
+    def is_decisive: .state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED";
+    def as_fresh($head): if .state == "APPROVED" and .commit_id != $head then .state = "APPROVED_STALE" else . end;
+    def latest_decisive($robots; $head):
+      [ .[] | select(is_human($robots) and has_authority and is_decisive) | as_fresh($head) ]
+      | group_by(.login) | map(sort_by(.submitted_at) | last);
+    def who: if .login == null then "a deleted account" else "@" + .login end;
+    def why_discounted($robots):
+      if .login == null then "the account was deleted"
+      elif .type == "Bot" or (.login | contains("[bot]")) then "it is a bot"
+      elif (.login as $l | ($robots | index($l)) != null) then "it is a robot account"
+      else "no authority on the repo (association: " + (.association | ascii_downcase) + ")"
+      end;
+  '
+}
+
+######################################################################
+# is_pr_approved_by_human
+# decide whether a PR holds an approval from a human with repo authority
+#
+# .what = approved iff, among reviews by authorized humans, some login's
+#         latest decisive review is a fresh APPROVED and none's is
+#         CHANGES_REQUESTED (rules: _jq_review_gate_rules)
+# .why  = a commit quota grants commits and pushes, never a merge; only a
+#         person who can answer for the change may approve it, and only
+#         the change that would merge
+#
+# usage: is_pr_approved_by_human reviews_json="$reviews_json" head_sha="$head_sha"
+# returns: "true" or "false"; non-zero if the reviews json cannot be decided
+######################################################################
+is_pr_approved_by_human() {
+  local reviews_json="" head_sha="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      reviews_json=*) reviews_json="${arg#reviews_json=}" ;;
+      head_sha=*) head_sha="${arg#head_sha=}" ;;
+    esac
+  done
+
+  # no head, no fresh approval to find; undecidable
+  if [[ -z "$head_sha" ]]; then return 1; fi
+
+  # robot roster, owned by keyrack.operations.sh: accounts no attribute can mark
+  local robot_logins
+  robot_logins=$(get_all_seaturtle_identity_logins)
+
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+    $(_jq_review_gate_rules)
+    latest_decisive(\$robots; \$head) | map(.state)
+    | (any(. == \"APPROVED\") and all(. != \"CHANGES_REQUESTED\"))
+  "
+}
+
+######################################################################
+# get_review_gate_cause
+# name, in one line, why a PR holds no approval the gate counts
+#
+# .why  = "ask for a review" is the wrong next move when a review asked for
+#         changes, or an approval went stale, or a robot approved; the cause
+#         tells the caller which
+#
+# usage: get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha"
+# returns: one line, e.g. "no reviews yet"; non-zero if undecidable
+######################################################################
+get_review_gate_cause() {
+  local reviews_json="" head_sha="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      reviews_json=*) reviews_json="${arg#reviews_json=}" ;;
+      head_sha=*) head_sha="${arg#head_sha=}" ;;
+    esac
+  done
+
+  local robot_logins
+  robot_logins=$(get_all_seaturtle_identity_logins)
+
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+    $(_jq_review_gate_rules)
+    latest_decisive(\$robots; \$head) as \$latest
+    | [ .[] | select(.state == \"APPROVED\") | select((is_human(\$robots) and has_authority) | not) ] as \$discounted
+    | def names(\$state): \$latest | map(select(.state == \$state) | who) | join(\", \");
+      if names(\"CHANGES_REQUESTED\") != \"\" then
+        \"changes requested by \" + names(\"CHANGES_REQUESTED\") + \"; address them, then ask for a fresh review\"
+      elif names(\"APPROVED_STALE\") != \"\" then
+        \"the approval by \" + names(\"APPROVED_STALE\") + \" is on an older commit (approved \"
+          + ((\$latest | map(select(.state == \"APPROVED_STALE\")) | .[0].commit_id // \"unknown\")[0:7])
+          + \", head \" + \$head[0:7] + \"); the head needs a fresh review\"
+      elif names(\"DISMISSED\") != \"\" then
+        \"the review by \" + names(\"DISMISSED\") + \" was dismissed\"
+      elif (\$discounted | length) > 0 then
+        \"the approval by \" + (\$discounted[0] | who) + \" does not count: \" + (\$discounted[0] | why_discounted(\$robots))
+      elif length == 0 then
+        \"no reviews yet\"
+      elif all(.[]; .state == \"COMMENTED\") then
+        \"only comments so far; a comment is not an approval\"
+      else
+        \"no review from a human with repo authority approved it\"
+      end
+  "
 }
 
 ######################################################################
@@ -894,6 +1098,176 @@ is_apply_of_own_branch() {
     esac
   done
   is_apply_from_feature mode="$mode" from="$from" && [[ "$release" == "$current" ]]
+}
+
+######################################################################
+# is_approval_read_due
+# .what = does this run read a pr approval as the release grant?
+# .why  = only the meter's readers need it: an apply, and a bare plan that
+#         previews the meter. --watch and --retry read no meter, and the
+#         --from main path keeps the stamp rules alone (F3)
+#
+# usage: is_approval_read_due mode= from= watch= retry=
+# returns: 0 if so, 1 otherwise
+######################################################################
+is_approval_read_due() {
+  local mode="" from="" watch="" retry=""
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      mode=*) mode="${arg#mode=}" ;;
+      from=*) from="${arg#from=}" ;;
+      watch=*) watch="${arg#watch=}" ;;
+      retry=*) retry="${arg#retry=}" ;;
+    esac
+  done
+  if [[ "$from" == "main" ]]; then return 1; fi
+  if [[ "$mode" == "apply" ]]; then return 0; fi
+  [[ "$mode" == "plan" && "$watch" != "true" && "$retry" != "true" ]]
+}
+
+######################################################################
+# .what = does a meter refusal name the local level (no stamp, or spent)?
+# .why  = only a local-level refusal is one an approval would cure, so only
+#         it carries the review cause
+#
+# usage: is_release_refusal_of_local_level reason=
+# returns: 0 if so, 1 otherwise
+######################################################################
+is_release_refusal_of_local_level() {
+  local reason="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      reason=*) reason="${arg#reason=}" ;;
+    esac
+  done
+  [[ "$reason" == *"no release grant"* || "$reason" == *"no release uses left"* ]]
+}
+
+######################################################################
+# as_short_sha
+# .what = abbreviate a commit sha to its first 7 chars, for a render
+# .why  = one named transformer for the abbreviation, so a render never slices inline
+# .note = the jq cause in get_review_gate_cause cuts the same 7 inside jq
+#
+# usage: as_short_sha sha=
+######################################################################
+as_short_sha() {
+  local sha="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      sha=*) sha="${arg#sha=}" ;;
+    esac
+  done
+  echo "${sha:0:7}"
+}
+
+######################################################################
+# as_one_line_cause
+# .what = collapse a multi-line cause into one line, with the tree glyphs of its
+#         frame turned into dashes, for a `cause:` branch of a render
+# .why  = a cause the pr lookup wrote carries its own tree frame; joined by spaces
+#         it reads as a glued line. the words stay, so a reader keeps every phrase
+#
+# usage: as_one_line_cause text=
+######################################################################
+as_one_line_cause() {
+  local text="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      text=*) text="${arg#text=}" ;;
+    esac
+  done
+  printf '%s' "$text" | sed -E ':a;N;$!ba;s/ *\n */ — /g' | sed -E 's/ — +└─ / — /g; s/ *└─ / — /g; s/  +/ /g; s/ +$//'
+  echo
+}
+
+######################################################################
+# get_review_gate_approver
+# .what = the login whose fresh approval the gate counts, for the footer
+# .why  = the crew and the sponsor see whose review granted the release
+# .note = decides by _jq_review_gate_rules, the same rules as
+#         is_pr_approved_by_human; call it only once that read says "true"
+#
+# usage: get_review_gate_approver reviews_json= head_sha=
+# returns: one login; non-zero if undecidable
+######################################################################
+get_review_gate_approver() {
+  local reviews_json="" head_sha="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      reviews_json=*) reviews_json="${arg#reviews_json=}" ;;
+      head_sha=*) head_sha="${arg#head_sha=}" ;;
+    esac
+  done
+
+  local robot_logins
+  robot_logins=$(get_all_seaturtle_identity_logins)
+
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+    $(_jq_review_gate_rules)
+    latest_decisive(\$robots; \$head) | sort_by(.submitted_at)
+    | [ .[] | select(.state == \"APPROVED\") ] | last | .login // empty
+  "
+}
+
+######################################################################
+# set_release_approval_from_pr
+# .what = read a feature pr's reviews and head, and record whether a human
+#         approved the head, as the release grant
+# .why  = a human's approval of the exact head that ships grants the local
+#         level of the release meter, as a stamp would, and spends no use (F4).
+#         the read is #1345's (F8), so the two land as one read
+# .note = sets globals, so call it bare, never in $( ):
+#         RELEASE_APPROVED_BY   the approver's login, or empty
+#         RELEASE_APPROVED_HEAD the head sha the approval covers
+#         RELEASE_APPROVAL_CAUSE why no approval counts, or empty
+#         RELEASE_APPROVAL_READ_FAULT the gh text, when a read failed
+#
+# usage: set_release_approval_from_pr pr_number="42"
+# returns: 0 read; 1 the reviews or the head could not be read (no approval
+#          recorded; the cause says so)
+######################################################################
+RELEASE_APPROVED_BY=""
+RELEASE_APPROVED_HEAD=""
+RELEASE_APPROVAL_CAUSE=""
+RELEASE_APPROVAL_READ_FAULT=""
+set_release_approval_from_pr() {
+  local pr_number="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      pr_number=*) pr_number="${arg#pr_number=}" ;;
+    esac
+  done
+
+  RELEASE_APPROVED_BY=""
+  RELEASE_APPROVED_HEAD=""
+  RELEASE_APPROVAL_CAUSE=""
+  RELEASE_APPROVAL_READ_FAULT=""
+
+  # read the head and every review; a failed read records no approval, and
+  # keeps the real cause for the caller to surface
+  local head_sha reviews_json verdict fault_file
+  fault_file=$(mktemp)
+  if ! head_sha=$(get_pr_head_sha pr_number="$pr_number" 2>"$fault_file") \
+    || ! reviews_json=$(get_pr_reviews pr_number="$pr_number" 2>"$fault_file") \
+    || ! verdict=$(is_pr_approved_by_human reviews_json="$reviews_json" head_sha="$head_sha" 2>"$fault_file"); then
+    RELEASE_APPROVAL_READ_FAULT=$(cat "$fault_file")
+    rm -f "$fault_file"
+    RELEASE_APPROVAL_CAUSE="the reviews on pr #$pr_number could not be read"
+    return 1
+  fi
+  rm -f "$fault_file"
+
+  # not approved: name why, for the refusal and the plan preview
+  if [[ "$verdict" != "true" ]]; then
+    RELEASE_APPROVAL_CAUSE="pr #$pr_number has no approval from a human: $(get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha")"
+    return 0
+  fi
+
+  # approved: record who, and on which head
+  RELEASE_APPROVED_BY=$(get_review_gate_approver reviews_json="$reviews_json" head_sha="$head_sha")
+  RELEASE_APPROVED_HEAD="$head_sha"
 }
 
 ######################################################################

@@ -10,6 +10,7 @@ import {
   SKILL_SPAWN_TIMEOUT_MS,
 } from './.test/infra/asSkillExitStatus';
 import {
+  MOCK_FEAT_HEAD_SHA,
   setGitReleaseUsesOrgAllowed,
   setGitReleaseUsesPermission,
   writeRhachetMock,
@@ -355,6 +356,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -669,6 +676,12 @@ set -euo pipefail
 
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -711,6 +724,13 @@ case "$CMD_KEY" in
       # release PR - checks passed
       echo '{"statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED", "name": "test"}], "autoMergeRequest": null, "mergeStateStatus": "CLEAN", "state": "OPEN", "title": "chore(release): v1.33.0 🎉"}'
     fi
+    ;;
+  "api -X")
+    # release grant reads: no reviews; the head sha for the reviews/pulls read
+    if echo "$ALL_ARGS" | grep -q "/reviews"; then
+      exit 0
+    fi
+    echo "${MOCK_FEAT_HEAD_SHA}"
     ;;
   *)
     echo "mock: unhandled gh $*" >&2
@@ -802,6 +822,12 @@ set -euo pipefail
 
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -858,6 +884,13 @@ case "$CMD_KEY" in
   "run list")
     # tag workflow runs for v1.33.0
     echo '[{"name": "publish.yml", "conclusion": "success", "status": "completed", "url": "https://github.com/test/repo/actions/runs/789"}]'
+    ;;
+  "api -X")
+    # release grant reads: no reviews; the head sha for the reviews/pulls read
+    if echo "$ALL_ARGS" | grep -q "/reviews"; then
+      exit 0
+    fi
+    echo "${MOCK_FEAT_HEAD_SHA}"
     ;;
   *)
     echo "mock: unhandled gh $*" >&2
@@ -1407,6 +1440,12 @@ COUNT=$(cat "$COUNTER_FILE")
 NOW="${nowIso}"
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 # capture all args to detect which PR type is requested
 ALL_ARGS="$*"
@@ -1592,6 +1631,12 @@ COUNTER_FILE="${counterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -1768,6 +1813,12 @@ COUNTER_FILE="${counterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -1913,6 +1964,12 @@ COUNTER_FILE="${counterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -2094,6 +2151,12 @@ exit 1
 set -euo pipefail
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 if [[ "$CMD_KEY" == "run list" ]]; then
   COUNTER_FILE="${counterFile}"
@@ -2180,6 +2243,12 @@ exit 1
 set -euo pipefail
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 if [[ "$CMD_KEY" == "run list" ]]; then
   COUNTER_FILE="${counterFile}"
@@ -2427,6 +2496,12 @@ exit 1
         const ghMock = `#!/bin/bash
 set -euo pipefail
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 ALL_ARGS="$*"
 
 case "$CMD_KEY" in
@@ -2713,6 +2788,12 @@ COUNT=$(cat "$COUNTER_FILE")
 
 # build command key from first 2 args
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -2859,6 +2940,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -2994,6 +3081,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3278,6 +3371,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3349,6 +3448,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3539,6 +3644,12 @@ COUNTER_FILE="${counterFile}"
 COUNT=$(cat "$COUNTER_FILE")
 
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3637,6 +3748,12 @@ AWAIT_COUNTER_FILE="${awaitCounterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3830,6 +3947,12 @@ COUNTER_FILE="${counterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -3991,6 +4114,12 @@ set -euo pipefail
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")
@@ -4153,6 +4282,12 @@ AWAIT_COUNTER_FILE="${awaitCounterFile}"
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 echo "[$(date +%s)] CMD_KEY=[$CMD_KEY] ALL_ARGS=[$ALL_ARGS]" >> "$DEBUG_FILE"
 
@@ -4335,6 +4470,12 @@ set -euo pipefail
 NOW="${nowIso}"
 ALL_ARGS="$*"
 CMD_KEY="$1 $2"
+# release grant reads: no reviews; the head sha for the pulls read
+if [[ "$CMD_KEY" == "api -X" ]]; then
+  if [[ "$*" == *"/reviews"* ]]; then exit 0; fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
+  exit 0
+fi
 
 case "$CMD_KEY" in
   "pr list")

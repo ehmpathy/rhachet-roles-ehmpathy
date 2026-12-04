@@ -612,7 +612,7 @@ exports[`git.release.uses.sh given: [case8c] a tree with no keyrack.yml to name 
 
 🥥 did you know?
    ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   └─ rhx git.release.uses allow --org <org>
+   └─ echo 'org: <org>' > .agent/keyrack.yml
 "
 `;
 

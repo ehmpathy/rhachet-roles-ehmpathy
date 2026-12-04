@@ -2,11 +2,28 @@
 
 exports[`git.release :: the real external boundary, with no credential given: [case1] the real gh binary on PATH, and no credential reachable anywhere when: [t0] --mode apply reaches the credential gate then: the frame reads as a caller reads it 1`] = `
 {
-  "stderr": "<gh diagnostic>
-error: could not query github for open prs on 'turtle/feature-x'
-   └─ the cause is above; this is NOT the same as 'no pr found'
+  "stderr": "🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
+      ├─ cause: <gh diagnostic> — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      └─ no use was spent, no pr was armed
+
+🥥 did you know?
+   ├─ the read may be transient; run the same command again
+   └─ rhx git.release --into main --mode apply
 ",
-  "stdout": "",
+  "stdout": "🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
+      ├─ cause: <gh diagnostic> — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      └─ no use was spent, no pr was armed
+
+🥥 did you know?
+   ├─ the read may be transient; run the same command again
+   └─ rhx git.release --into main --mode apply
+",
 }
 `;
 

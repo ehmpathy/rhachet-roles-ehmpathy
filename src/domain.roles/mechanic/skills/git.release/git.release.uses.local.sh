@@ -39,6 +39,37 @@ STATE_FILE="$METER_DIR/$RELEASE_LOCAL_METER_FILENAME"
 STATE_FILE_SHOWN=".meter/$RELEASE_LOCAL_METER_FILENAME"
 
 ######################################################################
+# .what = the short name of the repo's default branch
+# .why  = origin/HEAD names it as a ref; callers compare against the short name
+# .note = no guess: when origin/HEAD is unset the default is unknown, so this
+#         returns non-zero, and a caller makes no claim that rests on it
+# usage: as_default_branch_short
+# returns: the short name; non-zero if origin/HEAD is unset
+######################################################################
+as_default_branch_short() {
+  local ref
+  ref=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null) || return 1
+  echo "${ref#refs/remotes/origin/}"
+}
+
+######################################################################
+# .what = is the checked-out branch a feature branch?
+# .why  = only on a feature branch can a human approval of its pr grant the
+#         release; a detached head or the default branch has no such pr
+# .note = an unknown default branch is not a feature branch: the meter then
+#         renders as it does for the default branch, a stamp block, with no
+#         approval line a wrong guess could earn
+# usage: is_on_feature_branch
+# returns: 0 if so, 1 otherwise
+######################################################################
+is_on_feature_branch() {
+  local branch_current branch_default
+  branch_current=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || return 1
+  branch_default=$(as_default_branch_short) || return 1
+  [[ -n "$branch_current" && "$branch_current" != "HEAD" && "$branch_current" != "$branch_default" ]]
+}
+
+######################################################################
 # .what = the levels that block a release, as "local + org + global"
 # .why  = set and get each name what still blocks; one leaf keeps the two
 #         renders word for word alike. empty = every level allows
@@ -298,8 +329,19 @@ case "$COMMAND" in
     if [[ "$LOCAL_STATUS" -ne 0 ]] || [[ "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
       VERDICT_LOCAL=2
     fi
+
+    # on a feature branch, a human's approval of its pr grants the local level
+    # at apply. get has no pr in hand, so it reads no review: it names the
+    # second grant and counts no stamp block against a feature branch.
+    if [[ "$VERDICT_LOCAL" -ne 0 ]] && is_on_feature_branch; then
+      VERDICT_LOCAL=0
+      VERDICT_AWAITS_APPROVAL="true"
+      [[ "$LOCAL_STATUS" -ne 0 ]] && LOCAL_LABEL="unset (a human approval of this branch's pr grants it)"
+      [[ "$LOCAL_STATUS" -eq 0 ]] && LOCAL_LABEL="$LOCAL_LABEL; a human approval of this branch's pr grants it"
+    fi
     VERDICT_BLOCKED="$(get_one_release_blocked_levels local="$VERDICT_LOCAL" org="$ORG_STATUS" global="$GLOBAL_STATUS")"
     VERDICT_LABEL="can ship now"
+    [[ "${VERDICT_AWAITS_APPROVAL:-false}" == "true" ]] && VERDICT_LABEL="can ship once a human approves this branch's pr"
     [[ -n "$VERDICT_BLOCKED" ]] && VERDICT_LABEL="blocked by $VERDICT_BLOCKED"
 
     print_turtle_header "let's check the release meter..."
@@ -316,7 +358,14 @@ case "$COMMAND" in
     if [[ -n "$VERDICT_BLOCKED" && "${GLOBAL_BLOCK_CORRUPT:-false}" != "true" && "${ORG_BLOCK_CORRUPT:-false}" != "true" ]]; then
       LIFT_COMMANDS=()
       [[ "$VERDICT_LOCAL" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses set --quant 1")
-      [[ "$ORG_STATUS" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses allow --org ${ORG_VALUE:-<org>}")
+      # an org that no keyrack.yml names cannot be allowed by name: the file comes first
+      if [[ "$ORG_STATUS" -ne 0 ]]; then
+        if [[ "${ORG_BLOCK_REASON:-}" == *"keyrack.yml not found"* ]]; then
+          LIFT_COMMANDS+=("echo 'org: <org>' > .agent/keyrack.yml")
+        else
+          LIFT_COMMANDS+=("rhx git.release.uses allow --org ${ORG_VALUE:-<org>}")
+        fi
+      fi
       [[ "$GLOBAL_STATUS" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses allow --global")
       print_coconut_hint "a sponsor lifts a level from their own terminal; one command per level that blocks" \
         "${LIFT_COMMANDS[@]}"

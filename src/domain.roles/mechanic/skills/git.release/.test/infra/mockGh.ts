@@ -17,7 +17,11 @@ import * as path from 'path';
  * .real = the skill itself runs for real, in a real temp git repo; only the
  *         remote boundary is faked. the real gh, the real keyrack, and the real
  *         git remote are called in
- *         `git.commit/external.contracts.integration.test.ts`
+ *         `git.commit/external.contracts.integration.test.ts`. the reads and
+ *         the merge pin of the release grant (get_pr_reviews, get_pr_head_sha,
+ *         `gh pr merge --match-head-commit`) are called against the real gh in
+ *         `git.release.operations.reviews.external.integration.test.ts`, and
+ *         the pr lookup in `git.release.p8.creds_absent.real_boundary.integration.test.ts`
  *
  * features:
  * - dynamic automerge state (mark when enabled, return with-automerge state)
@@ -42,6 +46,49 @@ export type PrState =
   | 'rebase:dirty';
 
 export type TagState = 'unfound' | 'inflight' | 'passed' | 'failed';
+
+/**
+ * .what = one review as the gate reads it (rest /pulls/{n}/reviews, flattened)
+ * .why = lets a scene declare who reviewed and what they decided
+ */
+export interface ReviewFixture {
+  /** null when the author's account was deleted: github returns `user: null` (the "ghost") */
+  login: string | null;
+  type: 'User' | 'Bot' | null;
+  association: 'OWNER' | 'MEMBER' | 'COLLABORATOR' | 'CONTRIBUTOR' | 'NONE';
+  state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED';
+  submitted_at: string;
+  /** the pr head the review was submitted against; an approval counts only on the current head */
+  commit_id: string;
+}
+
+/**
+ * .what = the head commit every mock answers for the feature pr
+ * .why = the gate counts an approval only when its commit_id is the pr head
+ */
+export const MOCK_FEAT_HEAD_SHA = 'feedc0defeedc0defeedc0defeedc0defeedc0de';
+
+/**
+ * .what = one human member approved the current head
+ * .why = the release grant an approval confers
+ */
+export const REVIEWS_APPROVED_BY_HUMAN: ReviewFixture[] = [
+  {
+    login: 'reef-keeper',
+    type: 'User',
+    association: 'MEMBER',
+    state: 'APPROVED',
+    submitted_at: '2026-01-01T00:00:00Z',
+    commit_id: MOCK_FEAT_HEAD_SHA,
+  },
+];
+
+/**
+ * .what = render reviews as `gh api --paginate --jq '.[] | {...}'` prints them
+ * .why = one json object per line, the shape get_pr_reviews then slurps
+ */
+export const asGhReviewLines = (reviews: ReviewFixture[]): string =>
+  reviews.map((review) => JSON.stringify(review)).join('\n');
 
 /**
  * .what = scene config for test scenarios
@@ -113,6 +160,16 @@ export interface Scene {
    * workflow status for release workflow on timeout
    */
   awaitWorkflowStatus?: 'failed' | 'in_progress' | 'passed' | 'not_found';
+  /**
+   * reviews on the feature PR, or 'read-fails' to make the reviews call exit 1
+   * default: none, so a scene with no review keeps the stamp rules
+   */
+  featPrReviews?: ReviewFixture[] | 'read-fails';
+  /**
+   * make the lookup of the feature PR by branch exit 1, as a transient gh fault does
+   * default: the lookup answers
+   */
+  featPrLookupFails?: boolean;
 }
 
 export interface MockGhOptions {
@@ -633,6 +690,14 @@ export const genSceneGhMock = (input: {
   // escape single quotes for bash
   const esc = (s: string) => s.replace(/'/g, "'\"'\"'");
 
+  // reviews on the feature pr (default: none)
+  const featPrReviewsReadFails = scene.featPrReviews === 'read-fails';
+  const featPrReviewLines = asGhReviewLines(
+    scene.featPrReviews === undefined || scene.featPrReviews === 'read-fails'
+      ? []
+      : scene.featPrReviews,
+  );
+
   return `#!/bin/bash
 set -euo pipefail
 
@@ -798,6 +863,11 @@ is_tag_done() {
 
 case "$CMD_KEY" in
   "pr list")
+    ${scene.featPrLookupFails ? `# the lookup of the pr of a branch fails, as a transient gh fault does
+    if echo "$ALL_ARGS" | grep -q -- "--head"; then
+      echo "HTTP 502: Bad Gateway (mock)" >&2
+      exit 1
+    fi` : '# the lookup of the pr of a branch answers'}
     # check for get_latest_merged_release_pr_info query (--state merged with --limit 21)
     if echo "$ALL_ARGS" | grep -q "merged" && echo "$ALL_ARGS" | grep -q -- "--limit 21"; then
       ${scene.priorReleaseTitle !== null ? `echo "title=${priorReleaseTitle}"` : 'echo "title=null"'}
@@ -1016,8 +1086,42 @@ case "$CMD_KEY" in
     fi
     ;;
 
+  "api -X")
+    # review read for the release grant (gh api -X GET --paginate .../pulls/N/reviews --jq ...)
+    # .note = only the feature pr has reviews; any other pr reads as none
+    if echo "$ALL_ARGS" | grep -q "/pulls/${featPrNum}/reviews"; then
+      ${featPrReviewsReadFails ? `echo "HTTP 502: Bad Gateway (mock)" >&2
+      exit 1` : `cat <<'REVIEWS_EOF'
+${featPrReviewLines}
+REVIEWS_EOF`}
+      exit 0
+    fi
+    if echo "$ALL_ARGS" | grep -q "/reviews"; then
+      exit 0
+    fi
+    # head read for the release grant (gh api -X GET .../pulls/N --jq '.head.sha')
+    if echo "$ALL_ARGS" | grep -q "/pulls/${featPrNum} "; then
+      echo "${MOCK_FEAT_HEAD_SHA}"
+      exit 0
+    fi
+    echo "mock: unhandled gh $*" >&2
+    exit 1
+    ;;
+
   "pr merge")
     PR_NUM="$3"
+    # a pinned merge is refused unless the pin is the head of that pr, as gh does
+    PIN_HEAD=""
+    for ((i = 1; i <= $#; i++)); do
+      if [[ "\${!i}" == "--match-head-commit" ]]; then
+        j=$((i + 1))
+        PIN_HEAD="\${!j}"
+      fi
+    done
+    if [[ -n "$PIN_HEAD" ]] && { [[ "$PR_NUM" != "${featPrNum}" ]] || [[ "$PIN_HEAD" != "${MOCK_FEAT_HEAD_SHA}" ]]; }; then
+      echo "GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)" >&2
+      exit 1
+    fi
     touch "$STATE_DIR/automerge-enabled-$PR_NUM"
     if [[ "$PR_NUM" == "${featPrNum}" ]]; then
       if has_feat_automerge_enabled "$PR_NUM" && is_passed "$PR_NUM"; then
@@ -1262,6 +1366,17 @@ if [[ "$CMD_KEY" == "pr view" ]] && [[ "$ALL_ARGS" == *"--json mergeCommit"* ]];
   # return the actual HEAD commit SHA so freshness check works with real git
   # (the test creates a tag on HEAD, so this commit is ancestor of the tag)
   /usr/bin/git rev-parse HEAD
+  exit 0
+fi
+
+# release grant reads (gh api -X GET .../reviews, .../pulls/N --jq .head.sha):
+# by default a pr has no reviews, so the stamp rules apply; a test that
+# teaches the "api -X" key overrides this default via the lookup below
+if [[ "$CMD_KEY" == "api -X" ]] && [[ "$(echo "$MOCK_RESPONSES" | jq -r 'has("api -X")')" != "true" ]]; then
+  if [[ "$ALL_ARGS" == *"/reviews"* ]]; then
+    exit 0
+  fi
+  echo "${MOCK_FEAT_HEAD_SHA}"
   exit 0
 fi
 
