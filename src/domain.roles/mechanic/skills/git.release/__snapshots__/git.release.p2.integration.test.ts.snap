@@ -317,6 +317,8 @@ exports[`git.release.p2 argument validation given: [case-arg-help] --help flag w
   apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends
   one use at the arm of the merge; --into prod arms both prs on that one use.
   a commit grant never ships. see the stamp: rhx git.release.uses get
+  a human's approved review of the pr, on its current head, grants the release
+  too: no stamp is spent. a global or org block still binds.
 "
 `;
 
@@ -395,7 +397,7 @@ exports[`git.release.p2 permission requirements given: [case-perm-commit-only] a
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -407,7 +409,7 @@ exports[`git.release.p2 permission requirements given: [case-perm-depleted] the 
    └─ ✋ ConstraintError: no release uses left
 
 🥥 did you know?
-   ├─ the stamp is spent; ask your sponsor to grant another
+   ├─ the stamp is spent; ask your sponsor to grant another; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -476,7 +478,7 @@ exports[`git.release.p2 permission requirements given: [case-perm-no-local] appl
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -529,7 +531,7 @@ exports[`git.release.p2 permission requirements given: [case-perm-plan-no-check]
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; see each level, and what blocks
+   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval from a human: no reviews yet; see each level, and what blocks
    └─ rhx git.release.uses get
 "
 `;

@@ -1,0 +1,551 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.release.p10.release_on_approval given: [case1] an approved, green pr with no release stamp when: [t0] apply into main then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+[dim]   └─ the same approval grants it; no release use spent[/dim]
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case1b] an approved, green pr with a one-use stamp when: [t0] apply into main then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+[dim]   └─ the same approval grants it; no release use spent[/dim]
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case1c] an approved, green pr with no stamp, released into prod when: [t0] apply into prod: the feature pr, then the release pr then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into prod --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🫧 and then...
+
+🌊 release: chore(release): v1.3.0
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🫧 and then...
+
+🌊 release: v1.3.0
+   ├─ 👌 all checks passed
+   └─ 🥥 let's watch
+      ├─ 🫧 no runs inflight
+      └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case1d] an approved, green pr with a one-use stamp, released into prod when: [t0] apply into prod: the feature pr, then the release pr then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into prod --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🫧 and then...
+
+🌊 release: chore(release): v1.3.0
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🫧 and then...
+
+🌊 release: v1.3.0
+   ├─ 👌 all checks passed
+   └─ 🥥 let's watch
+      ├─ 🫧 no runs inflight
+      └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case1e] a rerun into prod after the approved feature pr merged when: [t0] apply into prod with no stamp then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into prod --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   └─ 🌴 already merged
+
+🫧 and then...
+
+🌊 release: chore(release): v1.3.0
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🫧 and then...
+
+🌊 release: v1.3.0
+   ├─ 👌 all checks passed
+   └─ 🥥 let's watch
+      ├─ 🫧 no runs inflight
+      └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case2] a pr with no review and no release stamp when: [t0] apply into main then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case2b] a pr with no review and a one-use stamp when: [t0] apply into main then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+[dim]   └─ it spends another release use; 0 left[/dim]
+
+🐚 release stamp
+   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
+   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case3] a pr approved only by a bot when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @reef-review[bot] does not count: it is a bot; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case3b] a pr approved only by a seaturtle roster account when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @ehm-seaturtle does not count: it is a robot account; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case3c] one human approved, another asked for changes when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: changes requested by @tide-warden; address them, then ask for a fresh review; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case3d] a pr approved only by a human with no repo authority when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @kelp-drifter does not count: no authority on the repo (association: contributor); a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case3e] a pr approved only by a since-deleted account when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by a deleted account does not count: the account was deleted; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case4] an approved pr under a global release block when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: releases blocked globally
+
+🥥 did you know?
+   ├─ ask your sponsor to lift the global release blocker
+   └─ git.release.uses allow --global
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case5] a plan on an approved pr with no stamp when: [t0] plan into main then: the output matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case5b] a plan on an unapproved pr with no stamp when: [t0] plan into main then: the output matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+
+🥥 did you know?
+   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval from a human: no reviews yet; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case5c] a plan on an approved pr under a global block when: [t0] plan into main then: the output matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+
+🥥 did you know?
+   ├─ apply would refuse: releases blocked globally; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case5d] a plan on an unapproved pr under a global block when: [t0] plan into main then: the output matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+
+🥥 did you know?
+   ├─ apply would refuse: releases blocked globally; no release grant on this tree; pr #42 has no approval from a human: no reviews yet; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit than the pr head when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @reef-keeper is on an older commit (approved a1b2c3d, head feedc0d); the head needs a fresh review; a human's approval grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit than the pr head when: [t1] the human re-approves the current head, then apply again then: the output matches the snapshot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+[dim]   └─ the same approval grants it; no release use spent[/dim]
+
+🐚 release grant
+   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case7] an approved pr in a tree whose org stops the release when: [t0] the org is named and blocks releases, apply into main then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: releases blocked for org ehmpathy
+
+🥥 did you know?
+   ├─ ask your sponsor to allow releases for this org
+   └─ git.release.uses allow --org ehmpathy
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case7] an approved pr in a tree whose org stops the release when: [t1] the org is unnamed (no keyrack.yml), apply into main then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: .agent/keyrack.yml not found
+
+🥥 did you know?
+   ├─ the org comes from .agent/keyrack.yml; ask a human to add it
+   └─ echo 'org: <org>' > .agent/keyrack.yml
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8] git.release.uses get on a feature branch with no stamp when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: allowed
+   ├─ global: not blocked
+   └─ verdict: can ship once a human approves this branch's pr
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8b] git.release.uses get on the default branch with no stamp when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (blocked)
+   ├─ org: allowed
+   ├─ global: not blocked
+   └─ verdict: blocked by local
+
+🥥 did you know?
+   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   └─ rhx git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8c] git.release.uses get on a feature branch, no stamp, org with no release config when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: blocked — .agent/keyrack.yml not found
+   ├─ global: not blocked
+   └─ verdict: blocked by org
+
+🥥 did you know?
+   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   └─ echo 'org: <org>' > .agent/keyrack.yml
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8d] git.release.uses get on a feature branch with a spent stamp when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: 0 left; a human approval of this branch's pr grants it
+   ├─ org: allowed
+   ├─ global: not blocked
+   └─ verdict: can ship once a human approves this branch's pr
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8e] git.release.uses get on a feature branch with a global block when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: allowed
+   ├─ global: blocked
+   └─ verdict: blocked by global
+
+🥥 did you know?
+   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   └─ rhx git.release.uses allow --global
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8f] git.release.uses get on a feature branch with an org that blocks releases when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: blocked — releases blocked for org ehmpathy
+   ├─ global: not blocked
+   └─ verdict: blocked by org
+
+🥥 did you know?
+   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   └─ rhx git.release.uses allow --org ehmpathy
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8g] git.release.uses get on a feature branch with a damaged org meter when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: blocked — org meter file corrupt
+   ├─ global: not blocked
+   └─ verdict: blocked by org
+
+🥥 did you know?
+   ├─ the org meter file cannot be read, so every release is blocked; a human may read it, then clear it
+   ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
+   └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case8h] git.release.uses get on a feature branch with a damaged global meter when: [t0] get reads the meter then: the output matches the snapshot 1`] = `
+"🐢 let's check the release meter...
+
+🐚 git.release.uses get
+   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ org: allowed
+   ├─ global: blocked (file corrupt)
+   └─ verdict: blocked by global
+
+🥥 did you know?
+   ├─ the global blocker file cannot be read, so every release is blocked: ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.jsonc
+   ├─ a sponsor rewrites it, to keep the halt or to lift it
+   ├─ rhx git.release.uses block --global
+   └─ rhx git.release.uses allow --global
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot be read when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ 💥 MalfunctionError: the reviews on pr #42 could not be read
+      ├─ cause: HTTP 502: Bad Gateway (mock)
+      └─ no use was spent, no pr was armed
+
+🥥 did you know?
+   ├─ the read may be transient; run the same command again
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot be read when: [t1] apply into main with a one-use stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ 💥 MalfunctionError: the reviews on pr #42 could not be read
+      ├─ cause: HTTP 502: Bad Gateway (mock)
+      └─ no use was spent, no pr was armed
+
+🥥 did you know?
+   ├─ the read may be transient; run the same command again
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot be read when: [t2] plan with no stamp then: the output matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+
+🥥 did you know?
+   ├─ apply would refuse: no release grant on this tree; the reviews on pr #42 could not be read; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case9b] the pr of the branch cannot be looked up when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
+      ├─ cause: HTTP 502: Bad Gateway (mock) — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      └─ no use was spent, no pr was armed
+
+🥥 did you know?
+   ├─ the read may be transient; run the same command again
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case9b] the pr of the branch cannot be looked up when: [t1] plan with no stamp then: the output matches the snapshot 1`] = `
+"
+🥥 did you know?
+   ├─ apply would refuse: no release grant on this tree; the pr of branch 'turtle/feature-x' could not be read; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case10] --from main, with the feature pr approved when: [t0] apply --from main --into prod with no stamp then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant
+   └─ git.release.uses set --quant 1
+"
+`;
