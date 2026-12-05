@@ -8,7 +8,7 @@
 #   rhx git.pull.comment.get --which 69 [--output json]
 #   rhx git.pull.comment.get --which 69 --id <id> --kind issue|review
 #   rhx git.pull.comment.get --which 69 --key status [--reply-to <id>]
-#   rhx git.pull.comment.get --help    # every flag; --auth as-ehmpath|as-human on all three verbs
+#   rhx git.pull.comment.get --help    # every flag; --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human on all three verbs
 ######################################################################
 set -euo pipefail
 
@@ -30,7 +30,7 @@ UNANSWERED="false"
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-human] [--output tree|json]
+usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
@@ -39,7 +39,10 @@ options:
   --id <id> --kind <kind>      one comment, by id; kind = issue | review, never guessed
   --key <k> [--reply-to <id>]  your keyed comment (in that review thread, with --reply-to)
   --kind body                  the pr description alone
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 EOF

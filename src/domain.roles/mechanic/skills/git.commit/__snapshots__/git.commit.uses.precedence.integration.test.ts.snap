@@ -32,7 +32,7 @@ exports[`git.commit.uses precedence matrix given: [global=unset, org=allowed, lo
    ├─ pr
    │  ├─ title: feat: test commit
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
