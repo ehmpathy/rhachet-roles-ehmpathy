@@ -2,12 +2,15 @@
 
 exports[`git.pull.title and git.pull.description, via rhachet given: [case1] a repo with the mechanic role linked when: [t0] each verb is asked for --help then: each help is snapped 1`] = `
 {
-  "descGet": "usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-human] [--output tree|json|text] [--into <path>]
+  "descGet": "usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json|text      the output shape (default: tree); text = the body alone.
                                via rhx, stdout opens with rhx's header lines: for json parse
                                from the first {; to edit the body, use --into
@@ -19,14 +22,17 @@ example:
   rhx git.pull.description get --into ./.temp/body.md
   rhx git.pull.description set --from ./.temp/body.md
 ",
-  "descSet": "usage: git.pull.description.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "descSet": "usage: git.pull.description.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --from <path|@stdin>         the body; written with the seaturtle attribution as its last line
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 
@@ -34,12 +40,15 @@ example:
   rhx git.pull.description get --into ./.temp/body.md
   rhx git.pull.description set --from ./.temp/body.md --mode apply
 ",
-  "titleGet": "usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-human] [--output tree|json|text] [--into <path>]
+  "titleGet": "usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json|text      the output shape (default: tree). via rhx, stdout opens with
                                rhx's header lines: for text (the title alone) read the last
                                line; for json parse from the first {; to edit it, use --into
@@ -51,14 +60,17 @@ example:
   rhx git.pull.title get --into ./.temp/title.md
   rhx git.pull.title set --from ./.temp/title.md
 ",
-  "titleSet": "usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "titleSet": "usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --from <path|@stdin>         the new title, one line; from a file, or piped in
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 
