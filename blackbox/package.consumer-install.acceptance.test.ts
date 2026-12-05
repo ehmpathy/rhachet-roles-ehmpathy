@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
+import * as os from 'os';
 import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
@@ -125,7 +126,9 @@ const genPackedTarball = (): { tarballPath: string } => {
         hint: 'run: npm run build',
       },
     );
-  const packDir = genTempDir({ slug: 'consumer-install-pack' });
+  // a short path: pnpm names its index file after the tarball path, and a long temp path (the repo
+  // root, a symlink dir, a stamp) pushes that name past the 255 byte limit of a file name (ENAMETOOLONG on ci)
+  const packDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-'));
   const pack = runProcess({
     command: 'npm',
     args: ['pack', '--ignore-scripts', '--pack-destination', packDir],
