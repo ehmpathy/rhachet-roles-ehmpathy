@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`asLinkFailureMessage given: [case1] the link failure a pnpm consumer saw on 1.46.0 when: [t0] the message renders then: the message matches snapshot 1`] = `
+"expected \`rhachet roles link\` to exit 0, got 1
+   ├─ Cannot find module 'rhachet-brains-openrouter'
+   ├─ required by: dist/domain.operations/guardBorder/getAllGuardBorderBrainAtoms.js
+   └─ fix: a runtime import must be in dependencies — run \`rhx git.repo.test --what integration --scope package.runtime-imports --mode apply\` for the exact command
+
+output:
+🔭 search for linked roles with hooks...
+
+💥 MalfunctionError: 1 hook discovery error:
+   └─ ehmpathy/mechanic [load]: Error: Cannot find module 'rhachet-brains-openrouter'
+Require stack:
+- /tmp/consumer/node_modules/.pnpm/rhachet-roles-ehmpathy@1.46.0_x/node_modules/rhachet-roles-ehmpathy/dist/domain.operations/guardBorder/getAllGuardBorderBrainAtoms.js
+- /tmp/consumer/node_modules/.pnpm/rhachet-roles-ehmpathy@1.46.0_x/node_modules/rhachet-roles-ehmpathy/dist/index.js"
+`;
+
+exports[`asLinkFailureMessage given: [case2] a link failure with no module error in its output when: [t0] the message renders then: it says the output shows no absent module, and points below 1`] = `
+"expected \`rhachet roles link\` to exit 0, got 2
+   └─ no "Cannot find module" in its output; read the output below
+
+output:
+a different fault"
+`;

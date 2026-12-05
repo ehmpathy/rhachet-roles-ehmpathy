@@ -1,0 +1,11 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`check.lockfile.sh given: [case1] a fresh repo with a lockfile and no prior HEAD when: [t0] the hook runs then: it reminds, and says the compare was not possible 1`] = `
+"📦 pnpm-lock.yaml may have changed (no prior HEAD in the reflog to compare). Run 'pnpm install' to update your locally installed dependencies.
+"
+`;
+
+exports[`check.lockfile.sh given: [case3] a repo whose last commit changed a lockfile when: [t0] the hook runs then: it reminds with the plain reason, and names the npm command 1`] = `
+"📦 package-lock.json changed. Run 'npm install' to update your locally installed dependencies.
+"
+`;
