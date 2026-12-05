@@ -697,7 +697,7 @@ exports[`git.pull.comment given: [case11] every verb checks its input before any
 
 exports[`git.pull.comment given: [case11] every verb checks its input before any gh call, and shows --help when: [t1] get, set, del each get --help then: each exits 0 with a usage line and its options; calls no gh 1`] = `
 {
-  "del": "usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "del": "usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --key <k>                    your keyed top-level comment; a no-op if absent
@@ -706,11 +706,14 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply deletes and confirms absent (default: plan)
-  --auth as-ehmpath|as-human   who deletes (default: as-ehmpath); a human's comment is refused
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who deletes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box); a human's comment is refused
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",
-  "get": "usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-human] [--output tree|json]
+  "get": "usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
@@ -719,11 +722,14 @@ options:
   --id <id> --kind <kind>      one comment, by id; kind = issue | review, never guessed
   --key <k> [--reply-to <id>]  your keyed comment (in that review thread, with --reply-to)
   --kind body                  the pr description alone
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",
-  "set": "usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "set": "usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --key <k>                    a top-level comment, upserted by key: absent → post, differs → edit, same → no-op
@@ -733,7 +739,10 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",
@@ -742,7 +751,7 @@ options:
 
 exports[`git.pull.comment given: [case11] every verb checks its input before any gh call, and shows --help when: [t2] each check meets a bad input then: each exits 2 with a ConstraintError and a fix; calls no gh 1`] = `
 {
-  "auth": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human', got 'as-robot'
+  "auth": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
@@ -1387,11 +1396,13 @@ options:
 `;
 
 exports[`git.pull.comment given: [case15] auth: as-ehmpath needs a token; as-human strips them when: [t0] as-ehmpath with no token reachable then: it exits 2, names both fixes, calls no gh 1`] = `
-"✋ ConstraintError: ehmpath keyrack token not available
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = test-fns@test.local, not an ehmpath email
    └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
 
 🥥 did you know?
-   └─ to fix it, by the state of the token, pick one
+   └─ to fix it, by the spot, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
       ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
       └─ rerun with --auth as-human   # act under your own gh login instead
@@ -1944,5 +1955,178 @@ exports[`git.pull.comment given: [case21] get --unanswered lists what waits on a
       ├─ sha256: f56a8e2f95606a42b1c382cc9a1167f764917ca236c9be2ac4d1aee0806cf850
       └─ text
          one more note
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t0] as-ehmpath, keyrack dry, gh logged in as ehm-seaturtle then: the ambient token pays, and the label names the spot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.comment.get
+   ├─ target: ehmpathy/surf-demo#7, pr description
+   ├─ auth: as-ehmpath (ambient gh login) as ehm-seaturtle
+   ├─ counts: 1 pr description, 0 issue comments, 0 review comments
+   └─ pr description by surfer-kai at 2026-10-24T<time>
+      ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+      ├─ bytes: 18
+      ├─ sha256: 84c901a133ab63b3cec5368b2d42e0347bc83afe9748e82bf9dfaea5204d33bb
+      └─ text
+         surf lesson booker
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t1] as-ehmpath, keyrack dry, gh logged in as a person then: it refuses, names both spots, and reads no pull 1`] = `
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: gh login surfer-kai is not an ehmpath robot login
+   └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
+      ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
+      ├─ gh auth login --with-token   # ask your sponsor: a human logs gh in with an ehmpath robot token
+      └─ rerun with --auth as-human   # act under your own gh login instead
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t2] as-ehmpath-via-keyrack, with a token in the env then: the keyrack token pays; the env token and gh login are skipped 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.comment.get
+   ├─ target: ehmpathy/surf-demo#7, pr description
+   ├─ auth: as-ehmpath-via-keyrack (ehmpath keyrack) as ehm-seaturtle
+   ├─ counts: 1 pr description, 0 issue comments, 0 review comments
+   └─ pr description by surfer-kai at 2026-10-24T<time>
+      ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+      ├─ bytes: 18
+      ├─ sha256: 84c901a133ab63b3cec5368b2d42e0347bc83afe9748e82bf9dfaea5204d33bb
+      └─ text
+         surf lesson booker
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t3] as-ehmpath-via-ambient, with keyrack granted then: the ambient token pays; keyrack is skipped 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.comment.get
+   ├─ target: ehmpathy/surf-demo#7, pr description
+   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ counts: 1 pr description, 0 issue comments, 0 review comments
+   └─ pr description by surfer-kai at 2026-10-24T<time>
+      ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+      ├─ bytes: 18
+      ├─ sha256: 84c901a133ab63b3cec5368b2d42e0347bc83afe9748e82bf9dfaea5204d33bb
+      └─ text
+         surf lesson booker
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t4] a key another robot login wrote, under the keyrack token then: the fix names the other robot spot, never as-human 1`] = `
+"✋ ConstraintError: key 'status' on ehmpathy/surf-demo#7 is held by seaturtle[bot], not by ehm-seaturtle (as-ehmpath)
+   └─ held by: issue comment 1301
+
+🥥 did you know?
+   └─ to fix it, pick one
+      ├─ rerun with --auth as-ehmpath-via-ambient   # if seaturtle[bot] is that login
+      ├─ rhx git.pull.comment.del --which 7 --in ehmpathy/surf-demo --id 1301 --kind issue --auth as-ehmpath-via-ambient   # if seaturtle[bot] is that login: plan, then add --mode apply, then rerun
+      └─ pick another --key
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t5] NODE_ENV=test with no stub declared then: the ambient spot refuses before gh runs 1`] = `
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: refused under NODE_ENV=test: no stub gh declared (set EHMPATH_GH_STUB=1 beside a stub gh on PATH)
+   └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
+      ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
+      ├─ gh auth login --with-token   # ask your sponsor: a human logs gh in with an ehmpath robot token
+      └─ rerun with --auth as-human   # act under your own gh login instead
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t6] a key another robot login wrote, del under the keyrack token then: the fix names the other robot spot, never as-human 1`] = `
+"✋ ConstraintError: key 'status' on ehmpathy/surf-demo#7 is held by seaturtle[bot], not by ehm-seaturtle (as-ehmpath)
+   └─ held by: issue comment 1302
+
+🥥 did you know?
+   └─ to fix it, pick one
+      ├─ rhx git.pull.comment.del --which 7 --in ehmpathy/surf-demo --id 1302 --kind issue --auth as-ehmpath-via-ambient   # if seaturtle[bot] is that login: plan, then add --mode apply
+      └─ pick another --key
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t7] a key another robot login wrote, set under the ambient token then: the fix names the keyrack spot, never as-human 1`] = `
+"✋ ConstraintError: key 'status' on ehmpathy/surf-demo#7 is held by seaturtle[bot], not by ehm-seaturtle (as-ehmpath)
+   └─ held by: issue comment 1303
+
+🥥 did you know?
+   └─ to fix it, pick one
+      ├─ rerun with --auth as-ehmpath-via-keyrack   # if seaturtle[bot] is that login
+      ├─ rhx git.pull.comment.del --which 7 --in ehmpathy/surf-demo --id 1303 --kind issue --auth as-ehmpath-via-keyrack   # if seaturtle[bot] is that login: plan, then add --mode apply, then rerun
+      └─ pick another --key
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t8] as-ehmpath-via-keyrack, keyrack dry then: the miss names keyrack alone, and the fix offers the ambient spot 1`] = `
+"✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+   ├─ keyrack: not granted
+   └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
+      ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
+      ├─ rerun with --auth as-ehmpath   # also try the ambient gh login
+      └─ rerun with --auth as-human   # act under your own gh login instead
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t9] as-ehmpath-via-ambient, on a box with a person git email then: the miss names the ambient spot alone, and the fix offers the keyrack spot 1`] = `
+"✋ ConstraintError: --auth as-ehmpath-via-ambient found no ehmpath token
+   └─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rerun with --auth as-ehmpath-via-keyrack   # the robot token from keyrack
+      └─ rerun with --auth as-human   # act under your own gh login instead
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t10] as-ehmpath-via-keyrack reads an id that is absent then: the copyable fix command carries the via- value 1`] = `
+"✋ ConstraintError: no issue comment 999 on ehmpathy/surf-demo
+
+🥥 did you know?
+   └─ to fix it
+      └─ rhx git.pull.comment.get --which 7 --in ehmpathy/surf-demo --auth as-ehmpath-via-keyrack   # lists the ids
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t11] the ambient token pays, and github answers 403 then: the retry names the keyrack spot, never as-human alone 1`] = `
+"✋ ConstraintError: github forbade GET repos/ehmpathy/surf-demo/pulls/7 under as-ehmpath
+   └─ detail: gh: Resource not accessible by integration (HTTP 403)
+
+🥥 did you know?
+   └─ to fix it, pick one
+      ├─ check the credential can act on ehmpathy/surf-demo
+      └─ rerun with --auth as-ehmpath-via-keyrack
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t12] as-ehmpath, keyrack dry, ehmpath email, gh has no login then: the ambient line says gh has no login 1`] = `
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: ehmpath email, but gh has no login
+   └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
+      ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
+      ├─ gh auth login --with-token   # ask your sponsor: a human logs gh in with an ehmpath robot token
+      └─ rerun with --auth as-human   # act under your own gh login instead
 "
 `;

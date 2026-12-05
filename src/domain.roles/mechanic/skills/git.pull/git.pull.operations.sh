@@ -101,12 +101,14 @@ set_pull_field_into_file() {
 # .what = the target flags of a hint, as the caller named them
 # .why  = a verb with no --which acts on this branch's pull, so its hint does too;
 #         --which and --in ride the hint only when the caller typed them
-# .note = args: the --which value, the --in value, as given. as-human adds --auth as-human
+# .note = args: the --which value, the --in value, as given. any auth but the
+#         default as-ehmpath rides the hint: a copy that dropped a via- value
+#         would run under the default walk, and act as a different login
 as_pull_cmd_target() {
   local pr_in="$1" repo_in="$2" out=""
   [[ -n "$pr_in" ]] && out="--which $pr_in"
   [[ -n "$repo_in" ]] && out="${out:+$out }--in $repo_in"
-  [[ "$COMMENT_AUTH" == "as-human" ]] && out="${out:+$out }--auth as-human"
+  [[ -n "$COMMENT_AUTH" && "$COMMENT_AUTH" != "as-ehmpath" ]] && out="${out:+$out }--auth $COMMENT_AUTH"
   echo "$out"
 }
 
@@ -202,7 +204,7 @@ check_pull_by_self() {
   [[ -n "$prefix" ]] && note="; pipe the same $([[ "$skill" == *title* ]] && echo title || echo body) in again"
   fail_comment_constraint "$COMMENT_REPO#$COMMENT_PR was opened by ${author:-an unknown login}, not by $COMMENT_LOGIN ($COMMENT_AUTH)" \
     "a set writes only a pull its own credential opened" \
-    "${prefix}$(as_pull_cmd_under_auth "$skill" "$(as_auth_other "$COMMENT_AUTH")" "$@")   # if $who is that login: plan, then add --mode apply${note}"$'\n'"ask $who to set it; this credential may not"
+    "${prefix}$(as_pull_cmd_under_auth "$skill" "$(as_auth_other auth="$COMMENT_AUTH" author="$author")" "$@")   # if $who is that login: plan, then add --mode apply${note}"$'\n'"ask $who to set it; this credential may not"
 }
 
 # .what = the repair line: each strip the set made, then the footer append

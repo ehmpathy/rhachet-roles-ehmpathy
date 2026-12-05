@@ -21,7 +21,8 @@
 COMMENT_SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # .why = reuse, not copy: the --auth vocab (AUTH_DEFAULT, AUTH_VALID_VALUES,
 #        get_auth_who_label) and, through it, keyrack.operations.sh
-#        (fetch_github_token, is_gh_auth_failure) — the path git.commit.push proved.
+#        (fetch_github_token_by_auth, is_ehmpath_robot_login, is_gh_auth_failure),
+#        the same walk git.commit.push runs.
 #        git.release and git.repo.get source git.commit the same way
 # shellcheck source=../git.commit/git.commit.operations.sh
 source "$COMMENT_SKILL_DIR/../git.commit/git.commit.operations.sh"
@@ -406,13 +407,14 @@ set_comment_repo() {
 # .what = the target flags a fix command needs to reach this run's target
 # .why  = a hint the caller copies must read the same repo, under the same
 #         credential, from any cwd; `--which N` alone reads the cwd's repo
-# .note = auth arg: as-human adds `--auth as-human`; `none` omits it, for a
-#         fix that names its own --auth. as-ehmpath is the default, so unsaid
+# .note = auth arg: any value but the default adds `--auth <value>`; `none`
+#         omits it, for a fix that names its own --auth. as-ehmpath is the
+#         default, so unsaid
 as_comment_cmd_target() {
   local pr="$1" auth="${2:-$COMMENT_AUTH}" out=""
   [[ -n "$pr" ]] && out="--which $pr"
   [[ -n "$COMMENT_REPO" ]] && out="$out --in $COMMENT_REPO"
-  [[ "$auth" == "as-human" ]] && out="$out --auth as-human"
+  [[ -n "$auth" && "$auth" != "none" && "$auth" != "as-ehmpath" ]] && out="$out --auth $auth"
   echo "$out"
 }
 
@@ -428,47 +430,91 @@ COMMENT_TOKEN_SOURCE="keyrack"
 COMMENT_AUTH=""
 COMMENT_LOGIN=""
 
+# .what = the ordered fix lines of a token miss, one per output line
+# .why  = the lines are a function of the --auth value, the keyrack status, and
+#         the keyrack cause; one named home keeps a new --auth value to one edit.
+#         each line names when it applies, as a shell comment, so a paste of the
+#         chosen line still runs. for keyrack, the fix the status points at
+#         leads: an absent token was never set
+# .note = a fix that can never pay is not named: a git email that is not an
+#         ehmpath email ends the ambient spot before gh is read, so a gh login
+#         cannot help there
+# usage: get_auth_miss_fixes auth=<value> [status=<word>] [cause=<text>] [misses=<text>]
+get_auth_miss_fixes() {
+  local auth="" status="" cause="" misses="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      status=*) status="${arg#status=}" ;;
+      cause=*) cause="${arg#cause=}" ;;
+      misses=*) misses="${arg#misses=}" ;;
+    esac
+  done
+  local fix_unlock="rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked"
+  local fix_fill="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set"
+  local fix_gh_login="gh auth login --with-token   # ask your sponsor: a human logs gh in with an ehmpath robot token"
+  local fix_human="rerun with --auth as-human   # act under your own gh login instead"
+  local fixes_keyrack=("$fix_unlock" "$fix_fill")
+  [[ "$status" == "absent" || "${cause,,}" == *"not found"* ]] && fixes_keyrack=("$fix_fill" "$fix_unlock")
+  local fixes_gh_login=("$fix_gh_login")
+  [[ "${misses,,}" == *"not an ehmpath email"* ]] && fixes_gh_login=()
+  [[ "$auth" == "as-ehmpath-via-keyrack" ]] && { printf '%s\n' "${fixes_keyrack[@]}" "rerun with --auth as-ehmpath   # also try the ambient gh login" "$fix_human"; return 0; }
+  [[ "$auth" == "as-ehmpath-via-ambient" ]] && { printf '%s\n' "rerun with --auth as-ehmpath-via-keyrack   # the robot token from keyrack" "${fixes_gh_login[@]}" "$fix_human"; return 0; }
+  printf '%s\n' "${fixes_keyrack[@]}" "${fixes_gh_login[@]}" "$fix_human"
+}
+
 # .what = fetch the credential for --auth, before any gh call
-# .why  = as-ehmpath reads the ehmpath keyrack token; as-human uses the
-#         ambient `gh auth login`. an absent token refuses in plan too,
-#         since plan reads under the same credential
-# .note = a token the env already holds wins: ci's keyrack firewall and
-#         `rhx git.repo.test` export EHMPATHY_SEATURTLE_GITHUB_TOKEN (env test),
-#         so the real-api case reads the token its grant supplies. else the
-#         token comes from keyrack env prep (fetch_github_token), so the fix names prep
+# .why  = an as-ehmpath* value walks the token spots it names (keyrack, then
+#         the ambient gh login, only where it is an ehmpath robot login);
+#         as-human uses the ambient `gh auth login`. a miss refuses in plan
+#         too, since plan reads under the same credential
+# .note = under as-ehmpath only, a token the env already has wins: ci's
+#         keyrack firewall and `rhx git.repo.test` export
+#         EHMPATHY_SEATURTLE_GITHUB_TOKEN (env test), so the real-api case reads
+#         the token its grant supplies. an explicit via-* value reads only the
+#         spot it names
 set_comment_auth() {
   COMMENT_AUTH="$1"
   [[ "$COMMENT_AUTH" == "as-human" ]] && return 0
 
-  # the env's token, when present
-  if [[ -n "${EHMPATHY_SEATURTLE_GITHUB_TOKEN:-}" ]]; then
+  # the env's token, when present, under as-ehmpath only
+  if [[ "$COMMENT_AUTH" == "as-ehmpath" && -n "${EHMPATHY_SEATURTLE_GITHUB_TOKEN:-}" ]]; then
     COMMENT_TOKEN="$EHMPATHY_SEATURTLE_GITHUB_TOKEN"
     COMMENT_TOKEN_SOURCE="env"
     return 0
   fi
 
-  # fetch_github_token prints the token, or an empty line plus a cause on stderr;
-  # a nonzero exit means the fetch itself broke — a malfunction, not an absence
-  local err_file cause rc=0
+  # the walk prints the token, or an empty line plus each spot's miss; a
+  # nonzero exit means the walk itself broke — a malfunction, not an absence
+  local err_file spot_file miss_file status_file cause spot misses status rc=0
   err_file="$(mktemp)"
-  COMMENT_TOKEN="$(fetch_github_token 2>"$err_file")" || rc=$?
+  spot_file="$(mktemp)"
+  miss_file="$(mktemp)"
+  status_file="$(mktemp)"
+  COMMENT_TOKEN="$(fetch_github_token_by_auth auth="$COMMENT_AUTH" \
+    spot_file="$spot_file" miss_file="$miss_file" status_file="$status_file" 2>"$err_file")" || rc=$?
   cause="$(head -n 1 "$err_file")"
-  rm -f "$err_file"
-  [[ "$rc" == "0" ]] || fail_comment_malfunction "the keyrack token fetch broke" "exit: $rc"$'\n'"cause: ${cause:-<none>}" \
-    "rerun the same command; if it breaks again, run rhx keyrack status --owner ehmpath to see the keyrack's state"
-  [[ -n "$COMMENT_TOKEN" ]] && return 0
+  spot="$(cat "$spot_file")"
+  misses="$(cat "$miss_file")"
+  status="$(cat "$status_file")"
+  rm -f "$err_file" "$spot_file" "$miss_file" "$status_file"
+  [[ "$rc" == "0" ]] || fail_comment_malfunction "the token walk broke" "exit: $rc"$'\n'"cause: ${cause:-<none>}" \
+    "rerun the same command; if it breaks again, run rhx keyrack status --owner ehmpath to see the keyrack's status"
+  if [[ -n "$COMMENT_TOKEN" ]]; then
+    COMMENT_TOKEN_SOURCE="$spot"
+    return 0
+  fi
 
-  # three alternatives, one per state of the token; each names when it applies,
-  # as a shell comment, so a paste of the chosen line still runs. the one the
-  # cause points at leads: "not found" means the token was never set
-  local details=("cause: ${cause:-keyrack returned no token}")
-  local fix_unlock="rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked"
-  local fix_fill="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set"
-  local fix_human="rerun with --auth as-human   # act under your own gh login instead"
-  local fixes=("$fix_unlock" "$fix_fill" "$fix_human")
-  [[ "${cause,,}" == *"not found"* ]] && fixes=("$fix_fill" "$fix_unlock" "$fix_human")
-  emit_comment_refusal ConstraintError "ehmpath keyrack token not available" \
-    "to fix it, by the state of the token" details fixes
+  # each spot's miss, then the keyrack cause where keyrack was read
+  local details=()
+  mapfile -t details <<<"$misses"
+  [[ "$COMMENT_AUTH" != "as-ehmpath-via-ambient" && -n "$cause" ]] && details+=("cause: $cause")
+
+  # the fixes, by the spots read
+  local fixes=()
+  mapfile -t fixes < <(get_auth_miss_fixes auth="$COMMENT_AUTH" status="$status" cause="$cause" misses="$misses")
+  emit_comment_refusal ConstraintError "--auth $COMMENT_AUTH found no ehmpath token" \
+    "to fix it, by the spot" details fixes
   exit 2
 }
 
@@ -493,7 +539,7 @@ get_comment_auth_label() {
     echo "as-ehmpath (env EHMPATHY_SEATURTLE_GITHUB_TOKEN)"
     return 0
   fi
-  get_auth_who_label "$COMMENT_AUTH"
+  get_auth_who_label auth="$COMMENT_AUTH" spot="$COMMENT_TOKEN_SOURCE"
 }
 
 # .what = is this gh failure a 404?
@@ -519,11 +565,11 @@ fail_gh_call() {
     fail_comment_constraint "github refused the credential ($COMMENT_AUTH) on $what" "detail: $first" "$fix"
   fi
   if [[ "$detail" == *"HTTP 403"* && "${detail,,}" != *"rate limit"* ]]; then
-    fail_comment_constraint "github forbade $what under $COMMENT_AUTH" "detail: $first" "check the credential can act on $COMMENT_REPO"$'\n'"rerun with --auth $(as_auth_other "$COMMENT_AUTH")"
+    fail_comment_constraint "github forbade $what under $COMMENT_AUTH" "detail: $first" "check the credential can act on $COMMENT_REPO"$'\n'"rerun with --auth $(as_auth_other auth="$COMMENT_AUTH")"
   fi
   # a 404 that reaches here hit a write or a list: the target went absent, or is unseen
   if is_gh_not_found "$detail"; then
-    fail_comment_constraint "github answered 404 on $what: the target is absent, or $COMMENT_AUTH cannot see it" "detail: $first" "check --which, --in, and --id"$'\n'"rerun with --auth $(as_auth_other "$COMMENT_AUTH")"
+    fail_comment_constraint "github answered 404 on $what: the target is absent, or $COMMENT_AUTH cannot see it" "detail: $first" "check --which, --in, and --id"$'\n'"rerun with --auth $(as_auth_other auth="$COMMENT_AUTH")"
   fi
   # a 422 is a payload github refuses, e.g. a body past its size cap
   if [[ "$detail" == *"(HTTP 422)"* ]]; then
@@ -687,7 +733,7 @@ get_one_gh_pull() {
   local pr="$1" out rc=0
   out="$(get_one_gh_resource "repos/$COMMENT_REPO/pulls/$pr")" || rc=$?
   [[ "$rc" == "3" ]] && fail_comment_constraint "pull request $COMMENT_REPO#$pr is absent, or $COMMENT_LOGIN ($COMMENT_AUTH) cannot see it" \
-    "check --which and --in"$'\n'"drop --which to address the pull of this branch"$'\n'"rerun with --auth $(as_auth_other "$COMMENT_AUTH")"
+    "check --which and --in"$'\n'"drop --which to address the pull of this branch"$'\n'"rerun with --auth $(as_auth_other auth="$COMMENT_AUTH")"
   [[ "$rc" == "0" ]] || exit "$rc"
   printf '%s' "$out"
 }
@@ -829,10 +875,32 @@ get_comment_id_lines() {
   printf '%s' "$1" | jq -r --arg kind "$2" '.[] | "\($kind) comment \(.id) by \(.user.login // .author // "?"), created \(.created_at // "?")"'
 }
 
-# .what = the other --auth value
-# .why  = a foreign-held key is often the caller's own comment under the other credential
+# .what = the --auth value whose login may be the author's, by the author login
+# .why  = a comment or pull another login wrote is often the caller's own,
+#         under another credential. the author's login names which one:
+#         as-human → as-ehmpath
+#         a robot author → the other robot spot (ambient paid → via-keyrack;
+#           keyrack or env paid → via-ambient)
+#         a person author → as-human
+#         no author known → via-keyrack after an ambient pay, else as-human
+# usage: as_auth_other auth=<value> [author=<login>] [spot=<keyrack|ambient|env>]
+# .note = spot is the token spot that paid; it defaults to COMMENT_TOKEN_SOURCE,
+#         which set_comment_auth sets. a caller may pass it to skip that global
 as_auth_other() {
-  [[ "$1" == "as-human" ]] && { echo "as-ehmpath"; return 0; }
+  local auth="" author="" spot="${COMMENT_TOKEN_SOURCE:-}" author_is_robot=false arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      author=*) author="${arg#author=}" ;;
+      spot=*) spot="${arg#spot=}" ;;
+    esac
+  done
+  [[ -n "$auth" ]] || fail_comment_malfunction "as_auth_other ran without auth=" "a caller must pass auth=<value>"
+  [[ "$auth" == "as-human" ]] && { echo "as-ehmpath"; return 0; }
+  [[ -n "$author" ]] && is_ehmpath_robot_login "$author" && author_is_robot=true
+  [[ "$author_is_robot" == true && "$spot" == "ambient" ]] && { echo "as-ehmpath-via-keyrack"; return 0; }
+  [[ "$author_is_robot" == true ]] && { echo "as-ehmpath-via-ambient"; return 0; }
+  [[ -z "$author" && "$spot" == "ambient" ]] && { echo "as-ehmpath-via-keyrack"; return 0; }
   echo "as-human"
 }
 
@@ -874,7 +942,7 @@ check_key_matches_claimable() {
     local holder holder_id other fix
     holder="$(get_first_comment "$foreign" | jq -r '.user.login // "?"')"
     holder_id="$(get_first_comment "$foreign" | jq -r '.id')"
-    other="$(as_auth_other "$COMMENT_AUTH")"
+    other="$(as_auth_other auth="$COMMENT_AUTH" author="$holder")"
     # each option on its own line; the holder may be a third party, not the caller's other credential
     fix="rhx git.pull.comment.del $(as_comment_cmd_target "$pr" none) --id $holder_id --kind $kind --auth $other   # if $holder is that login: plan, then add --mode apply"
     [[ "$verb" == "set" ]] && fix="rerun with --auth $other   # if $holder is that login"$'\n'"$fix, then rerun"

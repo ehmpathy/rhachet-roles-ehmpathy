@@ -164,6 +164,45 @@ render_files_as_tree_lines() {
 }
 
 ######################################################################
+# render_miss_lines_as_tree_lines
+#
+# .what = render each token spot's miss line, then the keyrack cause if one
+#         exists, as the leaves of the no-token heads-up tree
+# .why  = the glyph pick sits beside its body-render and files-render twins,
+#         so a format change reads as one edit
+# .note = it emits leaves only, to stdout; the caller sends them to stderr
+######################################################################
+render_miss_lines_as_tree_lines() {
+  local miss="" cause="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      miss=*) miss="${arg#miss=}" ;;
+      cause=*) cause="${arg#cause=}" ;;
+      *) emit_both "💥 MalfunctionError: ${FUNCNAME[0]} got an unknown arg: ${arg%%=*}"; exit 1 ;;
+    esac
+  done
+  local lines=()
+  local spot_line
+  while IFS= read -r spot_line; do
+    [[ -n "$spot_line" ]] && lines+=("$spot_line")
+  done <<< "$miss"
+  # a cause is the first line of keyrack's own words; a trace never spills out
+  # of its leaf as un-prefixed lines
+  local cause_line
+  cause_line=$(printf '%s\n' "$cause" | awk 'NF { print; exit }')
+  [[ -n "$cause_line" ]] && lines+=("cause: $cause_line")
+  local i
+  for i in "${!lines[@]}"; do
+    # the last line closes the tree; every earlier one continues it
+    local glyph='├─'
+    if [[ $((i + 1)) -eq ${#lines[@]} ]]; then
+      glyph='└─'
+    fi
+    echo "   $glyph ${lines[$i]}"
+  done
+}
+
+######################################################################
 # helper: extract commit prefix (fix, feat, chore, etc.) from header
 ######################################################################
 get_commit_prefix() {
@@ -262,16 +301,12 @@ is_push_failed() {
 ######################################################################
 # communicator: fetch the robot token, with its stderr captured
 ######################################################################
-# .what = `fetch_github_token`, wrapped so its own stderr (a network
-#         timeout, a locked keyrack, a corrupted credential store) lands in
-#         `TOKEN_FETCH_ERR` rather than the raw i/o boundary the orchestrator
-#         had to perform inline
+# .what = `fetch_github_token_by_auth`, wrapped so the token, its spot, the
+#         keyrack status, each miss line, and the walk's own stderr (a network
+#         timeout, a locked keyrack) land in globals the orchestrator reads
 #
-# .why = the orchestrator below used to run its own four-line mktemp/call/
-#        cat/rm dance around `fetch_github_token` — the exact mixed-grain
-#        shape `rule.prefer.decomposable-architecture` names. as a named leaf,
-#        `ROBOT_TOKEN=$(fetch_github_token)` reads as one decision, and the
-#        capture machinery lives once, here.
+# .why = the capture machinery (scratch files, trap, cleanup) lives once, in a
+#        named leaf, so the orchestrator reads one decision: fetch the token
 #
 # .why globals set by a DIRECT call, never a `$( )` substitution = a
 #        command substitution forks a subshell, and a variable this
@@ -284,15 +319,31 @@ is_push_failed() {
 #        the trap and overwrites the real exit code (measured: a refusal's
 #        `exit 2` came out as `1`).
 fetch_robot_token() {
-  local err_file status_file
-  err_file=$(mktemp)
-  status_file=$(mktemp)
-  trap 'rm -f "${err_file:-}" "${status_file:-}"' EXIT
+  local err_file status_file spot_file miss_file
+  # a scratch file that cannot be made is a malfunction, named as one
+  err_file=$(mktemp) || { emit_both "💥 MalfunctionError: no scratch file for the token walk"; exit 1; }
+  status_file=$(mktemp) || { rm -f "$err_file"; emit_both "💥 MalfunctionError: no scratch file for the token walk"; exit 1; }
+  spot_file=$(mktemp) || { rm -f "$err_file" "$status_file"; emit_both "💥 MalfunctionError: no scratch file for the token walk"; exit 1; }
+  miss_file=$(mktemp) || { rm -f "$err_file" "$status_file" "$spot_file"; emit_both "💥 MalfunctionError: no scratch file for the token walk"; exit 1; }
+  trap 'rm -f "${err_file:-}" "${status_file:-}" "${spot_file:-}" "${miss_file:-}"' EXIT
 
-  ROBOT_TOKEN=$(fetch_github_token status_file="$status_file" 2>"$err_file" || echo "")
+  # walk the token spots the --auth value names (keyrack, then ambient). a miss
+  # is an empty token plus miss lines; a nonzero exit is the walk itself broken,
+  # which is a malfunction, never a miss
+  local walk_rc=0
+  ROBOT_TOKEN=$(fetch_github_token_by_auth auth="$AUTH" \
+    status_file="$status_file" spot_file="$spot_file" miss_file="$miss_file" \
+    2>"$err_file") || walk_rc=$?
   TOKEN_FETCH_ERR=$(cat "$err_file")
+  if [[ "$walk_rc" -ne 0 ]]; then
+    emit_both "💥 MalfunctionError: the token walk broke (exit $walk_rc)"
+    emit_both "   └─ cause: ${TOKEN_FETCH_ERR:-<none>}"
+    exit 1
+  fi
   ROBOT_TOKEN_STATUS=$(cat "$status_file")
-  rm -f "$err_file" "$status_file"
+  ROBOT_TOKEN_SPOT=$(cat "$spot_file")
+  ROBOT_TOKEN_MISS=$(cat "$miss_file")
+  rm -f "$err_file" "$status_file" "$spot_file" "$miss_file"
 }
 
 ######################################################################
@@ -377,20 +428,22 @@ while [[ $# -gt 0 ]]; do
       fi
       ;;
     --help|-h)
-      echo "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply] [--push] [--auth as-ehmpath|as-human]"
+      echo "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply] [--push] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human]"
       echo ""
       echo "options:"
       echo "  --message, -m @stdin   read multiline commit message from stdin (required)"
       echo "                         first line = header, after blank line = body"
       echo "  --mode plan|apply      plan shows preview, apply executes (default: plan)"
       echo "  --push                 push after commit (rides the held commit grant)"
-      echo "  --auth as-ehmpath|as-human"
-      echo "                         who opens the pr (default: as-ehmpath)"
-      echo "                         as-ehmpath = seaturtle bot via ehmpath keyrack token"
-      echo "                         as-human   = the gh cli login (fallback on keyrack failure)"
+      echo "  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human"
+      echo "                         who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)"
+      echo "                         as-ehmpath-via-keyrack = keyrack only, never the ambient gh login"
+      echo "                         as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login"
+      echo "                         a pr opens only under an ehmpath robot token, or as-human"
+      echo "                         as-human = the gh cli login (fallback on a token miss)"
       echo "                         note: --auth governs pr-open only; the commit is always"
-      echo "                         authored as seaturtle[bot]. under as-human no keyrack"
-      echo "                         token is fetched — the commit uses the default seaturtle"
+      echo "                         authored as seaturtle[bot]. under as-human no token is"
+      echo "                         fetched — the commit uses the default seaturtle"
       echo "                         identity, so the fallback escapes keyrack entirely"
       echo "  --unstaged ignore      proceed despite unstaged changes (commit staged only)"
       echo "  --unstaged include     stage all unstaged changes before commit"
@@ -503,7 +556,7 @@ fi
   "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--unstaged ignore|include]" \
   ignore include
 validate_enum_arg "$AUTH" "--auth" \
-  "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--auth as-ehmpath|as-human]" \
+  "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human]" \
   "${AUTH_VALID_VALUES[@]}"
 validate_enum_arg "$MODE" "--mode" \
   "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply]" \
@@ -1066,17 +1119,21 @@ fi
 #         move costs the happy path no work at all.
 ROBOT_TOKEN=""
 ROBOT_TOKEN_STATUS=""
+ROBOT_TOKEN_SPOT=""
+ROBOT_TOKEN_MISS=""
 ROBOT_TOKEN_FETCHED=false
-if [[ "$AUTH" == "as-ehmpath" && "${NODE_ENV:-}" != "test" ]]; then
-  # capture the keyrack error rather than discard it: a fetch miss soft-fails to
-  # the default seaturtle identity (the commit still lands), but the cause must
-  # not vanish — surface it on stderr so the human can tell a network blip from a
-  # locked keyrack (rule.forbid.failhide)
+if [[ "$AUTH" != "as-human" && "${NODE_ENV:-}" != "test" ]]; then
+  # capture each spot's miss rather than discard it: a miss soft-fails to the
+  # default seaturtle identity (the commit still lands), but the cause must not
+  # vanish — surface it on stderr so the human can tell which spot missed, and
+  # why (rule.forbid.failhide)
   fetch_robot_token
   ROBOT_TOKEN_FETCHED=true
-  if [[ -z "$ROBOT_TOKEN" && -n "$TOKEN_FETCH_ERR" ]]; then
-    echo "🐢 heads up: the ehmpath keyrack token wasn't fetched; the commit will" >&2
-    echo "   author as the default seaturtle. cause: $TOKEN_FETCH_ERR" >&2
+  if [[ -z "$ROBOT_TOKEN" ]]; then
+    echo "🐢 heads up: no ehmpath token was found; the commit will" >&2
+    echo "   author as the default seaturtle." >&2
+    # each spot's miss, then the keyrack cause if any, as one tree
+    render_miss_lines_as_tree_lines miss="$ROBOT_TOKEN_MISS" cause="$TOKEN_FETCH_ERR" >&2
   fi
 
   # failfast: an app token must map to the bot identity we hardcode for it,
@@ -1215,7 +1272,7 @@ if [[ "$MODE" == "plan" ]]; then
     PUSH_PR_TITLE=$(echo "$PUSH_PLAN_JSON" | jq -r '.pr_title')
     # surface who opens the pr (the vision requires the tree name it), from the
     # delegated push plan's .auth via the shared label helper
-    PUSH_AUTH_WHO=$(get_auth_who_label "$(echo "$PUSH_PLAN_JSON" | jq -r '.auth')")
+    PUSH_AUTH_WHO=$(get_auth_who_label auth="$(echo "$PUSH_PLAN_JSON" | jq -r '.auth')")
     echo "   ├─ push: $PUSH_TARGET"
     echo "   ├─ pr"
     echo "   │  ├─ title: $PUSH_PR_TITLE"
@@ -1292,6 +1349,9 @@ if [[ "$DO_PUSH" == true ]]; then
     export SEATURTLE_PR_TOKEN_VALUE="$ROBOT_TOKEN"
     # the keyrack status rides along, so push.sh names the right fix (fill vs unlock)
     export SEATURTLE_PR_TOKEN_STATUS="$ROBOT_TOKEN_STATUS"
+    # the spot that paid, or each spot's miss, so push.sh names them too
+    export SEATURTLE_PR_TOKEN_SPOT="$ROBOT_TOKEN_SPOT"
+    export SEATURTLE_PR_TOKEN_MISS="$ROBOT_TOKEN_MISS"
   fi
   # capture the delegated exit code (not masked by a `|| echo`) so a failed
   # push/pr-open can propagate below — push.sh still emits its json error
@@ -1312,7 +1372,9 @@ if [[ "$DO_PUSH" == true ]]; then
     PR_STATUS=$(echo "$PUSH_RESULT_JSON" | jq -r '.pr_status')
     # surface who opened the pr (the vision requires the tree name it), from the
     # delegated push result's .auth via the shared label helper
-    PR_AUTH_WHO=$(get_auth_who_label "$(echo "$PUSH_RESULT_JSON" | jq -r '.auth')")
+    PR_AUTH=$(echo "$PUSH_RESULT_JSON" | jq -r '.auth')
+    PR_AUTH_SPOT=$(echo "$PUSH_RESULT_JSON" | jq -r '.auth_spot // empty')
+    PR_AUTH_WHO=$(get_auth_who_label auth="$PR_AUTH" spot="$PR_AUTH_SPOT")
     rm -f "$PUSH_STDERR_FILE"
   fi
 

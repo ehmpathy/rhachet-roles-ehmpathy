@@ -235,11 +235,13 @@ exports[`git.pull.description given: [case4] no pull to target when: [t1] --whic
 `;
 
 exports[`git.pull.description given: [case5] the credential is unusable when: [t0] the keyrack holds no token then: it exits 2, names the keyrack fix, and calls no gh 1`] = `
-"✋ ConstraintError: ehmpath keyrack token not available
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = test-fns@test.local, not an ehmpath email
    └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
 
 🥥 did you know?
-   └─ to fix it, by the state of the token, pick one
+   └─ to fix it, by the spot, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
       ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
       └─ rerun with --auth as-human   # act under your own gh login instead
@@ -524,14 +526,17 @@ exports[`git.pull.description given: [case10] the verbs dispatch as \`git.pull.d
 `;
 
 exports[`git.pull.description given: [case10] the verbs dispatch as \`git.pull.description <verb>\` when: [t0] get, help, and an unknown verb run via the dispatcher then: help names both verbs; set --help names its flags 1`] = `
-"usage: git.pull.description.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+"usage: git.pull.description.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --from <path|@stdin>         the body; written with the seaturtle attribution as its last line
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 
@@ -844,5 +849,102 @@ exports[`git.pull.description given: [case21] the get hint keeps the target as t
    └─ to edit it
       ├─ 1. edit ./.temp/body.md
       └─ 2. rhx git.pull.description set --which 8 --from ./.temp/body.md   # plan; add --mode apply to write
+"
+`;
+
+exports[`git.pull.description given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t0] get reads the body under the default as-ehmpath then: the ambient token pays for every pull read 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.description.get
+   ├─ target: ehmpathy/surf-demo#7, description
+   ├─ auth: as-ehmpath (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ bytes: 60
+   ├─ sha256: 8dd56989cf25f4c296bf9f61a99a274f8db7ad0e160a57ae725a029926677c28
+   └─ text
+      surf lesson booker
+
+      ---
+      🐢🌊 surfed in by seaturtle[bot]
+
+🥥 did you know?
+   └─ to edit it
+      ├─ 1. rhx git.pull.description get --into ./.temp/body.md
+      ├─ 2. edit ./.temp/body.md
+      └─ 3. rhx git.pull.description set --from ./.temp/body.md   # plan; add --mode apply to write
+"
+`;
+
+exports[`git.pull.description given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t1] set applies a body under as-ehmpath-via-ambient then: the pull body is set, and the ambient token wrote it 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.description.set --mode apply
+   ├─ target: ehmpathy/surf-demo#7, description
+   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ old
+   │  ├─ bytes: 60
+   │  └─ sha256: 8dd56989cf25f4c296bf9f61a99a274f8db7ad0e160a57ae725a029926677c28
+   ├─ new
+   │  ├─ from: @stdin
+   │  ├─ repair: appended the seaturtle footer
+   │  ├─ bytes: 72
+   │  └─ sha256: 873cb6967f3956d474c7c4ebfedcd3d0fb2dd586252ef316914c61a8269495e2
+   └─ verdict: set, read back, hash matches
+      └─ read-back sha256: 873cb6967f3956d474c7c4ebfedcd3d0fb2dd586252ef316914c61a8269495e2
+"
+`;
+
+exports[`git.pull.description given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t2] get --into runs under as-ehmpath-via-ambient then: the set hint carries the same --auth, so a copy acts as the same login 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.description.get
+   ├─ target: ehmpathy/surf-demo#7, description
+   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ into: ./.temp/body-ambient.md
+   ├─ bytes: 72
+   ├─ sha256: 873cb6967f3956d474c7c4ebfedcd3d0fb2dd586252ef316914c61a8269495e2
+   └─ text
+      book a surf lesson at the reef
+
+      ---
+      🐢🌊 surfed in by seaturtle[bot]
+
+🥥 did you know?
+   └─ to edit it
+      ├─ 1. edit ./.temp/body-ambient.md
+      └─ 2. rhx git.pull.description set --auth as-ehmpath-via-ambient --from ./.temp/body-ambient.md   # plan; add --mode apply to write
+"
+`;
+
+exports[`git.pull.description given: [case23] keyrack grants a token, under an explicit via-keyrack when: [t0] get reads the body under as-ehmpath-via-keyrack then: the keyrack token pays, and the render names that spot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.description.get
+   ├─ target: ehmpathy/surf-demo#7, description
+   ├─ auth: as-ehmpath-via-keyrack (ehmpath keyrack) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ bytes: 60
+   ├─ sha256: 8dd56989cf25f4c296bf9f61a99a274f8db7ad0e160a57ae725a029926677c28
+   └─ text
+      surf lesson booker
+
+      ---
+      🐢🌊 surfed in by seaturtle[bot]
+
+🥥 did you know?
+   └─ to edit it
+      ├─ 1. rhx git.pull.description get --auth as-ehmpath-via-keyrack --into ./.temp/body.md
+      ├─ 2. edit ./.temp/body.md
+      └─ 3. rhx git.pull.description set --auth as-ehmpath-via-keyrack --from ./.temp/body.md   # plan; add --mode apply to write
 "
 `;

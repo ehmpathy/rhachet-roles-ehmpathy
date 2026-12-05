@@ -391,7 +391,7 @@ describe('git.pull', () => {
       then('each exits 2, names the keyrack fix, and calls no gh', () => {
         Object.values(result.verbs).forEach((run) => {
           expect(run.exitCode).toBe(2);
-          expect(run.stdout).toContain('ehmpath keyrack token not available');
+          expect(run.stdout).toContain('found no ehmpath token');
         });
         expect(scene.getCalls()).toHaveLength(0);
         expect(result.verbs.titleGet.stdout).toMatchSnapshot();
@@ -407,9 +407,7 @@ describe('git.pull', () => {
           expect(run.exitCode).toBe(2);
           const out = JSON.parse(run.stdout);
           expect(out.error.class).toBe('ConstraintError');
-          expect(out.error.message).toContain(
-            'ehmpath keyrack token not available',
-          );
+          expect(out.error.message).toContain('found no ehmpath token');
         });
         expect(scene.getCalls()).toHaveLength(0);
         expect({

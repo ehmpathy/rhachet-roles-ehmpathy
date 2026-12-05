@@ -171,25 +171,25 @@ exports[`git.pull given: [case1b] each verb refuses bad input before any gh call
 
 exports[`git.pull given: [case1b] each verb refuses bad input before any gh call when: [t3] a bad --auth then: each exits 2, names the input, on both streams, no gh call 1`] = `
 {
-  "descriptionGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human', got 'as-robot'
+  "descriptionGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "descriptionSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human', got 'as-robot'
+  "descriptionSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "titleGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human', got 'as-robot'
+  "titleGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "titleSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human', got 'as-robot'
+  "titleSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
@@ -371,11 +371,13 @@ exports[`git.pull given: [case1b] each verb refuses bad input before any gh call
 `;
 
 exports[`git.pull given: [case2] the credential is unusable when: [t0] the keyrack holds no token then: each exits 2, names the keyrack fix, and calls no gh 1`] = `
-"✋ ConstraintError: ehmpath keyrack token not available
+"✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = test-fns@test.local, not an ehmpath email
    └─ cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN
 
 🥥 did you know?
-   └─ to fix it, by the state of the token, pick one
+   └─ to fix it, by the spot, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set
       ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked
       └─ rerun with --auth as-human   # act under your own gh login instead
@@ -388,6 +390,8 @@ exports[`git.pull given: [case2] the credential is unusable when: [t0b] the keyr
     "error": {
       "class": "ConstraintError",
       "details": [
+        "keyrack: not granted",
+        "ambient: git config user.email = test-fns@test.local, not an ehmpath email",
         "cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN",
       ],
       "fixes": [
@@ -395,13 +399,15 @@ exports[`git.pull given: [case2] the credential is unusable when: [t0b] the keyr
         "rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked",
         "rerun with --auth as-human   # act under your own gh login instead",
       ],
-      "message": "ehmpath keyrack token not available",
+      "message": "--auth as-ehmpath found no ehmpath token",
     },
   },
   "titleSet": {
     "error": {
       "class": "ConstraintError",
       "details": [
+        "keyrack: not granted",
+        "ambient: git config user.email = test-fns@test.local, not an ehmpath email",
         "cause: credential not found: EHMPATHY_SEATURTLE_GITHUB_TOKEN",
       ],
       "fixes": [
@@ -409,7 +415,7 @@ exports[`git.pull given: [case2] the credential is unusable when: [t0b] the keyr
         "rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # the token is set, but locked",
         "rerun with --auth as-human   # act under your own gh login instead",
       ],
-      "message": "ehmpath keyrack token not available",
+      "message": "--auth as-ehmpath found no ehmpath token",
     },
   },
 }
@@ -712,12 +718,15 @@ exports[`git.pull given: [case6] the less-trod contract paths of each noun when:
 `;
 
 exports[`git.pull given: [case6] the less-trod contract paths of each noun when: [t3] each get and each noun shows its --help then: each get help names every flag 1`] = `
-"usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-human] [--output tree|json|text] [--into <path>]
+"usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json|text      the output shape (default: tree). via rhx, stdout opens with
                                rhx's header lines: for text (the title alone) read the last
                                line; for json parse from the first {; to edit it, use --into
@@ -732,12 +741,15 @@ example:
 `;
 
 exports[`git.pull given: [case6] the less-trod contract paths of each noun when: [t3] each get and each noun shows its --help then: each get help names every flag 2`] = `
-"usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-human] [--output tree|json|text] [--into <path>]
+"usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json|text      the output shape (default: tree); text = the body alone.
                                via rhx, stdout opens with rhx's header lines: for json parse
                                from the first {; to edit the body, use --into

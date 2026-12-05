@@ -241,14 +241,17 @@ exports[`git.pull.title given: [case10] the verbs dispatch as \`git.pull.title <
 `;
 
 exports[`git.pull.title given: [case10] the verbs dispatch as \`git.pull.title <verb>\` when: [t0] get, help, and an unknown verb run via the dispatcher then: help names both verbs; set --help names its flags 1`] = `
-"usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+"usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --from <path|@stdin>         the new title, one line; from a file, or piped in
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 
@@ -453,5 +456,66 @@ exports[`git.pull.title given: [case20] a title that holds a secret-shaped value
 🥥 did you know?
    └─ to fix it
       └─ remove the value from the title, then rerun; a credential belongs in the keyrack, never in a pull
+"
+`;
+
+exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t0] get reads the title under the default as-ehmpath then: the ambient token pays for every pull read 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.title.get
+   ├─ target: ehmpathy/surf-demo#7, title
+   ├─ auth: as-ehmpath (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   └─ title: feat(lessons): book a surf lesson
+"
+`;
+
+exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t1] set applies a title under as-ehmpath-via-ambient then: the pull is retitled, and the ambient token wrote it 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.title.set --mode apply
+   ├─ target: ehmpathy/surf-demo#7, title
+   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ old: feat(lessons): book a surf lesson
+   ├─ new: feat(lessons): book a surf lesson, with a reef map
+   └─ verdict: set, read back, matches
+      └─ read-back: feat(lessons): book a surf lesson, with a reef map
+"
+`;
+
+exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a seaturtle bot when: [t2] get --into runs under as-ehmpath-via-ambient then: the set hint carries the same --auth, so a copy acts as the same login 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.title.get
+   ├─ target: ehmpathy/surf-demo#7, title
+   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   ├─ into: ./.temp/title-ambient.md
+   └─ title: feat(lessons): book a surf lesson, with a reef map
+
+🥥 did you know?
+   └─ to edit it
+      ├─ 1. edit ./.temp/title-ambient.md
+      └─ 2. rhx git.pull.title set --auth as-ehmpath-via-ambient --from ./.temp/title-ambient.md   # plan; add --mode apply to write
+"
+`;
+
+exports[`git.pull.title given: [case23] keyrack grants a token, under an explicit via-keyrack when: [t0] get reads the title under as-ehmpath-via-keyrack then: the keyrack token pays, and the render names that spot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.title.get
+   ├─ target: ehmpathy/surf-demo#7, title
+   ├─ auth: as-ehmpath-via-keyrack (ehmpath keyrack) as ehm-seaturtle
+   ├─ author: ehm-seaturtle
+   ├─ state: open
+   ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+   └─ title: feat(lessons): book a surf lesson
 "
 `;

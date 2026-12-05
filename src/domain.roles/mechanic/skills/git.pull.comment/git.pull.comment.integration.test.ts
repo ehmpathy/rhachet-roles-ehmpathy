@@ -65,8 +65,18 @@ const state = JSON.parse(fs.readFileSync(statePath, 'utf-8'));
 const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
 const out = (v) => { process.stdout.write(JSON.stringify(v)); process.exit(0); };
 const notFound = () => { process.stderr.write('gh: Not Found (HTTP 404)\n'); process.exit(1); };
-const login = process.env.GH_TOKEN === undefined ? state.loginHuman : state.loginSelf;
+// the ambient token answers as the ambient login; any other token as loginSelf
+const isAmbient = state.ambientToken && process.env.GH_TOKEN === state.ambientToken;
+const login = process.env.GH_TOKEN === undefined ? state.loginHuman : isAmbient ? state.ambientLogin : state.loginSelf;
+// the stored gh login of the box: no stored login exits 1, as real gh does
+if (argv[0] === 'auth' && argv[1] === 'token') {
+  if (!state.ambientToken) process.exit(1);
+  process.stdout.write(state.ambientToken + '\n');
+  process.exit(0);
+}
 if (argv[0] !== 'api') { process.stderr.write('stub gh: only api\n'); process.exit(1); }
+// the ambient spot reads the viewer login via --jq, as plain text
+if (argv[1] === 'graphql' && argv.includes('--jq')) { process.stdout.write(login + '\n'); process.exit(0); }
 // the whoami fails only when asked by name: a logged-out gh fails here first
 if (argv[1] === 'graphql' && state.fail && state.failMethod === 'GRAPHQL') { process.stderr.write(state.fail + '\n'); process.exit(1); }
 // review threads: one thread per root review comment; a root in state.resolved reads resolved
@@ -89,7 +99,7 @@ if (state.fail && (!state.failMethod || state.failMethod === method)) { process.
 const paginate = argv.includes('--paginate');
 const endpoint = argv.slice(1).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--method' && all[i - 1] !== '--input')[0];
 const repo = state.repo;
-const tick = () => { state.clock += 1; return '2026-10-24T00:00:' + String(state.clock).padStart(2, '0') + 'Z'; };
+const tick = () => { state.clock += 1; return new Date(Date.UTC(2026, 9, 24, 0, 0, state.clock)).toISOString().replace('.000Z', 'Z'); };
 const view = (c) => ({
   id: c.id, body: c.body, user: { login: c.author }, created_at: c.created_at,
   html_url: 'https://github.com/' + repo + '/pull/' + c.pr + '#' + (c.kind === 'issue' ? 'issuecomment-' : 'discussion_r') + c.id,
@@ -216,6 +226,8 @@ exit 2
     fail: string | null;
     failMethod: 'POST' | 'PATCH' | 'DELETE' | 'GRAPHQL' | null;
     resolved: number[];
+    ambientToken: string | null;
+    ambientLogin: string | null;
     prs: Record<
       string,
       {
@@ -319,19 +331,25 @@ exit 2
       fail: null,
       failMethod: null,
       resolved: [],
+      ambientToken: null,
+      ambientLogin: null,
       prs: {
         '7': {
           title: 'feat(lessons): book a surf lesson',
           body: 'surf lesson booker',
           author: LOGIN_HUMAN,
-          created_at: '2026-10-24T00:00:01Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 1))
+            .toISOString()
+            .replace('.000Z', 'Z'),
           head: 'surf/book-lesson',
         },
         '8': {
           title: 'feat(reports): sync the wave report',
           body: 'wave report sync',
           author: LOGIN_HUMAN,
-          created_at: '2026-10-24T00:00:02Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 2))
+            .toISOString()
+            .replace('.000Z', 'Z'),
           head: 'surf/wave-report',
         },
       },
@@ -430,7 +448,9 @@ exit 2
     author: LOGIN_SELF,
     // the default seed is one the robot wrote: set opens every body with 🐢
     body: '🐢 hang ten',
-    created_at: `2026-10-24T00:00:0${input.id % 10}Z`,
+    created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, input.id % 10))
+      .toISOString()
+      .replace('.000Z', 'Z'),
     ...input,
   });
 
@@ -1874,7 +1894,9 @@ exit 2
                 /^usage: git\.pull\.comment\.(get|set|del) /,
               );
               expect(one.stdout).toContain('\noptions:\n');
-              expect(one.stdout).toContain('--auth as-ehmpath|as-human');
+              expect(one.stdout).toContain(
+                '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human',
+              );
               expect(one.stdout).toContain('--which <n>');
               expect(one.stdout).toContain('--help, -h');
             });
@@ -2353,32 +2375,42 @@ exit 2
             id: 801,
             author: LOGIN_HUMAN,
             body: 'lgtm?',
-            created_at: '2026-10-24T00:00:03Z',
+            created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 3))
+              .toISOString()
+              .replace('.000Z', 'Z'),
           }),
           genComment({
             id: 802,
             body: asKeyedBody({ text: 'status', key: 'status' }),
-            created_at: '2026-10-24T00:00:05Z',
+            created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 5))
+              .toISOString()
+              .replace('.000Z', 'Z'),
           }),
           genComment({
             id: 803,
             author: LOGIN_HUMAN,
             body: 'one more',
-            created_at: '2026-10-24T00:00:07Z',
+            created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 7))
+              .toISOString()
+              .replace('.000Z', 'Z'),
           }),
           genComment({
             id: 804,
             kind: 'review',
             author: LOGIN_HUMAN,
             body: 'why foamboard?',
-            created_at: '2026-10-24T00:00:04Z',
+            created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 4))
+              .toISOString()
+              .replace('.000Z', 'Z'),
           }),
           genComment({
             id: 805,
             kind: 'review',
             in_reply_to_id: 804,
             body: '🐢 beginners',
-            created_at: '2026-10-24T00:00:06Z',
+            created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 6))
+              .toISOString()
+              .replace('.000Z', 'Z'),
           }),
         ],
       });
@@ -2800,7 +2832,7 @@ exit 2
       );
       then('it exits 2, names both fixes, calls no gh', () => {
         expect(result.exitCode).toBe(2);
-        expect(result.stdout).toContain('ehmpath keyrack token not available');
+        expect(result.stdout).toContain('found no ehmpath token');
         expect(result.stdout).toContain(
           'rhx keyrack unlock --owner ehmpath --env prep',
         );
@@ -3425,7 +3457,9 @@ exit 2
               title: 'chore(empty): a pull with no description',
               body: '',
               author: LOGIN_HUMAN,
-              created_at: '2026-10-24T00:00:03Z',
+              created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 3))
+                .toISOString()
+                .replace('.000Z', 'Z'),
               head: 'surf/empty',
             },
           },
@@ -3615,6 +3649,443 @@ exit 2
     },
   );
 
+  given('[case22] auth: the ambient spot and the via- values', () => {
+    const AMBIENT_ENV = { EHMPATH_GH_STUB: '1' };
+
+    /**
+     * .what = a scene on an ehmpath box: its git email is an ehmpath email, and
+     *         gh has a stored login with the given token + login
+     */
+    const genAmbientScene = (input: {
+      keyrackToken: string | null;
+      ambientLogin: string;
+      comments: Comment[];
+      fail?: string;
+    }) => {
+      const scene = genScene({
+        ...SCENE_BARE,
+        token: input.keyrackToken,
+        comments: input.comments,
+        store: {
+          ambientToken: 'ambient-token',
+          ambientLogin: input.ambientLogin,
+          ...(input.fail ? { fail: input.fail } : {}),
+        },
+      });
+      spawnSync('git', ['config', 'user.email', 'seaturtle@ehmpath.com'], {
+        cwd: scene.tempDir,
+      });
+      return scene;
+    };
+
+    when('[t0] as-ehmpath, keyrack dry, gh logged in as ehm-seaturtle', () => {
+      const scene = genAmbientScene({
+        keyrackToken: null,
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run('get', ['--which', '7', '--kind', 'body'], {
+          env: AMBIENT_ENV,
+        }),
+      );
+      then('the ambient token pays, and the label names the spot', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain(
+          `as-ehmpath (ambient gh login) as ${LOGIN_SELF}`,
+        );
+        const apiCalls = scene
+          .getCalls()
+          .filter((call) => call.argv[0] === 'api');
+        expect(apiCalls.length).toBeGreaterThan(0);
+        apiCalls.forEach((call) => expect(call.ghToken).toBe('ambient-token'));
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] as-ehmpath, keyrack dry, gh logged in as a person', () => {
+      const scene = genAmbientScene({
+        keyrackToken: null,
+        ambientLogin: LOGIN_HUMAN,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run('get', ['--which', '7', '--kind', 'body'], {
+          env: AMBIENT_ENV,
+        }),
+      );
+      then('it refuses, names both spots, and reads no pull', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stdout).toContain(
+          '--auth as-ehmpath found no ehmpath token',
+        );
+        expect(result.stdout).toContain(
+          `ambient: gh login ${LOGIN_HUMAN} is not an ehmpath robot login`,
+        );
+        expect(result.stdout).toContain('gh auth login --with-token');
+        expect(
+          scene
+            .getCalls()
+            .filter(
+              (call) => call.argv[0] === 'api' && call.argv[1] !== 'graphql',
+            ),
+        ).toEqual([]);
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t2] as-ehmpath-via-keyrack, with a token in the env', () => {
+      const scene = genAmbientScene({
+        keyrackToken: 'fake-token',
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run(
+          'get',
+          [
+            '--which',
+            '7',
+            '--kind',
+            'body',
+            '--auth',
+            'as-ehmpath-via-keyrack',
+          ],
+          {
+            env: {
+              ...AMBIENT_ENV,
+              EHMPATHY_SEATURTLE_GITHUB_TOKEN: 'env-token',
+            },
+          },
+        ),
+      );
+      then(
+        'the keyrack token pays; the env token and gh login are skipped',
+        () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            `as-ehmpath-via-keyrack (ehmpath keyrack) as ${LOGIN_SELF}`,
+          );
+          const calls = scene.getCalls();
+          expect(calls.some((call) => call.argv[0] === 'auth')).toBe(false);
+          calls.forEach((call) => expect(call.ghToken).toBe('fake-token'));
+          expect(result.stdout).toMatchSnapshot();
+        },
+      );
+    });
+
+    when('[t3] as-ehmpath-via-ambient, with keyrack granted', () => {
+      const scene = genAmbientScene({
+        keyrackToken: 'fake-token',
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run(
+          'get',
+          [
+            '--which',
+            '7',
+            '--kind',
+            'body',
+            '--auth',
+            'as-ehmpath-via-ambient',
+          ],
+          { env: AMBIENT_ENV },
+        ),
+      );
+      then('the ambient token pays; keyrack is skipped', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain(
+          `as-ehmpath-via-ambient (ambient gh login) as ${LOGIN_SELF}`,
+        );
+        scene
+          .getCalls()
+          .filter((call) => call.argv[0] === 'api')
+          .forEach((call) => expect(call.ghToken).toBe('ambient-token'));
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t4] a key another robot login wrote, under the keyrack token',
+      () => {
+        const keyed = asKeyedBody({ text: 'robot status', key: 'status' });
+        const result = useThen('it runs', async () => {
+          const scene = genScene({
+            ...SCENE_BARE,
+            comments: [
+              genComment({ id: 1301, author: 'seaturtle[bot]', body: keyed }),
+            ],
+          });
+          return scene.run('set', [
+            '--which',
+            '7',
+            '--key',
+            'status',
+            '--from',
+            scene.writeFile('status.md', 'robot status'),
+            '--mode',
+            'apply',
+          ]);
+        });
+        then('the fix names the other robot spot, never as-human', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            'rerun with --auth as-ehmpath-via-ambient   # if seaturtle[bot] is that login',
+          );
+          expect(result.stdout).not.toContain('--auth as-human');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
+
+    when('[t5] NODE_ENV=test with no stub declared', () => {
+      const scene = genAmbientScene({
+        keyrackToken: null,
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run('get', ['--which', '7', '--kind', 'body'], {
+          env: { NODE_ENV: 'test' },
+        }),
+      );
+      then('the ambient spot refuses before gh runs', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stdout).toContain('refused under NODE_ENV=test');
+        expect(scene.getCalls()).toEqual([]);
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t6] a key another robot login wrote, del under the keyrack token',
+      () => {
+        const keyed = asKeyedBody({ text: 'robot status', key: 'status' });
+        const result = useThen('it runs', async () => {
+          const scene = genScene({
+            ...SCENE_BARE,
+            comments: [
+              genComment({ id: 1302, author: 'seaturtle[bot]', body: keyed }),
+            ],
+          });
+          return scene.run('del', [
+            '--which',
+            '7',
+            '--key',
+            'status',
+            '--mode',
+            'apply',
+          ]);
+        });
+        then('the fix names the other robot spot, never as-human', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('--auth as-ehmpath-via-ambient');
+          expect(result.stdout).not.toContain('--auth as-human');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
+
+    when(
+      '[t7] a key another robot login wrote, set under the ambient token',
+      () => {
+        const keyed = asKeyedBody({ text: 'robot status', key: 'status' });
+        const scene = genAmbientScene({
+          keyrackToken: null,
+          ambientLogin: LOGIN_SELF,
+          comments: [
+            genComment({ id: 1303, author: 'seaturtle[bot]', body: keyed }),
+          ],
+        });
+        const result = useThen('it runs', async () =>
+          scene.run(
+            'set',
+            [
+              '--which',
+              '7',
+              '--key',
+              'status',
+              '--from',
+              scene.writeFile('status.md', 'robot status'),
+              '--mode',
+              'apply',
+            ],
+            { env: AMBIENT_ENV },
+          ),
+        );
+        then('the fix names the keyrack spot, never as-human', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain('--auth as-ehmpath-via-keyrack');
+          expect(result.stdout).not.toContain('--auth as-human');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
+
+    when('[t8] as-ehmpath-via-keyrack, keyrack dry', () => {
+      const scene = genAmbientScene({
+        keyrackToken: null,
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run(
+          'get',
+          [
+            '--which',
+            '7',
+            '--kind',
+            'body',
+            '--auth',
+            'as-ehmpath-via-keyrack',
+          ],
+          { env: AMBIENT_ENV },
+        ),
+      );
+      then(
+        'the miss names keyrack alone, and the fix offers the ambient spot',
+        () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            '--auth as-ehmpath-via-keyrack found no ehmpath token',
+          );
+          expect(result.stdout).toContain('keyrack: not granted');
+          expect(result.stdout).not.toContain('ambient:');
+          expect(result.stdout).toContain(
+            'rerun with --auth as-ehmpath   # also try the ambient gh login',
+          );
+          expect(
+            scene.getCalls().filter((call) => call.argv[0] === 'auth'),
+          ).toEqual([]);
+          expect(result.stdout).toMatchSnapshot();
+        },
+      );
+    });
+
+    when(
+      '[t9] as-ehmpath-via-ambient, on a box with a person git email',
+      () => {
+        const scene = genScene({
+          ...SCENE_BARE,
+          token: 'fake-token',
+          comments: [],
+          store: { ambientToken: 'ambient-token', ambientLogin: LOGIN_SELF },
+        });
+        spawnSync('git', ['config', 'user.email', 'bert@surfschool.example'], {
+          cwd: scene.tempDir,
+        });
+        const result = useThen('it runs', async () =>
+          scene.run(
+            'get',
+            [
+              '--which',
+              '7',
+              '--kind',
+              'body',
+              '--auth',
+              'as-ehmpath-via-ambient',
+            ],
+            { env: AMBIENT_ENV },
+          ),
+        );
+        then(
+          'the miss names the ambient spot alone, and the fix offers the keyrack spot',
+          () => {
+            expect(result.exitCode).toBe(2);
+            expect(result.stdout).toContain(
+              '--auth as-ehmpath-via-ambient found no ehmpath token',
+            );
+            expect(result.stdout).toContain(
+              'ambient: git config user.email = bert@surfschool.example, not an ehmpath email',
+            );
+            expect(result.stdout).not.toContain('keyrack: not granted');
+            expect(result.stdout).toContain(
+              'rerun with --auth as-ehmpath-via-keyrack',
+            );
+            // a gh login cannot pay where the git email already ended the spot
+            expect(result.stdout).not.toContain('gh auth login --with-token');
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      },
+    );
+
+    when('[t10] as-ehmpath-via-keyrack reads an id that is absent', () => {
+      const scene = genAmbientScene({
+        keyrackToken: 'fake-token',
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+      });
+      const result = useThen('it runs', async () =>
+        scene.run(
+          'get',
+          [
+            '--which',
+            '7',
+            '--id',
+            '999',
+            '--kind',
+            'issue',
+            '--auth',
+            'as-ehmpath-via-keyrack',
+          ],
+          { env: AMBIENT_ENV },
+        ),
+      );
+      then('the copyable fix command carries the via- value', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stdout).toContain(
+          `rhx git.pull.comment.get --which 7 --in ${REPO} --auth as-ehmpath-via-keyrack`,
+        );
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when('[t11] the ambient token pays, and github answers 403', () => {
+      const scene = genAmbientScene({
+        keyrackToken: null,
+        ambientLogin: LOGIN_SELF,
+        comments: [],
+        fail: 'gh: Resource not accessible by integration (HTTP 403)',
+      });
+      const result = useThen('it runs', async () =>
+        scene.run('get', ['--which', '7', '--kind', 'body'], {
+          env: AMBIENT_ENV,
+        }),
+      );
+      then('the retry names the keyrack spot, never as-human alone', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stdout).toContain('github forbade');
+        expect(result.stdout).toContain('--auth as-ehmpath-via-keyrack');
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+
+    when(
+      '[t12] as-ehmpath, keyrack dry, ehmpath email, gh has no login',
+      () => {
+        const scene = genScene({ ...SCENE_BARE, token: null, comments: [] });
+        spawnSync('git', ['config', 'user.email', 'seaturtle@ehmpath.com'], {
+          cwd: scene.tempDir,
+        });
+        const result = useThen('it runs', async () =>
+          scene.run('get', ['--which', '7', '--kind', 'body'], {
+            env: AMBIENT_ENV,
+          }),
+        );
+        then('the ambient line says gh has no login', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            'ambient: ehmpath email, but gh has no login',
+          );
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
+  });
+
   given('[case20] --which defaults to the open pull of the cwd branch', () => {
     /**
      * .what = a scene whose cwd sits on a named branch
@@ -3698,13 +4169,17 @@ exit 2
           kind: 'review',
           author: LOGIN_HUMAN,
           body: 'why so?',
-          created_at: '2026-10-24T00:00:01Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 1))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 902,
           kind: 'review',
           in_reply_to_id: 901,
-          created_at: '2026-10-24T00:00:02Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 2))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         // thread 903: a human asks, no answer → unanswered
         genComment({
@@ -3712,7 +4187,9 @@ exit 2
           kind: 'review',
           author: LOGIN_HUMAN,
           body: 'forbid the dot',
-          created_at: '2026-10-24T00:00:03Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 3))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         // thread 904: the robot answers, then the human asks again → unanswered
         genComment({
@@ -3720,13 +4197,17 @@ exit 2
           kind: 'review',
           author: LOGIN_HUMAN,
           body: 'not hardcoded?',
-          created_at: '2026-10-24T00:00:04Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 4))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 905,
           kind: 'review',
           in_reply_to_id: 904,
-          created_at: '2026-10-24T00:00:05Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 5))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 906,
@@ -3734,7 +4215,9 @@ exit 2
           in_reply_to_id: 904,
           author: LOGIN_HUMAN,
           body: 'and the cache?',
-          created_at: '2026-10-24T00:00:06Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 6))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         // issue rows: a human comment before the robot's latest, then one after
         genComment({
@@ -3742,19 +4225,25 @@ exit 2
           kind: 'issue',
           author: LOGIN_HUMAN,
           body: 'looks good',
-          created_at: '2026-10-24T00:00:07Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 7))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 908,
           kind: 'issue',
-          created_at: '2026-10-24T00:00:08Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 8))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 909,
           kind: 'issue',
           author: LOGIN_HUMAN,
           body: 'one more note',
-          created_at: '2026-10-24T00:00:09Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 9))
+            .toISOString()
+            .replace('.000Z', 'Z'),
         }),
       ],
     });
