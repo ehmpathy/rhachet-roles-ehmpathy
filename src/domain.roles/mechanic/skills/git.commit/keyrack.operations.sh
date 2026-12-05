@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = shared keyrack operations for git skills
+# .what = shared token operations for git skills: the keyrack fetch, the
+#         ambient gh login read, and the walk an --auth value names
 #
 # .why  = single source of truth for token fetch logic
-#         reused by git.commit.push, git.release, etc.
+#         reused by git.commit.push, git.commit.set, the git.pull family,
+#         and git.release
 #
 # usage:
-#   source "$SKILL_DIR/../git.commit/keyrack.operations.bash"
-#   TOKEN=$(fetch_github_token)
+#   source "$SKILL_DIR/../git.commit/keyrack.operations.sh"
+#   TOKEN=$(fetch_github_token_by_auth auth=as-ehmpath miss_file="$miss")
+#   TOKEN=$(fetch_github_token)   # keyrack only, as git.release reads it
 ######################################################################
 
 ######################################################################
@@ -432,5 +435,280 @@ assert_token_identity_in_sync() {
   fi
 
   return 0
+}
+
+######################################################################
+# ehmpath robot user logins — the explicit list
+#
+# .what = github USER accounts that act as an ehmpath robot. the seaturtle
+#         bots above are recognized by name; a user account carries no
+#         attribute that marks it as a robot (`type` reads "User"), so each
+#         one is declared here by hand.
+#
+# .why  = the ambient spot of `--auth as-ehmpath` pays only from an ehmpath
+#         robot login, and the same check gates which login may open a pr.
+#         a person's login never counts.
+#
+# 🔴 .note = a list apart from `is_one_seaturtle_identity_name`, on purpose.
+#         that predicate guards the commit author and the sponsor gate; a user
+#         account on this list neither authors a commit nor sponsors one.
+######################################################################
+EHMPATH_ROBOT_USER_LOGINS=("$SEATURTLE_CLONE_LOGIN")
+
+######################################################################
+# is_ehmpath_robot_login
+#
+# .what = predicate: is this github login an ehmpath robot — a seaturtle bot,
+#         or a user account on the explicit robot list?
+# .why  = one predicate gates both the ambient token and the pr opener, so a
+#         person's gh login can never act under the robot label
+#
+# usage: if is_ehmpath_robot_login "$login"; then ...
+# returns: exit 0 for a robot login, else 1
+######################################################################
+is_ehmpath_robot_login() {
+  local login="${1:-}"
+  [[ -n "$login" ]] || return 1
+
+  # a seaturtle bot, by its declared name
+  is_one_seaturtle_identity_name "$login" && return 0
+
+  # a robot user account, by the explicit list
+  local listed
+  for listed in "${EHMPATH_ROBOT_USER_LOGINS[@]}"; do
+    [[ "$login" == "$listed" ]] && return 0
+  done
+  return 1
+}
+
+######################################################################
+# is_ehmpath_email
+#
+# .what = predicate: does this git email mark an ehmpath box?
+# .why  = the first bar of the ambient spot: a box whose git email is not an
+#         ehmpath email never has its gh login read at all
+#
+# an ehmpath email = any `@ehmpath.com` address, or an address on the roster
+# above (the app bot's noreply, the clone's noreply). case-blind on the domain.
+#
+# usage: if is_ehmpath_email "$email"; then ...
+# returns: exit 0 for an ehmpath email, else 1
+######################################################################
+is_ehmpath_email() {
+  local email="${1:-}"
+  [[ -n "$email" ]] || return 1
+
+  # any @ehmpath.com address
+  local email_lower
+  email_lower=$(printf '%s' "$email" | tr '[:upper:]' '[:lower:]')
+  [[ "$email_lower" == *@ehmpath.com ]] && return 0
+
+  # a roster address
+  is_one_seaturtle_identity_email "$email" && return 0
+  [[ "$email" == "$SEATURTLE_CLONE_EMAIL" ]] && return 0
+  return 1
+}
+
+######################################################################
+# as_first_stderr_line
+#
+# .what = the first non-blank line of a captured stderr file, free of control
+#         chars, for one miss line
+# .why  = a fault names the tool's own words, but one line only: a miss line
+#         sits inside a tree
+######################################################################
+as_first_stderr_line() {
+  local file="${1:-}"
+  [[ -s "$file" ]] || return 0
+  sed -e $'s/\033\\[[0-9;]*[a-zA-Z]//g' "$file" \
+    | tr -d '\000-\010\013\014\016-\037' \
+    | awk 'NF { print; exit }'
+}
+
+######################################################################
+# fetch_github_token_ambient
+#
+# .what = read the box's ambient gh login token, only where it is an ehmpath
+#         robot's. four bars, in order; each ends the spot with a named miss:
+#         1. `git config user.email` is an ehmpath email
+#         2. `gh auth token` (GH_TOKEN and GITHUB_TOKEN stripped) yields a token
+#         3. that token's login reads via graphql viewer — a fault is a miss
+#         4. that login is an ehmpath robot login
+#
+# .why  = `--auth as-ehmpath` asks for an ehmpath TOKEN. a person's gh login on
+#         a box with an ehmpath email is not one, so the login is checked too.
+#
+# .note = each read takes exit 1 (or empty stdout) as "none" and any other exit
+#         as a fault, named with its exit and the tool's own words: a broken
+#         git config or an absent gh never reads as "unset"
+# .note = under NODE_ENV=test the gh reads refuse unless the test declares a
+#         stub gh via EHMPATH_GH_STUB=1, so no test reads a real gh login
+#
+# usage: TOKEN=$(fetch_github_token_ambient miss_file=<path>)
+# returns: the token on stdout, exit 0; or empty stdout, exit 1, and one miss
+#          line (no `ambient:` prefix) in miss_file; or exit 3, when no scratch
+#          file can be made, so the read never began
+######################################################################
+fetch_github_token_ambient() {
+  local miss_file="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      miss_file=*) miss_file="${arg#miss_file=}" ;;
+    esac
+  done
+  [[ -n "$miss_file" ]] || miss_file=/dev/null
+
+  # exit 3 = the read cannot even begin (no scratch file); the walk re-raises it
+  local err_file read_exit
+  err_file=$(mktemp) || return 3
+
+  # bar 1: the git email marks an ehmpath box
+  local email=""
+  read_exit=0
+  email=$(git config user.email 2>"$err_file") || read_exit=$?
+  if [[ $read_exit -ne 0 && $read_exit -ne 1 ]]; then
+    printf '%s' "\`git config user.email\` failed (exit $read_exit): $(as_first_stderr_line "$err_file")" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+  if [[ -z "$email" ]]; then
+    printf '%s' "git config user.email is unset" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+  if ! is_ehmpath_email "$email"; then
+    printf '%s' "git config user.email = $email, not an ehmpath email" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+
+  # guard: a test never reads the real gh login
+  if [[ "${NODE_ENV:-}" == "test" && "${EHMPATH_GH_STUB:-}" != "1" ]]; then
+    printf '%s' "refused under NODE_ENV=test: no stub gh declared (set EHMPATH_GH_STUB=1 beside a stub gh on PATH)" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+
+  # bar 2: gh has a stored login token (env tokens stripped, so only the
+  # stored login answers)
+  local token=""
+  read_exit=0
+  token=$(timeout "$EXTERNAL_CALL_TIMEOUT" env -u GH_TOKEN -u GITHUB_TOKEN gh auth token 2>"$err_file") || read_exit=$?
+  if [[ $read_exit -ne 0 && $read_exit -ne 1 ]]; then
+    printf '%s' "\`gh auth token\` failed (exit $read_exit): $(as_first_stderr_line "$err_file")" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+  if [[ $read_exit -eq 1 || -z "$token" ]]; then
+    printf '%s' "ehmpath email, but gh has no login" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+
+  # bar 3: the token's login reads, or the spot fails closed
+  local login=""
+  read_exit=0
+  login=$(GH_TOKEN="$token" timeout "$EXTERNAL_CALL_TIMEOUT" gh api graphql \
+    -f query='query { viewer { login } }' --jq '.data.viewer.login' 2>"$err_file") || read_exit=$?
+  if [[ $read_exit -ne 0 || -z "$login" ]]; then
+    printf '%s' "the gh login could not be read (graphql viewer failed): $(as_first_stderr_line "$err_file")" >"$miss_file"
+    rm -f "$err_file"
+    return 1
+  fi
+  rm -f "$err_file"
+
+  # bar 4: the login is an ehmpath robot
+  if ! is_ehmpath_robot_login "$login"; then
+    printf '%s' "gh login $login is not an ehmpath robot login" >"$miss_file"
+    return 1
+  fi
+
+  printf '%s\n' "$token"
+  return 0
+}
+
+######################################################################
+# fetch_github_token_by_auth
+#
+# .what = walk the token spots an `--auth` value names, in order:
+#         as-ehmpath             keyrack, then ambient
+#         as-ehmpath-via-keyrack keyrack only
+#         as-ehmpath-via-ambient ambient only
+#         as-human               no spot (the caller uses the gh login itself)
+#
+# .why  = one walk for every skill that takes `--auth`, so each value reads the
+#         same spots everywhere and each miss names the same lines
+#
+# usage: TOKEN=$(fetch_github_token_by_auth auth=<value> [spot_file=<p>] \
+#          [miss_file=<p>] [status_file=<p>])
+# returns: the token on stdout (empty on a miss); in spot_file `keyrack` or
+#          `ambient` for the spot that paid; in miss_file one line per spot
+#          read and missed (`keyrack: …`, `ambient: …`); in status_file the
+#          keyrack status. keyrack's own stderr passes through, as
+#          `fetch_github_token` gives it.
+######################################################################
+fetch_github_token_by_auth() {
+  local auth="" spot_file="" miss_file="" status_file="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      spot_file=*) spot_file="${arg#spot_file=}" ;;
+      miss_file=*) miss_file="${arg#miss_file=}" ;;
+      status_file=*) status_file="${arg#status_file=}" ;;
+    esac
+  done
+
+  # scratch files for the spot reads
+  # exit 3 = the walk cannot begin (no scratch file); the caller sees a malfunction
+  local own_status own_miss misses=""
+  own_status=$(mktemp) || return 3
+  own_miss=$(mktemp) || { rm -f "$own_status"; return 3; }
+
+  # spot 1: keyrack, for as-ehmpath and via-keyrack
+  if [[ "$auth" == "as-ehmpath" || "$auth" == "as-ehmpath-via-keyrack" ]]; then
+    local token_keyrack keyrack_status
+    # a nonzero exit is the read itself broken, never a miss: it propagates
+    local keyrack_rc=0
+    token_keyrack=$(fetch_github_token status_file="$own_status") || keyrack_rc=$?
+    if [[ $keyrack_rc -ne 0 ]]; then
+      rm -f "$own_status" "$own_miss"
+      return "$keyrack_rc"
+    fi
+    keyrack_status=$(cat "$own_status")
+    [[ -n "$status_file" ]] && printf '%s' "$keyrack_status" >"$status_file"
+    if [[ -n "$token_keyrack" ]]; then
+      [[ -n "$spot_file" ]] && printf '%s' "keyrack" >"$spot_file"
+      rm -f "$own_status" "$own_miss"
+      printf '%s\n' "$token_keyrack"
+      return 0
+    fi
+    misses="keyrack: not granted${keyrack_status:+ ($keyrack_status)}"
+    # a grant whose reply carried no secret is no grant; say so plainly
+    [[ "$keyrack_status" == "granted" ]] && misses="keyrack: granted, but no token was read"
+  fi
+
+  # spot 2: ambient, for as-ehmpath and via-ambient
+  if [[ "$auth" == "as-ehmpath" || "$auth" == "as-ehmpath-via-ambient" ]]; then
+    # exit 0 is a token and exit 1 is a named miss, each fault of a read named in
+    # its miss line; exit 3 is a read that could not begin, which propagates
+    local token_ambient ambient_rc=0
+    token_ambient=$(fetch_github_token_ambient miss_file="$own_miss") || ambient_rc=$?
+    if [[ $ambient_rc -gt 1 ]]; then
+      rm -f "$own_status" "$own_miss"
+      return "$ambient_rc"
+    fi
+    if [[ -n "$token_ambient" ]]; then
+      [[ -n "$spot_file" ]] && printf '%s' "ambient" >"$spot_file"
+      rm -f "$own_status" "$own_miss"
+      printf '%s\n' "$token_ambient"
+      return 0
+    fi
+    misses="${misses:+$misses$'\n'}ambient: $(cat "$own_miss")"
+  fi
+
+  # a miss: hand each spot's line to the caller's guide
+  [[ -n "$miss_file" ]] && printf '%s' "$misses" >"$miss_file"
+  rm -f "$own_status" "$own_miss"
+  echo ""
 }
 

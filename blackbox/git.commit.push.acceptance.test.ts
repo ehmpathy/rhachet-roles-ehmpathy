@@ -63,7 +63,9 @@ describe('git.commit.push, via rhachet', () => {
         expect(result.code).toBe(0);
         expect(result.stdout).toContain('usage: git.commit.push');
         expect(result.stdout).toContain('--mode plan|apply');
-        expect(result.stdout).toContain('--auth as-ehmpath|as-human');
+        expect(result.stdout).toContain(
+          '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human',
+        );
       });
       then('the help is snapped', () => {
         expect(asSkillRender(result)).toMatchSnapshot();
