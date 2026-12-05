@@ -1,0 +1,8 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`asRegistryFaultError given: [case1] a metadata fetch fault from the registry when: [t0] the error is built then: its render names the registry as the fault, not the manifest, with the step, the cause, and the retry 1`] = `
+"💥 MalfunctionError: the consumer install could not reach the npm registry
+   ├─ step: pnpm install, in a temp consumer of rhachet + reef-roles@1.0.0
+   ├─ cause: ERR_PNPM_META_FETCH_FAIL GET https://registry.npmjs.org/zod
+   └─ fix: this is not a manifest defect; retry once the registry answers"
+`;
