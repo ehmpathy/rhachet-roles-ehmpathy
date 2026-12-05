@@ -211,11 +211,10 @@ describe('package.consumer-install (acceptance)', () => {
 
       when('[t0] the consumer installs', () => {
         then('install exits 0', () => {
-          // one assertion over both fields, so a red shows the install's stderr in the diff
-          expect({
-            exitCode: scene.install.exitCode,
-            stderr: scene.install.stderr,
-          }).toMatchObject({ exitCode: 0 });
+          // one assertion over the exit code and both streams, so a red prints what the install said
+          expect(
+            `exit ${scene.install.exitCode}\n${scene.install.stdout}\n${scene.install.stderr}`,
+          ).toMatch(/^exit 0\n/);
         });
 
         then(
