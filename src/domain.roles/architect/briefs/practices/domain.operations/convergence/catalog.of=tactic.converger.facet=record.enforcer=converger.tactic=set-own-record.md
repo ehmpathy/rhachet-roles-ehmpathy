@@ -10,11 +10,11 @@ a domain object of ours stands for the act. it has two halves, in one converger:
 2. **record the ref, after the step.** write the supplier's ref (its primary key for what it made) onto our record, with the status the act reached
 
 ```ts
-const sms = await daoSms.findsert({ sms: new Sms({ ...input, supplierRef: null, status: 'QUEUED' }) });
-if (sms.supplierRef) return sms;
+const sms = await daoSms.findsert({ sms: new Sms({ ...input, senderRef: null, status: 'QUEUED' }) });
+if (sms.senderRef) return sms;
 
 const sent = await context.sdkSms.sendMessage({ to: sms.to, text: sms.text });
-return daoSms.upsert({ sms: sms.clone({ supplierRef: sent.ref, status: 'REQUESTED' }) });
+return daoSms.upsert({ sms: sms.clone({ senderRef: sent.ref, status: 'REQUESTED' }) });
 ```
 
 ## .when

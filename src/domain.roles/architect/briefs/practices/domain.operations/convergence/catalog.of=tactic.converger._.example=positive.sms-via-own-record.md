@@ -22,7 +22,7 @@ our own storage keeps the identity. a domain object of ours stands for the act: 
 ```ts
 class Sms extends DomainEntity<Sms> implements Sms {
   public static unique = ['exid'] as const;      // assigned by the caller, e.g. `lesson-confirmation:${lesson.uuid}`
-  public static updatable = ['supplierRef', 'status'] as const; // QUEUED → ATTEMPTED → REQUESTED → SENT → DELIVERED
+  public static updatable = ['senderRef', 'status'] as const; // QUEUED → ATTEMPTED → REQUESTED → SENT → DELIVERED
 }
 
 import { daoSms } from '@src/access/daos/daoSms'; // ours alone, so imported; the supplier's sdk rides in context
@@ -32,14 +32,14 @@ export const genSmsSent = async (
   context: { database: DatabaseContext; sdkSms: SdkSms },
 ) => {
   // findsert our record; storage refuses a twin by its unique key
-  const sms = await daoSms.findsert({ sms: new Sms({ ...input, supplierRef: null, status: 'QUEUED' }) }, context);
+  const sms = await daoSms.findsert({ sms: new Sms({ ...input, senderRef: null, status: 'QUEUED' }) }, context);
 
   // guard: one exid, other content, is an accident
   if (!isSameSmsContent({ found: sms, desired: input }))
     throw new ConstraintError('exid already in use for an sms with other content', { exid: input.exid });
 
   // router: the act landed; the end is reached
-  if (sms.supplierRef) return sms;
+  if (sms.senderRef) return sms;
 
   // mark it attempted: QUEUED → ATTEMPTED, under an optimistic lock; storage refuses the second call
   const smsAttempted = await daoSms.upsert({ sms: sms.clone({ status: 'ATTEMPTED' }), ifVersion: sms.version }, context);
@@ -48,7 +48,7 @@ export const genSmsSent = async (
   const sent = await context.sdkSms.sendMessage({ to: sms.to, text: sms.text });
 
   // record the outcome
-  return daoSms.upsert({ sms: smsAttempted.clone({ supplierRef: sent.ref, status: 'REQUESTED' }) }, context);
+  return daoSms.upsert({ sms: smsAttempted.clone({ senderRef: sent.ref, status: 'REQUESTED' }) }, context);
 };
 ```
 
