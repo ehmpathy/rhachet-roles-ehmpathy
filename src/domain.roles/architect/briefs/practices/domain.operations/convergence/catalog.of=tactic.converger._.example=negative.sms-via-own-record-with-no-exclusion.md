@@ -35,7 +35,7 @@ export const genSmsSent = async (input: { exid: string; to: string; text: string
 
   // record the act, with the supplier's ref
   return daoSms.upsert({
-    sms: new Sms({ ...input, supplierRef: sent.ref, status: 'REQUESTED' }),
+    sms: new Sms({ ...input, senderRef: sent.ref, status: 'REQUESTED' }),
   });
 };
 ```
