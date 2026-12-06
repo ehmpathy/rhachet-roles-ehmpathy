@@ -12,7 +12,7 @@ const SKILL_PATH = path.join(__dirname, 'declapract.upgrade.sh');
 const TEMPLATES_DIR = path.join(__dirname, 'declapract.upgrade', 'templates');
 const REPO_OF_THIS_SKILL = path.join(__dirname, '..', '..', '..', '..');
 const ROUTE_SLUG = '.route/v2026_01_01.declapract.upgrade';
-const STONE_MARKERS = '3.0.address.review.markers';
+const STONE_MARKERS = '3.0.repair.review.markers';
 const STONE_BACKSTOP = '3.4.reflect.cicd.defects';
 
 const MARKED_FILE_WITH_MARKER = [

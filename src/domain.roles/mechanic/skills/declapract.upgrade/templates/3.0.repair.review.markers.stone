@@ -1,4 +1,4 @@
-# 3.0.address.review.markers
+# 3.0.repair.review.markers
 
 ## purpose
 
@@ -29,7 +29,7 @@ this stone reopened after `3.1` or later passed? a fix here lands after the test
 
 ## emit
 
-emit `3.0.address.review.markers.yield.md` with one entry per marker:
+emit `3.0.repair.review.markers.yield.md` with one entry per marker:
 
 ```md
 - `src/logic/getQuote.ts:41` — disposition=fixed · what=picked 'prep' for Stage.DEVELOPMENT

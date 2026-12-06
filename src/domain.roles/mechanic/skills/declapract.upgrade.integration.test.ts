@@ -153,8 +153,8 @@ describe('declapract.upgrade', () => {
         expect(files).toContain('1.upgrade.invoke.guard');
         expect(files).toContain('2.detect.hazards.stone');
         expect(files).toContain('2.detect.hazards.guard');
-        expect(files).toContain('3.0.address.review.markers.stone');
-        expect(files).toContain('3.0.address.review.markers.guard');
+        expect(files).toContain('3.0.repair.review.markers.stone');
+        expect(files).toContain('3.0.repair.review.markers.guard');
         expect(files).toContain('3.1.repair.test.defects.stone');
         expect(files).toContain('3.1.repair.test.defects.guard');
         expect(files).toContain('3.2.reflect.test.defects.stone');
@@ -172,7 +172,7 @@ describe('declapract.upgrade', () => {
         const markersJudge = '- $rhx declapract.upgrade markers';
         expect(
           fs.readFileSync(
-            path.join(routePath, '3.0.address.review.markers.guard'),
+            path.join(routePath, '3.0.repair.review.markers.guard'),
             'utf-8',
           ),
         ).toContain(markersJudge);
@@ -570,7 +570,7 @@ describe('declapract.upgrade', () => {
           'svc',
           '.route',
           'v2026_01_01.declapract.upgrade',
-          '3.0.address.review.markers.stone',
+          '3.0.repair.review.markers.stone',
         ),
         content: '// @declapract:review: quoted in a nested route\n',
       });
@@ -954,8 +954,8 @@ describe('declapract.upgrade', () => {
 
         // the new stone landed in the bound route
         const files = fs.readdirSync(boundRoutePath);
-        expect(files).toContain('3.0.address.review.markers.stone');
-        expect(files).toContain('3.0.address.review.markers.guard');
+        expect(files).toContain('3.0.repair.review.markers.stone');
+        expect(files).toContain('3.0.repair.review.markers.guard');
         expect(
           fs.readFileSync(
             path.join(boundRoutePath, '3.4.reflect.cicd.defects.guard'),

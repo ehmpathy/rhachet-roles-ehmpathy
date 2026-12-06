@@ -45,7 +45,7 @@ pnpm 11+ changed `strictDepBuilds` to default to `true`, which fails installs wh
 
 ### an in-flight route lacks a stone or guard the role now ships
 
-**symptom:** the role upgraded while an upgrade route was in flight; the route has no `3.0.address.review.markers` stone, so `@declapract:review` markers can pass unaddressed.
+**symptom:** the role upgraded while an upgrade route was in flight; the route has no `3.0.repair.review.markers` stone, so `@declapract:review` markers can pass unaddressed.
 
 **fix:**
 1. re-run `rhx declapract.upgrade init` on the branch bound to that route

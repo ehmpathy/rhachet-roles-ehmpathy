@@ -22,7 +22,7 @@ scan the changes from declapract upgrade to detect hazards that may break tests,
    - why it may break
    - how to verify (test command or manual check)
 
-4. count the `@declapract:review` markers via `rhx declapract.upgrade markers` — while any stands it exits 2 with `bummer dude…`, which here is the count, not a fault. do not address them here: stone `3.0.address.review.markers` owns them, and its guard refuses passage while any stands.
+4. count the `@declapract:review` markers via `rhx declapract.upgrade markers` — while any stands it exits 2 with `bummer dude…`, which here is the count, not a fault. do not address them here: stone `3.0.repair.review.markers` owns them, and its guard refuses passage while any stands.
 
 ## emit
 

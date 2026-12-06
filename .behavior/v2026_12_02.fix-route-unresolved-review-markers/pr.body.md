@@ -3,7 +3,7 @@
 the declapract.upgrade route now refuses passage while any `@declapract:review` marker stands in source. a marker is fixed in code, or removed as a false positive with a one-line why and a reseed issue on `ehmpathy/declapract-typescript-ehmpathy`.
 
 - `rhx declapract.upgrade markers` scans tracked and untracked source, hidden dirs included (`.husky/`, `.github/`, `src/.test/`), minus `.route/`, `.behavior/`, `.agent/`, `node_modules/` and `*.md`. exit 0 = none stand, exit 2 = some stand, exit 1 = git absent or `git grep` faulted (never read as a pass)
-- new stone `3.0.address.review.markers` owes the resolution of each marker, with a guard whose judge runs `markers`; stone `3.4` carries the same judge as a backstop
+- new stone `3.0.repair.review.markers` owes the resolution of each marker, with a guard whose judge runs `markers`; stone `3.4` carries the same judge as a backstop
 - `init` refreshes an in-flight upgrade route in place, so a route of an older template picks up the new stone and guard
 - the guard is a mechanism: the judge reads the scan, so a driver cannot skip it with a prompt
 
@@ -23,7 +23,7 @@ the scan is a `git grep` over the tree, so a marker in a hidden dir counts and a
 ## to know before merge
 
 - `blackbox/declapract.upgrade.markers.acceptance.test.ts` has not run: the two keyrack keys its jest setup requires (`OPENROUTER_API_KEY`, `EHMPATHY_SEATURTLE_GITHUB_TOKEN`) are absent where it was built. it asserts without a snapshot; CI should run it, and snapshots are owed after the first keyed run
-- this commit carries the declapract-upgraded `.husky/` hooks, since the pre-commit hook refuses unless they are staged as on disk
+- the declapract-upgraded `.husky/` hooks are not in this pr: the marker fix is its one goal, and the hook drift is a separate pr (see `.dream/v2026_12_02.reseed.declapract-husky-hook-fixes.md`)
 - the real `route.bind.set` write is a mock exception (a real write mutates the branch bind)
 - the route's fulcrums and four caught dreams live under `.behavior/v2026_12_02.fix-route-unresolved-review-markers/` and `.dream/`
 
