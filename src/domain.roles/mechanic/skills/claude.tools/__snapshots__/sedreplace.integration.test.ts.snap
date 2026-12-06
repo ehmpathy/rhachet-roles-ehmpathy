@@ -57,6 +57,26 @@ exports[`sedreplace.sh given: [case6] missing required arguments when: [t1] --ol
    └─ rhx sedreplace --help"
 `;
 
+exports[`sedreplace.sh given: [case6] missing required arguments when: [t2] --help is asked for then: it prints the usage and exits 0, never an unknown-argument refusal 1`] = `
+"usage: rhx sedreplace --old <pattern> --new <replacement> [--glob <glob>] [--mode plan|apply] [--include-ignored]
+
+options:
+  --old <pattern>      the literal text to find, or @stdin
+  --new <replacement>  the literal text to put in its place, or @stdin
+  --glob <glob>        limit to files that match (quote it)
+  --mode plan|apply    plan shows the diff, apply writes it (default: plan)
+  --include-ignored    also scan gitignored files
+
+special chars { } ( ) [ ]: pipe them via stdin
+  echo '{ x }' | rhx sedreplace --old @stdin --new 'y' --glob 'src/**/*.ts'
+  printf '{ old }\\0{ new }' | rhx sedreplace --old @stdin --new @stdin --glob 'src/**/*.ts'
+
+examples:
+  rhx sedreplace --old 'wave' --new 'swell' --glob 'src/**/*.ts'               # plan
+  rhx sedreplace --old 'wave' --new 'swell' --glob 'src/**/*.ts' --mode apply  # apply
+"
+`;
+
 exports[`sedreplace.sh given: [case9] --mode semantics when: [t0] default mode (no --mode flag) then: it should run in plan mode and exit 0 1`] = `
 "🐢 heres the wave...
 

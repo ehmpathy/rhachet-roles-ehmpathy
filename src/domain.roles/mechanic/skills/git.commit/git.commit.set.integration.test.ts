@@ -288,7 +288,15 @@ describe('git.commit.set.sh', () => {
       encoding: 'utf-8' as BufferEncoding,
       input: args.stdin,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, HOME: isolatedHome, ...args.env },
+      // a run from an enrolled clone must not read as one: clear the ambient
+      // clone serial and gh stub flag, so each case sets its own
+      env: {
+        ...process.env,
+        RHACHET_CLONE_SERIAL: '',
+        EHMPATH_GH_STUB: '',
+        HOME: isolatedHome,
+        ...args.env,
+      },
     });
 
     return {
@@ -446,7 +454,7 @@ describe('git.commit.set.sh', () => {
 
         expect(result.exitCode).toBe(2);
         expect(`${result.stdout}${result.stderr}`).toContain(
-          "--auth must be 'as-ehmpath' or 'as-human'",
+          "--auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human'",
         );
         // lock the invalid-auth error contract on both streams (skill-output-streams)
         expect(result.stdout).toMatchSnapshot();
@@ -560,7 +568,7 @@ exec /usr/bin/git "$@"
               // the delegated push/pr-open failure propagates (was exit 0 before)
               expect(result.exitCode).toBe(2);
               // the guide surfaces through the seam (push.sh → set.sh stderr)
-              expect(result.stderr).toContain('keyrack token not available');
+              expect(result.stderr).toContain('found no ehmpath token');
               // the guide names the concrete idempotent retry command (the commit
               // is already pushed, so a re-run of set would dead-end on empty stage)
               expect(result.stderr).toContain(
@@ -995,7 +1003,7 @@ exit 1
 
               // the guide fired and named the concrete idempotent retry command
               expect(first.exitCode).toBe(2);
-              expect(first.stderr).toContain('keyrack token not available');
+              expect(first.stderr).toContain('found no ehmpath token');
               expect(first.stderr).toContain(
                 'rhx git.commit.push --mode apply --auth as-human',
               );
@@ -1017,6 +1025,7 @@ exit 1
                   stdio: ['pipe', 'pipe', 'pipe'],
                   env: {
                     ...process.env,
+                    RHACHET_CLONE_SERIAL: '',
                     HOME: first.isolatedHome,
                     PATH: `${fakeBinDir}:${process.env.PATH}`,
                   },
@@ -4905,6 +4914,366 @@ exit 1
           );
         },
       );
+    },
+  );
+
+  given(
+    '[case55] as-ehmpath finds no token in either spot: the commit lands, and the heads-up names both spots',
+    () => {
+      when('[t0] keyrack is locked and gh has no login', () => {
+        then('the heads-up names each spot and why it missed', () => {
+          // .mock = fake rhachet: keyrack answers locked, so the keyrack spot misses
+          const fakeRhachet = `#!/bin/bash
+echo '{"status":"locked"}'
+exit 2
+`;
+          // .mock = fake gh: no login, so the ambient spot misses
+          const fakeBinDir = genTempDir({ slug: 'git-set-nospots-fakebin' });
+          fs.writeFileSync(
+            path.join(fakeBinDir, 'gh'),
+            `#!/bin/bash
+echo "not logged in" >&2
+exit 1
+`,
+          );
+          fs.chmodSync(path.join(fakeBinDir, 'gh'), '755');
+
+          const result = runInTempGitRepo({
+            files: { 'fix.txt': 'fixed content' },
+            meterState: { uses: 2, held: true },
+            branch: 'turtle/feature',
+            gitUser: {
+              name: 'seaturtle[bot]',
+              email: 'seaturtle@ehmpath.com',
+            },
+            fakeRhachet,
+            commitArgs: [
+              '--message',
+              'fix(api): commit with no ehmpath token',
+              '--mode',
+              'apply',
+              '--auth',
+              'as-ehmpath',
+            ],
+            env: {
+              PATH: `${fakeBinDir}:${process.env.PATH}`,
+              // NODE_ENV=production makes the token fetch reachable
+              NODE_ENV: 'production',
+              EHMPATHY_SEATURTLE_GITHUB_TOKEN: '',
+            },
+          });
+
+          expect(result.exitCode).toBe(0);
+          expect(result.stderr).toContain('keyrack: not granted');
+          expect(result.stderr).toContain('ambient:');
+          expect(result.stderr).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given(
+    '[case56] as-ehmpath finds no token, and keyrack says why on stderr: the heads-up shows a cause leaf',
+    () => {
+      when('[t0] keyrack faults with a trace and gh has no login', () => {
+        then(
+          'the cause leaf closes the tree, one line, after both spots',
+          () => {
+            // .mock = fake rhachet: a fault with a multi-line trace on stderr
+            const fakeRhachet = `#!/bin/bash
+echo 'keyrack: the daemon is unreachable' >&2
+echo '    at connect (daemon.js:41)' >&2
+echo '    at main (cli.js:9)' >&2
+exit 2
+`;
+            // .mock = fake gh: no login, so the ambient spot misses
+            const fakeBinDir = genTempDir({ slug: 'git-set-cause-fakebin' });
+            fs.writeFileSync(
+              path.join(fakeBinDir, 'gh'),
+              `#!/bin/bash
+echo "not logged in" >&2
+exit 1
+`,
+            );
+            fs.chmodSync(path.join(fakeBinDir, 'gh'), '755');
+
+            const result = runInTempGitRepo({
+              files: { 'fix.txt': 'fixed content' },
+              meterState: { uses: 2, held: true },
+              branch: 'turtle/feature',
+              gitUser: {
+                name: 'seaturtle[bot]',
+                email: 'seaturtle@ehmpath.com',
+              },
+              fakeRhachet,
+              commitArgs: [
+                '--message',
+                'fix(api): commit when keyrack faults',
+                '--mode',
+                'apply',
+                '--auth',
+                'as-ehmpath',
+              ],
+              env: {
+                PATH: `${fakeBinDir}:${process.env.PATH}`,
+                NODE_ENV: 'production',
+                EHMPATHY_SEATURTLE_GITHUB_TOKEN: '',
+              },
+            });
+
+            expect(result.exitCode).toBe(0);
+            expect(result.stderr).toContain('cause: ');
+            // one line only: the trace's later lines never print un-prefixed
+            expect(result.stderr).not.toContain('at connect (daemon.js:41)');
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  /**
+   * .what = a set run whose keyrack is locked and whose ambient gh login is stubbed
+   * .why  = the ambient spot reads the git email, `gh auth token`, and the graphql
+   *         viewer login; each is driven here, never the real gh
+   * .mock = fake rhachet (keyrack locked), fake gh (auth token, graphql viewer,
+   *         pr list, pr create), fake git push
+   */
+  const runSetViaAmbient = (input: {
+    ghLogin: string;
+    commitArgs: string[];
+  }) => {
+    const fakeBinDir = genTempDir({ slug: 'git-set-ambient-fakebin' });
+    // each fake logs its calls, so a test can prove which spot was read
+    const callLog = path.join(fakeBinDir, 'calls.log');
+    const fakeRhachet = `#!/bin/bash
+echo "rhachet $*" >> "${callLog}"
+echo '{"status":"locked"}'
+exit 2
+`;
+    fs.writeFileSync(
+      path.join(fakeBinDir, 'gh'),
+      `#!/bin/bash
+echo "gh $*" >> "${callLog}"
+if [[ "$1" == "auth" && "$2" == "token" ]]; then
+  echo "gho_ambient_token"
+  exit 0
+fi
+if [[ "$1" == "api" && "$2" == "graphql" ]]; then
+  echo "${input.ghLogin}"
+  exit 0
+fi
+if [[ "$GH_TOKEN" != "gho_ambient_token" ]]; then
+  echo "expected the ambient token as GH_TOKEN, got: $GH_TOKEN" >&2
+  exit 3
+fi
+if [[ "$1" == "pr" && "$2" == "list" ]]; then
+  echo ""
+  exit 0
+fi
+if [[ "$1" == "pr" && "$2" == "create" ]]; then
+  echo "https://github.com/test/repo/pull/78"
+  exit 0
+fi
+exit 1
+`,
+    );
+    fs.chmodSync(path.join(fakeBinDir, 'gh'), '755');
+    fs.writeFileSync(
+      path.join(fakeBinDir, 'git'),
+      `#!/bin/bash
+if [[ "$1" == "push" ]]; then
+  echo "To github.com:test/repo.git"
+  exit 0
+fi
+exec /usr/bin/git "$@"
+`,
+    );
+    fs.chmodSync(path.join(fakeBinDir, 'git'), '755');
+
+    const result = runInTempGitRepo({
+      files: { 'fix.txt': 'fixed content' },
+      meterState: { uses: 2, held: true },
+      branch: 'turtle/feature',
+      gitUser: {
+        name: 'seaturtle[bot]',
+        email: 'seaturtle@ehmpath.com',
+      },
+      fakeRhachet,
+      commitArgs: input.commitArgs,
+      env: {
+        PATH: `${fakeBinDir}:${process.env.PATH}`,
+        NODE_ENV: 'production',
+        EHMPATH_GH_STUB: '1',
+        EHMPATHY_SEATURTLE_GITHUB_TOKEN: '',
+      },
+    });
+    const calls = fs.existsSync(callLog)
+      ? fs.readFileSync(callLog, 'utf-8')
+      : '';
+    return { ...result, calls };
+  };
+
+  given(
+    '[case57] a composed --push, keyrack locked and the ambient gh login a seaturtle bot',
+    () => {
+      when('[t0] set --push --auth as-ehmpath', () => {
+        then(
+          'the ambient spot threads from set to push, and the pr opens under it',
+          () => {
+            const result = runSetViaAmbient({
+              ghLogin: 'ehm-seaturtle',
+              commitArgs: [
+                '--message',
+                'fix(api): commit and push via the ambient login',
+                '--mode',
+                'apply',
+                '--push',
+                '--auth',
+                'as-ehmpath',
+              ],
+            });
+
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('pr #78 (created)');
+            // the spot set found is the spot push names: dropped, it would read as keyrack
+            expect(result.stdout).toContain(
+              'opened: as-ehmpath (ambient gh login)',
+            );
+            expect(result.stdout).not.toContain('(ehmpath keyrack)');
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case58] as-ehmpath, keyrack locked and the ambient gh login a person',
+    () => {
+      when('[t0] set --auth as-ehmpath, gh logged in as bert', () => {
+        then(
+          'the commit lands, and the heads-up names the person login as the ambient miss',
+          () => {
+            const result = runSetViaAmbient({
+              ghLogin: 'bert',
+              commitArgs: [
+                '--message',
+                'fix(api): commit with a person gh login',
+                '--mode',
+                'apply',
+                '--auth',
+                'as-ehmpath',
+              ],
+            });
+
+            expect(result.exitCode).toBe(0);
+            expect(result.stderr).toContain('keyrack: not granted');
+            expect(result.stderr).toContain(
+              'ambient: gh login bert is not an ehmpath robot login',
+            );
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case59] an explicit --auth as-ehmpath-via-ambient, keyrack locked and the ambient gh login a seaturtle bot',
+    () => {
+      when('[t0] set --push --auth as-ehmpath-via-ambient', () => {
+        then('the ambient spot pays, and keyrack is never read', () => {
+          const result = runSetViaAmbient({
+            ghLogin: 'ehm-seaturtle',
+            commitArgs: [
+              '--message',
+              'fix(api): commit and push via the explicit ambient spot',
+              '--mode',
+              'apply',
+              '--push',
+              '--auth',
+              'as-ehmpath-via-ambient',
+            ],
+          });
+
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            'opened: as-ehmpath-via-ambient (ambient gh login)',
+          );
+          // an explicit via-ambient never falls back to the keyrack spot
+          expect(result.calls).toContain('gh auth token');
+          expect(result.calls).not.toContain('rhachet');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given(
+    '[case61] a composed --push under --auth as-ehmpath-via-keyrack, keyrack locked and gh logged in as a seaturtle bot',
+    () => {
+      when('[t0] set --push --auth as-ehmpath-via-keyrack', () => {
+        then(
+          'the commit lands, the push names the keyrack spot alone, and gh auth is never read',
+          () => {
+            const result = runSetViaAmbient({
+              ghLogin: 'ehm-seaturtle',
+              commitArgs: [
+                '--message',
+                'fix(api): commit and push via an explicit keyrack spot',
+                '--mode',
+                'apply',
+                '--push',
+                '--auth',
+                'as-ehmpath-via-keyrack',
+              ],
+            });
+
+            // the spot threads from set to push: a pin to keyrack stays a pin
+            expect(result.exitCode).toBe(2);
+            expect(result.stdout).toContain(
+              '--auth as-ehmpath-via-keyrack found no ehmpath token',
+            );
+            expect(result.stdout).toContain('keyrack: not granted');
+            expect(result.stdout).not.toContain('ambient:');
+            expect(result.calls).not.toContain('gh auth');
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case60] an explicit --auth as-ehmpath-via-keyrack, keyrack locked and gh logged in as a seaturtle bot',
+    () => {
+      when('[t0] set --auth as-ehmpath-via-keyrack', () => {
+        then(
+          'the commit lands, the heads-up names keyrack alone, and gh auth is never read',
+          () => {
+            const result = runSetViaAmbient({
+              ghLogin: 'ehm-seaturtle',
+              commitArgs: [
+                '--message',
+                'fix(api): commit with an explicit keyrack spot',
+                '--mode',
+                'apply',
+                '--auth',
+                'as-ehmpath-via-keyrack',
+              ],
+            });
+
+            // set alone is a soft miss, as for as-ehmpath: loud only with --push
+            expect(result.exitCode).toBe(0);
+            expect(result.stderr).toContain('keyrack: not granted');
+            expect(result.stderr).not.toContain('ambient:');
+            // an explicit via-keyrack never reads the ambient spot
+            expect(result.calls).not.toContain('gh auth');
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
     },
   );
 

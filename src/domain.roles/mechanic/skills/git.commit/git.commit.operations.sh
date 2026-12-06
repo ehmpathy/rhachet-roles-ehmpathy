@@ -991,11 +991,14 @@ as_git_config_unset_lines() {
 #         + label vocab is already centralized in this file)
 ######################################################################
 AUTH_DEFAULT="as-ehmpath"
-AUTH_VALID_VALUES=(as-ehmpath as-human)
+AUTH_VALID_VALUES=(as-ehmpath as-ehmpath-via-keyrack as-ehmpath-via-ambient as-human)
 
 ######################################################################
-# helper: map a pr-open auth mode to its human-readable label
-# .what = as-human|as-ehmpath → the label shown on the `opened:` tree line
+# helper: cast a pr-open auth mode to its human-readable label
+# .what = an --auth value, plus the token spot that paid if one did, → the
+#         label shown on the `opened:` tree line. with no spot (plan mode, which
+#         reads no token) the label names the spots the value would walk
+# usage: get_auth_who_label auth=<value> [spot=<keyrack|ambient>]
 # .why  = both git.commit.push (which owns the pr-open) and git.commit.set
 #         (which composes it and must state who opened the pr, per the vision)
 #         render this label. one source keeps the two trees consistent.
@@ -1007,11 +1010,34 @@ AUTH_VALID_VALUES=(as-ehmpath as-human)
 ######################################################################
 get_auth_who_label() {
   # early-return the fallback label; the default label is the linear happy path
-  if [[ "$1" == "as-human" ]]; then
+  local auth="" spot="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      spot=*) spot="${arg#spot=}" ;;
+    esac
+  done
+  if [[ "$auth" == "as-human" ]]; then
     echo "as-human (gh cli login, fallback)"
     return
   fi
-  echo "as-ehmpath (ehmpath keyrack)"
+
+  # the spot that paid, where one did
+  if [[ "$spot" == "ambient" ]]; then
+    echo "$auth (ambient gh login)"
+    return
+  fi
+  if [[ "$spot" == "keyrack" || "$auth" == "as-ehmpath-via-keyrack" ]]; then
+    echo "$auth (ehmpath keyrack)"
+    return
+  fi
+
+  # no token read yet: name the walk
+  if [[ "$auth" == "as-ehmpath-via-ambient" ]]; then
+    echo "$auth (ambient gh login)"
+    return
+  fi
+  echo "$auth (keyrack, then ambient)"
 }
 
 ######################################################################

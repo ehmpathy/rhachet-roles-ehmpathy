@@ -265,9 +265,13 @@ const setGitHook = (input: {
   fs.chmodSync(hookPath, 0o755);
 };
 
+// a home with no global meter, so the box's own global block never reaches the skill
+const HOME_BARE = fs.mkdtempSync(path.join(os.tmpdir(), 'rebase-home-'));
+
 /**
  * .what = run the skill via its dispatcher
- * .why = tests exercise the real entry point
+ * .why = tests exercise the real entry point; the home is bare so a human's
+ *        global block on the host cannot refuse a rebase the test means to run
  */
 const runRebase = (input: {
   workDir: string;
@@ -276,7 +280,7 @@ const runRebase = (input: {
   const result = spawnSync('bash', [DISPATCHER_PATH, ...input.args], {
     cwd: input.workDir,
     encoding: 'utf-8',
-    env: { ...process.env, GIT_EDITOR: 'true' },
+    env: { ...process.env, HOME: HOME_BARE, GIT_EDITOR: 'true' },
   });
   return {
     stdout: result.stdout ?? '',

@@ -2,7 +2,7 @@
 
 exports[`git.pull.comment, via rhachet given: [case1] a repo with the mechanic role linked when: [t0] each verb is asked for --help then: each help is snapped 1`] = `
 {
-  "del": "usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "del": "usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --key <k>                    your keyed top-level comment; a no-op if absent
@@ -11,11 +11,14 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply deletes and confirms absent (default: plan)
-  --auth as-ehmpath|as-human   who deletes (default: as-ehmpath); a human's comment is refused
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who deletes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box); a human's comment is refused
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",
-  "get": "usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-human] [--output tree|json]
+  "get": "usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
@@ -24,11 +27,14 @@ options:
   --id <id> --kind <kind>      one comment, by id; kind = issue | review, never guessed
   --key <k> [--reply-to <id>]  your keyed comment (in that review thread, with --reply-to)
   --kind body                  the pr description alone
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",
-  "set": "usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+  "set": "usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
 
 options:
   --key <k>                    a top-level comment, upserted by key: absent → post, differs → edit, same → no-op
@@ -38,7 +44,10 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 ",

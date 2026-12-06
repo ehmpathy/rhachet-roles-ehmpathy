@@ -8,6 +8,7 @@ import {
   PULL_SCENE_BARE,
   PULL_SCENE_LOGIN_FOREIGN,
   PULL_SCENE_LOGIN_HUMAN,
+  PULL_SCENE_LOGIN_SELF,
 } from '@src/.test/genGitPullScene';
 
 /**
@@ -333,7 +334,7 @@ describe('git.pull.description', () => {
       );
       then('it exits 2, names the keyrack fix, and calls no gh', () => {
         expect(result.exitCode).toBe(2);
-        expect(result.stdout).toContain('ehmpath keyrack token not available');
+        expect(result.stdout).toContain('found no ehmpath token');
         expect(result.stdout).toContain('rhx keyrack');
         expect(result.stdout).toContain('--auth as-human');
         expect(scene.getCalls()).toHaveLength(0);
@@ -1006,6 +1007,123 @@ describe('git.pull.description', () => {
       });
     });
   });
+
+  given(
+    '[case22] keyrack is dry, and gh is logged in as a seaturtle bot',
+    () => {
+      // .note = the ambient spot reads the git email, so the scene repo carries an ehmpath one
+      const scene = genGitPullScene({
+        ...PULL_SCENE_BARE,
+        token: null,
+        store: {
+          ambientToken: 'ambient-token',
+          ambientLogin: PULL_SCENE_LOGIN_SELF,
+        },
+      });
+      spawnSync('git', ['config', 'user.email', 'seaturtle@ehmpath.com'], {
+        cwd: scene.tempDir,
+      });
+      const env = { EHMPATH_GH_STUB: '1' };
+      const getPullCalls = () =>
+        scene
+          .getCalls()
+          .filter(
+            (call) => call.argv[0] === 'api' && call.argv[1] !== 'graphql',
+          );
+
+      when('[t0] get reads the body under the default as-ehmpath', () => {
+        const result = useThen('it runs', async () =>
+          scene.run(skill('git.pull.description.get'), [], { env }),
+        );
+        then('the ambient token pays for every pull read', () => {
+          expect(result.stdout).toContain('surf lesson booker');
+          expect(result.stdout).toContain('as-ehmpath (ambient gh login)');
+          expect(result.exitCode).toBe(0);
+          expect(getPullCalls().length).toBeGreaterThan(0);
+          getPullCalls().forEach((call) =>
+            expect(call.ghToken).toBe('ambient-token'),
+          );
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+
+      when('[t1] set applies a body under as-ehmpath-via-ambient', () => {
+        const result = useThen('it runs', async () =>
+          scene.run(
+            skill('git.pull.description.set'),
+            [
+              '--from',
+              '@stdin',
+              '--mode',
+              'apply',
+              '--auth',
+              'as-ehmpath-via-ambient',
+            ],
+            { stdin: 'book a surf lesson at the reef', env },
+          ),
+        );
+        then('the pull body is set, and the ambient token wrote it', () => {
+          expect(result.exitCode).toBe(0);
+          expect(scene.getStore().prs['7']!.body).toContain(
+            'book a surf lesson at the reef',
+          );
+          expect(scene.getWrites().length).toBeGreaterThan(0);
+          scene
+            .getWrites()
+            .forEach((call) => expect(call.ghToken).toBe('ambient-token'));
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+
+      when('[t2] get --into runs under as-ehmpath-via-ambient', () => {
+        const result = useThen('it runs', async () =>
+          scene.run(
+            skill('git.pull.description.get'),
+            [
+              '--into',
+              './.temp/body-ambient.md',
+              '--auth',
+              'as-ehmpath-via-ambient',
+            ],
+            { env },
+          ),
+        );
+        then(
+          'the set hint carries the same --auth, so a copy acts as the same login',
+          () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain(
+              'git.pull.description set --auth as-ehmpath-via-ambient --from ./.temp/body-ambient.md',
+            );
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case23] keyrack grants a token, under an explicit via-keyrack',
+    () => {
+      const scene = genGitPullScene(PULL_SCENE_BARE);
+
+      when('[t0] get reads the body under as-ehmpath-via-keyrack', () => {
+        const result = useThen('it runs', async () =>
+          scene.run(skill('git.pull.description.get'), [
+            '--auth',
+            'as-ehmpath-via-keyrack',
+          ]),
+        );
+        then('the keyrack token pays, and the render names that spot', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            'as-ehmpath-via-keyrack (ehmpath keyrack)',
+          );
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+    },
+  );
 
   given('[case10] the verbs dispatch as `git.pull.description <verb>`', () => {
     when('[t0] get, help, and an unknown verb run via the dispatcher', () => {

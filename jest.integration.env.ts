@@ -14,6 +14,16 @@ jest.setTimeout(90000); // since we're calling downstream apis
 util.inspect.defaultOptions.depth = 5;
 
 /**
+ * .what = isolate every git call of the suite from the machine's own git config
+ * .why = a test of "git config has no identity" reads the config the suite gives it;
+ *        a clone's machine carries a global identity, which leaked into those reads and
+ *        failed them there while a runner with no global identity passed. the repo-local
+ *        config each test writes is the only config left to read
+ */
+process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+process.env.GIT_CONFIG_SYSTEM = '/dev/null';
+
+/**
  * .what = verify that we're running from a valid project directory; otherwise, fail fast
  * .why = prevent confusion and hard-to-debug errors from running tests in the wrong directory
  */

@@ -94,13 +94,16 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --help|-h)
-      echo "usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json] [--pr-title-fallback \"...\"] [--debug]"
+      echo "usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json] [--pr-title-fallback \"...\"] [--debug]"
       echo ""
       echo "options:"
       echo "  --mode plan|apply            plan shows preview, apply executes (default: plan)"
-      echo "  --auth as-ehmpath|as-human   who opens the pr (default: as-ehmpath)"
-      echo "                               as-ehmpath = seaturtle bot via ehmpath keyrack token"
-      echo "                               as-human   = the gh cli login (fallback on keyrack failure)"
+      echo "  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human"
+      echo "                               who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)"
+      echo "                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login"
+      echo "                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login"
+      echo "                               a pr opens only under an ehmpath robot token, or as-human"
+      echo "                               as-human = the gh cli login (fallback on a token miss)"
       echo "  --output tree|json           tree for standalone, json for composition (default: tree)"
       echo "  --pr-title-fallback \"...\"    fallback pr title when no commits on branch yet"
       echo "  --debug                      show verbose debug output"
@@ -135,7 +138,7 @@ validate_enum_arg "$AUTH" "--auth" "" "${AUTH_VALID_VALUES[@]}"
 
 # human-readable label for the pr-open auth source (shared with git.commit.set
 # so the composed success tree names the same credential — see get_auth_who_label)
-AUTH_WHO=$(get_auth_who_label "$AUTH")
+AUTH_WHO=$(get_auth_who_label auth="$AUTH")
 
 ######################################################################
 # emit_error: emit an error in the chosen output format
@@ -210,6 +213,13 @@ get_ordered_pr_fixes() {
     keyrack_cmd="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
   fi
 
+  # via-ambient never read keyrack, so its first fix is to read keyrack instead
+  if [[ "$AUTH" == "as-ehmpath-via-ambient" ]]; then
+    keyrack_label="open the pr with the ehmpath keyrack token instead"
+    keyrack_cmd="rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack"
+    keyrack_then="-"
+  fi
+
   # under as-human the caller already opted out of keyrack, so the mode fix leads
   # (the final newline lets the caller's `read` return 0 under set -e)
   if [[ "$AUTH" == "as-human" ]]; then
@@ -219,6 +229,72 @@ get_ordered_pr_fixes() {
 
   # otherwise keyrack (the preferred default) leads and the mode fix is the alt
   printf '%s\n' "${keyrack_label}${sep}${keyrack_cmd}${sep}${keyrack_then}${sep}${fix2_label}${sep}${fix2_cmd}${sep}-"
+}
+
+######################################################################
+# helper (pure transformer): the ambient-spot fix, when one can pay
+# .what = a third fix as `label \x1f cmd`, or empty when none can pay
+# .why  = a fix that can never pay is not named: a box with a human git email
+#         is never helped by a gh login, and a spot that was read and found
+#         empty is helped by a login. a via-keyrack miss never read the ambient
+#         spot, so the default walk is its other path.
+# usage: get_ambient_pr_fix auth=<value> misses=<spot miss lines>
+######################################################################
+get_ambient_pr_fix() {
+  local auth="" misses="" arg sep=$'\x1f'
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      misses=*) misses="${arg#misses=}" ;;
+      *) emit_both "💥 MalfunctionError: ${FUNCNAME[0]} got an unknown arg: ${arg%%=*}"; exit 1 ;;
+    esac
+  done
+
+  # an explicit via-keyrack never read the ambient spot; the default walk reads it
+  if [[ "$auth" == "as-ehmpath-via-keyrack" ]]; then
+    printf '%s\n' "let the ambient gh login open the pr, if it is an ehmpath robot login${sep}rhx git.commit.push --mode apply --auth as-ehmpath"
+    return
+  fi
+
+  # an ambient spot read and found with no login is fixed by a login
+  if [[ "$auth" != "as-human" && "$misses" == *"gh has no login"* ]]; then
+    printf '%s\n' "log the ehmpath robot token into gh, so the ambient spot can open the pr${sep}gh auth login --with-token"
+    return
+  fi
+  true
+}
+
+######################################################################
+# helper (pure transformer): the json error of a pr-open token miss
+# .what = one concise, machine-safe line: what missed, and the retry command
+# .why  = the message is a function of auth x keyrack status, so a named
+#         transformer declares that decision once, beside get_ordered_pr_fixes
+# .note = the commit is already pushed, so the idempotent retry is
+#         git.commit.push (git.commit.set would fail fast on the empty stage)
+# .note = an absent key cannot be unlocked; only a human fill helps, and via-
+#         ambient never read keyrack, so its other path is the keyrack spot itself
+# usage: get_pr_open_json_error auth=<value> status=<keyrack status or empty>
+######################################################################
+get_pr_open_json_error() {
+  local auth="" status="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      status=*) status="${arg#status=}" ;;
+      *) emit_both "💥 MalfunctionError: ${FUNCNAME[0]} got an unknown arg: ${arg%%=*}"; exit 1 ;;
+    esac
+  done
+  local retry="rhx git.commit.push --mode apply"
+
+  if [[ "$auth" == "as-ehmpath-via-ambient" ]]; then
+    printf '%s\n' "--auth $auth found no ehmpath token — retry: $retry --auth as-ehmpath-via-keyrack (or --auth as-human)"
+    return
+  fi
+  if [[ "$status" == "absent" ]]; then
+    printf '%s\n' "--auth $auth found no ehmpath token, keyrack token absent — retry: $retry --auth as-human (or a human fills the keyrack token)"
+    return
+  fi
+  printf '%s\n' "--auth $auth found no ehmpath token — retry: $retry --auth as-human (or unlock keyrack)"
 }
 
 ######################################################################
@@ -238,10 +314,11 @@ get_ordered_pr_fixes() {
 #          json_error="..." [detail="..."]
 ######################################################################
 emit_pr_open_guide() {
-  local error_line="" fix2_label="" fix2_cmd="" json_error="" detail="" arg
+  local error_line="" spot_lines="" fix2_label="" fix2_cmd="" json_error="" detail="" arg
   for arg in "$@"; do
     case "$arg" in
       error_line=*) error_line="${arg#error_line=}" ;;
+      spot_lines=*) spot_lines="${arg#spot_lines=}" ;;
       fix2_label=*) fix2_label="${arg#fix2_label=}" ;;
       fix2_cmd=*) fix2_cmd="${arg#fix2_cmd=}" ;;
       json_error=*) json_error="${arg#json_error=}" ;;
@@ -251,27 +328,52 @@ emit_pr_open_guide() {
   done
 
   # order the two fixes (pure decision, delegated to the transformer)
-  local prefer_label prefer_cmd prefer_then alt_label alt_cmd alt_then
+  # captured first, so a read of an empty return cannot abort under set -e
+  local prefer_label prefer_cmd prefer_then alt_label alt_cmd alt_then ordered_fixes
+  ordered_fixes=$(get_ordered_pr_fixes "$fix2_label" "$fix2_cmd")
   IFS=$'\x1f' read -r prefer_label prefer_cmd prefer_then alt_label alt_cmd alt_then \
-    < <(get_ordered_pr_fixes "$fix2_label" "$fix2_cmd")
+    <<< "$ordered_fixes"
+
+  # a third fix, when the ambient spot can pay (decided by its own transformer)
+  local ambient_fix ambient_label="" ambient_cmd=""
+  ambient_fix=$(get_ambient_pr_fix auth="$AUTH" misses="$spot_lines")
+  [[ -n "$ambient_fix" ]] && IFS=$'\x1f' read -r ambient_label ambient_cmd <<< "$ambient_fix"
 
   # render as a tree guide: a generic header, the specific cause on the
   # constraint line, then a 🥥 block that names both fixes in its affordance
   # and closes on their two commands — the preferred one first
+  # "either" frames exactly two fixes; a third fix reads "one of"
+  local choice_word="either"
+  [[ -n "$ambient_label" ]] && choice_word="one of"
+
   local guide
   guide=$(
     print_turtle_header "bummer dude..."
     print_tree_start "git.commit.push"
+    # each token spot read and missed, one line apiece, above the constraint
+    if [[ -n "$spot_lines" ]]; then
+      while IFS= read -r spot_line; do
+        echo "   ├─ ${spot_line}"
+      done <<< "$spot_lines"
+    fi
     print_tree_constraint "$error_line"
     echo ""
-    echo "🥥 your commit is pushed; to open its pr, either:"
+    echo "🥥 your commit is pushed; to open its pr, ${choice_word}:"
     echo "   ├─ 1. ${prefer_label}:"
     echo "   │     \$ ${prefer_cmd}"
     [[ "$prefer_then" != "-" ]] && echo "   │     \$ ${prefer_then}"
     echo "   │"
-    echo "   └─ 2. or ${alt_label}:"
-    echo "         \$ ${alt_cmd}"
-    [[ "$alt_then" != "-" ]] && echo "         \$ ${alt_then}"
+    # the alt closes the tree, unless an ambient fix can pay and closes it
+    local alt_glyph="└─" alt_pad="    "
+    [[ -n "$ambient_label" ]] && { alt_glyph="├─"; alt_pad="│   "; }
+    echo "   ${alt_glyph} 2. or ${alt_label}:"
+    echo "   ${alt_pad}  \$ ${alt_cmd}"
+    [[ "$alt_then" != "-" ]] && echo "   ${alt_pad}  \$ ${alt_then}"
+    if [[ -n "$ambient_label" ]]; then
+      echo "   │"
+      echo "   └─ 3. or ${ambient_label}:"
+      echo "         \$ ${ambient_cmd}"
+    fi
     true
   )
   # the human-readable guide always rides stderr; stdout carries the
@@ -517,10 +619,13 @@ fi
 PUSH_STATUS="$PUSH_TARGET ✓"
 
 # pick the pr-open auth
-# - as-human   → no token; gh uses the human's own `gh auth login` session
-# - as-ehmpath → fetch the ehmpath keyrack token so the seaturtle bot opens the pr
+# - as-human     → no token; gh uses the human's own `gh auth login` session
+# - as-ehmpath*  → walk the token spots the value names (keyrack, then the
+#                  ambient gh login, only where it is an ehmpath robot login),
+#                  so an ehmpath robot opens the pr
 GH_PR_TOKEN=""
-if [[ "$AUTH" == "as-ehmpath" ]]; then
+GH_PR_TOKEN_SPOT=""
+if [[ "$AUTH" != "as-human" ]]; then
   # reuse a token an upstream git.commit.set already fetched, if it threaded one.
   # a composed --push then performs exactly ONE keyrack fetch and ONE identity
   # resolution shared by the commit author (set.sh) and the pr opener (here), so
@@ -530,22 +635,39 @@ if [[ "$AUTH" == "as-ehmpath" ]]; then
   # possibly-divergent one. default GH_PR_TOKEN to the threaded value; only fetch
   # when not threaded (a standalone invocation) — single if, no else.
   GH_PR_TOKEN="${SEATURTLE_PR_TOKEN_VALUE:-}"
+  GH_PR_TOKEN_SPOT="${SEATURTLE_PR_TOKEN_SPOT:-}"
+  GH_PR_TOKEN_MISS="${SEATURTLE_PR_TOKEN_MISS:-}"
   KEYRACK_TOKEN_STATUS="${SEATURTLE_PR_TOKEN_STATUS:-}"
   TOKEN_FETCH_ERR=""
   if [[ "${SEATURTLE_PR_TOKEN_PREFETCHED:-}" != "1" ]]; then
-    # standalone: fetch via the shared communicator (the same operation
-    # git.commit.set uses) — it tries the default owner, then the ehmpath keyrack
-    # fallback, and echoes an empty string when the token is unreachable.
-    [[ "$DEBUG" == "true" ]] && echo "[debug] as-ehmpath: fetch token via fetch_github_token..." >&2
+    # standalone: walk the spots via the shared communicator (the same walk
+    # git.commit.set uses); it echoes an empty string on a miss, and names each
+    # spot's miss in a file for the guide below.
+    [[ "$DEBUG" == "true" ]] && echo "[debug] $AUTH: walk token spots via fetch_github_token_by_auth..." >&2
     # capture the fetch's stderr (not /dev/null) so a real failure — network
-    # timeout, daemon down, corrupted credential store — is surfaced in the guide
+    # timeout, daemon down, a corrupt keyrack — is surfaced in the guide
     # detail rather than hidden behind a generic message (rule.forbid.failhide)
     TOKEN_FETCH_ERR_FILE=$(mktemp)
     TOKEN_STATUS_FILE=$(mktemp)
-    GH_PR_TOKEN=$(fetch_github_token status_file="$TOKEN_STATUS_FILE" 2>"$TOKEN_FETCH_ERR_FILE" || echo "")
+    TOKEN_SPOT_FILE=$(mktemp)
+    TOKEN_MISS_FILE=$(mktemp)
+    # a miss is an empty token plus miss lines; a nonzero exit is the walk itself
+    # broken, a malfunction the caller can retry, never a plain "no token"
+    walk_rc=0
+    GH_PR_TOKEN=$(fetch_github_token_by_auth auth="$AUTH" \
+      status_file="$TOKEN_STATUS_FILE" spot_file="$TOKEN_SPOT_FILE" miss_file="$TOKEN_MISS_FILE" \
+      2>"$TOKEN_FETCH_ERR_FILE") || walk_rc=$?
     TOKEN_FETCH_ERR=$(cat "$TOKEN_FETCH_ERR_FILE")
+    if [[ "$walk_rc" -ne 0 ]]; then
+      rm -f "$TOKEN_FETCH_ERR_FILE" "$TOKEN_STATUS_FILE" "$TOKEN_SPOT_FILE" "$TOKEN_MISS_FILE"
+      emit_both "💥 MalfunctionError: the token walk broke (exit $walk_rc); the commit is already pushed"
+      emit_both "   └─ cause: ${TOKEN_FETCH_ERR:-<none>}"
+      exit 1
+    fi
     KEYRACK_TOKEN_STATUS=$(cat "$TOKEN_STATUS_FILE")
-    rm -f "$TOKEN_FETCH_ERR_FILE" "$TOKEN_STATUS_FILE"
+    GH_PR_TOKEN_SPOT=$(cat "$TOKEN_SPOT_FILE")
+    GH_PR_TOKEN_MISS=$(cat "$TOKEN_MISS_FILE")
+    rm -f "$TOKEN_FETCH_ERR_FILE" "$TOKEN_STATUS_FILE" "$TOKEN_SPOT_FILE" "$TOKEN_MISS_FILE"
 
     # strong identity check on a freshly-fetched token: the same graphql-verified
     # assert git.commit.set runs after its fetch (set.sh), recomposed onto this
@@ -559,17 +681,12 @@ if [[ "$AUTH" == "as-ehmpath" ]]; then
     assert_token_identity_in_sync "$GH_PR_TOKEN" skill=git.commit.push || exit 2
   fi
 
-  # keyrack unreachable → the commit is already pushed; only the pr-open is
+  # no spot paid → the commit is already pushed; only the pr-open is
   # blocked. guide the caller to the as-human fallback instead of a dead end.
   if [[ -z "$GH_PR_TOKEN" ]]; then
     # the json error stays concise and deterministic — a machine-safe retry hint,
-    # not a place to embed a multi-line keyrack trace. the commit is already
-    # pushed, so the idempotent retry is git.commit.push (not git.commit.set, which
-    # would fail-fast on the now-empty stage). name the concrete command so the
-    # guide's advice actually ships it.
-    TOKEN_JSON_ERROR="ehmpath keyrack token unavailable — retry: rhx git.commit.push --mode apply --auth as-human (or unlock keyrack)"
-    # an absent key cannot be unlocked; only a human fill helps, so say so
-    [[ "$KEYRACK_TOKEN_STATUS" == "absent" ]] && TOKEN_JSON_ERROR="ehmpath keyrack token absent — retry: rhx git.commit.push --mode apply --auth as-human (or a human fills the keyrack token)"
+    # not a place to embed a multi-line keyrack trace
+    TOKEN_JSON_ERROR=$(get_pr_open_json_error auth="$AUTH" status="$KEYRACK_TOKEN_STATUS")
     # surface the real fetch cause (network timeout, locked keyrack, daemon down)
     # as a stderr detail line in BOTH modes, so the human learns WHY the fetch
     # failed instead of a generic message (rule.forbid.failhide). it rides stderr —
@@ -578,12 +695,19 @@ if [[ "$AUTH" == "as-ehmpath" ]]; then
     TOKEN_CAUSE=""
     [[ -n "$TOKEN_FETCH_ERR" ]] && TOKEN_CAUSE="cause: $TOKEN_FETCH_ERR"
     emit_pr_open_guide \
-      error_line="ehmpath keyrack token not available" \
+      error_line="--auth $AUTH found no ehmpath token" \
+      spot_lines="$GH_PR_TOKEN_MISS" \
       fix2_label="open the pr with the human's github login" \
       fix2_cmd="rhx git.commit.push --mode apply --auth as-human" \
       json_error="$TOKEN_JSON_ERROR" \
       detail="$TOKEN_CAUSE"
   fi
+
+  # a token threaded with no spot came from a caller that reads keyrack alone
+  [[ -n "$GH_PR_TOKEN" && -z "$GH_PR_TOKEN_SPOT" ]] && GH_PR_TOKEN_SPOT="keyrack"
+
+  # the opener label names the spot that paid
+  AUTH_WHO=$(get_auth_who_label auth="$AUTH" spot="$GH_PR_TOKEN_SPOT")
 
   # identity-sync guard: the fetched token must imply the SAME seaturtle identity
   # that HEAD was already committed under. github sets the squash author to the pr
@@ -807,8 +931,8 @@ if [[ "$OUTPUT" == "json" ]]; then
   # watch is null when no pr was opened, so no watch was attempted
   WATCH_JSON="null"
   [[ -n "$WATCH_STATUS" ]] && WATCH_JSON="\"$(escape_json_string "$WATCH_STATUS")\""
-  PR_JSON=$(printf '{"status":"pushed","push_target":"%s","pr":"%s","pr_status":"%s","auth":"%s","watch":%s}' \
-    "$PUSH_TARGET" "$PR_RESULT" "$PR_STATUS_ESCAPED" "$AUTH" "$WATCH_JSON")
+  PR_JSON=$(printf '{"status":"pushed","push_target":"%s","pr":"%s","pr_status":"%s","auth":"%s","auth_spot":"%s","watch":%s}' \
+    "$PUSH_TARGET" "$PR_RESULT" "$PR_STATUS_ESCAPED" "$AUTH" "$GH_PR_TOKEN_SPOT" "$WATCH_JSON")
   echo "$PR_JSON"
   # on a failed pr-open, duplicate the error line to stderr so a stderr-only
   # consumer (ci log scan, hook) sees the failure signal too — the tree path

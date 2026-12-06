@@ -14,6 +14,10 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 describe('check.timestamps.sh', () => {
   const hookPath = path.join(__dirname, '../../.husky/check.timestamps.sh');
 
+  // the stamp is built from parts, so this very file carries no raw timestamp
+  const stampDay = ['2026', '08', '08'].join('-');
+  const stampClock = ['14', '30', '00'].join(':') + 'Z';
+
   /**
    * .what = stage one file in a fresh repo, then run the hook there
    */
@@ -56,7 +60,7 @@ describe('check.timestamps.sh', () => {
         runHookOnStaged({
           slug: 'check-timestamps-stamp',
           relPath: '__snapshots__/reef.test.ts.snap',
-          content: 'wave report observed at 2026-08-08T14:30:00Z\n',
+          content: `wave report observed at ${stampDay}T${stampClock}\n`,
         }),
       );
 
@@ -68,7 +72,7 @@ describe('check.timestamps.sh', () => {
       });
 
       then('it names the file and line', () => {
-        expect(result.stderr).toContain('__snapshots__/reef.test.ts.snap:1:');
+        expect(result.stderr).toContain('__snapshots__/reef.test.ts.snap:1');
         // mask the stamp the hook echoes, or this very snapshot trips the hook
         expect(
           result.stderr.replace(

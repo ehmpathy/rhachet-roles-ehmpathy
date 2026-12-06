@@ -8,7 +8,7 @@ exports[`git.commit.push.sh given: [case1] plan mode on feature branch when: [t0
    ├─ pr
    │  ├─ title: feat: first commit
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -70,7 +70,7 @@ exports[`git.commit.push.sh given: [case9] stacked branch pr title when: [t0] br
    ├─ pr
    │  ├─ title: feat: B1 first on branch-b
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -112,7 +112,7 @@ exports[`git.commit.push.sh given: [case14] a depleted grant stays held for push
    ├─ pr
    │  ├─ title: feat: prior commit
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -198,7 +198,9 @@ exports[`git.commit.push.sh given: [case15] as-ehmpath keyrack locked → guide 
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -213,7 +215,9 @@ exports[`git.commit.push.sh given: [case15] as-ehmpath keyrack locked → guide 
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -228,7 +232,9 @@ exports[`git.commit.push.sh given: [case16] keyrack.yml does not declare request
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -243,7 +249,9 @@ exports[`git.commit.push.sh given: [case16] keyrack.yml does not declare request
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -371,6 +379,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch replies when: [t3] the pr was opened before; this push finds it (A6) then: the json carries the watch line for the found pr 1`] = `
 {
   "auth": "as-ehmpath",
+  "auth_spot": "keyrack",
   "pr": "ok",
   "pr_status": "pr #55 (found)",
   "push_target": "origin/turtle/feature",
@@ -405,7 +414,7 @@ exports[`git.commit.push.sh given: [case19] local main behind origin/main (PR #2
    ├─ pr
    │  ├─ title: feat: D unique to feature
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -417,7 +426,9 @@ exports[`git.commit.push.sh given: [case20] both keyrack sources locked → guid
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -432,7 +443,9 @@ exports[`git.commit.push.sh given: [case20] both keyrack sources locked → guid
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: granted, but no token was read
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -456,12 +469,12 @@ exports[`git.commit.push.sh given: [case21] global blocker guard when: [t0] glob
 `;
 
 exports[`git.commit.push.sh given: [case22] invalid --auth value when: [t0] --auth as-robot (unsupported) then: exits as constraint with a clear error 1`] = `
-"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human'
+"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human'
 "
 `;
 
 exports[`git.commit.push.sh given: [case22] invalid --auth value when: [t0] --auth as-robot (unsupported) then: exits as constraint with a clear error 2`] = `
-"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-human'
+"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human'
 "
 `;
 
@@ -487,7 +500,9 @@ exports[`git.commit.push.sh given: [case24] --auth as-ehmpath guides to as-human
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted (absent)
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. a human fills the absent ehmpath keyrack token, then unlocks it, so the seaturtle can open the pr:
@@ -503,7 +518,9 @@ exports[`git.commit.push.sh given: [case24] --auth as-ehmpath guides to as-human
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted (absent)
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. a human fills the absent ehmpath keyrack token, then unlocks it, so the seaturtle can open the pr:
@@ -517,7 +534,7 @@ cause: <keyrack error, masked>"
 `;
 
 exports[`git.commit.push.sh given: [case25] --auth as-ehmpath keyrack failure in json mode emits a json error on stdout when: [t0] json output, push succeeds, keyrack token unavailable then: stdout carries a machine-readable error, stderr carries the guide 1`] = `
-"{"status":"error","error":"ehmpath keyrack token absent — retry: rhx git.commit.push --mode apply --auth as-human (or a human fills the keyrack token)"}
+"{"status":"error","error":"--auth as-ehmpath found no ehmpath token, keyrack token absent — retry: rhx git.commit.push --mode apply --auth as-human (or a human fills the keyrack token)"}
 "
 `;
 
@@ -525,7 +542,9 @@ exports[`git.commit.push.sh given: [case25] --auth as-ehmpath keyrack failure in
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted (absent)
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. a human fills the absent ehmpath keyrack token, then unlocks it, so the seaturtle can open the pr:
@@ -676,7 +695,7 @@ run with --mode apply to execute
 
 exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t0] --auth as-human then: plan shows the pr opens via the gh cli login 2`] = `""`;
 
-exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t1] no --auth (default) then: plan shows the pr opens via the ehmpath keyrack 1`] = `
+exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t1] no --auth (default) then: plan names the walk: keyrack, then ambient 1`] = `
 "🐢 heres the wave...
 
 🐚 git.commit.push --mode plan
@@ -684,7 +703,7 @@ exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-ope
    ├─ pr
    │  ├─ title: feat: auth default plan
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   │  └─ opened: as-ehmpath (keyrack, then ambient)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -692,7 +711,7 @@ run with --mode apply to execute
 "
 `;
 
-exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t1] no --auth (default) then: plan shows the pr opens via the ehmpath keyrack 2`] = `""`;
+exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t1] no --auth (default) then: plan names the walk: keyrack, then ambient 2`] = `""`;
 
 exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t2] --auth json plan then: json carries the auth mode 1`] = `
 "{"status":"planned","push_target":"origin/turtle/feature","pr_title":"feat: auth json plan","pr_action":"findsert","auth":"as-human"}
@@ -702,13 +721,16 @@ exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-ope
 exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t2] --auth json plan then: json carries the auth mode 2`] = `""`;
 
 exports[`git.commit.push.sh given: [case31] --help short-circuits before any keyrack fetch when: [t0] a fake rhachet records if it is ever called then: --help exits 0 with usage and never touches keyrack 1`] = `
-"usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json] [--pr-title-fallback "..."] [--debug]
+"usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json] [--pr-title-fallback "..."] [--debug]
 
 options:
   --mode plan|apply            plan shows preview, apply executes (default: plan)
-  --auth as-ehmpath|as-human   who opens the pr (default: as-ehmpath)
-                               as-ehmpath = seaturtle bot via ehmpath keyrack token
-                               as-human   = the gh cli login (fallback on keyrack failure)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
+                               who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
+                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
+                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+                               a pr opens only under an ehmpath robot token, or as-human
+                               as-human = the gh cli login (fallback on a token miss)
   --output tree|json           tree for standalone, json for composition (default: tree)
   --pr-title-fallback "..."    fallback pr title when no commits on branch yet
   --debug                      show verbose debug output
@@ -722,7 +744,9 @@ exports[`git.commit.push.sh given: [case32] EXTERNAL_CALL_TIMEOUT bounds a stall
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -737,7 +761,9 @@ exports[`git.commit.push.sh given: [case32] EXTERNAL_CALL_TIMEOUT bounds a stall
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -797,12 +823,12 @@ exports[`git.commit.push.sh given: [case35] identity-sync guard fires when the t
 `;
 
 exports[`git.commit.push.sh given: [case36] a non-auth pr-open failure in json mode duplicates the error to stderr when: [t0] pr create fails for a non-auth reason under --output json then: stdout carries the json error AND stderr carries the same line 1`] = `
-"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","watch":null}
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","watch":null}
 "
 `;
 
 exports[`git.commit.push.sh given: [case36] a non-auth pr-open failure in json mode duplicates the error to stderr when: [t0] pr create fails for a non-auth reason under --output json then: stdout carries the json error AND stderr carries the same line 2`] = `
-"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","watch":null}
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","watch":null}
 "
 `;
 
@@ -840,7 +866,9 @@ exports[`git.commit.push.sh given: [case38] --auth as-ehmpath surfaces the exact
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -855,7 +883,9 @@ exports[`git.commit.push.sh given: [case38] --auth as-ehmpath surfaces the exact
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -874,7 +904,9 @@ exports[`git.commit.push.sh given: [case38b] --auth as-ehmpath names the fix tha
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted (absent)
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. a human fills the absent ehmpath keyrack token, then unlocks it, so the seaturtle can open the pr:
@@ -890,7 +922,9 @@ exports[`git.commit.push.sh given: [case38b] --auth as-ehmpath names the fix tha
 "🐢 bummer dude...
 
 🐚 git.commit.push
-   └─ ✋ ConstraintError: ehmpath keyrack token not available
+   ├─ keyrack: not granted (locked)
+   ├─ ambient: git config user.email = human@test.com, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
@@ -973,3 +1007,187 @@ exports[`git.commit.push.sh given: [case41] a published branch, rewritten by a r
 `;
 
 exports[`git.commit.push.sh given: [case41] a published branch, rewritten by a rebase, against a real bare origin when: [t0] apply mode pushes the rewritten history then: the lease-guarded force push lands the rewrite on origin, exit 0 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case50] --auth as-ehmpath falls to an ambient robot login when: [t0] keyrack locked, ehmpath email, gh logged in as ehm-seaturtle then: the pr opens under the ambient token, and names the spot 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ehmpath (ambient gh login)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case50] --auth as-ehmpath falls to an ambient robot login when: [t1] keyrack locked, ehmpath email, gh logged in as ehm-a-seaturtle[bot] then: the pr opens under the ambient token 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ehmpath (ambient gh login)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person ambient login when: [t0] keyrack locked, ehmpath email, gh logged in as bert then: the commit is pushed, the pr open stops, and both spots are named 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: not granted (locked)
+   ├─ ambient: gh login bert is not an ehmpath robot login
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, either:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   └─ 2. or open the pr with the human's github login:
+         $ rhx git.commit.push --mode apply --auth as-human
+"
+`;
+
+exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person ambient login when: [t1] keyrack locked, a human email then: the ambient spot misses at the email; gh is never read 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: not granted (locked)
+   ├─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, either:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   └─ 2. or open the pr with the human's github login:
+         $ rhx git.commit.push --mode apply --auth as-human
+"
+`;
+
+exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person ambient login when: [t2] keyrack locked, ehmpath email, gh has no login then: the ambient line says gh has no login 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: not granted (locked)
+   ├─ ambient: ehmpath email, but gh has no login
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, one of:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   ├─ 2. or open the pr with the human's github login:
+   │     $ rhx git.commit.push --mode apply --auth as-human
+   │
+   └─ 3. or log the ehmpath robot token into gh, so the ambient spot can open the pr:
+         $ gh auth login --with-token
+"
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t0] --auth as-ehmpath-via-keyrack, keyrack granted then: the keyrack token opens the pr; ambient is never read 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ehmpath-via-keyrack (ehmpath keyrack)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t1] --auth as-ehmpath-via-keyrack, keyrack locked then: the miss names keyrack alone; it never falls to ambient 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: not granted (locked)
+   └─ ✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, one of:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   ├─ 2. or open the pr with the human's github login:
+   │     $ rhx git.commit.push --mode apply --auth as-human
+   │
+   └─ 3. or let the ambient gh login open the pr, if it is an ehmpath robot login:
+         $ rhx git.commit.push --mode apply --auth as-ehmpath
+"
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t2] --auth as-ehmpath-via-ambient, keyrack granted then: the ambient token opens the pr; keyrack is never read 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ehmpath-via-ambient (ambient gh login)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t3] --auth as-ehmpath-via-ambient, a person gh login then: the miss names the ambient spot alone; the fix names via-keyrack 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ ambient: gh login bert is not an ehmpath robot login
+   └─ ✋ ConstraintError: --auth as-ehmpath-via-ambient found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, either:
+   ├─ 1. open the pr with the ehmpath keyrack token instead:
+   │     $ rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack
+   │
+   └─ 2. or open the pr with the human's github login:
+         $ rhx git.commit.push --mode apply --auth as-human
+"
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t4] --auth as-ehmpath-via-ambient misses under --output json then: the json retry names via-keyrack, never a keyrack unlock 1`] = `
+{
+  "error": "--auth as-ehmpath-via-ambient found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack (or --auth as-human)",
+  "status": "error",
+}
+`;
+
+exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t5] --auth as-ehmpath-via-keyrack misses under --output json then: the json miss names keyrack alone and never reads gh 1`] = `
+{
+  "error": "--auth as-ehmpath-via-keyrack found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-human (or unlock keyrack)",
+  "status": "error",
+}
+`;
+
+exports[`git.commit.push.sh given: [case53] a test that declares no gh stub never reads gh when: [t0] NODE_ENV=test, ehmpath email, no EHMPATH_GH_STUB then: the ambient spot refuses before gh runs 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: not granted (locked)
+   ├─ ambient: refused under NODE_ENV=test: no stub gh declared (set EHMPATH_GH_STUB=1 beside a stub gh on PATH)
+   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, either:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   └─ 2. or open the pr with the human's github login:
+         $ rhx git.commit.push --mode apply --auth as-human
+"
+`;
