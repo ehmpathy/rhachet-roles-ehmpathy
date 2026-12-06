@@ -1,0 +1,66 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`package.runtime-imports given: [case4b] a fixture whose runtime file imports a devDependency when: [t0] the clamp runs on it then: its message names the package, the importer, and both exits 1`] = `
+"1 runtime import is not a dependency
+   └─ rhachet-brains-foo
+      ├─ declared in: devDependencies @ 0.2.1
+      ├─ imported by
+      │  └─ src/guard/getAllGuardBrainAtoms.ts
+      └─ fix, one of
+         ├─ a consumer runs an importer: move it from devDependencies into dependencies in package.json, then refresh the lockfile
+         │  └─ rhx set.package.upgrade --package rhachet-brains-foo --to 0.2.1
+         └─ no consumer runs an importer: add the importer to DEV_ONLY_IMPORTERS in src/.test/package.runtime-imports.integration.test.ts, with its why"
+`;
+
+exports[`package.runtime-imports given: [case4c] a fixture whose dev-only file imports a devDependency when: [t0] the file is absent from the dev-only list then: it fails, and the message names both exits 1`] = `
+"1 runtime import is not a dependency
+   └─ bottleneck
+      ├─ declared in: devDependencies @ 2.19.5
+      ├─ imported by
+      │  └─ src/kernelize/kernelize.perfeval2.ts
+      └─ fix, one of
+         ├─ a consumer runs an importer: move it from devDependencies into dependencies in package.json, then refresh the lockfile
+         │  └─ rhx set.package.upgrade --package bottleneck --to 2.19.5
+         └─ no consumer runs an importer: add the importer to DEV_ONLY_IMPORTERS in src/.test/package.runtime-imports.integration.test.ts, with its why"
+`;
+
+exports[`package.runtime-imports given: [case4d] a fixture with each import form when: [t0] the clamp runs on it then: a package declared nowhere names the install and where to find a version 1`] = `
+"1 runtime import is not a dependency
+   └─ @scope/pkg-scoped
+      ├─ declared in: none
+      ├─ imported by
+      │  └─ src/forms.ts
+      └─ fix, one of
+         ├─ a consumer runs an importer: rhx set.package.install --package @scope/pkg-scoped --at <version> --for prod --reason '<why>'
+         │  └─ <version>: the exact version the package page of the registry lists as latest
+         └─ no consumer runs an importer: add the importer to DEV_ONLY_IMPORTERS in src/.test/package.runtime-imports.integration.test.ts, with its why"
+`;
+
+exports[`package.runtime-imports given: [case4e] a fixture with two undeclared packages when: [t0] the clamp runs on it then: the message renders both packages as one tree 1`] = `
+"2 runtime imports are not dependencies
+   ├─ rhachet-brains-openrouter
+   │  ├─ declared in: devDependencies @ 0.1.3
+   │  ├─ imported by
+   │  │  ├─ src/brain/getAllBrainAtoms.ts
+   │  │  └─ src/guardBorder/getAllGuardBorderBrainAtoms.ts
+   │  └─ fix, one of
+   │     ├─ a consumer runs an importer: move it from devDependencies into dependencies in package.json, then refresh the lockfile
+   │     │  └─ rhx set.package.upgrade --package rhachet-brains-openrouter --to 0.1.3
+   │     └─ no consumer runs an importer: add the importer to DEV_ONLY_IMPORTERS in src/.test/package.runtime-imports.integration.test.ts, with its why
+   │
+   └─ rhachet-brains-xai
+      ├─ declared in: devDependencies @ 0.3.3
+      ├─ imported by
+      │  ├─ src/brain/getAllBrainAtoms.ts
+      │  └─ src/guardBorder/getAllGuardBorderBrainAtoms.ts
+      └─ fix, one of
+         ├─ a consumer runs an importer: move it from devDependencies into dependencies in package.json, then refresh the lockfile
+         │  └─ rhx set.package.upgrade --package rhachet-brains-xai --to 0.3.3
+         └─ no consumer runs an importer: add the importer to DEV_ONLY_IMPORTERS in src/.test/package.runtime-imports.integration.test.ts, with its why"
+`;
+
+exports[`package.runtime-imports given: [case4f] a fixture whose build config matches no source file when: [t0] the clamp runs on it then: it halts as a malfunction, never as a pass 1`] = `
+"💥 MalfunctionError: tsconfig.build.json matched no source file
+   ├─ rootDir: <fixture>
+   └─ fix: check the include and exclude globs of tsconfig.build.json"
+`;

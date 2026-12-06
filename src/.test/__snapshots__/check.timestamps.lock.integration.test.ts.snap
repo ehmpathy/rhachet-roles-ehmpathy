@@ -1,0 +1,28 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`check.timestamps.lock.sh given: [case2] the hook was edited on disk when: [t0] the lock runs then: it halts as a constraint that says the hook was changed, exit 2 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh was changed. revert the hook
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: <blob-id>
+   ├─ found: <blob-id> (on disk)
+   └─ fix: npx declapract apply --practice husky
+"
+`;
+
+exports[`check.timestamps.lock.sh given: [case3] the hook was deleted from disk when: [t0] the lock runs then: it halts as a constraint that says the hook was deleted, exit 2 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh was deleted. restore the hook
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: <blob-id>
+   ├─ found: absent (on disk)
+   └─ fix: npx declapract apply --practice husky
+"
+`;
+
+exports[`check.timestamps.lock.sh given: [case4] the hook is intact on disk, and absent from the index when: [t0] the lock runs then: it halts as a constraint that names the stage as the cure, exit 2 1`] = `
+"✋ ConstraintError: .husky/check.timestamps.sh is not staged as it is on disk. stage it
+   ├─ why: the timestamp hook never takes an exemption. a timestamp is a privacy leak
+   ├─ expected: <blob-id>
+   ├─ found: absent (in the index)
+   └─ fix: git add .husky/check.timestamps.sh
+"
+`;

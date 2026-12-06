@@ -1,0 +1,33 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`check.yalc.sh given: [case1] a staged package.json with a yalc link when: [t0] the hook runs then: it halts as a constraint that names the link, exit 2 1`] = `
+"✋ ConstraintError: the staged package.json has yalc references
+   ├─ why: a yalc link points at a folder only this machine holds
+   ├─ found: "reef-sdk": "file:.yalc/reef-sdk"
+   └─ fix: npx yalc remove --all && git add package.json
+"
+`;
+
+exports[`check.yalc.sh given: [case4] a staged package.json whose blob git cannot read when: [t0] the hook runs then: it halts as a malfunction, exit 1 1`] = `
+"💥 MalfunctionError: check.yalc could not read the staged package.json
+   ├─ why: a failed read halts the commit, never reads as clean
+   └─ fix: repair git (git show :package.json names the fault), then commit again
+"
+`;
+
+exports[`check.yalc.sh given: [case5] yalc check reports yalc references when: [t0] the hook runs then: it halts as a constraint, exit 2 1`] = `
+"✋ ConstraintError: package.json has yalc references
+   ├─ why: a yalc link points at a folder only this machine holds
+   ├─ yalc said: Yalc dependencies found:
+reef-sdk
+   └─ fix: npx yalc remove --all
+"
+`;
+
+exports[`check.yalc.sh given: [case6] yalc check crashes when: [t0] the hook runs then: it halts as a malfunction, exit 1 1`] = `
+"💥 MalfunctionError: yalc check failed, so yalc references cannot be ruled out
+   ├─ exit: 3
+   ├─ output: yalc broke
+   └─ fix: repair yalc (reinstall node_modules), then commit again
+"
+`;
