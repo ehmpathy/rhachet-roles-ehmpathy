@@ -12,7 +12,7 @@ a part reaches past the promise of the part below it:
 
 ```ts
 // 👎 in getLessonInvoice — reads the reservations table that setLessonReservation owns
-const reservations = await context.daoLessonReservation.findAll({ lessonUuid });
+const reservations = await daoLessonReservation.findAll({ lessonUuid });
 const paid = reservations.filter((reservation) => reservation.status === 'CONFIRMED' && reservation.chargeExid);
 ```
 

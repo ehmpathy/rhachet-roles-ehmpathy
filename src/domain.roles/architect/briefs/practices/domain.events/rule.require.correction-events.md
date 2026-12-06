@@ -10,10 +10,10 @@ when our report was wrong and the world did not change, publish a corrected vers
 
 ```ts
 // 👎 a refund "undoes" the capture: it deletes the fact that peers acted on
-await context.daoOutbox.del({ event: captured });
+await daoOutbox.del({ event: captured });
 
 // 👎 and a peer rolls its own value back
-await context.daoLessonReceipt.del({ payment: captured.payment });
+await daoLessonReceipt.del({ payment: captured.payment });
 ```
 
 the receipt the surfer already holds now disagrees with every record the system keeps.

@@ -345,13 +345,21 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
     path: 'practices/lang.terms/philosophy.why-we-ban-terms.md',
     tier: 'ref',
   },
-  ...['hold', 'row', 'fold', 'nothing', 'staging', 'script'].map(
-    (slug): { slugRole: string; path: string; tier: BootTier } => ({
-      slugRole: 'mechanic',
-      path: `practices/lang.terms/rule.forbid.term=${slug}.md`,
-      tier: 'ref',
-    }),
-  ),
+  ...[
+    'hold',
+    'row',
+    'fold',
+    'nothing',
+    'staging',
+    'script',
+    'function',
+    'pure',
+    'match',
+  ].map((slug): { slugRole: string; path: string; tier: BootTier } => ({
+    slugRole: 'mechanic',
+    path: `practices/lang.terms/rule.forbid.term=${slug}.md`,
+    tier: 'ref',
+  })),
   // the example files sit beside their rules and never boot: each rule cites its own
   ...[
     'dryrun.example=demo',
@@ -371,6 +379,9 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
     'fold.example=demo',
     'nothing.example=demo',
     'staging.example=demo',
+    'function.example=demo',
+    'pure.example=demo',
+    'match.example=demo',
   ].map((slug): { slugRole: string; path: string; tier: BootTier } => ({
     slugRole: 'mechanic',
     path: `practices/lang.terms/rule.forbid.term=${slug}.md`,

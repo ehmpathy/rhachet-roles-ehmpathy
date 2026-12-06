@@ -17,7 +17,7 @@ await setSurfer(
 
 // 👎 a pass-through: one signature, one hop, no word of its own
 export const saveSurfer = (input: { surfer: Surfer }, context: Context) =>
-  context.daoSurfer.set(input, context);
+  daoSurfer.set(input, context);
 ```
 
 > "A pass-through method is one that does little except invoke …" — ousterhout 2018, p. 46 ✅

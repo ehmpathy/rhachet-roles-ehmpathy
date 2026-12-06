@@ -36,7 +36,7 @@ export const findsertTask = async (
     dueDate: Date | null;
     parent: Ref<typeof Task> | null;
   },
-  context: { daoTask: DaoTask; log: LogMethods },
+  context: { database: DatabaseContext; log: LogMethods },
 ) => { ... };
 ```
 

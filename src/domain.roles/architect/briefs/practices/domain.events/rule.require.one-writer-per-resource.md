@@ -8,7 +8,7 @@ one owner writes each resource. every peer that keeps a copy keeps it read-only,
 
 ```ts
 // 👎 in the invoice service — writes the surfer consent that the waiver service owns
-await context.daoSurferConsent.upsert({ surfer, consent: 'PARENT' });
+await daoSurferConsent.upsert({ surfer, consent: 'PARENT' });
 ```
 
 the tells:

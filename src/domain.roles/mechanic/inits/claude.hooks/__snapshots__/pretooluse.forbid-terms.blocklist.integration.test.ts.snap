@@ -418,3 +418,57 @@ if this is intentional and absolutely unavoidable, retry the same operation.
 
 "
 `;
+
+exports[`pretooluse.forbid-terms.blocklist.sh given: [case41] the LIVE record for the procedure word \`function\` when: [t2] the bare word is written then: the whole render is snapshotted 1`] = `
+"
+✋ ConstraintError: forbidden term(s) detected in file write
+
+file: surf.md
+
+detected terms:
+  ⛔ function · functions · functional · functionally · functionality
+    why: overloaded - names a unit of code of any kind, an input-to-output rule with no side effects, a purpose, a social event, a paradigm that says what not how, code free of side effects, a part that works, and requirements or tests of behavior; the code here is arrow-only, so the word names no construct of its own
+    alt: procedure (a unit of code; name its kind where known: operation · command · endpoint), declarative or imperative operation (a domain operation by its effect), transformer (a procedure with no side effects), declarative (the paradigm: says what not how), purpose or role (what a part is for), works or operational (a part that runs), behavioral or acceptance (requirements and tests of behavior), behavior or feature (what a product does)
+
+see rule.forbid.term=* briefs for rationale.
+
+if this is intentional and absolutely unavoidable, retry the same operation.
+
+"
+`;
+
+exports[`pretooluse.forbid-terms.blocklist.sh given: [case42] the LIVE record \`pure|impure|purity\` when: [t2] the bare word is written then: the whole render is snapshotted 1`] = `
+"
+✋ ConstraintError: forbidden term(s) detected in file write
+
+file: surf.md
+
+detected terms:
+  ⛔ pure · impure · purity
+    why: ambiguous - names a procedure with no side effects (which the domain calls a transformer), the trait of no side effects, a part unmixed with another, a mere degree (pure luck), and a substance with no additive; impure and purity split the same way
+    alt: transformer (a procedure with no side effects), communicator (a procedure at the i/o boundary), no side effects or deterministic (the trait), has side effects (the opposite trait), only or plain or homogeneous (unmixed), mere or sheer (a degree), unadulterated or undiluted (a substance)
+
+see rule.forbid.term=* briefs for rationale.
+
+if this is intentional and absolutely unavoidable, retry the same operation.
+
+"
+`;
+
+exports[`pretooluse.forbid-terms.blocklist.sh given: [case43] the LIVE record \`match|matches|matched\` when: [t2] the bare word is written then: the whole render is snapshotted 1`] = `
+"
+✋ ConstraintError: forbidden term(s) detected in file write
+
+file: surf.md
+
+detected terms:
+  ⛔ match · matches · matched
+    why: overloaded - names two values that are equal, a value that fits a pattern or shape, a search hit, two parts that pair, a contest, and a fire-starter; a reader must guess whether a compare was exact, partial, or fuzzy
+    alt: equals or is equal (two values), fits or satisfies (a pattern, a shape, a criterion), hit or result or found (a search), pair or counterpart (two parts that go together), heat or contest (a game)
+
+see rule.forbid.term=* briefs for rationale.
+
+if this is intentional and absolutely unavoidable, retry the same operation.
+
+"
+`;

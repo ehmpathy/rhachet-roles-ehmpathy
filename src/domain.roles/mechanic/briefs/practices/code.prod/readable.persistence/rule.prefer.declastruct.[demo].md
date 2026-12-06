@@ -489,5 +489,7 @@ describe('setCustomer', () => {
 
 ## .see also
 
+- `define.structural-idempotency` (architect) — why: a declastruct interface makes a remote resource idempotent by shape, so every caller inherits it. it applies to every remote resource we control: infra provision (`declastruct-aws`, `declastruct-cloudflare`, `declastruct-github`) and sdks alike (`declastruct-stripe-sdk`)
+- `philosophy.declarative-converges-imperative-escalates.[philosophy]` · `rule.require.declarative-convergence` (architect) — a declastruct `set` is a declared end, so it converges; a raw sdk `create` is a step, so it escalates
 - `catalog.of=pattern.transaction.bound=contract.trait=idempotency.pattern=idempotency-key` (architect) — the hash of the desired shape, sent on each create, is this member's key
 

@@ -12,6 +12,6 @@ replace with a verb, an agent, a result, or an explicit status:
 | pending | queued, awaited |
 | missing | absent, lacks |
 | remaining | left, rest |
-| matching | matched, match, fits |
+| matching | fits, equals, found |
 no exceptions. prefer explicit status (`status === 'active'`)
 enforcement: gerund usage = blocker (a hook also blocks writes that contain them)

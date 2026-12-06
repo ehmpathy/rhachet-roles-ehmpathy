@@ -42,6 +42,10 @@ do not let the exception become the default. an operation that is non-idempotent
 
 ## .see also
 
+- `define.structural-idempotency` — the objective: this contract kept by the operation's shape, not by a guard
+- `rule.require.structural-idempotency` · `rule.forbid.operational-idempotency` — the pair that names which rung keeps this contract
+- `philosophy.declarative-converges-imperative-escalates.[philosophy]` — why a declared end makes this contract free, and a step needs a patch
+- `rule.require.declarative-convergence` · `rule.forbid.imperative-escalations` — the shape that earns idempotency, and the shape that forfeits it
 - `rule.require.idempotent-procedures` (mechanic) — the implementation-scale twin
 - `rule.forbid.nonidempotent-mutations` (mechanic) — findsert/upsert/delete vocabulary
 - `rule.require.fewer-paths-via-idempotency` — idempotency as license to delete guards

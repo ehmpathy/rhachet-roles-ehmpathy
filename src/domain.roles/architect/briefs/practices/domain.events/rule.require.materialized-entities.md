@@ -8,8 +8,8 @@ every owner that publishes facts keeps the entity they conclude: the latest vers
 
 ```ts
 // 👎 the fact and its entity change commit apart
-await context.daoOutbox.set({ event: new LessonCanceledEvent({ lesson }) });
-await context.daoLesson.upsert({ lesson: lesson.clone({ status: 'CANCELED' }) });
+await daoOutbox.set({ event: new LessonCanceledEvent({ lesson }) });
+await daoLesson.upsert({ lesson: lesson.clone({ status: 'CANCELED' }) });
 // two transactions: a crash between them leaves a fact whose change never landed
 ```
 

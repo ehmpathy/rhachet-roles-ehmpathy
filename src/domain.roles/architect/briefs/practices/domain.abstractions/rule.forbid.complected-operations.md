@@ -15,7 +15,7 @@ export const setLessonReservation = async (input: { reservation: LessonReservati
   for (let attempt = 0; attempt < 3; attempt++) {
     const lock = await context.lock.acquire(`lesson:${input.reservation.lessonUuid}`);
     try {
-      const result = await context.daoLessonReservation.set(input, context);
+      const result = await daoLessonReservation.set(input, context);
       context.log.info('setLessonReservation.output', result);
       return result;
     } finally {

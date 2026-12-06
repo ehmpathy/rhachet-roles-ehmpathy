@@ -1,0 +1,7 @@
+# rule.forbid.imperative-escalations
+
+never shape a domain operation as a step on the current value where a declared end would serve: each replay stacks it, and it cannot tell whether it went stale
+smell: `add*` `increment*` `append*` `toggle*` `send*` · a delta input (`by`)
+cure: `addSeats(2)` → `setSeats(12)` · `incrementBalance` → keyed `genLedgerEntry` · `sendReminder` → keyed `genReminderSent`
+only a converger turns an end into a step, in one call
+enforcement: a step where an end would serve, or deferred = blocker

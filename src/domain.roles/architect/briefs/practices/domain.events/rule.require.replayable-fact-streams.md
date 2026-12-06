@@ -9,7 +9,7 @@ every published fact is kept, append-only, forever, as a formal data product: tr
 ```ts
 // 👎 the relay deletes each fact once it is sent
 await sdkQueue.emit({ event });
-await context.daoOutbox.del({ event });
+await daoOutbox.del({ event });
 ```
 
 three weeks later, payments finds its refund policy rounded wrong. the facts it misread are gone, so the defect cannot be repaired.

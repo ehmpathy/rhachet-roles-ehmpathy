@@ -4,10 +4,10 @@ pass dependencies in, never hardcode them: a procedure says "give me what i need
 ```ts
 export const upsert = async (
   { cost }: { cost: JobLeadCost },
-  context: { dbConnection: DatabaseConnection; log: LogMethods },
+  context: { database: DatabaseContext; log: LogMethods },
 ) => {
   context.log.debug('began.upsert', { cost });
-  return context.dbConnection.query('SELECT * FROM ...');
+  return context.database.connection.query('SELECT * FROM ...');
 };
 ```
 why: testable (inject a fake) · flexible (swap the implementation) · explicit (the wires show) · reusable (the logic runs with any tool). outer layers decide; inner logic behaves

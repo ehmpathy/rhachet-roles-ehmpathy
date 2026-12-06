@@ -42,7 +42,7 @@ export const findsertTask = async (
     dueDate: Date | null;                     // 👍 nullable — task may have no deadline
     parent: Ref<typeof Task> | null;          // 👍 nullable — task may be top-level
   },
-  context: { daoTask: DaoTask; log: LogMethods },
+  context: { database: DatabaseContext; log: LogMethods },
 ) => { ... };
 
 // caller must think about every input

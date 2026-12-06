@@ -11,7 +11,7 @@ never let a contract expose a behavior it does not mean to keep. callers lean on
 ```ts
 // 👎 the raw records leave the contract: their column order, their nulls, their internal flags
 export const getAllLessonSlots = async (input: { spotUuid: string }, context: Context) =>
-  context.dbConnection.query('SELECT * FROM lesson_slot WHERE spot_uuid = $1', [input.spotUuid]);
+  context.database.connection.query('SELECT * FROM lesson_slot WHERE spot_uuid = $1', [input.spotUuid]);
 // a caller reads record.is_internal_flag and records[0] as the earliest slot; neither was promised
 ```
 

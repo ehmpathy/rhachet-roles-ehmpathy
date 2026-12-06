@@ -1,0 +1,6 @@
+# rule.forbid.operational-idempotency
+
+never rest idempotency on a router (a check that skips the repeat): the next path skips or races it. the shape keeps it; a guard on top fails loud on an accident
+smell: a dedupe table · `if (alreadyProcessed) return` · our own key checked in code
+cure: a declared end, a natural-key upsert, a versioned write, declastruct
+enforcement: idempotency kept by a router, not the shape = blocker

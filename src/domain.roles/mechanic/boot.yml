@@ -62,12 +62,18 @@ always:
       - briefs/practices/lang.terms/rule.forbid.term=nothing.md
       - briefs/practices/lang.terms/rule.forbid.term=staging.md
       - briefs/practices/lang.terms/rule.forbid.term=script.md
+      - briefs/practices/lang.terms/rule.forbid.term=function.md
+      - briefs/practices/lang.terms/rule.forbid.term=pure.md
+      - briefs/practices/lang.terms/rule.forbid.term=match.md
 
       # supplements and references
       - briefs/practices/lang.terms/rule.forbid.flag-pr.md
       - briefs/practices/lang.terms/rule.prefer.term-supplier.md
       - briefs/practices/lang.terms/rule.prefer.kind-over-type.md
       - briefs/practices/lang.terms/rule.prefer.converge-contrast.md
+      - briefs/practices/lang.terms/rule.prefer.converge-escalate.md
+      - briefs/practices/lang.terms/catalog.of=term-pair.term=converge.md
+      - briefs/practices/lang.terms/catalog.of=term-kind.term=procedure.md
       - briefs/practices/lang.terms/rule.prefer.occurred-observed.md
       - briefs/practices/lang.terms/rule.prefer.root-leaf.md
       - briefs/practices/lang.terms/rule.require.order.noun_adj.md.pt2.md
@@ -213,6 +219,7 @@ subject.code.prod:
       - briefs/practices/code.prod/evolvable.procedures/rule.require.arrow-only.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.clear-contracts.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.dependency-injection.md.pt1.md
+      - briefs/practices/code.prod/evolvable.procedures/rule.forbid.imports-via-context.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.named-args.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.single-responsibility.md
       - briefs/practices/code.prod/evolvable.procedures/rule.forbid.io-as-domain-objects.md

@@ -15,7 +15,7 @@ when our report of a fact was wrong, and the world did not change, publish the f
 
 ```ts
 // 👎 edits the published fact in place
-await context.daoOutbox.set({ event: { ...captured, amount: 'USD 45.00' } });
+await daoOutbox.set({ event: { ...captured, amount: 'USD 45.00' } });
 
 // 👎 or declares a new kind of fact for a misread amount
 await emit(new PaymentAmountFixedEvent({ payment, amount: 'USD 45.00' }));

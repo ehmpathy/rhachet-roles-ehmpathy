@@ -42,5 +42,5 @@ spell each form whole where an optional piece would sit mid-word: `dryrun|dry-ru
 ## .see also
 
 - `philosophy.why-we-ban-terms` (mechanic) — why a heavy word gets banned
-- `rule.forbid.term=dryrun` · `=existing` · `=helpers` · `=map` · `=model` · `=normalize` · `=resolve` · `=state` · `=store` · `=property` · `=hold` · `=row` · `=fold` · `=nothing` · `=staging` · `=script` (mechanic) — the full set, each in this shape
+- `rule.forbid.term=dryrun` · `=existing` · `=helpers` · `=map` · `=model` · `=normalize` · `=resolve` · `=state` · `=store` · `=property` · `=hold` · `=row` · `=fold` · `=nothing` · `=staging` · `=script` · `=function` · `=pure` · `=match` (mechanic) — the full set, each in this shape
 - `howto.block-writes-via-hooks.[lesson].md` — how the hook works
