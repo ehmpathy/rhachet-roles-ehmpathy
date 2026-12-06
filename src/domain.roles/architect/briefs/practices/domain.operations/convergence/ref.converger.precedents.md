@@ -34,6 +34,7 @@ the direct ancestors. the word "converge" comes from here.
 | 1993 → | cfengine (burgess) | "the notion of convergent operators, which remains a core of cfengine" | https://en.wikipedia.org/wiki/CFEngine | 🟡 |
 | 2003 | couch & sun | "'convergent' actions that only make repairs when necessary"; "a composition of convergent actions remains convergent" | dsom 2003, lncs 2867, https://link.springer.com/chapter/10.1007/978-3-540-39671-0_4 | ☑️ |
 | 2014 → | terraform | the plan "lets you preview the changes that terraform plans to make"; "other changes made to the target system in the meantime might cause the final effect … to be different" | https://developer.hashicorp.com/terraform/cli/commands/plan | ✅ |
+| 2014 → | terraform, its own record | its record ties "objects in a remote system" to "resource instances declared in your configuration" (its "primary purpose"); "prior to any operation, terraform does a refresh" from "the real infrastructure" | terraform language docs, the page on its own record (address in the appendix) | ✅ |
 | 2014 → | kubernetes | "the system's behavior is *level-based* rather than *edge-based*"; spec fields "should have declarative rather than imperative names and semantics" | api conventions, https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md | ✅ |
 
 ### distributed data — convergence by algebra
@@ -74,7 +75,7 @@ the direct ancestors. the word "converge" comes from here.
 |---|---|---|---|
 | cfengine · couch & sun | a declared end per resource; an action that repairs only the difference | the converger itself: compare, then one step | a host agent on a timer. ours runs once per call, inside a domain operation |
 | kubernetes controllers | level, never edge: act on what is, not on what happened | `record`: read before the step, never trust the event that woke you | a loop that never ends. ours returns; an async task is the loop above it |
-| terraform | a difference computed, then applied | get then set | the plan is shown to a human, and can go stale. ours computes and applies in one call |
+| terraform | a difference computed, then applied; and a record of its own that ties each declared resource to the supplier's id, refreshed from the supplier before each operation | get then set; and `set-own-record`, where its record is our ref: the supplier's primary key, kept because no unique key of ours reads the resource | the plan is shown to a human, and can go stale. ours computes and applies in one call. it keeps that tie for every resource; we keep one only where the supplier offers no read by a unique key |
 | crdts · calm | a merge that is safe under any order and any repeat | the ideal: where a write is a monotonic merge, no `exclusion` is owed | it works only where the data type allows. a send, a charge, a create with a supplier-assigned id are not merges |
 | clojure atoms | read, compute, compare-and-set; the loser of a race reruns from the read | the same loop: read, win the write on our record, then step; the loser reruns the converger, reads again, and finds the end reached (`exclude-via-record-status`) | no part in the answer, one in the order: an atom computes before it wins, so that work "must be free of side effects". our step has an effect, so it comes after the win. a rerun of the converger is safe; a rerun of the step is what the win prevents |
 | datomic unique identity | an upsert keyed on a domain identity | `identity`: `adopt-unique-key`, as the storage's own contract; passthrough | the storage enforces it. few suppliers do |
@@ -98,7 +99,6 @@ most entries above differ from ours in scope. these differ in the answer: each s
 | kafka, exactly-once | make the transport deliver once: one transaction over the write and the read position | assume at-least-once; make the receiver converge | the transaction covers kafka topics alone. a step on another supplier (an sms, a charge) sits outside it, so the receiver still owes a key and a record | ✅ |
 | sagas | take each step; on a later failure, undo the earlier ones | never undo. decide once every fact is in, then converge forward | an undo is a second effect that can fail, and the half-done change shows in between (`rule.forbid.sagas`) | ✅ |
 | akka, event sourced | what is, is derived by a replay of kept events | what is, is a record read in one step | `rule.forbid.replay-on-read` | ✅ |
-| terraform | keep a record of every resource, even where the supplier tracks the entity | where the supplier tracks the entity, keep no record: `get-from-supplier` | a second record can drift from the first. the page read here covers the plan, not that record, so this entry is from general knowledge | 🟡 |
 
 
 ## .what is ours
