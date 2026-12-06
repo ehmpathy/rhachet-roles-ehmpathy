@@ -13,4 +13,5 @@ reviews:
         for each practice bug, cite the root cause with a link or search result.
 
 judges:
+  - $rhx declapract.upgrade markers
   - $rhx route.stone.judge --mechanism approved? --stone $stone --route $route

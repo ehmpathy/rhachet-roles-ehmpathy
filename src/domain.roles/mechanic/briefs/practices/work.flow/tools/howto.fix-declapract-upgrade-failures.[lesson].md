@@ -43,6 +43,15 @@ or build fails because esbuild/other native packages have not built.
 **why this happens:**
 pnpm 11+ changed `strictDepBuilds` to default to `true`, which fails installs when postinstall hooks lack approval. pnpm 10.24 has `strictDepBuilds: false` by default — hooks are skipped with a warning but don't fail the install.
 
+### an in-flight route lacks a stone or guard the role now ships
+
+**symptom:** the role upgraded while an upgrade route was in flight; the route has no `3.0.repair.review.markers` stone, so `@declapract:review` markers can pass unaddressed.
+
+**fix:**
+1. re-run `rhx declapract.upgrade init` on the branch bound to that route
+2. it refreshes the bound route in place: new stones and guards land, passed stones stay passed, and the drive reopens at the first unpassed stone
+3. re-apply any guard you narrowed by hand; `init` lists it under `overwritten`
+
 ## if none of the above
 
 1. read the error message carefully

@@ -10,6 +10,8 @@ exports[`declapract.upgrade given: [case1] init: repo with declapract.use.yml wh
       ├─ 1.upgrade.invoke.guard
       ├─ 2.detect.hazards.stone
       ├─ 2.detect.hazards.guard
+      ├─ 3.0.repair.review.markers.stone
+      ├─ 3.0.repair.review.markers.guard
       ├─ 3.1.repair.test.defects.stone
       ├─ 3.1.repair.test.defects.guard
       ├─ 3.2.reflect.test.defects.stone
@@ -21,5 +23,365 @@ exports[`declapract.upgrade given: [case1] init: repo with declapract.use.yml wh
 
 🥥 hang ten! we'll ride this in
    └─ [2mbranch $BRANCH <-> route .route/v$DATE.declapract.upgrade[0m
+"
+`;
+
+exports[`declapract.upgrade given: [case8] invalid subcommand when: [t0] invalid subcommand is provided then: exits with code 1 and shows error 1`] = `
+"🐢 bummer dude
+
+   └─ error: unknown subcommand: foo
+
+   valid subcommands: init, exec, markers
+
+   run \`rhx declapract.upgrade --help\` for usage
+"
+`;
+
+exports[`declapract.upgrade given: [case9] no subcommand provided when: [t0] no subcommand is provided then: exits with code 1 and shows usage 1`] = `
+"🐢 bummer dude
+
+   └─ error: no subcommand specified
+
+   valid subcommands: init, exec, markers
+
+   run \`rhx declapract.upgrade --help\` for usage
+"
+`;
+
+exports[`declapract.upgrade given: [case10] markers: the clamp — red with a marker, green once fixed when: [t0] a marker stands in an untracked source file then: exits 2 and names the file, the line, and the marker — red 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+
+🐚 declapract.upgrade markers
+   ├─ passed: false
+   ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   └─ markers
+      └─ src/logic/getQuote.ts:2
+         └─ // @declapract:review: Stage.DEVELOPMENT is axis-ambiguous — pick by hand, then delete this marker
+
+🥥 did you know?
+   ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   ├─ each marker names its own fix: fix it in code, then delete the marker line
+   ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case10] markers: the clamp — red with a marker, green once fixed when: [t1] the marker line is fixed and deleted then: exits 0 and reports none — green 1`] = `
+"🐢 shell yeah!
+
+🐚 declapract.upgrade markers
+   ├─ passed: true
+   ├─ reason: no @declapract:review markers stand
+   └─ markers
+      └─ (none)
+"
+`;
+
+exports[`declapract.upgrade given: [case11] markers: every emit shape is detected when: [t0] markers is invoked then: each of yaml #, jsdoc *, block /*, one-line /**, and json key counts 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+
+🐚 declapract.upgrade markers
+   ├─ passed: false
+   ├─ reason: 5 @declapract:review markers stand — fix or remove each, then re-run
+   └─ markers
+      ├─ config/prep.json:2
+      │  └─ "@declapract:review": "unmigrated param paths: /a/b",
+      ├─ serverless.yml:2
+      │  └─ # @declapract:review — provider \`timeout:\` is not the 60s default
+      ├─ src/handler.ts:2
+      │  └─ * @declapract:review — auto-migrated to genLambdaEndpoint; verify by hand
+      ├─ src/handler.ts:5
+      │  └─ /* @declapract:review: block comment form */
+      └─ src/handler.ts:6
+         └─ /** @declapract:review: one-line jsdoc form */
+
+🥥 did you know?
+   ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   ├─ each marker names its own fix: fix it in code, then delete the marker line
+   ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case12] markers: a mention is never a marker when: [t0] markers is invoked then: exits 0: none of the mentions count 1`] = `
+"🐢 shell yeah!
+
+🐚 declapract.upgrade markers
+   ├─ passed: true
+   ├─ reason: no @declapract:review markers stand
+   └─ markers
+      └─ (none)
+"
+`;
+
+exports[`declapract.upgrade given: [case13] markers: outside a git repo when: [t0] markers is invoked then: exits 2 with a ConstraintError that names the fix 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: not a git repo
+   ├─ cwd: <tempdir>
+   └─ fix: open a shell inside the repo to scan, then re-run
+      └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case14] init: branch bound to an older upgrade route when: [t0] init is re-run then: refreshes the bound route in place, no second route 1`] = `
+"🐢 righteous! this route rides the new template
+
+🐚 declapract.upgrade init
+   ├─ route: .route/v2025_11_25.declapract.upgrade/
+   ├─ bound: this branch, so refreshed in place
+   ├─ added
+   │  ├─ 3.0.repair.review.markers.stone
+   │  └─ 3.0.repair.review.markers.guard
+   ├─ overwritten
+   │  └─ 3.4.reflect.cicd.defects.guard
+   └─ unchanged: 11 other stones and guards
+
+🥥 did you know?
+   ├─ passed stones stay passed; a new stone reopens the drive
+   ├─ a fix at a reopened stone lands after the tests passed: re-run the tests it touched
+   ├─ a guard you narrowed by hand is listed under \`overwritten\`; re-apply the narrow if it is still owed
+   └─ rhx route.drive
+"
+`;
+
+exports[`declapract.upgrade given: [case14] init: branch bound to an older upgrade route when: [t1] init is re-run again, with no template change then: reports every file unchanged and adds none 1`] = `
+"🐢 righteous! this route rides the new template
+
+🐚 declapract.upgrade init
+   ├─ route: .route/v2025_11_25.declapract.upgrade/
+   ├─ bound: this branch, so refreshed in place
+   ├─ added
+   │  └─ (none)
+   ├─ overwritten
+   │  └─ (none)
+   └─ unchanged: all 14 stones and guards
+
+🥥 did you know?
+   ├─ passed stones stay passed; a new stone reopens the drive
+   ├─ a fix at a reopened stone lands after the tests passed: re-run the tests it touched
+   ├─ a guard you narrowed by hand is listed under \`overwritten\`; re-apply the narrow if it is still owed
+   └─ rhx route.drive
+"
+`;
+
+exports[`declapract.upgrade given: [case15] init: branch bound to another route kind when: [t0] init is invoked then: makes a fresh dated upgrade route; the other route is untouched 1`] = `
+"🐢 radical!
+
+🐚 declapract.upgrade init
+   ├─ route: .route/v$DATE.declapract.upgrade/ ✨
+   └─ created
+      ├─ 1.upgrade.invoke.stone
+      ├─ 1.upgrade.invoke.guard
+      ├─ 2.detect.hazards.stone
+      ├─ 2.detect.hazards.guard
+      ├─ 3.0.repair.review.markers.stone
+      ├─ 3.0.repair.review.markers.guard
+      ├─ 3.1.repair.test.defects.stone
+      ├─ 3.1.repair.test.defects.guard
+      ├─ 3.2.reflect.test.defects.stone
+      ├─ 3.2.reflect.test.defects.guard
+      ├─ 3.3.repair.cicd.defects.stone
+      ├─ 3.3.repair.cicd.defects.guard
+      ├─ 3.4.reflect.cicd.defects.stone
+      └─ 3.4.reflect.cicd.defects.guard
+
+🥥 hang ten! we'll ride this in
+   └─ [2mbranch $BRANCH <-> route .route/v$DATE.declapract.upgrade[0m
+"
+`;
+
+exports[`declapract.upgrade given: [case16] --help when: [t0] --help is invoked then: names every subcommand, the refresh, and the markers exit 1`] = `
+"usage: rhx declapract.upgrade <subcommand>
+
+subcommands:
+  init     create the route and bind it to the branch;
+           on a branch already bound to an upgrade route, refresh that route in place
+           (a route never refreshed has no marker stone and no marker judge: re-run init on it)
+  exec     run the upgrade
+  markers  list each @declapract:review marker left in source; exit 2 while any stands
+
+examples:
+  rhx declapract.upgrade init
+  rhx declapract.upgrade exec
+  rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case17] markers: git grep itself fails when: [t0] markers is invoked then: exits 1 with a MalfunctionError, never a pass 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: git grep failed (exit 128)
+   ├─ cwd: <tempdir>
+   └─ fix: ask your sponsor to inspect the repo for the fault and repair it, then re-run
+      └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case18] init: the route bind read faults when: [t0] init is invoked then: exits 1 with a MalfunctionError, and makes no route 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: could not read the route bind (exit 1)
+   ├─ cwd: <tempdir>
+   └─ fix: run the read alone to see its fault, then re-run init
+      ├─ rhx route.bind.get
+      └─ rhx declapract.upgrade init
+"
+`;
+
+exports[`declapract.upgrade given: [case19] markers: git is absent from PATH when: [t0] markers is invoked then: exits 1 with a MalfunctionError that names the fix 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: git not found on PATH
+   └─ fix: install git, then re-run
+      └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case20] init: not bound, and the bind write faults when: [t0] init is invoked then: makes the route, then exits 1 and never claims the bind 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: could not bind the route to this branch (exit 1)
+   ├─ route: .route/v$DATE.declapract.upgrade/ (created, not bound)
+   └─ fix: bind it by hand to see its fault, then drive
+      └─ rhx route.bind.set --route .route/v$DATE.declapract.upgrade
+"
+`;
+
+exports[`declapract.upgrade given: [case21] init: the bind names an absolute path when: [t0] init is invoked then: reads it as the bound route and refreshes it in place 1`] = `
+"🐢 righteous! this route rides the new template
+
+🐚 declapract.upgrade init
+   ├─ route: .route/v2025_11_25.declapract.upgrade/
+   ├─ bound: this branch, so refreshed in place
+   ├─ added
+   │  ├─ 1.upgrade.invoke.stone
+   │  ├─ 1.upgrade.invoke.guard
+   │  ├─ 2.detect.hazards.stone
+   │  ├─ 2.detect.hazards.guard
+   │  ├─ 3.0.repair.review.markers.stone
+   │  ├─ 3.0.repair.review.markers.guard
+   │  ├─ 3.1.repair.test.defects.stone
+   │  ├─ 3.1.repair.test.defects.guard
+   │  ├─ 3.2.reflect.test.defects.stone
+   │  ├─ 3.2.reflect.test.defects.guard
+   │  ├─ 3.3.repair.cicd.defects.stone
+   │  ├─ 3.3.repair.cicd.defects.guard
+   │  ├─ 3.4.reflect.cicd.defects.stone
+   │  └─ 3.4.reflect.cicd.defects.guard
+   ├─ overwritten
+   │  └─ (none)
+   └─ unchanged: none
+
+🥥 did you know?
+   ├─ passed stones stay passed; a new stone reopens the drive
+   ├─ a fix at a reopened stone lands after the tests passed: re-run the tests it touched
+   ├─ a guard you narrowed by hand is listed under \`overwritten\`; re-apply the narrow if it is still owed
+   └─ rhx route.drive
+"
+`;
+
+exports[`declapract.upgrade given: [case22] markers: a marker in a tracked, committed file when: [t0] markers is invoked then: the tracked marker counts 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+
+🐚 declapract.upgrade markers
+   ├─ passed: false
+   ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   └─ markers
+      └─ src/getRate.ts:2
+         └─ // @declapract:review: rate source moved; confirm by hand
+
+🥥 did you know?
+   ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   ├─ each marker names its own fix: fix it in code, then delete the marker line
+   ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case23] init: outside a git repo when: [t0] init is invoked then: exits 2 with a ConstraintError that names the fix 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: could not read the current branch
+   ├─ cwd: <tempdir>
+   └─ fix: open a shell in a git repo with at least one commit, then re-run
+      └─ rhx declapract.upgrade init
+"
+`;
+
+exports[`declapract.upgrade given: [case24] init: the bind read prints an unknown shape when: [t0] init is invoked then: exits 1 and makes no route: unreadable is never "not bound" 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: could not read the route bind (unknown output)
+   ├─ cwd: <tempdir>
+   └─ fix: run the read alone to see what it says, then re-run init
+      ├─ rhx route.bind.get
+      └─ rhx declapract.upgrade init
+"
+`;
+
+exports[`declapract.upgrade given: [case25] init: the bind names an upgrade route that is gone when: [t0] init is invoked then: makes a fresh dated route and binds it, since naught is left to refresh 1`] = `
+"🐢 radical!
+
+🐚 declapract.upgrade init
+   ├─ route: .route/v$DATE.declapract.upgrade/ ✨
+   └─ created
+      ├─ 1.upgrade.invoke.stone
+      ├─ 1.upgrade.invoke.guard
+      ├─ 2.detect.hazards.stone
+      ├─ 2.detect.hazards.guard
+      ├─ 3.0.repair.review.markers.stone
+      ├─ 3.0.repair.review.markers.guard
+      ├─ 3.1.repair.test.defects.stone
+      ├─ 3.1.repair.test.defects.guard
+      ├─ 3.2.reflect.test.defects.stone
+      ├─ 3.2.reflect.test.defects.guard
+      ├─ 3.3.repair.cicd.defects.stone
+      ├─ 3.3.repair.cicd.defects.guard
+      ├─ 3.4.reflect.cicd.defects.stone
+      └─ 3.4.reflect.cicd.defects.guard
+
+🥥 hang ten! we'll ride this in
+   └─ [2mbranch $BRANCH <-> route .route/v$DATE.declapract.upgrade[0m
+"
+`;
+
+exports[`declapract.upgrade given: [case26] markers: git cannot read the repo root when: [t0] markers is invoked then: exits 1 with a MalfunctionError, never a pass 1`] = `
+"🐢 bummer dude...
+
+💥 MalfunctionError: could not read the repo root
+   ├─ cwd: <tempdir>
+   └─ fix: ask your sponsor to inspect the repo for the fault and repair it, then re-run
+      └─ rhx declapract.upgrade markers
+"
+`;
+
+exports[`declapract.upgrade given: [case28] markers: a marker in a hidden dir counts when: [t0] markers is invoked then: each marker under .husky/, src/.test/, and .github/ counts, and node_modules does not 1`] = `
+"🐢 bummer dude...
+
+✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+
+🐚 declapract.upgrade markers
+   ├─ passed: false
+   ├─ reason: 3 @declapract:review markers stand — fix or remove each, then re-run
+   └─ markers
+      ├─ .github/workflows/test.yml:2
+      │  └─ # @declapract:review — runner image changed
+      ├─ .husky/pre-commit:2
+      │  └─ # @declapract:review — hook was auto-migrated; verify by hand
+      └─ src/.test/getHelper.ts:1
+         └─ // @declapract:review: helper was auto-migrated
+
+🥥 did you know?
+   ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   ├─ each marker names its own fix: fix it in code, then delete the marker line
+   ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   └─ rhx declapract.upgrade markers
 "
 `;

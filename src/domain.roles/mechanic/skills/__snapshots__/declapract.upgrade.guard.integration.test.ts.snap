@@ -1,0 +1,242 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case1] a finished upgrade route from before the markers stone, with a marker left when: [t1] init refreshes the bound route in place then: bhrain reopens the drive at the markers stone 1`] = `
+"🦉 where were we?
+
+🗿 route.drive
+   ├─ where do we go?
+   │  ├─ route = <tempdir>/.route/v2026_01_01.declapract.upgrade
+   │  └─ stone = 3.0.repair.review.markers
+   │
+   ├─ are you here?
+   │  ├─ when ready for review, run:
+   │  │  └─ rhx route.stone.set --stone 3.0.repair.review.markers --as arrived
+   │  └─ when ready to continue, run:
+   │     └─ rhx route.stone.set --stone 3.0.repair.review.markers --as passed
+   │
+   ├─ here's the stone
+   │  ├─
+   │  │
+   │  │  # 3.0.repair.review.markers
+   │  │
+   │  │  ## purpose
+   │  │
+   │  │  address every \`@declapract:review\` marker the upgrade left in source, before the tests run over it.
+   │  │
+   │  │  declapract leaves a marker where a codemod could not decide. each marker names its own fix. this stone owns them: the route cannot pass while one stands.
+   │  │
+   │  │  ## instructions
+   │  │
+   │  │  1. list the markers left:
+   │  │     \`\`\`sh
+   │  │     rhx declapract.upgrade markers
+   │  │     \`\`\`
+   │  │     the scan covers the whole tree, not only this branch's diff: a marker an earlier upgrade merged to main is owed here too.
+   │  │
+   │  │  2. for each marker, pick one disposition:
+   │  │     - **fixed** — make the code change the marker asks for, then delete the marker line
+   │  │     - **false positive** — the codemod misfired and no code change is owed:
+   │  │       - delete the marker line
+   │  │       - write a one-line why
+   │  │       - reseed it: open an issue on \`ehmpathy/declapract-typescript-ehmpathy\` that names the codemod and the shape it missed. if you may not open an issue, draft it (title + body) in the yield instead, for whoever has the grant
+   │  │
+   │  │  3. re-run \`rhx declapract.upgrade markers\` until it reports \`passed: true\`.
+   │  │
+   │  │  none stand from the start → the yield says \`none stand\`, and each self review says so.
+   │  │
+   │  │  this stone reopened after \`3.1\` or later passed? a fix here lands after the tests ran: re-run the tests it touched.
+   │  │
+   │  │  ## emit
+   │  │
+   │  │  emit \`3.0.repair.review.markers.yield.md\` with one entry per marker:
+   │  │
+   │  │  \`\`\`md
+   │  │  - \`src/logic/getQuote.ts:41\` — disposition=fixed · what=picked 'prep' for Stage.DEVELOPMENT
+   │  │  - \`src/access/database/getOneDatabaseConnection.ts:12\` — disposition=false-positive · why=<one line> · reseed=<issue url, or "drafted, see below">
+   │  │  \`\`\`
+   │  │
+   │  └─
+   │
+   └─ are you here?
+      ├─ when ready for review, run:
+      │  └─ rhx route.stone.set --stone 3.0.repair.review.markers --as arrived
+      └─ when ready to continue, run:
+         └─ rhx route.stone.set --stone 3.0.repair.review.markers --as passed"
+`;
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case1] a finished upgrade route from before the markers stone, with a marker left when: [t2] the markers stone is passed while the marker stands then: bhrain refuses passage — red 1`] = `
+"🦉 the way speaks for itself
+
+🗿 route.stone.set
+   ├─ stone = 3.0.repair.review.markers
+   ├─ passage = blocked
+   ├─ reason = 1 @declapract:review marker stands — fix or remove each, then re-run
+   └─ guard
+      ├─ artifacts
+      └─ judges
+          └─ j1: $rhx declapract.upgrade markers
+              ├─ finished <n>s ✗
+              └─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+🪶 judge 1
+   ├─ stdout
+   │  ├─
+   │  │
+   │  │  🐢 bummer dude...
+   │  │
+   │  │  ✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+   │  │
+   │  │  🐚 declapract.upgrade markers
+   │  │     ├─ passed: false
+   │  │     ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   │  │     └─ markers
+   │  │        └─ src/logic/getQuote.ts:2
+   │  │           └─ // @declapract:review: Stage.DEVELOPMENT is axis-ambiguous — pick by hand, then delete this marker
+   │  │
+   │  │  🥥 did you know?
+   │  │     ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   │  │     ├─ each marker names its own fix: fix it in code, then delete the marker line
+   │  │     ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   │  │     └─ rhx declapract.upgrade markers
+   │  │
+   │  └─
+   ├─ stderr
+   │  ├─
+   │  │
+   │  │  🐢 bummer dude...
+   │  │
+   │  │  ✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+   │  │
+   │  │  🐚 declapract.upgrade markers
+   │  │     ├─ passed: false
+   │  │     ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   │  │     └─ markers
+   │  │        └─ src/logic/getQuote.ts:2
+   │  │           └─ // @declapract:review: Stage.DEVELOPMENT is axis-ambiguous — pick by hand, then delete this marker
+   │  │
+   │  │  🥥 did you know?
+   │  │     ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   │  │     ├─ each marker names its own fix: fix it in code, then delete the marker line
+   │  │     ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   │  │     └─ rhx declapract.upgrade markers
+   │  │
+   │  └─
+   └─ passage blocked
+      ├─ blocked by constraints
+      └─ exit code: 2 ✋"
+`;
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case1] a finished upgrade route from before the markers stone, with a marker left when: [t3] the marker is fixed and its line deleted then: bhrain lets the markers stone pass — green 1`] = `
+"🦉 the way speaks for itself
+
+🗿 route.stone.set
+   ├─ stone = 3.0.repair.review.markers
+   ├─ passage = allowed
+   ├─ guard
+   │  ├─ artifacts
+   │  └─ judges
+   │      └─ j1: $rhx declapract.upgrade markers
+   │          └─ finished <n>s ✓
+   │
+   └─ the way continues, run
+      └─ rhx route.drive
+"
+`;
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case2] a route at the 3.4 backstop, where a repair re-left a marker after 3.0 passed when: [t0] a human approves 3.4, and the driver passes it then: bhrain refuses passage on the marker — red 1`] = `
+"🦉 the way speaks for itself
+
+🗿 route.stone.set
+   ├─ stone = 3.4.reflect.cicd.defects
+   ├─ passage = blocked
+   ├─ reason = 1 @declapract:review marker stands — fix or remove each, then re-run
+   └─ guard
+      ├─ artifacts
+      └─ judges
+          ├─ j1: $rhx declapract.upgrade markers
+          │   ├─ finished <n>s ✗
+          │   └─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+          └─ j2: $rhx route.stone.judge --mechanism approved? --stone $stone --route $route
+              └─ finished <n>s ✓
+🪶 judge 1
+   ├─ stdout
+   │  ├─
+   │  │
+   │  │  🐢 bummer dude...
+   │  │
+   │  │  ✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+   │  │
+   │  │  🐚 declapract.upgrade markers
+   │  │     ├─ passed: false
+   │  │     ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   │  │     └─ markers
+   │  │        └─ src/logic/getQuote.ts:2
+   │  │           └─ // @declapract:review: Stage.DEVELOPMENT is axis-ambiguous — pick by hand, then delete this marker
+   │  │
+   │  │  🥥 did you know?
+   │  │     ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   │  │     ├─ each marker names its own fix: fix it in code, then delete the marker line
+   │  │     ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   │  │     └─ rhx declapract.upgrade markers
+   │  │
+   │  └─
+   ├─ stderr
+   │  ├─
+   │  │
+   │  │  🐢 bummer dude...
+   │  │
+   │  │  ✋ ConstraintError: @declapract:review markers stand, so the route may not pass
+   │  │
+   │  │  🐚 declapract.upgrade markers
+   │  │     ├─ passed: false
+   │  │     ├─ reason: 1 @declapract:review marker stands — fix or remove each, then re-run
+   │  │     └─ markers
+   │  │        └─ src/logic/getQuote.ts:2
+   │  │           └─ // @declapract:review: Stage.DEVELOPMENT is axis-ambiguous — pick by hand, then delete this marker
+   │  │
+   │  │  🥥 did you know?
+   │  │     ├─ the scan covers the whole tree, so a marker inherited from main counts too
+   │  │     ├─ each marker names its own fix: fix it in code, then delete the marker line
+   │  │     ├─ a marker that misfired: delete it, write a one-line why, and open an issue on ehmpathy/declapract-typescript-ehmpathy
+   │  │     └─ rhx declapract.upgrade markers
+   │  │
+   │  └─
+   └─ passage blocked
+      ├─ blocked by constraints
+      └─ exit code: 2 ✋"
+`;
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case2] a route at the 3.4 backstop, where a repair re-left a marker after 3.0 passed when: [t1] the marker is fixed and its line deleted then: bhrain lets 3.4 pass — green 1`] = `
+"🦉 the way speaks for itself
+
+🗿 route.stone.set
+   ├─ stone = 3.4.reflect.cicd.defects
+   ├─ passage = allowed
+   ├─ guard
+   │  ├─ artifacts
+   │  └─ judges
+   │      ├─ j1: $rhx declapract.upgrade markers
+   │      │   └─ finished <n>s ✓
+   │      └─ j2: $rhx route.stone.judge --mechanism approved? --stone $stone --route $route
+   │          └─ · cached
+   │
+   └─ the way continues, run
+      └─ rhx route.drive
+"
+`;
+
+exports[`declapract.upgrade guard, as bhrain drives it given: [case3] a clean upgrade: the codemods left no marker at all when: [t0] the driver passes the markers stone then: bhrain lets it pass on the first judge run 1`] = `
+"🦉 the way speaks for itself
+
+🗿 route.stone.set
+   ├─ stone = 3.0.repair.review.markers
+   ├─ passage = allowed
+   ├─ guard
+   │  ├─ artifacts
+   │  └─ judges
+   │      └─ j1: $rhx declapract.upgrade markers
+   │          └─ finished <n>s ✓
+   │
+   └─ the way continues, run
+      └─ rhx route.drive
+"
+`;

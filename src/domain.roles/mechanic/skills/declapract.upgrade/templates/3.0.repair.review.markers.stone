@@ -1,0 +1,37 @@
+# 3.0.repair.review.markers
+
+## purpose
+
+address every `@declapract:review` marker the upgrade left in source, before the tests run over it.
+
+declapract leaves a marker where a codemod could not decide. each marker names its own fix. this stone owns them: the route cannot pass while one stands.
+
+## instructions
+
+1. list the markers left:
+   ```sh
+   rhx declapract.upgrade markers
+   ```
+   the scan covers the whole tree, not only this branch's diff: a marker an earlier upgrade merged to main is owed here too.
+
+2. for each marker, pick one disposition:
+   - **fixed** — make the code change the marker asks for, then delete the marker line
+   - **false positive** — the codemod misfired and no code change is owed:
+     - delete the marker line
+     - write a one-line why
+     - reseed it: open an issue on `ehmpathy/declapract-typescript-ehmpathy` that names the codemod and the shape it missed. if you may not open an issue, draft it (title + body) in the yield instead, for whoever has the grant
+
+3. re-run `rhx declapract.upgrade markers` until it reports `passed: true`.
+
+none stand from the start → the yield says `none stand`, and each self review says so.
+
+this stone reopened after `3.1` or later passed? a fix here lands after the tests ran: re-run the tests it touched.
+
+## emit
+
+emit `3.0.repair.review.markers.yield.md` with one entry per marker:
+
+```md
+- `src/logic/getQuote.ts:41` — disposition=fixed · what=picked 'prep' for Stage.DEVELOPMENT
+- `src/access/database/getOneDatabaseConnection.ts:12` — disposition=false-positive · why=<one line> · reseed=<issue url, or "drafted, see below">
+```
