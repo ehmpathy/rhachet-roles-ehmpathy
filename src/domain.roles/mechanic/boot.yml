@@ -127,6 +127,8 @@ always:
       # package management — rare, deliberate acts
       - skills/declapract.upgrade.sh
       - skills/git.package.patch/git.package.patch.sh
+      # the hook names git.package.install when it blocks a raw `pnpm install`
+      - skills/git.package.install/git.package.install.sh
       - skills/set.package/set.package.install.sh
       - skills/set.package/set.package.upgrade.sh
 
@@ -181,6 +183,12 @@ always:
       - skills/git.package.patch/output.sh
       - skills/git.package.patch/git.package.patch.integration.test.ts
       - skills/git.package.patch/__snapshots__/git.package.patch.integration.test.ts.snap
+      # the package install sub-files: the verb in ref is the one a caller runs; output.sh is its sourced render lib
+      - skills/git.package.install/output.sh
+      - skills/git.package.install/git.package.install.integration.test.ts
+      - skills/git.package.install/output.integration.test.ts
+      - skills/git.package.install/__snapshots__/git.package.install.integration.test.ts.snap
+      - skills/git.package.install/__snapshots__/output.integration.test.ts.snap
 
 subject.code.prod:
   briefs:

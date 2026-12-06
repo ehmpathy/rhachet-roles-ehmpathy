@@ -1,0 +1,29 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`pretooluse.forbid-raw-pnpm-install.sh given: [case1] a raw pnpm install when: [t0] the bot runs \`pnpm install\` then: the refusal goes to stderr alone, and matches its snapshot 1`] = `
+"✋ ConstraintError: a raw pnpm install is forbidden; run git.package.install
+   ├─ blocked: pnpm install
+   ├─ why: a raw install can stop on a purge prompt or a permission modal, and park the crew;
+   │       a retry of it is refused again
+   └─ fix: install headless, with each purge consented up front
+      ├─ rhx git.package.install --mode plan                                    # see what would run
+      ├─ rhx git.package.install --mode apply                                   # the tree as its lock says
+      ├─ rhx git.package.install --mode apply --lock refresh                    # a lock behind package.json
+      └─ rhx git.package.install --mode apply --lock refresh --store tree --birth  # a fresh tree's first install
+"
+`;
+
+exports[`pretooluse.forbid-raw-pnpm-install.sh given: [case2] a raw pnpm install that names a package when: [t0] the bot runs \`pnpm install zod\` then: the refusal matches its snapshot 1`] = `
+"✋ ConstraintError: a raw pnpm install is forbidden; run git.package.install
+   ├─ blocked: pnpm install zod
+   ├─ why: a raw install can stop on a purge prompt or a permission modal, and park the crew;
+   │       a retry of it is refused again
+   ├─ fix: to add a package, run
+   │  └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+   └─ or, to install the tree as it is declared
+      ├─ rhx git.package.install --mode plan                                    # see what would run
+      ├─ rhx git.package.install --mode apply                                   # the tree as its lock says
+      ├─ rhx git.package.install --mode apply --lock refresh                    # a lock behind package.json
+      └─ rhx git.package.install --mode apply --lock refresh --store tree --birth  # a fresh tree's first install
+"
+`;

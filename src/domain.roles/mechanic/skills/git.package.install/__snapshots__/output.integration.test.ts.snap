@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.package.install output.sh given: [case2] a success render when: [t0] a header, a root, leaves, a branch, and nested lines print then: the render matches its snapshot 1`] = `
+"🐢 righteous!
+
+🐚 git.package.install
+   ├─ mode: apply
+   ├─ ran
+   │  └─ pnpm install --frozen-lockfile
+   └─ patches: none declared
+"
+`;
+
+exports[`git.package.install output.sh given: [case3] a refusal render when: [t0] the stream is both, and a constraint and its nested fix print then: the render matches its snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.package.install
+   └─ ✋ ConstraintError: this install would purge node_modules
+      └─ fix: consent to the purge
+         └─ rhx git.package.install --mode apply --purge allow
+"
+`;
