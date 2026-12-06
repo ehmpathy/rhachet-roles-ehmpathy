@@ -2731,6 +2731,271 @@ describe('pretooluse.forbid-terms.blocklist.sh', () => {
     });
   });
 
+  given('[case41] the LIVE record for the procedure word `function`', () => {
+    // .why = every form blocks — the code is arrow-only, so the word names no construct of its
+    //        own; `malfunction`, `MalfunctionError`, `dysfunction`, `functor`, and camel compounds
+    //        pass, and so do the words that replace it, pinned against the shipped list
+    const CONTENTS_BLOCKED = [
+      'a helper function to compute the total',
+      'list the functions in the file',
+      'a functional core',
+      'functionally the same',
+      'the functionality of the lesson desk',
+      'Function',
+    ];
+    const CONTENTS_PERMITTED = [
+      'a malfunction in the hook',
+      'throw a MalfunctionError',
+      'a dysfunction in the reef',
+      'a functor over the waves',
+      'const name = getFunctionName()',
+      'a declarative operation',
+      'a transformer',
+    ];
+
+    when('[t0] each blocked form is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_BLOCKED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then(
+        'every form blocks: bare, plural, adjective, adverb, noun, any case',
+        () => {
+          expect(
+            outcome.results.filter((result) => result.exitCode !== 2),
+          ).toEqual([]);
+        },
+      );
+    });
+
+    when('[t1] each near-word and replacement is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_PERMITTED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then(
+        'malfunction, dysfunction, functor, compounds, declarative, transformer all land',
+        () => {
+          expect(
+            outcome.results.filter((result) => result.exitCode !== 0),
+          ).toEqual([]);
+        },
+      );
+    });
+
+    when('[t2] the bare word is written', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          json: asWriteJson({
+            filePath: 'surf.md',
+            content: 'a function that books the surf lesson',
+          }),
+        }),
+      );
+
+      then('the hook blocks', () => {
+        expect(result.exitCode).toEqual(2);
+      });
+
+      then('the render names the record by label, never the regex', () => {
+        expect(result.stderr).toContain(
+          '⛔ function · functions · functional · functionally · functionality',
+        );
+        expect(result.stderr).not.toContain('functions?|');
+      });
+
+      then('the alts lead with procedure', () => {
+        expect(result.stderr).toContain(
+          'procedure (a unit of code; name its kind where known: operation · command · endpoint)',
+        );
+      });
+
+      then('the whole render is snapshotted', () => {
+        expect(result.stderr).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case42] the LIVE record `pure|impure|purity`', () => {
+    // .why = a procedure with no side effects has one name, transformer; `purely`, `purpose`,
+    //        `purge`, `purify`, and camel compounds pass, pinned against the shipped list
+    const CONTENTS_BLOCKED = [
+      'a pure procedure',
+      'an impure step',
+      'the purity of the core',
+      'Pure',
+    ];
+    const CONTENTS_PERMITTED = [
+      'purely a rename',
+      'the purpose of the lesson desk',
+      'purge the stale reports',
+      'purify the reef water',
+      'class Board extends React.PureComponent',
+      'a transformer with no side effects',
+    ];
+
+    when('[t0] each blocked form is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_BLOCKED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then('every form blocks: pure, impure, purity, any case', () => {
+        expect(
+          outcome.results.filter((result) => result.exitCode !== 2),
+        ).toEqual([]);
+      });
+    });
+
+    when('[t1] each near-word and replacement is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_PERMITTED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then(
+        'purely, purpose, purge, purify, compounds, transformer all land',
+        () => {
+          expect(
+            outcome.results.filter((result) => result.exitCode !== 0),
+          ).toEqual([]);
+        },
+      );
+    });
+
+    when('[t2] the bare word is written', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          json: asWriteJson({
+            filePath: 'surf.md',
+            content: 'a pure step that totals the lesson bill',
+          }),
+        }),
+      );
+
+      then('the hook blocks', () => {
+        expect(result.exitCode).toEqual(2);
+      });
+
+      then('the render names the record by label, never the regex', () => {
+        expect(result.stderr).toContain('⛔ pure · impure · purity');
+        expect(result.stderr).not.toContain('pure|impure|purity');
+      });
+
+      then('the alts lead with transformer', () => {
+        expect(result.stderr).toContain(
+          'transformer (a procedure with no side effects)',
+        );
+      });
+
+      then('the whole render is snapshotted', () => {
+        expect(result.stderr).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case43] the LIVE record `match|matches|matched`', () => {
+    // .why = the word says two things relate, never how; `mismatch`, `matcher`, `rematch`, and
+    //        camel compounds (`toMatchSnapshot`) pass, pinned against the shipped list
+    const CONTENTS_BLOCKED = [
+      'the hashes match',
+      'the path matches the glob',
+      'the board matched to the surfer',
+      'Match',
+    ];
+    const CONTENTS_PERMITTED = [
+      'a mismatch in the swell report',
+      'the glob matcher',
+      'a rematch at dawn',
+      'expect(result).toMatchSnapshot()',
+      'the hashes are equal',
+      'the path fits the glob',
+    ];
+
+    when('[t0] each blocked form is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_BLOCKED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then('every form blocks: bare, plural, past, any case', () => {
+        expect(
+          outcome.results.filter((result) => result.exitCode !== 2),
+        ).toEqual([]);
+      });
+    });
+
+    when('[t1] each near-word and replacement is written', () => {
+      const outcome = useBeforeAll(async () => ({
+        results: CONTENTS_PERMITTED.map((content) => ({
+          content,
+          exitCode: runHook({
+            json: asWriteJson({ filePath: 'surf.md', content }),
+          }).exitCode,
+        })),
+      }));
+
+      then(
+        'mismatch, matcher, rematch, compounds, equal, fits all land',
+        () => {
+          expect(
+            outcome.results.filter((result) => result.exitCode !== 0),
+          ).toEqual([]);
+        },
+      );
+    });
+
+    when('[t2] the bare word is written', () => {
+      const result = useBeforeAll(async () =>
+        runHook({
+          json: asWriteJson({
+            filePath: 'surf.md',
+            content: 'the cached swell report matches the fresh one',
+          }),
+        }),
+      );
+
+      then('the hook blocks', () => {
+        expect(result.exitCode).toEqual(2);
+      });
+
+      then('the render names the record by label, never the regex', () => {
+        expect(result.stderr).toContain('⛔ match · matches · matched');
+        expect(result.stderr).not.toContain('match|matches|matched');
+      });
+
+      then('the alts lead with equals', () => {
+        expect(result.stderr).toContain('equals or is equal (two values)');
+      });
+
+      then('the whole render is snapshotted', () => {
+        expect(result.stderr).toMatchSnapshot();
+      });
+    });
+  });
+
   given(
     '[case38] a near-word sits beside a real term, against the LIVE list',
     () => {

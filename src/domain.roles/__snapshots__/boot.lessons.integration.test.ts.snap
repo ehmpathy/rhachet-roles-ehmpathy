@@ -236,6 +236,18 @@ exports[`boot.lessons given: [case:mechanic] the mechanic boot a clone receives 
     "tier": "ref",
   },
   {
+    "path": "practices/lang.terms/rule.forbid.term=function.md",
+    "tier": "ref",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=pure.md",
+    "tier": "ref",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=match.md",
+    "tier": "ref",
+  },
+  {
     "path": "practices/lang.terms/rule.forbid.term=dryrun.example=demo.md",
     "tier": "absent",
   },
@@ -301,6 +313,18 @@ exports[`boot.lessons given: [case:mechanic] the mechanic boot a clone receives 
   },
   {
     "path": "practices/lang.terms/rule.forbid.term=staging.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=function.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=pure.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=match.example=demo.md",
     "tier": "absent",
   },
   {

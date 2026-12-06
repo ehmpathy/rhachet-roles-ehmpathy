@@ -43,3 +43,21 @@
 | F39 | a no-op with no alarm on a failed read is a blocker | clean | best-guess | 85% |
 | F40 | a correction's prose restatement is a record, not a gate | clean | best-guess | 88% |
 | F41 | the banned m-word reads "picture" in the lifted correction rule | clean | best-guess | 80% |
+| F42 | fewer-paths-via-idempotency moves from say to ref, to fit the convergence briefs under the cap | clean | best-guess | 80% |
+| F43 | "escalate" names what a re-run does to an effect, qualified by its subject | clean | best-guess | 80% |
+| F44 | the converge pair and its catalog live in mechanic `lang.terms/` | clean | best-guess | 85% |
+| F45 | the objective lands as `define.structural-idempotency` | clean | best-guess | 80% |
+| F46 | the pair is named structural / operational | clean | best-guess | 85% |
+| F47 | the convergence philosophy boots as ref; idempotent-operations.min condensed | clean | best-guess | 80% |
+| F48 | `rule.prefer.declastruct` keeps its `prefer` directive | clean | best-guess; ask the commander | 70% |
+| F49 | helland cited from his 2016 paper; the 2012 paper stays uncited | clean | best-guess | 90% |
+| F50 | the edge translation merges into `rule.forbid.imperative-escalations` | clean | best-guess | 75% |
+| F51 | one record bans every form of the procedure word | clean | best-guess | 80% |
+| F52 | the procedure kinds live in `catalog.of=term-kind.term=procedure`, with `command` qualified | clean | best-guess | 75% |
+| F53 | only this round's uncommitted additions are scrubbed of the banned word; source urls stay | clean | best-guess | 75% |
+| F54 | the transformer rule lives in the mechanic ban brief, cited from the grains brief | clean | best-guess | 75% |
+| F55 | the gerund hook suggests fits, equals, found for its -ing form | clean | best-guess | 90% |
+| F56 | guard and router share one term brief, with the surf-school demo; both read on demand | clean | best-guess | 75% |
+| F57 | the bent-names rule lives in the architect names lane, read on demand | clean | best-guess | 75% |
+| F58 | edge vs leaf; the claim-first shape vs the as-built shape of the sms operation | clean | ruled: the commander chose `converger`, a role beside the grains; the two shapes both stay, in the own-record example | 90% |
+| F59 | the shape of the converger catalog: facet × enforcer, six tactics, three compositions | clean | names ruled by the commander; examples as files, no rule per member, and unread adapter sources are a best guess | 85% |

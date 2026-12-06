@@ -35,11 +35,11 @@ src/domain.operations/doFeature.ts
 ├── doFeature(input, context)
 │   ├── validateInput(input) ← potential: validation race
 │   ├── getRelatedData(input.id, context)
-│   │   └── context.daoEntity.findByRef() ← potential: db timeout
+│   │   └── daoEntity.findByRef() ← potential: db timeout
 │   ├── computeResult(data)
 │   │   └── pureTransform() ← unlikely: deterministic
 │   └── persistResult(result, context)
-│       ├── context.daoResult.upsert() ← potential: db contention
+│       ├── daoResult.upsert() ← potential: db contention
 │       └── context.svcNotify.emit() ← potential: network timeout
 ```
 

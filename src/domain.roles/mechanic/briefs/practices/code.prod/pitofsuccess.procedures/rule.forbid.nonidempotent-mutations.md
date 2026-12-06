@@ -70,19 +70,19 @@ interface DaoTask {
 // findsert — find or insert, safe to retry
 export const findsertTask = async (
   input: { exid: string; title: string; assignedTo: Ref<typeof Delegate> | null },
-  context: { daoTask: DaoTask },
+  context: { database: DatabaseContext },
 ) => {
-  const taskFound = await context.daoTask.findByUnique({ exid: input.exid });
+  const taskFound = await daoTask.findByUnique({ exid: input.exid });
   if (taskFound) return taskFound;
-  return context.daoTask.insert({ ...input });
+  return daoTask.insert({ ...input });
 };
 
 // upsert — update or insert, safe to retry
 export const upsertCustomerPhone = async (
   input: { customerExid: string; phone: string },
-  context: { daoCustomer: DaoCustomer },
+  context: { database: DatabaseContext },
 ) => {
-  return context.daoCustomer.upsert({
+  return daoCustomer.upsert({
     exid: input.customerExid,
     phone: input.phone,
   });
@@ -91,9 +91,9 @@ export const upsertCustomerPhone = async (
 // delete — remove if exists, safe to retry
 export const deleteTask = async (
   input: { exid: string },
-  context: { daoTask: DaoTask },
+  context: { database: DatabaseContext },
 ) => {
-  await context.daoTask.deleteByUnique({ exid: input.exid });
+  await daoTask.deleteByUnique({ exid: input.exid });
 };
 ```
 

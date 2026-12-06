@@ -18,7 +18,7 @@ wrap what must change together under one root. outside references go to the root
 await setLessonReservation({ reservation: { surfer, lesson, consent } }, context);
 
 // 👎 an inner part written around the root — the consent rule never runs
-await context.daoLessonConsent.set({ consent: { surferUuid, lessonUuid } });
+await daoLessonConsent.set({ consent: { surferUuid, lessonUuid } });
 ```
 
 ## .enforcement

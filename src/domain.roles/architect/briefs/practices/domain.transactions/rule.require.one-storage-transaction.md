@@ -22,7 +22,7 @@ the tells:
 
 ```ts
 // 👍 the entrypoint opened one transaction; both writes join it through context
-await daoLesson.set({ lesson }, context); // context.dbConnection = the open transaction
+await daoLesson.set({ lesson }, context); // context.database.connection = the open transaction
 await daoLessonSlot.set({ slot }, context);
 ```
 
