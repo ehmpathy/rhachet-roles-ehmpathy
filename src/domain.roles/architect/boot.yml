@@ -80,7 +80,7 @@ always:
       - briefs/practices/domain.privacy/rule.forbid.pii-egress.md
 
       # contracts — an always rule: it must be in view at the moment a fact is about to cross a boundary
-      - briefs/practices/domain.contracts/rule.always.ask-whether-before-who.md
+      - briefs/practices/domain.contracts/isolation/rule.always.ask-whether-before-who.md
 
     ref:
       # the index of every practice read on demand (each listed brief sits under not, below)
@@ -172,12 +172,15 @@ always:
       # practices read on demand: each listed in briefs/practices/.readme.md (ref, above);
       # a demo beside its rule as <rule>.demo=*. the one say of domain.contracts stays out of these globs
       - briefs/practices/domain.contracts/philosophy.*
-      - briefs/practices/domain.contracts/define.*
-      - briefs/practices/domain.contracts/howto.*
-      - briefs/practices/domain.contracts/inventory.*
-      - briefs/practices/domain.contracts/rule.forbid.*
-      - briefs/practices/domain.contracts/rule.require.*
-      - briefs/practices/domain.contracts/*.demo=*
+      - briefs/practices/domain.contracts/structure/**
+      - briefs/practices/domain.contracts/guarantee/**
+      - briefs/practices/domain.contracts/isolation/define.*
+      - briefs/practices/domain.contracts/isolation/howto.*
+      - briefs/practices/domain.contracts/isolation/inventory.*
+      - briefs/practices/domain.contracts/isolation/rule.forbid.*
+      - briefs/practices/domain.contracts/isolation/rule.require.*
+      - briefs/practices/domain.contracts/isolation/rule.prefer.*
+      - briefs/practices/domain.contracts/isolation/*.demo=*
       - briefs/practices/domain.objects/**
       # domain.language: the symmetric pair (rule.avoid, rule.prefer) boots above; all else on demand
       - briefs/practices/domain.language/terms/**

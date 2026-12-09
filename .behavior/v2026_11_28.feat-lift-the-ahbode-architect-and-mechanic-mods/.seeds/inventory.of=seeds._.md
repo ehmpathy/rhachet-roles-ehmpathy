@@ -16,6 +16,9 @@
 | S12 | translate via unique keys and refs, in our own operations | the sdk stays raw; our own operation pairs it with a keyed record and routes on the recorded outcome; three examples that name no private source (now compositions in the converger catalog) |
 | S13 | formalize edge vs leaf vs the rest | first cut as a place axis; settled as the converger role in S14 |
 | S14 | the converger, and its tactics | `define.converger`; a catalog of tactics with compositions in code; the leaves philosophy; the cluster moved to `domain.operations/convergence/` |
+| S21 | a say-level catalog per concept cluster | no knowledge blanket-hidden from an enrolled role; a repo rule; the architect boot does not meet it yet |
+| S20 | contracts insulate for three purposes | `domain.contracts/{isolation,structure,guarantee}`; purposes simplicity, evolvability, pit-of-success; six physical lessons tied to extant rules; two gap rules |
+| S19 | contracts insulate, via structure and isolation | `domain.contracts` clusters named `structure` and `isolation`; a philosophy of contracts as insulators owed, with a rule suite; `define.control-boundary` moved to ownership |
 | S18 | an idempotency key names a request, not a resource | the key rule, rewritten as `rule.forbid.idempotency-keys-as-unique-keys`; the tactic's bound; example polarity in filenames; the `ATTEMPTED` retry tied to async tasks; `ref.converger.precedents` |
 | S17 | common converger failures get rules; one case per example file | crossref briefs for converger vs grains and vs adapter; three hazard rules with surf-school examples; the shoehorn rule sent upstream as ehmpathy/rhachet-roles-bhrain#909 |
 | S16 | forbid shoehorned briefs | demos in `.example=` files; converger shown as an axis orthogonal to grain in its own brief; a rule that a brief is extended by citation, never mutated for a newer concept |
