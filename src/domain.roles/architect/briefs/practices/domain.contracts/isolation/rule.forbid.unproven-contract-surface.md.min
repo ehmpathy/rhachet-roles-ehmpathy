@@ -1,0 +1,8 @@
+# rule.forbid.unproven-contract-surface
+
+never expose a concept that is not provably unavoidable: no endpoint, field, export, or cross-subdomain import with no written proof of need
+smell: an endpoint "the consumer might want later" · a field added "since we already have it" · a whole record returned where one value serves · a fact exposed because "it is about the surfer" · a deep export a peer subdomain imports · a contract opened to "save a hop"
+test: can you write "without exactly this, the consumer cannot ___, and no smaller fact would do"? no → close it, or never open it
+cure: before a fact crosses, ask in order: whether (can it stay home?) → what (smallest commitment) → who → shape; re-ask when a premise flips (`rule.always.ask-whether-before-who`)
+enforcement: a contract concept with no written proof = blocker; a proof that rests on convenience or subject = blocker; no "stays in" option weighed = blocker
+full: rule.require.hermetic-subdomains · define.invariant.contract.surface-implies-proof · why: philosophy.contracts-insulate-complexity

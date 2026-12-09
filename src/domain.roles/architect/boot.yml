@@ -17,16 +17,15 @@ always:
       - briefs/practices/domain.operations/philosophy.transformer-orchestrator-separation.[philosophy].md
 
       # architecture
-      - briefs/practices/rule.require.solve-at-cause.md
+      - briefs/practices/rule.forbid.symptom-workarounds.md
       - briefs/practices/repo.structure/rule.forbid.misplaced-operations.md
       - briefs/practices/repo.structure/rule.forbid.directory.by-secondary-noun.md
       - briefs/practices/prefer.env_access.prep_over_dev.md
 
       # domain operations
       - briefs/practices/domain.operations/define.domain-operation-grains.md
-      - briefs/practices/domain.operations/rule.require.orchestrators-as-narrative.md
       - briefs/practices/domain.operations/rule.forbid.decode-friction-in-orchestrators.md
-      - briefs/practices/domain.operations/rule.require.idempotent-operations.md
+      - briefs/practices/domain.operations/rule.forbid.nonidempotent-operations.md
       # the objective: structural idempotency via declarative convergence; then the forbid pole of each pair (each names its cure)
       - briefs/practices/domain.operations/convergence/define.structural-idempotency.md
       - briefs/practices/domain.operations/convergence/rule.forbid.operational-idempotency.md
@@ -38,18 +37,17 @@ always:
       # prose overlay — simplified technical english (asd-ste100, telegraphic)
       - briefs/practices/lang.prose/define.wick-dense.md
       - briefs/practices/lang.prose/define.simplified-technical-english.md
-      - briefs/practices/lang.prose/rule.require.brevity.md
+      - briefs/practices/lang.prose/rule.forbid.surplus-words.md
       - briefs/practices/lang.prose/rule.forbid.rambles.md
       - briefs/practices/lang.prose/rule.forbid.chronological-accretion.md
-      - briefs/practices/lang.prose/rule.prefer.short-sentences.md
+      - briefs/practices/lang.prose/rule.avoid.long-sentences.md
       - briefs/practices/lang.prose/rule.avoid.passive-voice.md
-      - briefs/practices/lang.prose/rule.prefer.wickup-touched-prose.md
+      - briefs/practices/lang.prose/rule.avoid.rambles-left-in-touched-prose.md
 
       # domain discovery
       - briefs/practices/domain.discovery/def.domain-discovery.md
       - briefs/practices/domain.discovery/howto.domain-discovery.md
-      - briefs/practices/domain.discovery/rule.require.domain-discovery-for-term-proposals.md
-      - briefs/practices/domain.discovery/rule.require.persist-domain-term-evidence.md
+      - briefs/practices/domain.discovery/rule.forbid.undiscovered-terms.md
 
       # domain taxonomy — which kind of system it is, before the tool is picked
       - briefs/practices/domain.taxonomy/define.software-domain-taxonomy.md
@@ -83,12 +81,13 @@ always:
       # privacy — the forbid pole; its require twin is ref
       - briefs/practices/domain.privacy/rule.forbid.pii-egress.md
 
-      # contracts — an always rule: it must be in view at the moment a fact is about to cross a boundary
-      - briefs/practices/domain.contracts/isolation/rule.always.ask-whether-before-who.md
+      # contracts — the forbid pole: in view at the moment a fact is about to cross a boundary; it names the always rule as its cure
+      - briefs/practices/domain.contracts/isolation/rule.forbid.unproven-contract-surface.md
 
     ref:
       # the index of every practice read on demand (each listed brief sits under not, below)
       - briefs/practices/.readme.md
+
 
       # domain operations — the require twins of the say forbids, the why with its precedent; fewer-paths follows from convergence
       - briefs/practices/domain.operations/convergence/rule.require.structural-idempotency.md
@@ -175,13 +174,23 @@ always:
 
       # practices read on demand: each listed in briefs/practices/.readme.md (ref, above);
       # a demo beside its rule as <rule>.demo=*. the one say of domain.contracts stays out of these globs
+      # the require pole of each say forbid: a rule boots as say only at its forbid pole, which names its twin as `full:`
+      # (.agent/repo=.this/role=any/briefs/rule.forbid.require-pole-rules-at-say.[rule].md)
+      - briefs/practices/rule.require.solve-at-cause.md
+      - briefs/practices/domain.operations/rule.require.orchestrators-as-narrative.md
+      - briefs/practices/domain.operations/rule.require.idempotent-operations.md
+      - briefs/practices/lang.prose/rule.require.brevity.md
+      - briefs/practices/lang.prose/rule.prefer.short-sentences.md
+      - briefs/practices/lang.prose/rule.prefer.wickup-touched-prose.md
+      - briefs/practices/domain.discovery/rule.require.domain-discovery-for-term-proposals.md
+      - briefs/practices/domain.discovery/rule.require.persist-domain-term-evidence.md
+      - briefs/practices/domain.contracts/isolation/rule.always.*
       - briefs/practices/domain.contracts/philosophy.*
       - briefs/practices/domain.contracts/structure/**
       - briefs/practices/domain.contracts/guarantee/**
       - briefs/practices/domain.contracts/isolation/define.*
       - briefs/practices/domain.contracts/isolation/howto.*
       - briefs/practices/domain.contracts/isolation/inventory.*
-      - briefs/practices/domain.contracts/isolation/rule.forbid.*
       - briefs/practices/domain.contracts/isolation/rule.require.*
       - briefs/practices/domain.contracts/isolation/rule.prefer.*
       - briefs/practices/domain.contracts/isolation/*.demo=*

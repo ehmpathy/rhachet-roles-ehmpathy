@@ -46,17 +46,20 @@ describe('boot.yml', () => {
     expect(conflicts).toEqual([]);
   });
 
-  it('should force-load every lang.prose brief as say', () => {
+  it('should force-load every lang.prose brief as say, at its forbid pole', () => {
     // the lang.prose overlay declares blocker-severity rules. a blocker rule
     // that boots only as a ref pointer has zero default effect — the wish's
     // core verb ("entrain into the architect") goes unmet. so every non-readme
     // lang.prose brief on disk must appear in the always subject's say list.
+    // a require-pole rule (require, prefer, always) is exempt: its forbid twin
+    // carries it at say (rule.forbid.require-pole-rules-at-say).
     const proseFilesOnDisk = fg
       .sync('practices/lang.prose/**/*.md', {
         cwd: briefsDir,
         onlyFiles: true,
       })
-      .filter((file) => !bootYmlTestKit.isReadmeFile({ file }));
+      .filter((file) => !bootYmlTestKit.isReadmeFile({ file }))
+      .filter((file) => !/\/rule\.(require|prefer|always)\./.test(file));
 
     // floor: a zero-match glob makes the containment check vacuously pass and
     // masks a renamed/moved/absent cluster. fail loud when the cluster is gone.
