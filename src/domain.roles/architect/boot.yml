@@ -8,6 +8,10 @@ budget:
 always:
   briefs:
     say:
+      # the root catalog: every concept cluster, its cue, its concepts — so no brief under ref or not is hidden
+      # (.agent/repo=.this/role=any/briefs/rule.require.say-catalog-per-concept-cluster.[rule].md)
+      - briefs/practices/catalog.of=concept-cluster._.md
+
       # philosophy
       - briefs/practices/philosophy.domain-as-a-garden.[philosophy].md
       - briefs/practices/domain.operations/philosophy.transformer-orchestrator-separation.[philosophy].md
