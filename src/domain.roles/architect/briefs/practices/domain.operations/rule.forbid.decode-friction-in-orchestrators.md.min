@@ -9,3 +9,4 @@ heuristic: an operation not named by us or an ehmpathy package → wrap it in a 
 - `lessons.filter(l => slotsByUuid[l.slotUuid])` → `getAllLessonsWithOpenSlot({ lessons, slots })` — the relation gets a name
 illustrative, not exhaustive: any logic that needs mental simulation counts
 enforcement: decode-friction in an orchestrator = blocker
+full: rule.require.orchestrators-as-narrative (each line of an orchestrator says what happens, never how)
