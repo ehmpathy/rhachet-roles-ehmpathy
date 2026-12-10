@@ -15,6 +15,8 @@ status: `queued` → `in review` → `reviewed` (findings on record, awaits rule
 | 7 | `architect/domain.constraints` · `domain.operations` (other) · `repo.structure` | 3 + 5 + 4 | queued | |
 | 8 | `mechanic/work.flow` | 8 rules + 4 demos | queued | |
 | 9 | skills: `domain.operations.lint`, 6 mechanic skills | 7 | queued | tests green; contracts not reviewed |
+| 10 | `architect` layer ownership (app · gateway · svc), from task ehmpathy/rhachet-roles-ehmpathy#1771 | 1 define + 8 rules | queued | pull-in under way; lead: overlaps `domain.objects/owner` (set 2) and `rule.forbid.command-messages`; its occurredAt/observedAt split vs `rule.forbid.ambiguous-time-points` |
+| 11 | new in this pull, not lifted: `domain.contracts` insulate philosophy (3 purposes, 6 lessons), 2 gap rules, 7 forbid twins at say | 19 | queued | check each against `rule.forbid.unruled-concepts` |
 | — | `architect/domain.operations/convergence` | 40 files | settled | new, not lifted |
 | — | `mechanic/lang.terms` (bans, converge pairs) | 9 files | settled | new, not lifted |
 
