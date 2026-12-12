@@ -32,10 +32,6 @@
 # guarantee:
 #   - logs raw output to .log/role=mechanic/skill=git.repo.test/what=${WHAT}/
 #   - auto keyrack unlock for integration/acceptance
-#   - full and --thorough jest suites hold a per-machine grove slot
-#     (GIT_REPO_TEST_SLOTS, default 4) on a shared box, local or a grove;
-#     ci runs uncapped. a run that finds every slot held waits, names the
-#     holders, and never fails for it
 #   - exit 0 = passed, exit 1 = malfunction, exit 2 = constraint
 ######################################################################
 set -euo pipefail

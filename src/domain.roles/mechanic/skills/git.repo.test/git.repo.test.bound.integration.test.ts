@@ -1077,7 +1077,8 @@ describe('git.repo.test.sh bound', () => {
               '1',
               '--resnap',
             ],
-            { cwd: tempDir, encoding: 'utf-8' },
+            // pass the env: a bare spawn reads the runner's own env, not the isolated one
+            { cwd: tempDir, encoding: 'utf-8', env: { ...process.env } },
           );
           return {
             exitCode: run.status ?? 1,

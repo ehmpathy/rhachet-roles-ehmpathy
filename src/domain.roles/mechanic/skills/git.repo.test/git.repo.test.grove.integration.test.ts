@@ -1164,7 +1164,8 @@ exec "${realPs}" "$@"
           expect(result.stdout).toContain('wait for one');
           expect(result.stdout).toMatch(/🎫 slot\.0 claimed after [3-9]s/);
           expect(result.outcome.code).toBe(0);
-          expect(result.stdout).not.toContain('timeout');
+          // the header echoes `--timeout 3`, so assert on the cut notice itself
+          expect(result.stdout).not.toContain('too slow');
         });
       });
 
@@ -1317,26 +1318,29 @@ exec "${realPs}" "$@"
           const nestedOutcome = await nested.done;
 
           // a marker whose holder is gone (a daemon outlived its slot) earns no bypass
-          const orphanMarkers = await Promise.all(
-            [`slot.0:${getDeadPid()}`, 'slot.0'].map(async (marker) => {
-              const orphan = startRun({
-                cwd: tree.tempDir,
-                env: { ...env, GIT_REPO_TEST_GROVE_HELD: marker },
-                args: ['--what', 'unit', '--mode', 'apply'],
-              });
-              await waitFor({
-                // an unscoped wait prints the tip after the holders; await it before the stop
-                probe: () =>
-                  orphan.stdout().includes('wait for one') &&
-                  orphan.stdout().includes('tip:'),
-                what: `run with marker ${marker} waits and names the fast lane`,
-                seconds: 15,
-              });
-              orphan.child.kill('SIGINT');
-              await orphan.done;
-              return { marker, stdout: orphan.stdout() };
-            }),
-          );
+          // .note = one after the other: two runs in one second share a log path,
+          //         and their abort traps would race to create it
+          const runOrphan = async (marker: string) => {
+            const orphan = startRun({
+              cwd: tree.tempDir,
+              env: { ...env, GIT_REPO_TEST_GROVE_HELD: marker },
+              args: ['--what', 'unit', '--mode', 'apply'],
+            });
+            await waitFor({
+              // an unscoped wait prints the tip after the holders; await it before the stop
+              probe: () =>
+                orphan.stdout().includes('wait for one') &&
+                orphan.stdout().includes('tip:'),
+              what: `run with marker ${marker} waits and names the fast lane`,
+              seconds: 15,
+            });
+            orphan.child.kill('SIGINT');
+            await orphan.done;
+            return { marker, stdout: orphan.stdout() };
+          };
+          const orphanGonePid = await runOrphan(`slot.0:${getDeadPid()}`);
+          const orphanNoPid = await runOrphan('slot.0');
+          const orphanMarkers = [orphanGonePid, orphanNoPid];
 
           // a name:// scope alone loads every file, so it is bounded
           const named = startRun({
@@ -2312,7 +2316,9 @@ exec "${realPs}" "$@"
 
         then('the child honors it: the run stops at the timeout', () => {
           expect(result.outcome.code).not.toBe(0);
-          expect(result.stdout).toContain('test exceeded 1s timeout');
+          expect(result.stdout).toContain(
+            'woah, too slow — past the 1s bound set by --timeout',
+          );
         });
       });
     },
