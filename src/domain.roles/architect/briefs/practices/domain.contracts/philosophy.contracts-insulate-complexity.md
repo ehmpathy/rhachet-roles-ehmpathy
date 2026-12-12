@@ -16,11 +16,11 @@ a contract does two jobs at once, as a line insulator on a power pole does: it *
 
 one act, three payoffs. each has its own brief, `philosophy.contracts-insulate-complexity.purpose=<slug>.md`:
 
-| purpose | who gains | the stance | what excess surface costs |
-|---|---|---|---|
-| `simplicity` | the caller | insulate the internal complexity as far as it goes, so the caller thinks in one idea | a concept to learn, per caller |
-| `evolvability` | the producer | what crosses, ossifies: each exposed concept is a promise kept for backward compatibility | a change that now needs a migration |
-| `pit-of-success` | the domain's invariants | each option that crosses is rope; remove it, and the only moves left are correct | a wrong call that compiles |
+| purpose | who gains | what it protects | the stance | what excess surface costs |
+|---|---|---|---|---|
+| `simplicity` | the caller | the caller's attention | insulate the internal complexity as far as it goes, so the caller thinks in one idea | a concept to learn, per caller |
+| `evolvability` | the producer | the producer's freedom to change | what crosses, ossifies: each exposed concept is a promise kept for backward compatibility | a change that now needs a migration |
+| `pit-of-success` | the caller | the caller's correctness, and so the domain's invariants | each option that crosses is rope; remove it, and the easy call is the correct call | a wrong call that compiles |
 
 the three agree on the move (expose less) and differ on the test. a surface that passes one can fail another: a flag may be simple to read and still be rope.
 
