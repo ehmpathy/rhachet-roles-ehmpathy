@@ -47,7 +47,7 @@ engineers built electrical and thermal insulation for a century before software.
 | two paths are measured, through the air and along the surface; a design must pass both | a contract has a declared path (its fields) and a surface path (order, latency, error text, defaults). a caller can couple along the second while the first looks sound | `.lesson=creepage` |
 | galvanic isolation permits no conduction path, yet information still crosses, by another medium | translate at the barrier. the fact crosses in the domain's words; the producer's mechanics never do | `.lesson=galvanic-isolation` |
 | a thermal bridge is one path of least resistance, and it lowers the resistance of the whole wall | one side path (a shared table, a deep import, a shared lock key) defeats a contract that is sound everywhere else | `.lesson=thermal-bridge` |
-| insulation loses life with heat and age | isolation decays where change is hottest. audit the busiest boundaries first, and again | `.lesson=wear` |
+| insulation loses life with heat and age | isolation decays where change is hottest. audit the busiest boundaries first, and again | `.lesson=heatwear` |
 
 each zoom-in is `philosophy.contracts-insulate-complexity.lesson=<slug>.md`, beside this file.
 

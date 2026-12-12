@@ -31,4 +31,4 @@ run `howto.audit-a-contract-surface`. report both paths: what is declared, and w
 
 ## .note
 
-drawn from `philosophy.contracts-insulate-complexity.lesson=wear`. no found case is recorded beside it.
+drawn from `philosophy.contracts-insulate-complexity.lesson=heatwear`. no found case is recorded beside it.
