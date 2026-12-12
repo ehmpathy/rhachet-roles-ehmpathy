@@ -1,16 +1,16 @@
-# howto.discover-via-an-older-domain.example=positive.contracts-as-insulators
+# tactic.of=discovery.via=domain-priors.kind=analogies.brief=example.case=positive.contracts-as-insulators
 
-the move of `howto.discover-via-an-older-domain`, run on one concept: a software contract. the output is `philosophy.contracts-insulate-complexity` and its lessons, in `domain.contracts`.
+the move of `tactic.of=discovery.via=domain-priors.kind=analogies.brief=guide`, run on one concept: a software contract. the output is `philosophy.contracts-insulate-complexity` and its lessons, in `domain.contracts`.
 
-## step 1: the twin
+## step 1: the analog
 
-a contract was already said to "insulate" complexity. the older disciplines: electrical and thermal insulation.
+a contract was already said to "insulate" complexity. the analog domains: electrical and thermal insulation.
 
 the shared problem, in neutral words: *keep two sides apart, pass only what is chosen, and stay that way under load and over time.*
 
-## steps 2 to 4: physical → general → software
+## steps 2 to 4: analog → general → ours
 
-| physical fact (read from its page) | general claim | in software |
+| fact of the analog (read from its page) | general claim | in software |
 |---|---|---|
 | no perfect insulator exists; a small current always leaks | no barrier is total; what is not measured is not bounded | every contract leaks; a caller leans on what it can observe. find the leak, declare what is not promised |
 | past its breakdown voltage, an insulator conducts | a barrier works up to a rated load, then fails all at once | declare a contract's limits; refuse loud past them, never pass the load through |
@@ -35,7 +35,7 @@ both new rules say that no found case backs them yet.
 
 - more insulator surface is safer; more contract surface is more exposure. the word flips
 - a thicker insulator is better; a smaller contract is better
-- a thermal blanket blocks all flow; a contract passes one chosen flow. so galvanic isolation is the true twin
+- a thermal blanket blocks all flow; a contract passes one chosen flow. so galvanic isolation is the true analog
 - an insulator is passive; a contract is kept by enforcement
 
 ## what the move earned
