@@ -215,6 +215,7 @@ always:
       - briefs/practices/domain.operations/convergence/catalog.of=tactic.converger.*
       - briefs/practices/domain.operations/convergence/philosophy.convergers-sit-nearest-the-leaves.md
       - briefs/practices/domain.discovery/howto.dimensional-decomposition.example=*
+      - briefs/practices/domain.discovery/howto.discover-via-an-older-domain.*
       - briefs/practices/domain.operations/howto.lint-the-operation-graph.md
       - briefs/practices/domain.operations/rule.forbid.public-steps-of-a-fact.md
       - briefs/practices/domain.operations/rule.require.one-home-per-computation.md
