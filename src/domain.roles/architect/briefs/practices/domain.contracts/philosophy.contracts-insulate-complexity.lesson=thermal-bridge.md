@@ -18,6 +18,10 @@ a contract is judged by its weakest path, never by its average. one side path be
 
 the bridge is also where the damage shows first. in a wall, the bridge is the cold spot where water condenses. in a system, the side path is where the incident starts.
 
+## .an illustration (surf school, invented)
+
+lessons and payments talk through a well-drawn `refundPayment` endpoint. one report in lessons reads the payments table directly, to show totals. payments can no longer change that table without a break in lessons, and the careful endpoint protects no part of it.
+
 ## .the rules that already enforce it
 
 | rule | the bridge it removes |

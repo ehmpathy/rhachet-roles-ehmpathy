@@ -17,6 +17,12 @@ this is the closest physical twin of a contract. a blanket stops all flow; a con
 
 what crosses is information alone. the producer's "ground", the reference against which its own values make sense, stays home.
 
+## .an illustration (surf school, invented)
+
+the board shed exposes `boardStatus: 3`, its own code for "out for repair". lessons must now know the shed's code table, and breaks when the shed renumbers it.
+
+the shed exposes `boardStatus: 'IN_REPAIR'` instead. the fact reads the same on both sides, and the code table never leaves the shed.
+
 ## .the rules that already enforce it
 
 | rule | its part |

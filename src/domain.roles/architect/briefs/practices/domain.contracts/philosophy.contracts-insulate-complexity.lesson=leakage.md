@@ -10,6 +10,12 @@ every contract leaks. a caller can observe more than the contract declares: the 
 
 so the question is never "does this contract leak?" it is "which leaks have we found, and which have we ruled out of the promise?"
 
+## .an illustration (surf school, invented)
+
+lessons refuses a reservation with the error text "slot 14 is full". no one promised that text. the mobile app reads the number out of it, to suggest another slot. lessons rewords the error, and the app breaks.
+
+found in an audit, the leak costs one line: an exclusion ("error text is not promised"), or a declared `slot` ref on the error. found by the app's break, it costs an incident.
+
 ## .the rules that already enforce it
 
 | rule | its part |
