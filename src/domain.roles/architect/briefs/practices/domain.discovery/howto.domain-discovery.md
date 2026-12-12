@@ -56,6 +56,9 @@ discover what the domain holds today; do not invent speculative objects for a fu
 - `def.domain-discovery` — what discovery *is*: exhume the domain's fundamental truth, grounded in the real world
 - `ref.domain-discovery.fundamentals` — the cited canon behind these moves (evans, korzybski, toyota, brandolini, north, zwicky)
 - `howto.dimensional-decomposition.md` — one discovery move: walk the product to surface objects, attributes, and invariants
+- `tactic.of=discovery.via=domain-priors._` — a peer tactic, for lessons and rules about a concept: learn from what others already learned. its two kinds:
+- `tactic.of=discovery.via=domain-priors.kind=precedents.brief=guide` — a peer move: what folks already learned about this same domain; converge, or contrast and say why
+- `tactic.of=discovery.via=domain-priors.kind=analogies.brief=guide` — a peer move: what folks learned about another real domain over time, carried over by a generalized, symmetric pattern
 - `rule.require.domain-discovery-for-term-proposals` — when discovery is required before a term proposal
 - `rule.require.persist-domain-term-evidence` — persist this discovery's evidence long-term
 - `rule.require.ubiqlang` — one canonical word per concept
