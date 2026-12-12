@@ -4,7 +4,11 @@ import { ConstraintError } from 'helpful-errors';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
-import { maskSpinnerTicks } from '../../../../.test/maskSpinnerTicks';
+import { maskSpinnerTicks } from '@src/.test/maskSpinnerTicks';
+import { setGroveIsolation } from '@src/.test/setGroveIsolation';
+
+// full suites here claim a grove slot; keep them off the box's real pool
+setGroveIsolation();
 
 /**
  * .what = integration tests for the git.repo.test time bound: the 420s default,

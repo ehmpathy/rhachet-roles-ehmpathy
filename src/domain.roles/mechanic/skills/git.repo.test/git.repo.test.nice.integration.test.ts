@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
-import { setGroveIsolation } from '../../../../.test/setGroveIsolation';
+import { setGroveIsolation } from '@src/.test/setGroveIsolation';
 
 // isolate the grove: a private slot pool, so runs never queue on the box's pool
 setGroveIsolation();

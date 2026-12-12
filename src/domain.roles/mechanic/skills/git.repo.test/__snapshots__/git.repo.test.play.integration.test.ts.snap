@@ -25,6 +25,7 @@ exports[`git.repo.test given: [case2] repo with tests that fail when: [t0] --wha
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --mode apply
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -33,7 +34,7 @@ exports[`git.repo.test given: [case2] repo with tests that fail when: [t0] --wha
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -85,6 +86,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t1] --
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --mode apply --resnap
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -93,7 +95,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t1] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -124,6 +126,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t3] --
 
 🐚 git.repo.test --what integration --mode apply --resnap
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -132,7 +135,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t3] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -163,6 +166,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t5] --
 
 🐚 git.repo.test --what acceptance --mode apply --resnap --against local --env test
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -171,7 +175,7 @@ exports[`git.repo.test given: [case4] repo with snapshot to update when: [t5] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -202,6 +206,7 @@ exports[`git.repo.test given: [case5] repo with integration tests when: [t1] --w
 
 🐚 git.repo.test --what integration --mode apply
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -210,7 +215,7 @@ exports[`git.repo.test given: [case5] repo with integration tests when: [t1] --w
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -228,7 +233,14 @@ keyrack unlock failed: vault locked
 `;
 
 exports[`git.repo.test given: [case6] repo with no matched tests when: [t0] --what unit --scope with no matches is called then: output matches snapshot 1`] = `
-"   ├─ status: constraint
+"🐢 bummer dude...
+
+🐚 git.repo.test --what unit --scope nonexistent --mode apply
+   ├─ scope: path://nonexistent
+   │  └─ matched: 0 files
+   ├─ files
+   │  └─ (none)
+   ├─ status: constraint
    └─ error: no tests matched scope 'path://nonexistent'
 
 hint: check the scope pattern or run without --scope to see all tests
@@ -286,11 +298,12 @@ exports[`git.repo.test given: [case9] repo with lint command when: [t1] --what l
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
 "
 `;
 
@@ -321,6 +334,7 @@ exports[`git.repo.test given: [case10] repo with acceptance tests when: [t1] --w
 
 🐚 git.repo.test --what acceptance --mode apply --against local --env test
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -329,7 +343,7 @@ exports[`git.repo.test given: [case10] repo with acceptance tests when: [t1] --w
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -432,7 +446,6 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t0] --
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -440,11 +453,15 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t1] --
 "🐢 bummer dude...
 
 🐚 git.repo.test --what lint --mode apply
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=lint/TIMESTAMP.stderr.log
-   └─ tip: try \`npm run fix\` then rerun, or Read the log path above for details
+   └─ tip: try \`npm run fix\` then rerun, or read the log path above for details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: unit integration acceptance, since the call stopped at lint
 "
 `;
 
@@ -452,6 +469,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t2] --
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --mode apply
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -460,7 +478,10 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t2] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: integration acceptance, since the call stopped at unit
 "
 `;
 
@@ -469,6 +490,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t3] --
 
 🐚 git.repo.test --what integration --mode apply
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -477,7 +499,10 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t3] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
+
+🐚 git.repo.test --what all --mode apply --against local
+   └─ 🌙 not run: acceptance, since the call stopped at integration
 "
 `;
 
@@ -486,6 +511,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t4] --
 
 🐚 git.repo.test --what acceptance --mode apply --against local --env test
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 1 files
@@ -494,7 +520,7 @@ exports[`git.repo.test given: [case11] repo with all test commands when: [t4] --
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -523,6 +549,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t1
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --mode apply --thorough
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 5 files
@@ -531,7 +558,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t1
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=unit/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -562,6 +589,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t3
 
 🐚 git.repo.test --what integration --mode apply --thorough
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 3 files
@@ -570,7 +598,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t3
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=integration/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -601,6 +629,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t5
 
 🐚 git.repo.test --what acceptance --mode apply --thorough --against local --env test
    ├─ keyrack: unlocked ehmpath/test
+   ├─ status
    │  └─ ✋ failed (Xs)
    ├─ stats
    │  ├─ suites: 2 files
@@ -609,7 +638,7 @@ exports[`git.repo.test given: [case12] repo with tests to run thorough when: [t5
    ├─ log
    │  ├─ stdout: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stdout.log
    │  └─ stderr: .log/role=mechanic/skill=git.repo.test/what=acceptance/TIMESTAMP.stderr.log
-   └─ tip: Read the log for full test output and failure details
+   └─ tip: read the log for full test output and failure details
 "
 `;
 
@@ -644,7 +673,7 @@ exports[`git.repo.test given: [case14] repo with no changed test files when: [t0
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
-   ├─ status: skipped
+   │  └─ 🌙 skipped
    ├─ files: 0 (no test files changed since origin/main)
    └─ tests: 0 (no tests to run)
 
@@ -676,8 +705,10 @@ options:
                         local = test against local server (test:acceptance:locally)
                         cloud = test against deployed service (test:acceptance)
                         note: --env test --against cloud is invalid
-  --timeout <secs>    max time in seconds before timeout
-                        the clock starts once a slot is claimed (see grove below)
+  --timeout <secs>    bound per --what type, in whole seconds; default and max: 420, which is 7 minutes
+                        may only narrow it, e.g. --timeout 120; past it: "woah, too slow", exit 2
+                        shown only on a cut; a caller's shell limit must outlast 450s per type
+                        the clock starts once a grove slot is claimed (see grove below)
   --log <mode>        auto | always (default: auto)
                         auto = persist logs on failure only
                         always = persist logs on success and failure
@@ -686,14 +717,15 @@ options:
 grove (a per-machine bound on full jest suites):
   a full or --thorough suite claims a slot from one pool per machine, or
   waits for one and names who holds each. types, format, lint, plan mode,
-  and path-scoped runs without --thorough bypass the bound. a name://
-  scope alone, under --mode apply, runs every file, so it is bounded.
+  ci, and path-scoped runs without --thorough bypass the bound. the cap
+  applies on a shared box, local or a grove; ci (CI set, not false or 0)
+  runs uncapped. a name:// scope alone, under --mode apply, runs every
+  file, so it is bounded.
   a holder past 30m is named as possibly hung, and the wait shows how
   to check and free its slot.
 
   env:
-    GIT_REPO_TEST_SLOTS=<n>        slot count (default: max(1, cores ÷ 6);
-                                   set it in a container, whose cpu quota is unseen)
+    GIT_REPO_TEST_SLOTS=<n>        slot count (default: 4, the cap on a shared box)
     GIT_REPO_TEST_SLOTS_DIR=<dir>  pool dir (default: /run/lock/rhachet/git.repo.test,
                                    else /tmp/rhachet/git.repo.test)
 "
@@ -720,7 +752,7 @@ usage: git.repo.test.sh --what <lint|unit|integration|acceptance|all>
 "
 `;
 
-exports[`git.repo.test given: [case18] real repo with real npm when: [t0] --what unit --scope with real npm call then: output matches snapshot 1`] = `
+exports[`git.repo.test given: [case18] a real repo whose scope matches no files, no npm shim when: [t0] --what unit --scope with real npm call then: output matches snapshot 1`] = `
 "🐢 lets ride...
 
 🐚 git.repo.test --what unit --scope nonexistent --mode apply
@@ -984,7 +1016,6 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t0] -
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 
@@ -1050,7 +1081,6 @@ exports[`git.repo.test given: [case22] additional flag combinations when: [t1] -
    └─ log
       ├─ omitted on success by default
       └─ hint: use \`--log always\` to persist when desired
-
 "
 `;
 

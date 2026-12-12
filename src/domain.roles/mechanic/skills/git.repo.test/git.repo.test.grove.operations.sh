@@ -20,25 +20,28 @@
 #   - pool dir = $GIT_REPO_TEST_SLOTS_DIR, else /run/lock/rhachet/git.repo.test
 #     where /run/lock is sticky and world-writable, else /tmp/rhachet/git.repo.test
 #     (keyed on the dir's mode, never the caller's rights: one pool per box)
-#   - bound    = $GIT_REPO_TEST_SLOTS, else max(1, cores ÷ 6)
+#   - bound    = $GIT_REPO_TEST_SLOTS, else 4 (the cap on a shared box,
+#     local or a grove)
 #   - the slot lock lives on fd 9 of this process alone (the contract:
 #     set_grove_claim_once opens fd 9; every long child after the claim
-#     closes it). two launches follow the claim: the timer and
-#     run_test_child, each with 9>&-. the --listTests calls run before
-#     the claim. so the slot frees the instant this pid dies. short tools
+#     closes it). two launches follow the claim: the timer, and the suite
+#     via run_bounded (git.repo.test.operations.sh), each with 9>&-. the
+#     --listTests calls run before the claim. so the slot frees the instant
+#     this pid dies. a caller's abort frees it at once, too. short tools
 #     (git, date) inherit fd 9 for their milliseconds of life
 #   - fd 9 opens read-only on an extant slot file: no O_CREAT, so a slot
 #     file another user created (fs.protected_regular) still locks
 #   - a holder record (slot.N.holder.<pid>) is display text; the lock is
 #     truth. a record whose pid is gone is skipped, never shown as a target
 #   - the waiter never kills a holder; it names a stale one and the fix
-#   - bypass: non-jest types, path-scoped runs without --thorough, and
-#     runs nested inside a live run that holds a slot
+#   - bypass: non-jest types, ci (CI set, not false or 0: ci runs
+#     uncapped), path-scoped runs without --thorough, and runs nested
+#     inside a live run that holds a slot
 ######################################################################
 
 GROVE_RUN_LOCK="/run/lock"
 GROVE_DIR_FALLBACK="/tmp/rhachet/git.repo.test"
-GROVE_CORES_PER_SLOT=6
+GROVE_BOUND_DEFAULT=4 # the cap on a shared box, local or a grove; ci runs uncapped
 GROVE_POLL_SECONDS=1
 GROVE_BEAT_SECONDS=30
 GROVE_STALE_SECONDS=1800
@@ -65,12 +68,27 @@ is_grove_nest_live() {
 }
 
 ######################################################################
+# is this run inside ci? (CI set, and not false or 0, as github actions,
+# gitlab, circleci, and buildkite set it)
+######################################################################
+is_grove_ci() {
+  local ci="${CI:-}"
+  [[ -n "$ci" ]] && [[ "$ci" != "false" ]] && [[ "$ci" != "0" ]]
+}
+
+######################################################################
 # get the reason this run bypasses the bound, or empty if bounded
 ######################################################################
 get_grove_bypass_reason() {
   # quick checks are not jest suites; a lint must never queue behind a suite
   if [[ "$WHAT" == "types" ]] || [[ "$WHAT" == "format" ]] || [[ "$WHAT" == "lint" ]]; then
     echo "not a jest suite"
+    return 0
+  fi
+
+  # ci runs uncapped: a ci runner is one job on its own box, never a shared one
+  if is_grove_ci; then
+    echo "ci runs uncapped"
     return 0
   fi
 
@@ -87,16 +105,6 @@ get_grove_bypass_reason() {
   fi
 
   echo ""
-}
-
-######################################################################
-# get the core count of this box (linux, then posix, then macos)
-######################################################################
-# .note = gnu nproc obeys OMP_NUM_THREADS / OMP_THREAD_LIMIT; unset them, so
-#         a caller's thread hint never shrinks the box's bound
-# .note = a container cpu quota is not seen; GIT_REPO_TEST_SLOTS overrides
-get_grove_cores() {
-  env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1
 }
 
 ######################################################################
@@ -151,7 +159,7 @@ set_grove_plan() {
       {
         echo "✋ ConstraintError: GIT_REPO_TEST_SLOTS must be a whole number ≥ 1"
         echo "   ├─ got: $raw"
-        echo "   └─ fix: export GIT_REPO_TEST_SLOTS=2, or unset it to derive from the core count"
+        echo "   └─ fix: export GIT_REPO_TEST_SLOTS=2, or unset it for the default of 4"
       } | emit_to_both
       exit 2
     fi
@@ -160,17 +168,9 @@ set_grove_plan() {
     return 0
   fi
 
-  # bound from the core count: jest uses 50% of cores per suite, so 2 suites per 12 cores
-  local cores
-  cores=$(get_grove_cores)
-  GROVE_BOUND=$((cores / GROVE_CORES_PER_SLOT))
-  GROVE_BOUND_SOURCE="$cores cores ÷ $GROVE_CORES_PER_SLOT"
-
-  # under the per-slot core count the quotient is 0; the floor is 1, and the label says so
-  if [[ "$GROVE_BOUND" -lt 1 ]]; then
-    GROVE_BOUND=1
-    GROVE_BOUND_SOURCE="$cores cores ÷ $GROVE_CORES_PER_SLOT, min 1"
-  fi
+  # bound from the default: a fixed count, the same on every shared box
+  GROVE_BOUND="$GROVE_BOUND_DEFAULT"
+  GROVE_BOUND_SOURCE="default"
 }
 
 ######################################################################
@@ -238,8 +238,9 @@ print_grove_slot_unlockable() {
 
 ######################################################################
 # try once to claim any free slot; on success the lock sits on fd 9
-# .note = fd 9 is the grove contract: git.repo.test.sh closes 9 on each
-#         child it launches after the claim. change one, change both
+# .note = fd 9 is the grove contract: git.repo.test.sh (the timer) and
+#         run_bounded (the suite) close 9 on each child launched after the
+#         claim. change one, change all three
 ######################################################################
 set_grove_claim_once() {
   local i file

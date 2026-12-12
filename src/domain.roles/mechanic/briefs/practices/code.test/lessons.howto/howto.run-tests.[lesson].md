@@ -66,7 +66,7 @@ rhx git.repo.test --what unit --scope "**/getUserById*"
 
 ## .the grove — a wait is normal
 
-full and `--thorough` jest suites take a slot from one pool per machine (default `max(1, cores ÷ 6)`). when every slot is held, the run waits, names each holder (tree · type · pid · age), and beats every 30s. it never fails for the wait.
+full and `--thorough` jest suites take a slot from one pool per machine. the cap applies on a shared box, local or a grove: default 4, `GIT_REPO_TEST_SLOTS` to override. ci runs uncapped. when every slot is held, the run waits, names each holder (tree · type · pid · age), and beats every 30s. it never fails for the wait.
 
 - a wait adds to the run's wall time. set the Bash tool's `timeout` parameter (milliseconds) for every full run: `600000`, its cap, for `integration`, `acceptance`, or `all`. its default (2 minutes) cuts a full run short
 - when wait plus run may pass the cap, do not reach for the background (a hook blocks it): take the fast lane below, run one type at a time, or ask your human to run the suite

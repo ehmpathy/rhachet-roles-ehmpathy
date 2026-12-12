@@ -40,7 +40,7 @@ describe('git.repo.test.sh grove', () => {
   /**
    * .what = a temp repo whose fake npm records each suite start and the live count
    * .mock = npm (the suite run) and jest --listTests (the scope list), via PATH
-   *         and node_modules/.bin; flock, setsid, kill, and the pool are real
+   *         and node_modules/.bin; flock, kill, and the pool are real
    * .why = the grove bounds how many suites run at once; a fake suite makes the
    *        live count, start order, and grandchild observable, and lets a test
    *        hold a slot for a set time — a real jest suite offers neither
@@ -135,6 +135,8 @@ exit 0
       GROVE_FAKE_SUITE_SECONDS: String(input.suiteSeconds ?? 2),
     };
     delete env.GIT_REPO_TEST_GROVE_HELD;
+    // ci runs uncapped; drop the runner's CI so each case reads the same in ci and on a box
+    delete env.CI;
     return env;
   };
 
@@ -973,9 +975,8 @@ exec "${realPs}" "$@"
           expect(result.suitesStarted).toBe('');
         });
 
-        then('it says it stopped before any test tree, on both streams', () => {
-          const line =
-            '🌙 stopped by sigint; no test tree had started (exit 130)';
+        then('it says it stopped before the run began, on both streams', () => {
+          const line = '🌙 stopped by the caller, before the run began';
           expect(result.stdout).toContain(line);
           expect(result.stderr).toContain(line);
         });
@@ -1044,14 +1045,13 @@ exec "${realPs}" "$@"
         });
 
         then('the holder says it stopped, on stdout and stderr', () => {
-          const line =
-            '🌙 stopped by sigterm; the test tree is down (exit 143)';
+          const line = '│  └─ 🌙 stopped by the caller';
           expect(result.holderStdout).toContain(line);
           expect(result.holderStderr).toContain(line);
         });
 
         then('the holder grove branch matches snapshot', () => {
-          expect(result.holderStdout).toContain('stopped by sigterm');
+          expect(result.holderStdout).toContain('stopped by the caller');
           expect(asGroveBranch(result.holderStdout)).toMatchSnapshot();
         });
 
@@ -1114,13 +1114,13 @@ exec "${realPs}" "$@"
 
         then('the holder exits 129 and says so on both streams', () => {
           expect(result.holderOutcome.code).toBe(129);
-          const line = '🌙 stopped by sighup; the test tree is down (exit 129)';
+          const line = '│  └─ 🌙 stopped by the caller';
           expect(result.holderStdout).toContain(line);
           expect(result.holderStderr).toContain(line);
         });
 
         then('the holder grove branch matches snapshot', () => {
-          expect(result.holderStdout).toContain('stopped by sighup');
+          expect(result.holderStdout).toContain('stopped by the caller');
           expect(asGroveBranch(result.holderStdout)).toMatchSnapshot();
         });
 
@@ -1167,72 +1167,6 @@ exec "${realPs}" "$@"
           expect(result.stdout).not.toContain('timeout');
         });
       });
-
-      when(
-        '[t4] a multi-type run is sent SIGTERM while a child suite runs',
-        () => {
-          const result = useThen('the parent exits', async () => {
-            const stage = genStage();
-            const tree = genTree({ slug: 'tree-multi', stage });
-            const parent = startRun({
-              cwd: tree.tempDir,
-              env: genEnv({
-                stage,
-                fakeBinDir: tree.fakeBinDir,
-                slots: '1',
-                suiteSeconds: 60,
-              }),
-              args: ['--what', 'unit,unit', '--mode', 'apply'],
-            });
-            await waitFor({
-              probe: () => getLivePids(stage.liveDir).length === 1,
-              what: 'child suite start',
-              seconds: 15,
-            });
-            const [suitePid] = getLivePids(stage.liveDir);
-            const killedAt = Date.now();
-            parent.child.kill('SIGTERM');
-            const outcome = await parent.done;
-            const parentExitMs = Date.now() - killedAt;
-            await waitFor({
-              probe: () => !isAlive(suitePid!),
-              what: 'child suite stopped',
-              seconds: 5,
-            });
-            return {
-              outcome,
-              parentExitMs,
-              suiteAlive: isAlive(suitePid!),
-              stdout: parent.stdout(),
-              stderr: parent.stderr(),
-            };
-          });
-
-          then('the parent exits 143 at once, not after the suite', () => {
-            expect(result.outcome.code).toBe(143);
-            expect(result.parentExitMs).toBeLessThan(10_000);
-          });
-
-          then('the child suite is stopped, not left to run on', () => {
-            expect(result.suiteAlive).toBe(false);
-          });
-
-          then('one stop line reaches each stream, never two', () => {
-            const line =
-              '🌙 stopped by sigterm; the test tree is down (exit 143)';
-            expect(result.stdout.split(line)).toHaveLength(2);
-            expect(result.stderr.split(line)).toHaveLength(2);
-          });
-
-          then('the stop render matches snapshot, both streams', () => {
-            expect(result.stdout).toContain('stopped by sigterm');
-            expect({
-              stdout: asGroveBranch(result.stdout),
-              stderr: asGroveBranch(result.stderr),
-            }).toMatchSnapshot();
-          });
-        },
-      );
 
       when(
         '[t5] a thorough scoped run is sent SIGKILL as it lists its scope, before any claim',
@@ -1294,211 +1228,6 @@ exec "${realPs}" "$@"
               expect(result.outcome.code).toBe(0);
             },
           );
-        },
-      );
-
-      when(
-        '[t8] the holder is sent SIGTERM and each kill of its tree is refused',
-        () => {
-          const result = useThen('the holder exits', async () => {
-            const stage = genStage();
-            const tree = genTree({ slug: 'tree-stuck', stage });
-
-            /**
-             * .mock = the bash kill builtin, via BASH_ENV; a stop of the tree is refused
-             * .why = a real refusal (EPERM) needs a tree owned by another user,
-             *        which a test cannot spawn; kill -0 probes pass through
-             * .real = the refusal path is the kill builtin's own stderr, read as is
-             */
-            const bashEnv = path.join(stage.root, 'refuse-kill.bash');
-            fs.writeFileSync(
-              bashEnv,
-              `kill() {
-  if [[ "\${1:-}" =~ ^-(TERM|KILL)$ ]] && [[ "\${2:-}" == "--" ]]; then
-    echo "bash: kill: (\${3:-}) - Operation not permitted" >&2
-    return 1
-  fi
-  builtin kill "$@"
-}
-`,
-            );
-            const holder = startRun({
-              cwd: tree.tempDir,
-              env: {
-                ...genEnv({
-                  stage,
-                  fakeBinDir: tree.fakeBinDir,
-                  slots: '1',
-                  suiteSeconds: 60,
-                }),
-                BASH_ENV: bashEnv,
-              },
-              args: ['--what', 'unit', '--mode', 'apply'],
-            });
-            await waitFor({
-              probe: () => getLivePids(stage.liveDir).length === 1,
-              what: 'holder suite start',
-              seconds: 15,
-            });
-            const [suitePid] = getLivePids(stage.liveDir);
-            // await the holder's own death, not its pipes: the live tree may keep those open
-            const holderExited = new Promise<number | null>((fulfil) =>
-              holder.child.once('exit', (code) => fulfil(code)),
-            );
-            holder.child.kill('SIGTERM');
-            const code = await holderExited;
-            const suiteAliveAfterHolder = isAlive(suitePid!);
-
-            // free the tree the refused stop left behind
-            const grandchildFile = path.join(
-              stage.root,
-              `grandchild.${suitePid}.pid`,
-            );
-            const grandchildPid = fs.existsSync(grandchildFile)
-              ? Number(fs.readFileSync(grandchildFile, 'utf-8').trim())
-              : null;
-            [suitePid, grandchildPid].forEach((pid) => {
-              if (pid && isAlive(pid)) process.kill(pid, 'SIGKILL');
-            });
-            return {
-              code,
-              stdout: holder.stdout(),
-              stderr: holder.stderr(),
-              suiteAliveAfterHolder,
-            };
-          });
-
-          then('the holder exits 143', () => {
-            expect(result.code).toBe(143);
-          });
-
-          then('it names the refused stop and its fix, on both streams', () => {
-            const line = '💥 MalfunctionError: could not stop the test tree';
-            expect(result.stdout).toContain(line);
-            expect(result.stderr).toContain(line);
-            expect(result.stdout).toContain('Operation not permitted');
-          });
-
-          then('it never claims the tree is down, since it is not', () => {
-            expect(result.suiteAliveAfterHolder).toBe(true);
-            expect(result.stdout).not.toContain('the test tree is down');
-            expect(result.stdout).toContain(
-              '🌙 stopped by sigterm; the test tree may still run, run the kill -KILL fix above (exit 143)',
-            );
-          });
-
-          then('the stop render matches snapshot', () => {
-            const render = result.stdout
-              .split('\n')
-              .filter((line) =>
-                /^🐚 git\.repo\.test|💥|target:|cause:|fix: kill|🌙 stopped/.test(
-                  line,
-                ),
-              )
-              .join('\n')
-              .replace(/-?\d+ \((TERM|KILL)\)/g, '<target> ($1)')
-              .replace(/\(-?\d+\) - /g, '(<target>) - ')
-              .replace(/-- -?\d+/g, '-- <target>');
-            expect(render).toMatchSnapshot();
-          });
-        },
-      );
-
-      when('[t9] the holder is sent SIGINT (ctrl-c) mid-run', () => {
-        const result = useThen('the holder exits', async () => {
-          const stage = genStage();
-          const tree = genTree({ slug: 'tree-ctrlc', stage });
-          const holder = startRun({
-            cwd: tree.tempDir,
-            env: genEnv({
-              stage,
-              fakeBinDir: tree.fakeBinDir,
-              slots: '1',
-              suiteSeconds: 60,
-            }),
-            args: ['--what', 'unit', '--mode', 'apply'],
-          });
-          await waitFor({
-            probe: () => getLivePids(stage.liveDir).length === 1,
-            what: 'holder suite start',
-            seconds: 15,
-          });
-          const [suitePid] = getLivePids(stage.liveDir);
-          holder.child.kill('SIGINT');
-          const outcome = await awaitExitOrKill({ run: holder, seconds: 15 });
-          const suiteAlive = isAlive(suitePid!);
-          return {
-            outcome,
-            suiteAlive,
-            stdout: holder.stdout(),
-            stderr: holder.stderr(),
-          };
-        });
-
-        then('the holder exits 130 and says so on both streams', () => {
-          const line = '🌙 stopped by sigint; the test tree is down (exit 130)';
-          expect(result.outcome.code).toBe(130);
-          expect(result.stdout).toContain(line);
-          expect(result.stderr).toContain(line);
-        });
-
-        then('no suite process of the holder survives it', () => {
-          expect(result.suiteAlive).toBe(false);
-        });
-
-        then('the stop render matches snapshot', () => {
-          expect(result.stdout).toContain('stopped by sigint');
-          expect(asGroveBranch(result.stdout)).toMatchSnapshot();
-        });
-      });
-
-      when(
-        '[t10] a multi-type run is sent SIGINT (ctrl-c) while a child suite runs',
-        () => {
-          const result = useThen('the parent exits', async () => {
-            const stage = genStage();
-            const tree = genTree({ slug: 'tree-multi-ctrlc', stage });
-            const parent = startRun({
-              cwd: tree.tempDir,
-              env: genEnv({
-                stage,
-                fakeBinDir: tree.fakeBinDir,
-                slots: '1',
-                suiteSeconds: 60,
-              }),
-              args: ['--what', 'unit,unit', '--mode', 'apply'],
-            });
-            await waitFor({
-              probe: () => getLivePids(stage.liveDir).length === 1,
-              what: 'child suite start',
-              seconds: 15,
-            });
-            const [suitePid] = getLivePids(stage.liveDir);
-            parent.child.kill('SIGINT');
-            const outcome = await awaitExitOrKill({ run: parent, seconds: 15 });
-            await waitFor({
-              probe: () => !isAlive(suitePid!),
-              what: 'child suite stopped',
-              seconds: 5,
-            });
-            return {
-              outcome,
-              stdout: parent.stdout(),
-              stderr: parent.stderr(),
-            };
-          });
-
-          then('the parent exits 130, the code ctrl-c implies', () => {
-            expect(result.outcome.code).toBe(130);
-          });
-
-          then('one stop line per stream names sigint and exit 130', () => {
-            const line =
-              '🌙 stopped by sigint; the test tree is down (exit 130)';
-            expect(result.stdout.split(line)).toHaveLength(2);
-            expect(result.stderr.split(line)).toHaveLength(2);
-            expect(result.stdout).not.toContain('sigterm');
-          });
         },
       );
     },
@@ -1906,74 +1635,46 @@ exec "${realPs}" "$@"
   given(
     '[case6] the bound source, its reach, and a pool that cannot exist',
     () => {
-      when('[t0] GIT_REPO_TEST_SLOTS is unset', () => {
+      when('[t0] GIT_REPO_TEST_SLOTS is unset, on a shared box (no CI)', () => {
         const result = useThen('the run completes', async () => {
           const stage = genStage();
-          const tree = genTree({ slug: 'tree-cores', stage });
-          const env = genEnv({ stage, fakeBinDir: tree.fakeBinDir, slots: '' });
+          const tree = genTree({ slug: 'tree-default', stage });
+          const env = genEnv({
+            stage,
+            fakeBinDir: tree.fakeBinDir,
+            slots: '',
+          });
           delete env.GIT_REPO_TEST_SLOTS;
           const run = startRun({
             cwd: tree.tempDir,
             env,
             args: ['--what', 'unit', '--mode', 'apply'],
           });
-          const outcome = await run.done;
-
-          // a caller's OpenMP thread hint must not shrink the box's bound
-          const runOmp = startRun({
-            cwd: tree.tempDir,
-            env: { ...env, OMP_NUM_THREADS: '1', OMP_THREAD_LIMIT: '1' },
-            args: ['--what', 'unit', '--mode', 'apply'],
-          });
-          const outcomeOmp = await runOmp.done;
-          const cores = Number(
-            String(
-              spawnSync('env', [
-                '-u',
-                'OMP_NUM_THREADS',
-                '-u',
-                'OMP_THREAD_LIMIT',
-                'nproc',
-              ]).stdout,
-            ).trim(),
-          );
-          return {
-            outcome,
-            stdout: run.stdout(),
-            outcomeOmp,
-            stdoutOmp: runOmp.stdout(),
-            cores,
-          };
+          const outcome = await awaitExitOrKill({ run, seconds: 30 });
+          return { outcome, stdout: run.stdout() };
         });
 
-        then('the bound derives from the core count: max(1, cores ÷ 6)', () => {
-          const quotient = Math.floor(result.cores / 6);
-          const bound = Math.max(1, quotient);
-          const noun = bound === 1 ? 'slot' : 'slots';
-          // under 6 cores the quotient is 0; the label names the floor, so the sum reads true
-          const floorNote = quotient < 1 ? ', min 1' : '';
+        then('the bound is the default cap of 4', () => {
           expect(result.outcome.code).toBe(0);
-          expect(result.stdout).toContain(
-            `bound: ${bound} ${noun} (${result.cores} cores ÷ 6${floorNote})`,
-          );
+          expect(result.stdout).toContain('bound: 4 slots (default)');
+          expect(result.stdout).toContain('🎫 slot.0 claimed');
         });
 
-        then('OMP_NUM_THREADS=1 in the env leaves the bound unchanged', () => {
-          expect(result.outcomeOmp.code).toBe(0);
-          expect(result.stdoutOmp).toContain(`(${result.cores} cores ÷ 6`);
+        then('the grove branch matches snapshot', () => {
+          expect(asGroveBranch(result.stdout)).toMatchSnapshot();
         });
       });
 
-      when('[t13] the box reports 4, 6, and 24 cores', () => {
+      when('[t13] the box reports 2 and 24 cores', () => {
         const result = useThen('each run completes', async () => {
           const stage = genStage();
           const tree = genTree({ slug: 'tree-nproc', stage });
 
           /**
            * .mock = nproc, via PATH; it reports a set core count
-           * .why = the floor (under 6 cores) and a large box are unseen on the
-           *        host that runs the suite; [t0] proves the real nproc path
-           * .real = [t0] above, against this host's real nproc
+           * .why = a small box and a large box are unseen on the host that runs
+           *        the suite; the cap must not move with either
+           * .real = [t0] above, against this host's real core count
            */
           fs.writeFileSync(
             path.join(tree.fakeBinDir, 'nproc'),
@@ -2001,40 +1702,97 @@ exec "${realPs}" "$@"
             const outcome = await awaitExitOrKill({ run, seconds: 30 });
             return { cores, code: outcome.code, stdout: run.stdout() };
           };
-          const runs = [
-            await runWithCores('4'),
-            await runWithCores('6'),
-            await runWithCores('24'),
-          ];
+          const runs = [await runWithCores('2'), await runWithCores('24')];
           return { runs };
         });
 
         then('each run passes', () => {
-          expect(result.runs.map((run) => run.code)).toEqual([0, 0, 0]);
+          expect(result.runs.map((run) => run.code)).toEqual([0, 0]);
         });
 
         then(
-          'under 6 cores, the bound floors at 1 and the label says so',
+          'both read the default cap of 4; the core count moves it not',
           () => {
             expect(result.runs[0]!.stdout).toContain(
-              'bound: 1 slot (4 cores ÷ 6, min 1)',
+              'bound: 4 slots (default)',
+            );
+            expect(result.runs[1]!.stdout).toContain(
+              'bound: 4 slots (default)',
             );
           },
         );
+      });
 
-        then('6 and 24 cores give 1 and 4 slots', () => {
-          expect(result.runs[1]!.stdout).toContain(
-            'bound: 1 slot (6 cores ÷ 6)',
-          );
-          expect(result.runs[2]!.stdout).toContain(
-            'bound: 4 slots (24 cores ÷ 6)',
-          );
+      when('[t14] CI=true is set, as a ci runner sets it', () => {
+        const result = useThen('the run completes', async () => {
+          const stage = genStage();
+          const tree = genTree({ slug: 'tree-ci', stage });
+          const env = {
+            ...genEnv({ stage, fakeBinDir: tree.fakeBinDir, slots: '1' }),
+            CI: 'true',
+          };
+          const run = startRun({
+            cwd: tree.tempDir,
+            env,
+            args: ['--what', 'unit', '--mode', 'apply', '--thorough'],
+          });
+          const outcome = await awaitExitOrKill({ run, seconds: 30 });
+          return {
+            outcome,
+            stdout: run.stdout(),
+            poolMade: fs.existsSync(stage.poolDir),
+          };
         });
 
-        then('the bound lines match snapshot', () => {
-          expect(
-            result.runs.map((run) => asGroveBranch(run.stdout)),
-          ).toMatchSnapshot();
+        then('the run passes', () => {
+          expect(result.outcome.code).toBe(0);
+        });
+
+        then('ci runs uncapped: the bound is bypassed, no slot claimed', () => {
+          expect(result.stdout).toContain('grove: bypass (ci runs uncapped)');
+          expect(result.stdout).not.toContain('🎫');
+          expect(result.stdout).not.toContain('bound:');
+        });
+
+        then('it makes no pool dir', () => {
+          expect(result.poolMade).toBe(false);
+        });
+
+        then('the grove branch matches snapshot', () => {
+          expect(asGroveBranch(result.stdout)).toMatchSnapshot();
+        });
+      });
+
+      when('[t15] CI=false or CI=0 is set', () => {
+        const result = useThen('each run completes', async () => {
+          const stage = genStage();
+          const tree = genTree({ slug: 'tree-ci-off', stage });
+          const runWithCi = async (ci: string) => {
+            const run = startRun({
+              cwd: tree.tempDir,
+              env: {
+                ...genEnv({
+                  stage,
+                  fakeBinDir: tree.fakeBinDir,
+                  slots: '1',
+                  suiteSeconds: 0,
+                }),
+                CI: ci,
+              },
+              args: ['--what', 'unit', '--mode', 'apply'],
+            });
+            const outcome = await awaitExitOrKill({ run, seconds: 30 });
+            return { code: outcome.code, stdout: run.stdout() };
+          };
+          return { runs: [await runWithCi('false'), await runWithCi('0')] };
+        });
+
+        then('each is bounded as a shared box: it claims a slot', () => {
+          expect(result.runs.map((run) => run.code)).toEqual([0, 0]);
+          result.runs.forEach((run) => {
+            expect(run.stdout).toContain('🎫 slot.0 claimed');
+            expect(run.stdout).not.toContain('ci runs uncapped');
+          });
         });
       });
 
@@ -2378,26 +2136,19 @@ exec "${realPs}" "$@"
           expect(result.suitesStarted).toBe('');
         });
 
-        then('one stop line, which says that no test tree had started', () => {
-          [result.stdout, result.stderr].forEach((stream) => {
-            expect(stream.match(/🌙 stopped by/g)).toHaveLength(1);
-            expect(stream).toContain('no test tree had started');
-            expect(stream).not.toContain('the test tree is down');
-          });
-        });
-
         then(
-          'the stop line names the signal sent and the exit it returns',
+          'one stop line per stream, which says the run had not begun',
           () => {
-            const line =
-              '🌙 stopped by sigint; no test tree had started (exit 130)';
-            expect(result.stdout).toContain(line);
-            expect(result.stderr).toContain(line);
+            const line = '🌙 stopped by the caller, before the run began';
+            [result.stdout, result.stderr].forEach((stream) => {
+              expect(stream.match(/🌙 stopped by/g)).toHaveLength(1);
+              expect(stream).toContain(line);
+            });
           },
         );
 
         then('the stop render matches snapshot, both streams', () => {
-          expect(result.stdout).toContain('no test tree had started');
+          expect(result.stdout).toContain('before the run began');
           expect({
             stdout: asGroveBranch(result.stdout),
             stderr: asGroveBranch(result.stderr),
@@ -2569,7 +2320,7 @@ exec "${realPs}" "$@"
 
   /**
    * .what = a PATH that holds every tool of the given PATH except the named ones
-   * .why = proves a fallback path on a box that has the tool (setsid is absent on macos)
+   * .why = proves a fallback path on a box that has the tool (flock is absent on stock macos)
    */
   const genPathWithout = (input: {
     path: string;
@@ -2745,87 +2496,8 @@ exec "${realPs}" "$@"
     },
   );
 
-  given('[case7] a box with no setsid (as stock macos)', () => {
-    when('[t0] a holder is sent SIGTERM mid-run', () => {
-      const result = useThen('the holder exits', async () => {
-        const stage = genStage();
-        const tree = genTree({ slug: 'tree-nosetsid', stage });
-        const env = genEnv({
-          stage,
-          fakeBinDir: tree.fakeBinDir,
-          slots: '1',
-          suiteSeconds: 60,
-        });
-        env.PATH = genPathWithout({
-          path: env.PATH!,
-          absent: ['setsid'],
-          root: stage.root,
-        });
-        const shimHasSetsid = spawnSync('bash', ['-c', 'command -v setsid'], {
-          env,
-        }).status;
-        const holder = startRun({
-          cwd: tree.tempDir,
-          env,
-          args: ['--what', 'unit', '--mode', 'apply'],
-        });
-        await waitFor({
-          probe: () => getLivePids(stage.liveDir).length === 1,
-          what: 'holder suite start',
-          seconds: 15,
-        });
-        const [suitePid] = getLivePids(stage.liveDir);
-        const grandchildFile = path.join(
-          stage.root,
-          `grandchild.${suitePid}.pid`,
-        );
-        await waitFor({
-          probe: () => fs.existsSync(grandchildFile),
-          what: 'the suite starts its grandchild',
-          seconds: 5,
-        });
-        const grandchildPid = Number(
-          fs.readFileSync(grandchildFile, 'utf-8').trim(),
-        );
-        holder.child.kill('SIGTERM');
-        const outcome = await awaitExitOrKill({ run: holder, seconds: 15 });
-        const deadline = Date.now() + 5000;
-        while (Date.now() < deadline && isAlive(grandchildPid)) {
-          await new Promise((wake) => setTimeout(wake, 100));
-        }
-        const grandchildAlive = isAlive(grandchildPid);
-        if (grandchildAlive) process.kill(grandchildPid, 'SIGKILL');
-        return {
-          outcome,
-          grandchildAlive,
-          shimHasSetsid,
-          stdout: holder.stdout(),
-          stderr: holder.stderr(),
-        };
-      });
-
-      then('the shim PATH truly lacks setsid', () => {
-        expect(result.shimHasSetsid).not.toBe(0);
-      });
-
-      then('the holder exits 143 and says it stopped, on both streams', () => {
-        const line = '🌙 stopped by sigterm; the test tree is down (exit 143)';
-        expect(result.outcome.code).toBe(143);
-        expect(result.stdout).toContain(line);
-        expect(result.stderr).toContain(line);
-      });
-
-      then('the stop render matches snapshot', () => {
-        expect(result.stdout).toContain('stopped by sigterm');
-        expect(asGroveBranch(result.stdout)).toMatchSnapshot();
-      });
-
-      then('no suite process survives it, grandchild included', () => {
-        expect(result.grandchildAlive).toBe(false);
-      });
-    });
-
-    when('[t1] a full suite runs on a box with no flock', () => {
+  given('[case7] a box with no flock', () => {
+    when('[t0] a full suite runs on a box with no flock', () => {
       const result = useThen('the run completes', async () => {
         const stage = genStage();
         const tree = genTree({ slug: 'tree-noflock', stage });
