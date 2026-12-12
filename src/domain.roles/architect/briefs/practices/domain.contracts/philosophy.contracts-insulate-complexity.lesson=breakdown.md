@@ -13,6 +13,12 @@ two duties follow:
 1. **declare the rated load.** a limit a caller can reach is part of the contract
 2. **fail loud at the limit.** the breach surfaces at the boundary, as the producer's own named error. it never passes through as a supplier's raw fault
 
+## .an illustration (surf school, invented)
+
+`getAllOpenSlots` serves one day at a time with ease. a partner site asks for a whole season in one call. the shed's database times out, and the partner receives the database driver's raw "connection terminated". the contract conducted the shed's limit straight to the caller.
+
+the cure: declare a range of at most 31 days, and refuse a wider one with a `ConstraintError` that names the limit and the fix (ask month by month).
+
 ## .the rules that already enforce it
 
 | rule | its part |

@@ -14,6 +14,10 @@ isolation is a condition to keep, not a trait a contract has once it is written.
 
 the rate follows the heat. a boundary that many changes cross each month loses isolation faster than a quiet one.
 
+## .an illustration (surf school, invented)
+
+the contract from lessons to payments starts with three fields. a year of feature work later it has eleven. one is `skipRefundCheck`. one is read by the mobile app alone. no single addition looked wrong, and no one audited the whole.
+
 ## .the rules that already enforce it
 
 | rule | its part |

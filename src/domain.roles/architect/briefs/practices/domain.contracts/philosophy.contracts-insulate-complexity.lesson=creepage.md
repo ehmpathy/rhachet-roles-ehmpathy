@@ -20,6 +20,12 @@ a contract has two paths as well:
 
 a review that reads only the declared path passes a contract that leaks along its surface. and the surface path fouls with age: each caller that leans on an observed behavior is one more deposit on it.
 
+## .an illustration (surf school, invented)
+
+`getAllOpenSlots` returns slots, and they happen to come back sorted by start time. the contract never says so. the reservation screen shows "next available" as the first one in the list. the board shed later changes how it keeps slots, and the order shifts. the type is unchanged, the diff looks sound, and the screen is wrong.
+
+the cure shortens the surface path: declare the order, or return the slots as explicitly unordered.
+
 ## .the rules that already enforce it
 
 | rule | its part |
