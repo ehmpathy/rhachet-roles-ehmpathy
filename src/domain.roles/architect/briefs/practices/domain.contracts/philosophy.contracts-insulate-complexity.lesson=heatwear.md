@@ -1,4 +1,4 @@
-# philosophy.contracts-insulate-complexity.lesson=wear
+# philosophy.contracts-insulate-complexity.lesson=heatwear
 
 ## .the physical fact
 
