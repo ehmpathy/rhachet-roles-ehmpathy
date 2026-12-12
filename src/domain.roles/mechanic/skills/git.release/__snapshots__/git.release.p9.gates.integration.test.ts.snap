@@ -1,0 +1,579 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.release release gates given: [case1] no gate registered when: [t0] apply then: the render matches snapshot: no gate, no gates block 1`] = `
+{
+  "status": 1,
+  "stderr": "gh command failed with exit code 1
+error: could not query github for open prs on 'turtle/feature-x'
+   └─ the cause is above; this is NOT the same as 'no pr found'
+",
+  "stdout": "",
+}
+`;
+
+exports[`git.release release gates given: [case2] a gate that passes when: [t0] apply then: the render matches snapshot: the pass footer 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater gate-ok ✓
+   └─ verdict: 1 of 1 passed
+"
+`;
+
+exports[`git.release release gates given: [case3] a gate that refuses when: [t0] apply then: the render matches snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 1 release gate
+      └─ fixture/gater gate-no ✋ exit 2
+         ├─
+         │
+         │  🦫 release blocked: 2 files are stale
+         │     └─ fix: rhx fix.stale.files
+         │
+         └─
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case3] a gate that refuses when: [t0] apply then: the stderr render matches snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 1 release gate
+      └─ fixture/gater gate-no ✋ exit 2
+         ├─
+         │
+         │  🦫 release blocked: 2 files are stale
+         │     └─ fix: rhx fix.stale.files
+         │
+         └─
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t0] it exits 1 then: the render matches snapshot: the malfunction block 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-bad 💥 exit 1
+         ├─
+         │
+         │  jq parse error
+         │
+         └─
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-bad --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t0] it exits 1 then: the stderr render matches snapshot: the malfunction block 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-bad 💥 exit 1
+         ├─
+         │
+         │  jq parse error
+         │
+         └─
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-bad --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t1] it exits 127 (an absent command) then: the render matches snapshot: an absent command 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-lost 💥 exit 127
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-lost --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t1] it exits 127 (an absent command) then: the stderr render matches snapshot: an absent command 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-lost 💥 exit 127
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-lost --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t2] it sleeps past the bound then: the render matches snapshot: the bound fired 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-slow 💥 no answer in 1s
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-slow --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case4] a gate that cannot answer when: [t2] it sleeps past the bound then: the stderr render matches snapshot: the bound fired 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-slow 💥 no answer in 1s
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-slow --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case5] several gates, mixed answers when: [t0] apply then: the render matches snapshot: mixed answers 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 2 of 3 release gates; 1 could not answer
+      ├─ fixture/gater a-refuse ✋ exit 2
+      │  ├─
+      │  │
+      │  │  🦫 release blocked: 2 files are stale
+      │  │     └─ fix: rhx fix.stale.files
+      │  │
+      │  └─
+      ├─ fixture/gater b-pass ✓
+      └─ fixture/gater c-break 💥 exit 3
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx c-break --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case5] several gates, mixed answers when: [t0] apply then: the stderr render matches snapshot: mixed answers 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 2 of 3 release gates; 1 could not answer
+      ├─ fixture/gater a-refuse ✋ exit 2
+      │  ├─
+      │  │
+      │  │  🦫 release blocked: 2 files are stale
+      │  │     └─ fix: rhx fix.stale.files
+      │  │
+      │  └─
+      ├─ fixture/gater b-pass ✓
+      └─ fixture/gater c-break 💥 exit 3
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx c-break --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case6] watch and retry run no gate when: [t0] --watch, then --retry, with no apply then: the render matches snapshot: watch and retry run no gate 1`] = `
+{
+  "retry": {
+    "status": 1,
+    "stderr": "gh command failed with exit code 1
+error: could not query github for open prs on 'turtle/feature-x'
+   └─ the cause is above; this is NOT the same as 'no pr found'
+",
+    "stdout": "",
+  },
+  "watch": {
+    "status": 1,
+    "stderr": "gh command failed with exit code 1
+error: could not query github for open prs on 'turtle/feature-x'
+   └─ the cause is above; this is NOT the same as 'no pr found'
+",
+    "stdout": "",
+  },
+}
+`;
+
+exports[`git.release release gates given: [case7] plan with a gate that would refuse when: [t0] plan then: the render matches snapshot: plan with no gate 1`] = `
+{
+  "status": 1,
+  "stderr": "gh command failed with exit code 1
+error: could not query github for open prs on 'turtle/feature-x'
+   └─ the cause is above; this is NOT the same as 'no pr found'
+",
+  "stdout": "",
+}
+`;
+
+exports[`git.release release gates given: [case7] plan with a gate that would refuse when: [t0] plan then: the render matches snapshot: the plan preview 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater gate-no ✋ exit 2
+   │  ├─
+   │  │
+   │  │  🦫 release blocked: 2 files are stale
+   │  │     └─ fix: rhx fix.stale.files
+   │  │
+   │  └─
+   └─ verdict: apply would be blocked by 1 of 1 gate
+"
+`;
+
+exports[`git.release release gates given: [case8] a gate shipped outside skills/ when: [t0] plan then: the render matches snapshot: a stray gate runs no gate 1`] = `
+{
+  "status": 1,
+  "stderr": "gh command failed with exit code 1
+error: could not query github for open prs on 'turtle/feature-x'
+   └─ the cause is above; this is NOT the same as 'no pr found'
+",
+  "stdout": "",
+}
+`;
+
+exports[`git.release release gates given: [case10] a repo gates its own release, as .this/any when: [t0] apply then: the render matches snapshot: the .this/any refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 1 release gate
+      └─ .this/any lockfile-fresh ✋ exit 2
+         ├─
+         │
+         │  🦫 release blocked: 2 files are stale
+         │     └─ fix: rhx fix.stale.files
+         │
+         └─
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case10] a repo gates its own release, as .this/any when: [t0] apply then: the stderr render matches snapshot: the .this/any refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 1 release gate
+      └─ .this/any lockfile-fresh ✋ exit 2
+         ├─
+         │
+         │  🦫 release blocked: 2 files are stale
+         │     └─ fix: rhx fix.stale.files
+         │
+         └─
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into main --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case11] a refusal that names neither what blocks nor the fix when: [t0] apply then: the render matches snapshot: a mute refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-mute 💥 exit 2 with no reason: a refusal must name what blocks and the fix
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-mute --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case11] a refusal that names neither what blocks nor the fix when: [t0] apply then: the stderr render matches snapshot: a mute refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-mute 💥 exit 2 with no reason: a refusal must name what blocks and the fix
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-mute --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case12] a bound override that would widen the contract when: [t0] apply with a bound of 600s then: the render matches snapshot: the bound stays at 10s 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-slow 💥 no answer in 10s
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-slow --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case12] a bound override that would widen the contract when: [t0] apply with a bound of 600s then: the stderr render matches snapshot: the bound stays at 10s 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater gate-slow 💥 no answer in 10s
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx gate-slow --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case14] the journey: refuse, fix, pass with spend, watch when: [t0] one stamp, a gate that refuses, then a fixed gate then: the render matches snapshot: the pass with spend 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   └─ 🌴 automerge enabled [added] -> and merged already
+
+🐚 continue?: rhx git.release --into prod --mode apply
+   └─ it spends another release use; 0 left
+
+🐚 release gates
+   ├─ fixture/gater gate-journey ✓
+   └─ verdict: 1 of 1 passed
+
+🐚 release stamp
+   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
+   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+"
+`;
+
+exports[`git.release release gates given: [case15] no gate registered, a clean apply to the arm when: [t0] apply then: the render matches snapshot: no gate, a whole release 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge enabled [added]
+   └─ 🥥 let's watch
+      └─ ✨ done! merged!
+
+🐚 continue?: rhx git.release --into prod --mode apply
+   └─ it spends another release use; 0 left
+
+🐚 release stamp
+   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
+   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+"
+`;
+
+exports[`git.release release gates given: [case16] several gates, all pass when: [t0] apply then: the render matches snapshot: the multi-gate pass footer 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater a-pass ✓
+   ├─ fixture/gater b-pass ✓
+   └─ verdict: 2 of 2 passed
+"
+`;
+
+exports[`git.release release gates given: [case17] plan previews every verdict, into prod when: [t0] every gate passes then: the render matches snapshot: the plan pass preview 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater a-pass ✓
+   ├─ fixture/gater b-pass ✓
+   └─ verdict: 2 of 2 passed
+"
+`;
+
+exports[`git.release release gates given: [case17] plan previews every verdict, into prod when: [t1] one gate passes and one cannot answer then: the render matches snapshot: the plan malfunction preview 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater a-pass ✓
+   ├─ fixture/gater b-break 💥 exit 1
+   │  ├─
+   │  │
+   │  │  jq parse error
+   │  │
+   │  └─
+   └─ verdict: apply would be blocked by 1 of 2 gates; 1 could not answer
+"
+`;
+
+exports[`git.release release gates given: [case17] plan previews every verdict, into prod when: [t2] one gate refuses and one passes then: the render matches snapshot: the plan refusal preview 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater a-refuse ✋ exit 2
+   │  ├─
+   │  │
+   │  │  🦫 release blocked: 2 files are stale
+   │  │     └─ fix: rhx fix.stale.files
+   │  │
+   │  └─
+   ├─ fixture/gater z-pass ✓
+   └─ verdict: apply would be blocked by 1 of 2 gates
+"
+`;
+
+exports[`git.release release gates given: [case17] plan previews every verdict, into prod when: [t3] the only gate cannot answer then: the render matches snapshot: the lone malfunction preview 1`] = `
+"
+🐚 release gates
+   ├─ fixture/gater a-break 💥 exit 1
+   │  ├─
+   │  │
+   │  │  jq parse error
+   │  │
+   │  └─
+   └─ verdict: apply would be blocked by 1 of 1 gate; 1 could not answer
+"
+`;
+
+exports[`git.release release gates given: [case18] a gate dir the release cannot read when: [t0] apply then: the render matches snapshot: gates that cannot be found 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: the release gates could not run: the gates could not be found
+
+🥥 did you know?
+   ├─ fix the cause, then run the release again. no release use was spent
+   └─ rhx git.release --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case18] a gate dir the release cannot read when: [t0] apply then: the stderr render matches snapshot: gates that cannot be found 1`] = `
+"the gate dir <tempdir>/.agent/repo=fixture/role=gater/skills cannot be read
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: the release gates could not run: the gates could not be found
+
+🥥 did you know?
+   ├─ fix the cause, then run the release again. no release use was spent
+   └─ rhx git.release --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case19] into prod, one gate refuses and a pass runs last when: [t0] apply then: the render matches snapshot: the multi-gate refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into prod --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 2 release gates
+      ├─ fixture/gater a-refuse ✋ exit 2
+      │  ├─
+      │  │
+      │  │  🦫 release blocked: 2 files are stale
+      │  │     └─ fix: rhx fix.stale.files
+      │  │
+      │  └─
+      └─ fixture/gater z-pass ✓
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into prod --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case19] into prod, one gate refuses and a pass runs last when: [t0] apply then: the stderr render matches snapshot: the multi-gate refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into prod --mode apply
+   └─ ✋ ConstraintError: blocked by 1 of 2 release gates
+      ├─ fixture/gater a-refuse ✋ exit 2
+      │  ├─
+      │  │
+      │  │  🦫 release blocked: 2 files are stale
+      │  │     └─ fix: rhx fix.stale.files
+      │  │
+      │  └─
+      └─ fixture/gater z-pass ✓
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into prod --mode apply
+"
+`;
+
+exports[`git.release release gates given: [case20] a gate that cannot answer and writes both streams when: [t0] apply then: the render matches snapshot: both streams in one quote 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater a-break 💥 exit 1
+         ├─
+         │
+         │  reason on stdout
+         │  trace on stderr
+         │
+         └─
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx a-break --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case20] a gate that cannot answer and writes both streams when: [t0] apply then: the stderr render matches snapshot: both streams in one quote 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater a-break 💥 exit 1
+         ├─
+         │
+         │  reason on stdout
+         │  trace on stderr
+         │
+         └─
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx a-break --into main --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case21] the header names the target, whatever the answer when: [t0] into prod, the only gate cannot answer then: the render matches snapshot: a malfunction into prod 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into prod --mode apply
+   └─ 💥 MalfunctionError: blocked by 1 of 1 release gate; 1 could not answer
+      └─ fixture/gater a-break 💥 exit 3
+
+🥥 did you know?
+   ├─ a gate that cannot answer never reads as a pass; run it alone to see why
+   └─ rhx a-break --into prod --from turtle/feature-x --mode plan
+"
+`;
+
+exports[`git.release release gates given: [case21] the header names the target, whatever the answer when: [t1] into main, two gates refuse then: the render matches snapshot: two refusals into main 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --into main --mode apply
+   └─ ✋ ConstraintError: blocked by 2 of 2 release gates
+      ├─ fixture/gater a-refuse ✋ exit 2
+      │  ├─
+      │  │
+      │  │  🦫 release blocked: 2 files are stale
+      │  │     └─ fix: rhx fix.stale.files
+      │  │
+      │  └─
+      └─ fixture/gater b-refuse ✋ exit 2
+         ├─
+         │
+         │  🦫 release blocked: 2 files are stale
+         │     └─ fix: rhx fix.stale.files
+         │
+         └─
+
+🥥 did you know?
+   ├─ each gate names its own fix; once fixed, apply again. no release use was spent
+   └─ rhx git.release --into main --mode apply
+"
+`;

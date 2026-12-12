@@ -389,6 +389,8 @@ subject.flow:
       - briefs/practices/work.flow/diagnose/howto.bisect.[lesson].md
       - briefs/practices/work.flow/diagnose/howto.logservation.[lesson].md
       - briefs/practices/work.flow/release/howto.git-release.[lesson].md
+      # the release gate seam — a role registers a gate under skills/gates/git.release/
+      - briefs/practices/work.flow/release/howto.register-a-release-gate.md
       # the pr watch — each alert names its next command; this maps alert → act on demand
       - briefs/practices/work.flow/tools/howto.git-pull-watch.[lesson].md
       # the package patch — the raw pnpm patch block names the verb at the moment of need

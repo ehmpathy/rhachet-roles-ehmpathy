@@ -611,8 +611,8 @@ exports[`git.release given: [case7] argument validation when: [t4] --help flag t
   --into main   merge feature branch to main only (stops before prod)
   --watch       watch CI without automerge
   --apply       enable automerge and watch (alias for --mode apply)
-  --mode plan   show status only (default)
-  --mode apply  enable automerge and watch
+  --mode plan   show status + preview each release gate verdict (default)
+  --mode apply  run release gates, then enable automerge and watch
   --retry       rerun failed workflows before watch
   --dirty block fail fast if unstaged changes (default)
   --dirty allow allow release even with unstaged changes
