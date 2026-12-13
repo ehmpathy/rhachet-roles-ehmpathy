@@ -2321,6 +2321,8 @@ check_org_blocker() {
 ######################################################################
 # helper: find the closest ancestor branch for current HEAD
 # handles stacked branches (branch B created from branch A)
+# a candidate counts only if its tip is an ancestor of HEAD, so no peer
+# branch can change the answer by where it sits or how it moves
 # returns:
 #   - "NO_COMMITS" if repo has no commits
 #   - "NO_BASE" if no base branch found
@@ -2376,6 +2378,11 @@ get_closest_ancestor_branch() {
     [[ -z "$branch" ]] && continue
     [[ "$branch" == "$current_branch" ]] && continue
     [[ "$branch" == "$base_branch_name" ]] && continue
+
+    # admit only a true ancestor: a branch whose tip is in HEAD's history
+    # note: a peer cut from one of our commits would win as "closer" and hide them (#1679)
+    # note: exit 1 = not an ancestor, silent; a git fault (exit 128) also skips the branch, but its stderr shows
+    git merge-base --is-ancestor "$branch" HEAD || continue
 
     local mb
     mb=$(git merge-base HEAD "$branch" 2>/dev/null || echo "")

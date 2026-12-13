@@ -3768,6 +3768,485 @@ exit 1`,
     });
   });
 
+  given(
+    "[case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679)",
+    () => {
+      /**
+       * .what = a repo where branch turtle/gym-kinds carries F = feat(gym), then
+       *         C = cont(gym); a peer branch turtle/gym-peer is cut from F and
+       *         has a commit of its own
+       * .why  = the peer's merge-base with HEAD is F, closer than main's, so a
+       *         scan that admits non-ancestors takes the peer as the parent and
+       *         hides F. HEAD must sit past F: at F itself the peer's merge-base
+       *         is HEAD (dist 0), which is skipped with or without the fix
+       */
+      const genRepoWithPeerOnFeat = (input: { slug: string }) => {
+        const tempDir = genTempDir({ slug: input.slug, git: true });
+        configureTestGitUser({ cwd: tempDir });
+        seedTestSponsor({ cwd: tempDir });
+
+        // meter, gitignore, and the org the repo belongs to
+        const meterDir = path.join(tempDir, '.meter');
+        fs.mkdirSync(meterDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(meterDir, 'git.commit.uses.jsonc'),
+          JSON.stringify({ uses: 5, held: true }, null, 2),
+        );
+        fs.writeFileSync(
+          path.join(tempDir, '.gitignore'),
+          '.meter/\n.agent/\n.fakebin/\n',
+        );
+        const agentDir = path.join(tempDir, '.agent');
+        fs.mkdirSync(agentDir, { recursive: true });
+        fs.writeFileSync(path.join(agentDir, 'keyrack.yml'), 'org: ehmpathy\n');
+        spawnSync('git', ['add', '.gitignore'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'setup: gitignore'], {
+          cwd: tempDir,
+        });
+
+        // force the base branch to `main`, as the shared runner does, so base
+        // detection is the same on a runner whose default branch is `master`
+        spawnSync('git', ['branch', '-M', 'main'], { cwd: tempDir });
+
+        // the branch: F = feat, then C = cont
+        spawnSync('git', ['checkout', '-b', 'turtle/gym-kinds'], {
+          cwd: tempDir,
+        });
+        fs.writeFileSync(path.join(tempDir, 'kinds.txt'), 'kinds');
+        spawnSync('git', ['add', 'kinds.txt'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'feat(gym): add equipment kinds'], {
+          cwd: tempDir,
+        });
+        const shaFeat = spawnSync('git', ['rev-parse', 'HEAD'], {
+          cwd: tempDir,
+          encoding: 'utf-8',
+        }).stdout.trim();
+        fs.writeFileSync(path.join(tempDir, 'seed.txt'), 'seed');
+        spawnSync('git', ['add', 'seed.txt'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'cont(gym): seed kinds'], {
+          cwd: tempDir,
+        });
+
+        // the peer: cut from F, with a commit of its own
+        spawnSync('git', ['checkout', '-b', 'turtle/gym-peer', shaFeat], {
+          cwd: tempDir,
+        });
+        fs.writeFileSync(path.join(tempDir, 'peer.txt'), 'peer');
+        spawnSync('git', ['add', 'peer.txt'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'feat(gym): peer work'], {
+          cwd: tempDir,
+        });
+        spawnSync('git', ['checkout', 'turtle/gym-kinds'], { cwd: tempDir });
+
+        // an isolated HOME that allows the org, so no global blocker applies
+        const isolatedHome = genTempDir({
+          slug: `${input.slug}-home`,
+          git: false,
+        });
+        const orgMeterDir = path.join(
+          isolatedHome,
+          '.rhachet/storage/repo=ehmpathy/role=mechanic/.meter',
+        );
+        fs.mkdirSync(orgMeterDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(orgMeterDir, 'git.commit.uses.org.jsonc'),
+          JSON.stringify({ orgs: { ehmpathy: 'allowed' } }, null, 2),
+        );
+        fs.writeFileSync(
+          path.join(isolatedHome, '.bash_aliases.ductwork.sh'),
+          '',
+        );
+        fs.writeFileSync(
+          path.join(isolatedHome, '.bash_aliases.termwork.sh'),
+          '',
+        );
+
+        return { tempDir, isolatedHome, shaFeat };
+      };
+
+      const runCommit = (input: {
+        tempDir: string;
+        isolatedHome: string;
+        message: string;
+        file: string;
+      }) => {
+        fs.writeFileSync(path.join(input.tempDir, input.file), input.file);
+        spawnSync('git', ['add', input.file], { cwd: input.tempDir });
+        return spawnSync(
+          'bash',
+          [scriptPath, '--message', input.message, '--mode', 'apply'],
+          {
+            cwd: input.tempDir,
+            encoding: 'utf-8' as BufferEncoding,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            env: { ...process.env, HOME: input.isolatedHome },
+          },
+        );
+      };
+
+      when('[t0] a second behavioral commit is attempted', () => {
+        then(
+          'it is refused, and the refusal names the real first commit and the fix',
+          () => {
+            const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t0' });
+            const result = runCommit({
+              ...repo,
+              message: 'fix(gym): kinds sort order\n\n- sort kinds by name',
+              file: 'sort.txt',
+            });
+            expect(result.status).toBe(2);
+            expect(result.stdout).toContain(
+              'branch already has a behavioral commit',
+            );
+            expect(result.stdout).toContain(
+              'first behavioral commit: feat(gym): add equipment kinds',
+            );
+            expect(result.stdout).toContain(
+              'use `cont:` or `cont(gym):` prefix',
+            );
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      });
+
+      when('[t1] a cont commit is attempted', () => {
+        then('it lands', () => {
+          const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t1' });
+          const result = runCommit({
+            ...repo,
+            message:
+              'cont(gym): wire kinds into the picker\n\n- picker reads kinds',
+            file: 'picker.txt',
+          });
+          expect(result.status).toBe(0);
+          expect(result.stdout).toContain('righteous!');
+          expect(result.stderr).toEqual(''); // a non-ancestor peer is skipped in silence
+          const subjectLanded = spawnSync('git', ['log', '-1', '--format=%s'], {
+            cwd: repo.tempDir,
+            encoding: 'utf-8' as BufferEncoding,
+          }).stdout.trim();
+          expect(subjectLanded).toBe('cont(gym): wire kinds into the picker');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+
+      when(
+        '[t2] the peer gains a commit, then a cont commit is attempted',
+        () => {
+          then('it still lands', () => {
+            const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t2' });
+            spawnSync('git', ['checkout', 'turtle/gym-peer'], {
+              cwd: repo.tempDir,
+            });
+            fs.writeFileSync(path.join(repo.tempDir, 'peer2.txt'), 'peer2');
+            spawnSync('git', ['add', 'peer2.txt'], { cwd: repo.tempDir });
+            const peerMoved = spawnSync(
+              'git',
+              ['commit', '-m', 'cont(gym): peer moves on'],
+              { cwd: repo.tempDir },
+            );
+            expect(peerMoved.status).toBe(0); // the peer truly moved
+            spawnSync('git', ['checkout', 'turtle/gym-kinds'], {
+              cwd: repo.tempDir,
+            });
+            const result = runCommit({
+              ...repo,
+              message: 'cont(gym): label the picker\n\n- add labels',
+              file: 'labels.txt',
+            });
+            expect(result.status).toBe(0);
+          });
+        },
+      );
+
+      when('[t3] the peer is deleted, then a cont commit is attempted', () => {
+        then(
+          'it lands: the same verdict as with the peer present, no flip',
+          () => {
+            const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t3' });
+            const peerDeleted = spawnSync(
+              'git',
+              ['branch', '-D', 'turtle/gym-peer'],
+              { cwd: repo.tempDir },
+            );
+            expect(peerDeleted.status).toBe(0); // the peer is truly gone
+            const result = runCommit({
+              ...repo,
+              message: 'cont(gym): label the picker\n\n- add labels',
+              file: 'labels.txt',
+            });
+            expect(result.status).toBe(0);
+          },
+        );
+      });
+
+      when('[t4] the pr title source reads the first behavioral commit', () => {
+        then(
+          'it is the branch feat commit, never empty and never a cont',
+          () => {
+            const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t4' });
+            const operationsPath = path.join(
+              __dirname,
+              'git.commit.operations.sh',
+            );
+            const result = spawnSync(
+              'bash',
+              [
+                '-c',
+                `source "${operationsPath}" && get_first_behavioral_commit_hash`,
+              ],
+              {
+                cwd: repo.tempDir,
+                encoding: 'utf-8' as BufferEncoding,
+                env: { ...process.env, HOME: repo.isolatedHome },
+              },
+            );
+            expect(result.stdout.trim()).toBe(repo.shaFeat);
+          },
+        );
+      });
+
+      when(
+        '[t5] a cont commit is planned with --push, so the pr title is shown',
+        () => {
+          then(
+            'the title is the branch feat commit, never a cont subject',
+            () => {
+              const repo = genRepoWithPeerOnFeat({
+                slug: 'git-commit-peer-t5',
+              });
+
+              // .mock = keyrack config + gh cli for token validation, as case12
+              // .why = plan mode checks the token's identity; a test has no real token
+              // .real = the title is derived from the real git history; only gh's identity check is faked
+              fs.writeFileSync(
+                path.join(repo.tempDir, '.agent', 'keyrack.yml'),
+                `org: ehmpathy
+env.all:
+  - EHMPATHY_SEATURTLE_GITHUB_TOKEN
+env.prod:
+  # required for valid schema
+`,
+              );
+              const fakeBinDir = path.join(repo.tempDir, '.fakebin');
+              fs.mkdirSync(fakeBinDir, { recursive: true });
+              fs.writeFileSync(
+                path.join(fakeBinDir, 'gh'),
+                `#!/bin/bash
+if [[ "$1" == "api" && "$2" == "/user" ]]; then
+  echo '{"login":"ehm-seaturtle"}'
+  exit 0
+fi
+exit 1`,
+              );
+              fs.chmodSync(path.join(fakeBinDir, 'gh'), '755');
+
+              // stage a change, then plan the commit with push
+              fs.writeFileSync(path.join(repo.tempDir, 'title.txt'), 'title');
+              spawnSync('git', ['add', 'title.txt'], { cwd: repo.tempDir });
+              const result = spawnSync(
+                'bash',
+                [
+                  scriptPath,
+                  '--message',
+                  'cont(gym): show kinds\n\n- list kinds',
+                  '--push',
+                ],
+                {
+                  cwd: repo.tempDir,
+                  encoding: 'utf-8' as BufferEncoding,
+                  stdio: ['pipe', 'pipe', 'pipe'],
+                  env: {
+                    ...process.env,
+                    HOME: repo.isolatedHome,
+                    EHMPATHY_SEATURTLE_GITHUB_TOKEN: 'fake-token',
+                    PATH: `${fakeBinDir}:${process.env.PATH}`,
+                  },
+                },
+              );
+
+              expect(result.status).toBe(0);
+              expect(result.stdout).toContain(
+                'title: feat(gym): add equipment kinds',
+              );
+              expect(result.stdout).not.toContain('title: cont(');
+              expect(result.stdout).toMatchSnapshot();
+            },
+          );
+        },
+      );
+    },
+  );
+
+  given(
+    '[case56] a stack parent that advances after its child is cut no longer counts as its parent (#1679, F2)',
+    () => {
+      /**
+       * .what = parent turtle/board-rentals carries A = feat(boards); child
+       *         turtle/lesson-seats is cut from A; then the parent advances
+       * .why  = the parent's tip is no longer in the child's history, so it is
+       *         not the child's parent, and its feat counts as the child's. this
+       *         pins that settled cost: the refusal is loud, stable, and names
+       *         the commit, so the driver can rebase onto the parent
+       */
+      const genRepoWithAdvancedParent = (input: {
+        slug: string;
+        childFirst: string;
+      }) => {
+        const tempDir = genTempDir({ slug: input.slug, git: true });
+        configureTestGitUser({ cwd: tempDir });
+        seedTestSponsor({ cwd: tempDir });
+
+        // meter, gitignore, and the org the repo belongs to
+        const meterDir = path.join(tempDir, '.meter');
+        fs.mkdirSync(meterDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(meterDir, 'git.commit.uses.jsonc'),
+          JSON.stringify({ uses: 5, held: true }, null, 2),
+        );
+        fs.writeFileSync(
+          path.join(tempDir, '.gitignore'),
+          '.meter/\n.agent/\n.fakebin/\n',
+        );
+        const agentDir = path.join(tempDir, '.agent');
+        fs.mkdirSync(agentDir, { recursive: true });
+        fs.writeFileSync(path.join(agentDir, 'keyrack.yml'), 'org: ehmpathy\n');
+        spawnSync('git', ['add', '.gitignore'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'setup: gitignore'], {
+          cwd: tempDir,
+        });
+        spawnSync('git', ['branch', '-M', 'main'], { cwd: tempDir });
+
+        // the parent: A = feat(boards)
+        spawnSync('git', ['checkout', '-b', 'turtle/board-rentals'], {
+          cwd: tempDir,
+        });
+        fs.writeFileSync(path.join(tempDir, 'rentals.txt'), 'rentals');
+        spawnSync('git', ['add', 'rentals.txt'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', 'feat(boards): rental slots'], {
+          cwd: tempDir,
+        });
+
+        // the child: cut from A, with its first commit of its own
+        spawnSync('git', ['checkout', '-b', 'turtle/lesson-seats'], {
+          cwd: tempDir,
+        });
+        fs.writeFileSync(path.join(tempDir, 'lessons.txt'), 'lessons');
+        spawnSync('git', ['add', 'lessons.txt'], { cwd: tempDir });
+        spawnSync('git', ['commit', '-m', input.childFirst], { cwd: tempDir });
+
+        // the parent advances past the cut
+        spawnSync('git', ['checkout', 'turtle/board-rentals'], {
+          cwd: tempDir,
+        });
+        fs.writeFileSync(path.join(tempDir, 'sizes.txt'), 'sizes');
+        spawnSync('git', ['add', 'sizes.txt'], { cwd: tempDir });
+        const parentAdvanced = spawnSync(
+          'git',
+          ['commit', '-m', 'cont(boards): rental sizes'],
+          { cwd: tempDir },
+        );
+        expect(parentAdvanced.status).toBe(0); // the parent truly advanced
+        spawnSync('git', ['checkout', 'turtle/lesson-seats'], {
+          cwd: tempDir,
+        });
+
+        // an isolated HOME that allows the org, so no global blocker applies
+        const isolatedHome = genTempDir({
+          slug: `${input.slug}-home`,
+          git: false,
+        });
+        const orgMeterDir = path.join(
+          isolatedHome,
+          '.rhachet/storage/repo=ehmpathy/role=mechanic/.meter',
+        );
+        fs.mkdirSync(orgMeterDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(orgMeterDir, 'git.commit.uses.org.jsonc'),
+          JSON.stringify({ orgs: { ehmpathy: 'allowed' } }, null, 2),
+        );
+        fs.writeFileSync(
+          path.join(isolatedHome, '.bash_aliases.ductwork.sh'),
+          '',
+        );
+        fs.writeFileSync(
+          path.join(isolatedHome, '.bash_aliases.termwork.sh'),
+          '',
+        );
+
+        return { tempDir, isolatedHome };
+      };
+
+      const runCommit = (input: {
+        tempDir: string;
+        isolatedHome: string;
+        message: string;
+        file: string;
+      }) => {
+        fs.writeFileSync(path.join(input.tempDir, input.file), input.file);
+        spawnSync('git', ['add', input.file], { cwd: input.tempDir });
+        return spawnSync(
+          'bash',
+          [scriptPath, '--message', input.message, '--mode', 'apply'],
+          {
+            cwd: input.tempDir,
+            encoding: 'utf-8' as BufferEncoding,
+            stdio: ['pipe', 'pipe', 'pipe'],
+            env: { ...process.env, HOME: input.isolatedHome },
+          },
+        );
+      };
+
+      when(
+        '[t0] the child has only a chore, then its first behavioral commit is attempted',
+        () => {
+          then(
+            "it is refused, and the refusal names the parent's feat and the fix",
+            () => {
+              const repo = genRepoWithAdvancedParent({
+                slug: 'git-commit-advanced-parent-t0',
+                childFirst: 'chore(lessons): seed the lesson list',
+              });
+              const result = runCommit({
+                ...repo,
+                message: 'fix(lessons): seat order\n\n- seat by arrival',
+                file: 'seat.txt',
+              });
+              expect(result.status).toBe(2);
+              expect(result.stdout).toContain(
+                'branch already has a behavioral commit',
+              );
+              expect(result.stdout).toContain(
+                'first behavioral commit: feat(boards): rental slots',
+              );
+              expect(result.stdout).toContain('rhx git.branch.cutover begin');
+              expect(result.stdout).toMatchSnapshot();
+            },
+          );
+        },
+      );
+
+      when(
+        '[t1] the child already has its own feat, then a cont is attempted',
+        () => {
+          then('it lands, as it did before the parent advanced', () => {
+            const repo = genRepoWithAdvancedParent({
+              slug: 'git-commit-advanced-parent-t1',
+              childFirst: 'feat(lessons): seat a surfer',
+            });
+            const result = runCommit({
+              ...repo,
+              message: 'cont(lessons): seat picker\n\n- pick a seat',
+              file: 'picker.txt',
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('righteous!');
+          });
+        },
+      );
+    },
+  );
+
   // ========================================
   // global blocker tests
   // ========================================

@@ -1430,3 +1430,89 @@ exports[`git.commit.set.sh given: [case53] the LOCAL quota file is damaged when:
    └─ git.commit.uses set --quant N
 "
 `;
+
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t0] a second behavioral commit is attempted then: it is refused, and the refusal names the real first commit and the fix 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.set
+   └─ ✋ ConstraintError: branch already has a behavioral commit
+
+   first behavioral commit: feat(gym): add equipment kinds
+   attempted: fix(gym): kinds sort order
+
+   use \`cont:\` or \`cont(gym):\` prefix
+
+🥥 did you know?
+   ├─ if that first commit already shipped and this work earns its own release, cut a fresh branch from main and carry the work over
+   └─ rhx git.branch.cutover begin --from @main --into <branch> --pick <sha>
+"
+`;
+
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t1] a cont commit is attempted then: it lands 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: cont(gym): wire kinds into the picker
+   │  ├─ body
+   │  │  └─ - picker reads kinds
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
+"
+`;
+
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t5] a cont commit is planned with --push, so the pr title is shown then: the title is the branch feat commit, never a cont subject 1`] = `
+"🐢 heres the wave...
+
+🐚 git.commit.set --mode plan
+   ├─ commit
+   │  ├─ header: cont(gym): show kinds
+   │  ├─ body
+   │  │  └─ - list kinds
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  ├─ sponsor
+   │  │  ├─ name: Test Human
+   │  │  ├─ email: human@test.com
+   │  │  └─ from: bound (this tree)
+   │  └─ files
+   │     └─ title.txt
+   ├─ push: origin/turtle/gym-kinds
+   ├─ pr
+   │  ├─ title: feat(gym): add equipment kinds
+   │  ├─ action: findsert draft
+   │  └─ opened: as-ehmpath (ehmpath keyrack)
+   └─ meter
+      ├─ left: 5 → 4
+      └─ push: held
+
+run with --mode apply to execute
+"
+`;
+
+exports[`git.commit.set.sh given: [case56] a stack parent that advances after its child is cut no longer counts as its parent (#1679, F2) when: [t0] the child has only a chore, then its first behavioral commit is attempted then: it is refused, and the refusal names the parent's feat and the fix 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.set
+   └─ ✋ ConstraintError: branch already has a behavioral commit
+
+   first behavioral commit: feat(boards): rental slots
+   attempted: fix(lessons): seat order
+
+   use \`cont:\` or \`cont(lessons):\` prefix
+
+🥥 did you know?
+   ├─ if that first commit already shipped and this work earns its own release, cut a fresh branch from main and carry the work over
+   └─ rhx git.branch.cutover begin --from @main --into <branch> --pick <sha>
+"
+`;

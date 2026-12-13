@@ -1,0 +1,9 @@
+# inventory.of=fulcrums
+
+| case | title | rework | status | confidence |
+|---|---|---|---|---|
+| `case=F1-clamp-layout-moves-head-past-feat` | the clamp puts a cont commit on top of the feat, beyond the wish's literal "one feat commit" layout | clean | best-guessed, awaits the commander's read | 92% |
+| `case=F3-execution-ahead-of-vision-approval` | build the fix and clamp before the vision approval lands; mark no stone past its gate | clean | best-guessed per the human's "drive on" | 90% |
+| `case=F4-reviewer-scope-reads-unrelated-tree-changes` | the peer reviewers read `.husky/*` and other tree changes this pr does not ship; their concerns there are disputed as out of scope | clean | best-guessed, surfaced in the pr | 90% |
+| `case=F2-advanced-stack-parent-loses-admission` | a stack parent that advances after the child is cut is no longer admitted; its commits count as the child's | clean | settled by the director: A stands | 85%, settled |
+| `case=F5-tree-upgrade-blocks-the-commit` | the tree's uncommitted dependency upgrade regenerated the pre-commit hook, which refuses the fix commit until the upgrade is staged | A clean, B dirty | settled by the director: A | 60%, settled |
