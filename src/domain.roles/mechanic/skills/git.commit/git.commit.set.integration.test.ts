@@ -30,6 +30,12 @@ import { seedTestSponsor } from '@src/.test/seedTestSponsor';
 describe('git.commit.set.sh', () => {
   const scriptPath = path.join(__dirname, 'git.commit.set.sh');
 
+  // a test run inside an enrolled clone inherits its serial, and a push then
+  // sets a real pr watch; the snapshots pin the not-enrolled path of every run
+  beforeAll(() => {
+    delete process.env.RHACHET_CLONE_SERIAL;
+  });
+
   const runInTempGitRepo = (args: {
     files?: Record<string, string>;
     filesUnstaged?: Record<string, string>;

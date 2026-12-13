@@ -32,6 +32,13 @@ describe('git.commit.push.sh', () => {
   const pushScriptPath = path.join(__dirname, 'git.commit.push.sh');
   const setScriptPath = path.join(__dirname, 'git.commit.set.sh');
 
+  // a test run inside an enrolled clone inherits its serial, and a push then
+  // sets a real pr watch; the snapshots pin the not-enrolled path of every run
+  // note: a case that needs an enrolled clone passes its own serial in env
+  beforeAll(() => {
+    delete process.env.RHACHET_CLONE_SERIAL;
+  });
+
   // note: happy path tests pass EHMPATHY_SEATURTLE_GITHUB_TOKEN via env
   // keyrack returns env var value if already set, so no real keyrack fetch needed
   // sad path tests use fake HOME to force keyrack errors
