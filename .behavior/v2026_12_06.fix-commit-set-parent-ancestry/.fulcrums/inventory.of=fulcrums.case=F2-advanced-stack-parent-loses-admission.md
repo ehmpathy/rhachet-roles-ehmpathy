@@ -18,10 +18,10 @@ the wish names the rule, and a pushback needs a stat. there is no count of advan
 |---|---|---|
 | past its first feat | `cont:` ok, second feat refused | same, unchanged |
 | zero commits of its own | B's first `feat:` refused, since A's tip = HEAD, dist 0, A skipped, parent main | same, unchanged. a defect that predates this fix, caught as a dream |
-| only non-behavioral commits (e.g. a chore) | B's first `feat:` ok | refused, names A's feat. loud, stable, with the cutover hint |
+| only non-behavioral commits (e.g. a chore) | B's first `feat:` ok; `cont:` refused | `feat:` refused, names A's feat, with the cutover hint (`case56` [t0]); `cont:` lands silent against A's feat (`case56` [t2]) |
 | any, pr title | B's first feat | A's first feat |
 
-the fix trades a silent flip for a loud, stable misattribution in a narrower case. the remedy is already paved: rebase B onto A (A is then an ancestor again), or cut over.
+the fix trades #1679's flip, which any peer could trigger, for a misattribution confined to a stack whose parent advanced: loud on `fix:` / `feat:`, silent on `cont:`, and it moves when the parent moves. the remedy: rebase B onto A (A is then an ancestor again), or cut over. the recorded-parent followup (F6 dream) removes it.
 
 ## rework: clean
 

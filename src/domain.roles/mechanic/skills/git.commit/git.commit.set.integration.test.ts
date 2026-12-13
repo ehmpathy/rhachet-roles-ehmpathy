@@ -3955,6 +3955,12 @@ exit 1`,
               file: 'labels.txt',
             });
             expect(result.status).toBe(0);
+            const subjectLanded = spawnSync(
+              'git',
+              ['log', '-1', '--format=%s'],
+              { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
+            ).stdout.trim();
+            expect(subjectLanded).toBe('cont(gym): label the picker');
           });
         },
       );
@@ -3976,6 +3982,12 @@ exit 1`,
               file: 'labels.txt',
             });
             expect(result.status).toBe(0);
+            const subjectLanded = spawnSync(
+              'git',
+              ['log', '-1', '--format=%s'],
+              { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
+            ).stdout.trim();
+            expect(subjectLanded).toBe('cont(gym): label the picker');
           },
         );
       });
@@ -4075,6 +4087,103 @@ exit 1`,
           );
         },
       );
+
+      when(
+        '[t6] a branch is parked on the feat commit, then a second behavioral commit is attempted',
+        () => {
+          then(
+            'it is accepted: a known gap, pinned as-is until the parent is recorded (F6)',
+            () => {
+              // .note = a parked branch is an ancestor, so it wins as parent and hides F;
+              //         topology cannot tell it from a stack parent. the followup
+              //         (.dream/v2026_12_14.fix.record-the-parent-branch-at-cut-time.md)
+              //         flips this case to a refusal
+              const repo = genRepoWithPeerOnFeat({
+                slug: 'git-commit-peer-t6',
+              });
+              const parked = spawnSync(
+                'git',
+                ['branch', 'turtle/gym-backup', repo.shaFeat],
+                { cwd: repo.tempDir },
+              );
+              expect(parked.status).toBe(0); // the branch truly sits on F
+              const result = runCommit({
+                ...repo,
+                message: 'fix(gym): kinds sort order\n\n- sort kinds by name',
+                file: 'sort.txt',
+              });
+              expect(result.status).toBe(0);
+              const subjectLanded = spawnSync(
+                'git',
+                ['log', '-1', '--format=%s'],
+                { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
+              ).stdout.trim();
+              expect(subjectLanded).toBe('fix(gym): kinds sort order');
+            },
+          );
+
+          then(
+            'once the parked branch gains a commit of its own, the same message is refused: the flip F6 owes',
+            () => {
+              const repo = genRepoWithPeerOnFeat({
+                slug: 'git-commit-peer-t6-moved',
+              });
+              spawnSync(
+                'git',
+                ['checkout', '-b', 'turtle/gym-backup', repo.shaFeat],
+                {
+                  cwd: repo.tempDir,
+                },
+              );
+              fs.writeFileSync(path.join(repo.tempDir, 'backup.txt'), 'backup');
+              spawnSync('git', ['add', 'backup.txt'], { cwd: repo.tempDir });
+              const backupMoved = spawnSync(
+                'git',
+                ['commit', '-m', 'chore(gym): backup note'],
+                { cwd: repo.tempDir },
+              );
+              expect(backupMoved.status).toBe(0); // the parked branch truly moved off F
+              spawnSync('git', ['checkout', 'turtle/gym-kinds'], {
+                cwd: repo.tempDir,
+              });
+              const result = runCommit({
+                ...repo,
+                message: 'fix(gym): kinds sort order\n\n- sort kinds by name',
+                file: 'sort.txt',
+              });
+              expect(result.status).toBe(2);
+              expect(result.stdout).toContain(
+                'first behavioral commit: feat(gym): add equipment kinds',
+              );
+            },
+          );
+        },
+      );
+
+      when('[t7] HEAD is detached, then the parent is looked up', () => {
+        then('it answers main, with no git noise on stderr', () => {
+          const repo = genRepoWithPeerOnFeat({ slug: 'git-commit-peer-t7' });
+          const detached = spawnSync('git', ['checkout', '--detach'], {
+            cwd: repo.tempDir,
+          });
+          expect(detached.status).toBe(0); // HEAD is truly detached
+          const operationsPath = path.join(
+            __dirname,
+            'git.commit.operations.sh',
+          );
+          const result = spawnSync(
+            'bash',
+            ['-c', `source "${operationsPath}" && get_closest_ancestor_branch`],
+            {
+              cwd: repo.tempDir,
+              encoding: 'utf-8' as BufferEncoding,
+              env: { ...process.env, HOME: repo.isolatedHome },
+            },
+          );
+          expect(result.stdout.trim()).toBe('main');
+          expect(result.stderr).toEqual(''); // no "(HEAD detached at …)" pseudo-branch reaches git
+        });
+      });
     },
   );
 
@@ -4086,8 +4195,8 @@ exit 1`,
        *         turtle/lesson-seats is cut from A; then the parent advances
        * .why  = the parent's tip is no longer in the child's history, so it is
        *         not the child's parent, and its feat counts as the child's. this
-       *         pins that settled cost: the refusal is loud, stable, and names
-       *         the commit, so the driver can rebase onto the parent
+       *         pins that settled cost, both halves: a fix/feat is refused loud and
+       *         names the commit; a cont from a chore-only child lands silent
        */
       const genRepoWithAdvancedParent = (input: {
         slug: string;
@@ -4244,6 +4353,30 @@ exit 1`,
           });
         },
       );
+
+      when('[t2] the child has only a chore, then a cont is attempted', () => {
+        then(
+          "it lands against the parent's feat: the silent half of F2, pinned as-is",
+          () => {
+            // .note = the advanced parent is no longer an ancestor, so its feat counts
+            //         as the child's and a cont is accepted; the pr title becomes the
+            //         parent's. settled as F2; the recorded-parent followup
+            //         (.dream/v2026_12_14.fix.record-the-parent-branch-at-cut-time.md)
+            //         flips it back to "first commit must be fix/feat"
+            const repo = genRepoWithAdvancedParent({
+              slug: 'git-commit-advanced-parent-t2',
+              childFirst: 'chore(lessons): seed the lesson list',
+            });
+            const result = runCommit({
+              ...repo,
+              message: 'cont(lessons): seat picker\n\n- pick a seat',
+              file: 'picker.txt',
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('righteous!');
+          },
+        );
+      });
     },
   );
 
