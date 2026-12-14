@@ -3967,6 +3967,7 @@ exit 1`,
               { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
             ).stdout.trim();
             expect(subjectLanded).toBe('cont(gym): label the picker');
+            expect(result.stdout).toMatchSnapshot();
           });
         },
       );
@@ -3994,6 +3995,7 @@ exit 1`,
               { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
             ).stdout.trim();
             expect(subjectLanded).toBe('cont(gym): label the picker');
+            expect(result.stdout).toMatchSnapshot();
           },
         );
       });
@@ -4125,6 +4127,7 @@ exit 1`,
                 { cwd: repo.tempDir, encoding: 'utf-8' as BufferEncoding },
               ).stdout.trim();
               expect(subjectLanded).toBe('fix(gym): kinds sort order');
+              expect(result.stdout).toMatchSnapshot();
             },
           );
         },
@@ -4166,6 +4169,7 @@ exit 1`,
               expect(result.stdout).toContain(
                 'first behavioral commit: feat(gym): add equipment kinds',
               );
+              expect(result.stdout).toMatchSnapshot();
             },
           );
         },
@@ -4361,6 +4365,7 @@ exit 1`,
             });
             expect(result.status).toBe(0);
             expect(result.stdout).toContain('righteous!');
+            expect(result.stdout).toMatchSnapshot();
           });
         },
       );
@@ -4385,6 +4390,7 @@ exit 1`,
             });
             expect(result.status).toBe(0);
             expect(result.stdout).toContain('righteous!');
+            expect(result.stdout).toMatchSnapshot();
           },
         );
       });

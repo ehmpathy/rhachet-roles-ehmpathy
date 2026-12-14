@@ -1470,6 +1470,50 @@ exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's 
 "
 `;
 
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t2] the peer gains a commit, then a cont commit is attempted then: it still lands 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: cont(gym): label the picker
+   │  ├─ body
+   │  │  └─ - add labels
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
+"
+`;
+
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t3] the peer is deleted, then a cont commit is attempted then: it lands: the same verdict as with the peer present, no flip 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: cont(gym): label the picker
+   │  ├─ body
+   │  │  └─ - add labels
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
+"
+`;
+
 exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t5] a cont commit is planned with --push, so the pr title is shown then: the title is the branch feat commit, never a cont subject 1`] = `
 "🐢 heres the wave...
 
@@ -1500,6 +1544,45 @@ run with --mode apply to execute
 "
 `;
 
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t6] a branch is parked on the feat commit, then a second behavioral commit is attempted then: it is accepted: a known gap, pinned as-is until the parent is recorded (F6) 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: fix(gym): kinds sort order
+   │  ├─ body
+   │  │  └─ - sort kinds by name
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
+"
+`;
+
+exports[`git.commit.set.sh given: [case55] a peer branch cut from this branch's feat commit never becomes its parent (#1679) when: [t6b] the parked branch gains a commit of its own, then the same second behavioral commit is attempted then: it is refused: the flip F6 owes, once the parked branch moves off the feat commit 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.set
+   └─ ✋ ConstraintError: branch already has a behavioral commit
+
+   first behavioral commit: feat(gym): add equipment kinds
+   attempted: fix(gym): kinds sort order
+
+   use \`cont:\` or \`cont(gym):\` prefix
+
+🥥 did you know?
+   ├─ if that first commit already shipped and this work earns its own release, cut a fresh branch from main and carry the work over
+   └─ rhx git.branch.cutover begin --from @main --into <branch> --pick <sha>
+"
+`;
+
 exports[`git.commit.set.sh given: [case56] a stack parent that advances after its child is cut no longer counts as its parent (#1679, F2) when: [t0] the child has only a chore, then its first behavioral commit is attempted then: it is refused, and the refusal names the parent's feat and the fix 1`] = `
 "🐢 bummer dude...
 
@@ -1514,5 +1597,49 @@ exports[`git.commit.set.sh given: [case56] a stack parent that advances after it
 🥥 did you know?
    ├─ if that first commit already shipped and this work earns its own release, cut a fresh branch from main and carry the work over
    └─ rhx git.branch.cutover begin --from @main --into <branch> --pick <sha>
+"
+`;
+
+exports[`git.commit.set.sh given: [case56] a stack parent that advances after its child is cut no longer counts as its parent (#1679, F2) when: [t1] the child already has its own feat, then a cont is attempted then: it lands, as it did before the parent advanced 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: cont(lessons): seat picker
+   │  ├─ body
+   │  │  └─ - pick a seat
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
+"
+`;
+
+exports[`git.commit.set.sh given: [case56] a stack parent that advances after its child is cut no longer counts as its parent (#1679, F2) when: [t2] the child has only a chore, then a cont is attempted then: it lands against the parent's feat: the silent half of F2, pinned as-is 1`] = `
+"🐢 righteous!
+
+🐚 git.commit.set
+   ├─ commit
+   │  ├─ header: cont(lessons): seat picker
+   │  ├─ body
+   │  │  └─ - pick a seat
+   │  ├─ author
+   │  │  ├─ name: seaturtle[bot]
+   │  │  └─ email: seaturtle@ehmpath.com
+   │  └─ sponsor
+   │     ├─ name: Test Human
+   │     ├─ email: human@test.com
+   │     └─ from: bound (this tree)
+   ├─ push: skipped
+   └─ meter
+      ├─ left: 4
+      └─ push: held
 "
 `;
