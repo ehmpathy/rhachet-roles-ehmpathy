@@ -4127,9 +4127,14 @@ exit 1`,
               expect(subjectLanded).toBe('fix(gym): kinds sort order');
             },
           );
+        },
+      );
 
+      when(
+        '[t6b] the parked branch gains a commit of its own, then the same second behavioral commit is attempted',
+        () => {
           then(
-            'once the parked branch gains a commit of its own, the same message is refused: the flip F6 owes',
+            'it is refused: the flip F6 owes, once the parked branch moves off the feat commit',
             () => {
               const repo = genRepoWithPeerOnFeat({
                 slug: 'git-commit-peer-t6-moved',
