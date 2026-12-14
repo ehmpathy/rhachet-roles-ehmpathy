@@ -7,7 +7,9 @@ peer review of 5.3 raised two points on the test design:
 - `[case55] [t4]` and `[t7]` source `git.commit.operations.sh` and call `get_first_behavioral_commit_hash` / `get_closest_ancestor_branch` directly (r7 nitpick.2)
 - `GIT_CONFIG_GLOBAL=/dev/null` is set process-wide in `jest.integration.env.ts`, so it reaches every integration suite (r4 nitpick.3)
 
-- **A, keep both**: the sourced calls pin the operation contract that three callers share, and the fix lives in that function; the env isolation is the only way to keep the machine's git config out of every suite that spawns git
+- the `[case55] [t5]` plan render fakes the `gh` identity probe on the path (r3 nitpick.1), per `howto.mock-cli-via-path`; the plan mode opens no pr, so the title render is the one contract under test and a live token adds a network call with no verdict
+- `[t4]` and `[t7]` read as system-POV helper checks, not an actor walk (r5 nitpick.1); the actor walk for the same verdicts is `[t1]` and `[t5]`
+- **A, keep all**: the sourced calls pin the operation contract that three callers share, and the fix lives in that function; the env isolation is the only way to keep the machine's git config out of every suite that spawns git
 - **B, rework both**: drive `[t4]`/`[t7]` only through the cli, and scope the env per suite
 
 ## taken: A

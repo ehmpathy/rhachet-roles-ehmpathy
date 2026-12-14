@@ -182,3 +182,11 @@
 {"stone":"5.3.verification","status":"conceded","reviewer":"enroll-verif-snapshot-coverage","about":"nitpick.3","given":"5.3.verification._.review.i002.7d2d0bcea5d504975a.r010._.given.by_peer.enroll-verif-snapshot-coverage.md","severity":"better","reason":"conceded review.peer: enroll-verif-snapshot-coverage nitpick.3 (better)"}
 {"stone":"5.3.verification","status":"conceded","reviewer":"enroll-verif-snapshot-coverage","about":"nitpick.4","given":"5.3.verification._.review.i002.7d2d0bcea5d504975a.r010._.given.by_peer.enroll-verif-snapshot-coverage.md","severity":"better","reason":"conceded review.peer: enroll-verif-snapshot-coverage nitpick.4 (better)"}
 {"stone":"5.3.verification","status":"absorbed","reason":"absorbed review.peer: enroll-verif-snapshot-coverage"}
+{"stone":"5.3.verification","status":"arrived","reason":"entered guard reviews"}
+{"stone":"5.3.verification","status":"blocked","blocker":"review.peer","reason":"nitpicks exceed threshold (9 > 7)"}
+{"stone":"5.3.verification","status":"disputed","reviewer":"mech-external-contracts","about":"nitpick.1","given":"5.3.verification._.review.i003.35957b87513bc4cd5d.r003._.given.by_peer.mech-external-contracts.md","fulcrum":".behavior/v2026_12_06.fix-commit-set-parent-ancestry/.fulcrums/inventory.of=fulcrums.case=F7-sourced-operation-cases-and-suite-wide-git-isolation.md","reason":"disputed review.peer: mech-external-contracts nitpick.1"}
+{"stone":"5.3.verification","status":"disputed","reviewer":"behavior-experience-coverage","about":"nitpick.1","given":"5.3.verification._.review.i003.35957b87513bc4cd5d.r005._.given.by_peer.behavior-experience-coverage.md","fulcrum":".behavior/v2026_12_06.fix-commit-set-parent-ancestry/.fulcrums/inventory.of=fulcrums.case=F7-sourced-operation-cases-and-suite-wide-git-isolation.md","reason":"disputed review.peer: behavior-experience-coverage nitpick.1"}
+{"stone":"5.3.verification","status":"absorbed","reason":"absorbed review.peer: mech-external-contracts"}
+{"stone":"5.3.verification","status":"absorbed","reason":"absorbed review.peer: behavior-experience-coverage"}
+{"stone":"5.3.verification","status":"arrived","reason":"entered guard reviews"}
+{"stone":"5.3.verification","status":"passed"}
