@@ -28,4 +28,4 @@ the cli path covers the same verdicts in `[t1]`/`[t5]`, so the sourced cases add
 
 ## verdict
 
-best-guessed, awaits the commander's read.
+settled by the director, 2026-12-14: A stands. keep the sourced [t4]/[t7] cases, the faked gh identity probe in [t5], and the suite-wide git config isolation.
