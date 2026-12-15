@@ -4812,7 +4812,7 @@ describe('git.branch.cutover', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain('quota: ✋ apply will refuse:');
         expect(result.stdout).toContain(
-          'ask your human to fix .agent/keyrack.yml',
+          'ask your sponsor to fix .agent/keyrack.yml',
         );
         expect(result.stdout).not.toContain('allow --org');
         expect(asSnapshotSafe(result.stdout)).toMatchSnapshot();
