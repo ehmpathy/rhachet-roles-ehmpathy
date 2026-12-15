@@ -48,6 +48,9 @@ source "$CLAUDE_TOOLS_DIR/output.sh"
 # source bound operations (run_bounded, stop_bounded_run, is_bound_valid, get_bound_shell_clock)
 source "$SCRIPT_DIR/git.repo.test.operations.sh"
 
+# source grove operations (per-machine bound on full suites)
+source "$SCRIPT_DIR/git.repo.test.grove.operations.sh"
+
 ######################################################################
 # helper: emit to both stdout and stderr
 # usage: emit_to_both <<'EOF'
@@ -113,8 +116,11 @@ start_timer() {
     local start_time next_emit
     start_time=$(date +%s)
     next_emit=5  # first emit at 5s
+    local parent_pid=$$
     while true; do
       sleep 1
+      # stop once the run is gone: a kill -9 leaves no trap to stop us
+      kill -0 "$parent_pid" 2>/dev/null || exit 0
       local now elapsed
       now=$(date +%s)
       elapsed=$((now - start_time))
@@ -128,7 +134,7 @@ start_timer() {
         fi
       fi
     done
-  ) &
+  ) 9>&- &
   TIMER_PID=$!
 }
 
@@ -141,7 +147,7 @@ stop_timer() {
 }
 
 # cleanup timer on exit
-trap 'stop_timer; rm -f "$TEMP_STDOUT" "$TEMP_STDERR"' EXIT
+trap 'stop_timer; del_grove_holder_record; rm -f "$TEMP_STDOUT" "$TEMP_STDERR"' EXIT
 
 # a caller's abort (ctrl-c, a harness kill) must reach the suite: the fuse runs it
 # in its own process group, out of reach of the signal sent to this skill
@@ -165,6 +171,9 @@ stop_run_on_abort() {
   [[ -n "$TIMER_PID" ]] && in_status=true
   stop_bounded_run
   stop_timer
+  # free the grove slot with the suite, before the log copy and the notice
+  del_grove_holder_record
+  exec 9<&-
 
   # keep what a single-type run wrote so far, and say where
   # .note = a multi-mode parent runs no suite itself; each child keeps its own
@@ -723,10 +732,26 @@ while [[ $# -gt 0 ]]; do
       echo "  --timeout <secs>    bound per --what type, in whole seconds; default and max: ${GIT_REPO_TEST_BOUND_MAX}, which is 7 minutes"
       echo "                        may only narrow it, e.g. --timeout 120; past it: \"woah, too slow\", exit 2"
       echo "                        shown only on a cut; a caller's shell limit must outlast $(get_bound_shell_clock "$GIT_REPO_TEST_BOUND_MAX")s per type"
+      echo "                        the clock starts once a grove slot is claimed (see grove below)"
       echo "  --log <mode>        auto | always (default: auto)"
       echo "                        auto = persist logs on failure only"
       echo "                        always = persist logs on success and failure"
       echo "  --help, -h          show this help"
+      echo ""
+      echo "grove (a per-machine bound on full jest suites):"
+      echo "  a full or --thorough suite claims a slot from one pool per machine, or"
+      echo "  waits for one and names who holds each. types, format, lint, plan mode,"
+      echo "  ci, and path-scoped runs without --thorough bypass the bound. the cap"
+      echo "  applies on a shared box, local or a grove; ci (CI set, not false or 0)"
+      echo "  runs uncapped. a name:// scope alone, under --mode apply, runs every"
+      echo "  file, so it is bounded."
+      echo "  a holder past 30m is named as possibly hung, and the wait shows how"
+      echo "  to check and free its slot."
+      echo ""
+      echo "  env:"
+      echo "    GIT_REPO_TEST_SLOTS=<n>        slot count (default: 4, the cap on a shared box)"
+      echo "    GIT_REPO_TEST_SLOTS_DIR=<dir>  pool dir (default: /run/lock/rhachet/git.repo.test,"
+      echo "                                   else /tmp/rhachet/git.repo.test)"
       exit 0
       ;;
     *)
@@ -1872,6 +1897,9 @@ fi
 # apply mode: run tests
 ######################################################################
 
+# decide bound vs bypass, and read the bound (refuses a bad override before any output)
+set_grove_plan
+
 # emit progressive header immediately (skip if multi-child)
 if [[ "$MULTI_CHILD" != "true" ]]; then
   print_turtle_header "lets ride..."
@@ -1924,6 +1952,11 @@ if [[ ${#SCOPES[@]} -gt 0 ]] && [[ "$WHAT" != "lint" ]]; then
     exit 2
   fi
 fi
+
+# claim a grove slot before the suite runs (waits while the bound is full)
+# .note = after the scope preview, so a run that fails fast never waits for a slot;
+#         before run_bounded, so the bound's clock starts once a slot is held
+set_grove_slot
 
 # capture start time for total elapsed
 RUN_START_TIME=$(date +%s)

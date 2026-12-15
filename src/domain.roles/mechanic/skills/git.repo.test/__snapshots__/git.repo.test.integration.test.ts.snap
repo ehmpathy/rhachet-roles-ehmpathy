@@ -4,6 +4,7 @@ exports[`git.repo.test.sh given: [case1] lint passes when: [t0] \`rhx git.repo.t
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -108,6 +109,7 @@ exports[`git.repo.test.sh given: [case11] types passes when: [t0] \`rhx git.repo
 "🐢 lets ride...
 
 🐚 git.repo.test --what types
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -135,6 +137,7 @@ exports[`git.repo.test.sh given: [case13] format passes when: [t0] \`rhx git.rep
 "🐢 lets ride...
 
 🐚 git.repo.test --what format
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -162,6 +165,7 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
 "🐢 lets ride...
 
 🐚 git.repo.test --what types
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -171,6 +175,7 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -181,7 +186,7 @@ exports[`git.repo.test.sh given: [case17] comma-separated --what values when: [t
 "
 `;
 
-exports[`git.repo.test.sh given: [case19] --scope matches 0 files when: [t0] \`rhx git.repo.test --what unit --scope nonexistent-pattern-xyz\` is run then: output matches snapshot 1`] = `
+exports[`git.repo.test.sh given: [case19] --scope matches 0 files when: [t0] \`rhx git.repo.test --what unit --scope nonexistent-pattern-xyz\` is run then: stderr matches snapshot 1`] = `
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --scope nonexistent-pattern-xyz-12345
@@ -193,7 +198,7 @@ hint: check the scope pattern or try without --scope
 "
 `;
 
-exports[`git.repo.test.sh given: [case19] --scope matches 0 files when: [t0] \`rhx git.repo.test --what unit --scope nonexistent-pattern-xyz\` is run then: output matches snapshot 2`] = `
+exports[`git.repo.test.sh given: [case19] --scope matches 0 files when: [t0] \`rhx git.repo.test --what unit --scope nonexistent-pattern-xyz\` is run then: stdout matches snapshot 1`] = `
 "🐢 bummer dude...
 
 🐚 git.repo.test --what unit --scope nonexistent-pattern-xyz-12345
@@ -221,6 +226,7 @@ exports[`git.repo.test.sh given: [case22] --timeout flag when: [t0] \`rhx git.re
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -243,6 +249,7 @@ exports[`git.repo.test.sh given: [case22] --timeout flag when: [t1] \`rhx git.re
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 10
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__

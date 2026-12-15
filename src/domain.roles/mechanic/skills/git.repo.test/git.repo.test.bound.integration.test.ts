@@ -4,7 +4,11 @@ import { ConstraintError } from 'helpful-errors';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
-import { maskSpinnerTicks } from '../../../../.test/maskSpinnerTicks';
+import { maskSpinnerTicks } from '@src/.test/maskSpinnerTicks';
+import { setGroveIsolation } from '@src/.test/setGroveIsolation';
+
+// full suites here claim a grove slot; keep them off the box's real pool
+setGroveIsolation();
 
 /**
  * .what = integration tests for the git.repo.test time bound: the 420s default,
@@ -1073,7 +1077,8 @@ describe('git.repo.test.sh bound', () => {
               '1',
               '--resnap',
             ],
-            { cwd: tempDir, encoding: 'utf-8' },
+            // pass the env: a bare spawn reads the runner's own env, not the isolated one
+            { cwd: tempDir, encoding: 'utf-8', env: { ...process.env } },
           );
           return {
             exitCode: run.status ?? 1,

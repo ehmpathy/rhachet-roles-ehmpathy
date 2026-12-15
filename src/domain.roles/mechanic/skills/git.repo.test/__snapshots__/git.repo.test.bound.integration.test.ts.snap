@@ -4,6 +4,7 @@ exports[`git.repo.test.sh bound given: [case1] a fast suite, no --timeout when: 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -38,6 +39,7 @@ exports[`git.repo.test.sh bound given: [case2] a slow suite, no --timeout when: 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -60,6 +62,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t0] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --mode apply --timeout 7
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -74,6 +77,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t1] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 7
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -88,6 +92,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t2] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 7
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -97,6 +102,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t2] 
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format --timeout 7
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -111,6 +117,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t3] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -120,6 +127,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t3] 
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -157,6 +165,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t4] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -182,6 +191,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t5] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -205,6 +215,7 @@ exports[`git.repo.test.sh bound given: [case3] an explicit --timeout when: [t6] 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -546,6 +557,7 @@ exports[`git.repo.test.sh bound given: [case5] a slow suite that spawns its own 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -591,6 +603,9 @@ exports[`git.repo.test.sh bound given: [case6] a slow jest suite under --resnap,
 "🐢 lets ride...
 
 🐚 git.repo.test --what unit --mode apply --resnap --timeout 1
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -636,6 +651,7 @@ exports[`git.repo.test.sh bound given: [case9] a slow suite run by a stop hook w
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -674,6 +690,7 @@ exports[`git.repo.test.sh bound given: [case11] a fuse that cannot run the suite
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -704,6 +721,7 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 60
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -730,6 +748,7 @@ exports[`git.repo.test.sh bound given: [case12] the skill is stopped mid-run whe
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 60
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -766,6 +785,7 @@ exports[`git.repo.test.sh bound given: [case13] the skill on a host with no fuse
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -788,6 +808,7 @@ exports[`git.repo.test.sh bound given: [case13] the skill on a host with no fuse
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -820,6 +841,7 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -856,6 +878,7 @@ exports[`git.repo.test.sh bound given: [case16] a fuse that cannot take hold of 
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -952,6 +975,7 @@ exports[`git.repo.test.sh bound given: [case18] a multi-mode call whose first ty
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 6
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -961,6 +985,7 @@ exports[`git.repo.test.sh bound given: [case18] a multi-mode call whose first ty
       └─ hint: use \`--log always\` to persist when desired
 
 🐚 git.repo.test --what format --timeout 6
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -988,6 +1013,7 @@ exports[`git.repo.test.sh bound given: [case19] a suite that exits 124 by itself
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 30
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1023,6 +1049,7 @@ exports[`git.repo.test.sh bound given: [case20] a host with gtimeout only, throu
 "🐢 lets ride...
 
 🐚 git.repo.test --what lint --timeout 1
+   ├─ grove: bypass (not a jest suite)
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -1070,6 +1097,9 @@ exports[`git.repo.test.sh bound given: [case21] a jest suite cut at the bound na
 "🐢 lets ride...
 
 🐚 git.repo.test --what unit --mode apply --timeout 2
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__

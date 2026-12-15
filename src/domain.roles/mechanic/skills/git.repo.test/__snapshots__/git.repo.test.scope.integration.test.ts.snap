@@ -27,10 +27,26 @@ options:
   --timeout <secs>    bound per --what type, in whole seconds; default and max: 420, which is 7 minutes
                         may only narrow it, e.g. --timeout 120; past it: "woah, too slow", exit 2
                         shown only on a cut; a caller's shell limit must outlast Xs per type
+                        the clock starts once a grove slot is claimed (see grove below)
   --log <mode>        auto | always (default: auto)
                         auto = persist logs on failure only
                         always = persist logs on success and failure
-  --help, -h          show this help"
+  --help, -h          show this help
+
+grove (a per-machine bound on full jest suites):
+  a full or --thorough suite claims a slot from one pool per machine, or
+  waits for one and names who holds each. types, format, lint, plan mode,
+  ci, and path-scoped runs without --thorough bypass the bound. the cap
+  applies on a shared box, local or a grove; ci (CI set, not false or 0)
+  runs uncapped. a name:// scope alone, under --mode apply, runs every
+  file, so it is bounded.
+  a holder past 30m is named as possibly hung, and the wait shows how
+  to check and free its slot.
+
+  env:
+    GIT_REPO_TEST_SLOTS=<n>        slot count (default: 4, the cap on a shared box)
+    GIT_REPO_TEST_SLOTS_DIR=<dir>  pool dir (default: /run/lock/rhachet/git.repo.test,
+                                   else /tmp/rhachet/git.repo.test)"
 `;
 
 exports[`git.repo.test.sh scope given: [case1] scope with path:// prefix when: [t0] --scope path://myfeature is used then: stderr matches snapshot 1`] = `""`;
@@ -95,6 +111,9 @@ exports[`git.repo.test.sh scope given: [case4] scope with --mode apply (executio
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/myfeature.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -242,6 +261,9 @@ exports[`git.repo.test.sh scope given: [case11] scope with name:// that matches 
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -278,6 +300,9 @@ exports[`git.repo.test.sh scope given: [case13] scope with path:// matches multi
    ├─ files
    │  ├─ src/feature-a.test.js
    │  └─ src/feature-b.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -316,6 +341,9 @@ exports[`git.repo.test.sh scope given: [case14] scope with name:// prefix --mode
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -336,6 +364,9 @@ exports[`git.repo.test.sh scope given: [case15] scope with name:// prefix --mode
    ├─ files
    │  ├─ src/myfeature.test.js
    │  └─ src/other.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -439,6 +470,9 @@ exports[`git.repo.test.sh scope given: [case19] stacked scopes: path + name in a
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/feature-a.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -475,6 +509,9 @@ exports[`git.repo.test.sh scope given: [case20] stacked scopes: path matches but
    │  └─ matched: 1 files
    ├─ files
    │  └─ src/feature-a.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
@@ -549,6 +586,9 @@ exports[`git.repo.test.sh scope given: [case23] stacked scopes: two name scopes 
    │  ├─ src/feature-a.test.js
    │  ├─ src/feature-b.test.js
    │  └─ src/other.test.js
+   ├─ grove
+   │  ├─ bound: 4 slots (GIT_REPO_TEST_SLOTS)
+   │  └─ 🎫 slot.0 claimed
    ├─ status
    │  ├─ 💤 inflight (Xs)
    │  ├─ 💤 inflight __xN__
