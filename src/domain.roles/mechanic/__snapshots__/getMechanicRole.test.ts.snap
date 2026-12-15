@@ -75,6 +75,14 @@ exports[`getMechanicRole given: [case1] the mechanic role definition when: [t4] 
           "timeout": "PT10S",
         },
         {
+          "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-raw-pnpm-install.sh",
+          "filter": {
+            "what": "Bash",
+            "when": "before",
+          },
+          "timeout": "PT10S",
+        },
+        {
           "command": "bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/pretooluse.forbid-terms.gerunds.sh",
           "filter": {
             "what": "Write|Edit",

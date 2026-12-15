@@ -349,6 +349,30 @@ exports[`pretooluse.check-permissions.sh given: [case34] the nudge ledger when: 
 }"
 `;
 
+exports[`pretooluse.check-permissions.sh given: [case35] the inventory file when: [t0] each alternative is checked against the role allowlist then: the hook refuses a raw pnpm install, and names git.package.install 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ blocked: pnpm install
+   └─ paved alternatives for \`pnpm install\`
+      ├─ rhx git.package.install --mode apply
+      ├─ rhx git.package.install --mode apply --lock refresh
+      ├─ rhx git.package.install --mode apply --lock refresh --store tree --birth
+      └─ rhx set.package.install --package <name> --at <version> --for prod --reason '<why>'
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'pnpm install'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;
+
 exports[`pretooluse.check-permissions.sh given: [case35] the inventory file when: [t1] the inventory file beside the hook is unparseable then: the block still holds, and the malfunction is named 1`] = `
 "
 ✋ ConstraintError: this command is not paved
