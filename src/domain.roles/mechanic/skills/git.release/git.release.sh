@@ -26,16 +26,12 @@
 #   - --from main, no --into: --into prod
 #
 # guarantee:
-#   - apply mode requires a git.release.uses stamp (global ∧ org ∧ local),
-#     spends one use per apply; a commit grant never ships. a human's approved
-#     review of the pr, on its current head, grants the release in place of the
-#     stamp: no use is spent, and a global or org block still binds
-#   - watches CI until complete or timeout (15 min)
-#   - surfaces errors with links and retry hints
+#   - apply needs a git.release.uses stamp (global ∧ org ∧ local), one use
+#     per apply, or a human's approval of the pr head (no use spent)
+#   - watches CI until done or timeout (15 min); errors carry retry hints
 #
 # note:
-#   - MUST run in FOREGROUND (never background)
-#   - watches CI interactively, requires TTY for spinner
+#   - MUST run in FOREGROUND, with a TTY for the spinner
 ######################################################################
 set -euo pipefail
 
