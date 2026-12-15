@@ -14,6 +14,7 @@
 # usage:
 #   bash git.release._.guard_release_meter.sh --mode check || exit $?   # read only
 #   bash git.release._.guard_release_meter.sh --mode spend --spent-nonce "$N" || exit $?   # read, then spend
+#   bash git.release._.guard_release_meter.sh --mode spend --spent-nonce "$N" --approved-by kaia-nalu   # approval grants local; no spend
 #
 # .note = no mode raises the stamp. a refund is the apply's own act, made
 #         in-process (git.release.operations.sh) and only while the file
@@ -25,6 +26,8 @@
 #         merge, so a refusal for a behind, dirty, or red pr spends naught
 #
 # guarantee:
+#   - --approved-by grants the local level; the stamp is still read for
+#     damage, and spend writes naught and prints "approval"
 #   - exit 0 = allowed; under spend, one local use spent (none for "infinite"),
 #     and stdout holds only the uses left, for the caller to announce
 #   - exit 2 = blocked at one or more levels; one refusal names each level
@@ -42,12 +45,20 @@ set_meter_scope release
 
 # the mode: check reads only; spend reads, then spends. no default, so a
 # caller that forgets the mode fails closed rather than spends by surprise
+# --approved-by: the login whose approval of the pr head grants the local
+#   level (the caller read it); the stamp is still read for damage, never spent
+# --approval-cause: why the pr has no approval the gate counts, named in the
+#   local refusal so the crew sees the second cure
 GATE_MODE=""
 SPENT_NONCE=""
+APPROVED_BY=""
+APPROVAL_CAUSE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --mode) GATE_MODE="${2:-}"; shift 2 ;;
     --spent-nonce) SPENT_NONCE="${2:-}"; shift 2 ;;
+    --approved-by) APPROVED_BY="${2:-}"; shift 2 ;;
+    --approval-cause) APPROVAL_CAUSE="${2:-}"; shift 2 ;;
     *) shift ;;
   esac
 done
@@ -211,22 +222,32 @@ if is_blocker_set status="$ORG_STATUS"; then
   BLOCKED_COMMANDS+=("$(get_one_org_refusal_command)")
 fi
 
-# local level: this tree's release stamp
+# local level: this tree's release stamp, or a human's approval of the pr
+# head. the stamp is read either way, so damage refuses as a malfunction
+# even where an approval grants the level
 LOCAL_STATUS=0
 get_one_release_local_uses file="$LOCAL_FILE" || LOCAL_STATUS=$?
 if [[ "$LOCAL_STATUS" -eq 1 ]]; then
   refuse_release code=1 headline="release quota file corrupt" \
     body="$(print_local_meter_damaged_fix file="$LOCAL_FILE_SHOWN")"
 fi
-if [[ "$LOCAL_STATUS" -eq 2 ]]; then
+
+# the stamp's hint names the second cure where the caller read a pr's reviews
+LOCAL_HINT_LEAD="a commit grant never ships; a release needs its own stamp, which only a sponsor can grant"
+SPENT_HINT_LEAD="the stamp is spent; ask your sponsor to grant another"
+if [[ -n "$APPROVAL_CAUSE" ]]; then
+  LOCAL_HINT_LEAD="$LOCAL_HINT_LEAD; $APPROVAL_CAUSE; a human's approval grants the release too"
+  SPENT_HINT_LEAD="$SPENT_HINT_LEAD; $APPROVAL_CAUSE; a human's approval grants the release too"
+fi
+if [[ -z "$APPROVED_BY" && "$LOCAL_STATUS" -eq 2 ]]; then
   BLOCKED_REASONS+=("no release grant on this tree")
-  BLOCKED_HINTS+=("$(print_coconut_hint "a commit grant never ships; a release needs its own stamp, which only a sponsor can grant" \
+  BLOCKED_HINTS+=("$(print_coconut_hint "$LOCAL_HINT_LEAD" \
     "git.release.uses set --quant 1")")
   BLOCKED_COMMANDS+=("git.release.uses set --quant 1")
 fi
-if [[ "$LOCAL_STATUS" -eq 0 && "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
+if [[ -z "$APPROVED_BY" && "$LOCAL_STATUS" -eq 0 && "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
   BLOCKED_REASONS+=("no release uses left")
-  BLOCKED_HINTS+=("$(print_coconut_hint "the stamp is spent; ask your sponsor to grant another" \
+  BLOCKED_HINTS+=("$(print_coconut_hint "$SPENT_HINT_LEAD" \
     "git.release.uses set --quant 1")")
   BLOCKED_COMMANDS+=("git.release.uses set --quant 1")
 fi
@@ -252,6 +273,13 @@ fi
 
 # a check spends naught
 if [[ "$GATE_MODE" == "check" ]]; then
+  exit 0
+fi
+
+# an approval grants the level and spends no use (F4): stdout says so, and
+# the stamp is left as the sponsor wrote it
+if [[ -n "$APPROVED_BY" ]]; then
+  echo "approval"
   exit 0
 fi
 

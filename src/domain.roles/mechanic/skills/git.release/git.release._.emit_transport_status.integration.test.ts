@@ -390,7 +390,7 @@ describe('emit_transport_status', () => {
         expect(callSites).toEqual([
           {
             file: 'git.release.operations.sh',
-            line: 'if enable_automerge "$pr_number"; then',
+            line: 'if enable_automerge "$pr_number" "$pin_head"; then',
           },
         ]);
 
