@@ -2321,6 +2321,10 @@ check_org_blocker() {
 ######################################################################
 # helper: find the closest ancestor branch for current HEAD
 # handles stacked branches (branch B created from branch A)
+# a candidate counts only if its tip is an ancestor of HEAD, so a peer with
+# commits of its own cannot change the answer by where it sits or how it moves
+# note: a branch parked on one of our own commits still passes; topology alone
+#       cannot tell it from a stack parent (see skill.invariants/git.commit)
 # returns:
 #   - "NO_COMMITS" if repo has no commits
 #   - "NO_BASE" if no base branch found
@@ -2371,18 +2375,21 @@ get_closest_ancestor_branch() {
 
   # check all local branches to find closer ancestor
   local branches
-  branches=$(git branch --format='%(refname:short)' 2>/dev/null || echo "")
+  # note: for-each-ref lists only real local branches; `git branch` adds a "(HEAD detached at …)" entry
+  branches=$(git for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null || echo "")
   while IFS= read -r branch; do
     [[ -z "$branch" ]] && continue
     [[ "$branch" == "$current_branch" ]] && continue
     [[ "$branch" == "$base_branch_name" ]] && continue
 
-    local mb
-    mb=$(git merge-base HEAD "$branch" 2>/dev/null || echo "")
-    [[ -z "$mb" ]] && continue
+    # admit only a true ancestor: a branch whose tip is in HEAD's history
+    # note: a peer cut from one of our commits would win as "closer" and hide them (#1679)
+    # note: exit 1 = not an ancestor, silent; a git fault (exit 128) also skips the branch, but its stderr shows
+    git merge-base --is-ancestor "$branch" HEAD || continue
 
+    # an ancestor's tip is its merge-base with HEAD, so count from the tip
     local dist
-    dist=$(git rev-list --count "$mb"..HEAD 2>/dev/null || echo "999999")
+    dist=$(git rev-list --count "$branch"..HEAD 2>/dev/null || echo "999999")
 
     # closer ancestor found (must have commits unique to current branch)
     if [[ $dist -gt 0 && $dist -lt $closest_distance ]]; then
