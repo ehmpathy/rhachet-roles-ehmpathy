@@ -46,7 +46,7 @@ domain.objects/ and domain.operations/ are expected consumers of access/. access
 access/daos is a persistence adapter: it bridges db rows ↔ domain objects, so a dao imports the domain object it persists (jobDao imports Job). this is the only upward import allowed anywhere: access/daos → domain.objects, and only domain.objects — never domain.operations or contract. that single pair is the only reason domain.objects → access/daos stays forbidden — it would close the one cycle (domain.objects → daos → domain.objects). access/svcs and access/sdks are pure type contracts with no dependency back on domain.objects, so domain that depends on them is never circular.
 
 .how
-each layer depends only on the layer directly below:
+each layer depends only on the layers its line names — all lower, plus cross-layer utils/ and infra/, save the one upward import (access/daos → domain.objects):
 - contract/ on domain.operations/, domain.objects/ — never access/ (reach access through domain.*)
 - domain.operations/ on domain.objects/, access/, utils/, infra/
 - domain.objects/ on access/svcs, access/sdks, utils/, infra/ — never access/daos (circular)
