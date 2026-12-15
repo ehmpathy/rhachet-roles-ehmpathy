@@ -60,7 +60,7 @@ that single pair is the only reason `domain.objects → access/daos` must stay f
 `access/svcs` and `access/sdks` hold pure type contracts with no dependency back on `domain.objects`, so domain that depends on them is never circular.
 
 .how
-- each layer may depend **only on the layer directly below it**
+- each layer may depend **only on the layers its sub-bullet names** — all lower, plus cross-layer `utils/` and `infra/`, save the one upward import (`access/daos → domain.objects`)
   - `contract/` may depend on `domain.operations/` and `domain.objects/` — never `access/` (reach access only through `domain.*`)
   - `domain.operations/` may depend on `domain.objects/`, `access/`, `utils/`, or `infra/`
   - `domain.objects/` may depend on `access/svcs`, `access/sdks`, `utils/`, or `infra/` — but never `access/daos` (circular)
