@@ -1,8 +1,17 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`check.timestamps.sh given: [case1] a staged snapshot that embeds a raw timestamp when: [t0] the hook runs then: it names the file and line 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included. remove them, zero exceptions
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
    ├─ why: a timestamp is a privacy leak, and churns every diff
-   └─ __snapshots__/reef.test.ts.snap:1:wave report observed at 2026-08-08<time>
+   ├─ file: __snapshots__/reef.test.ts.snap:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps.sh given: [case4] a staged file whose blob git cannot read when: [t0] the hook runs then: it halts as a malfunction that names the file, exit 1 1`] = `
+"💥 MalfunctionError: check.timestamps could not read the staged blob
+   ├─ file: notes/reef.md
+   ├─ why: a failed read or scan halts the commit, never reads as clean
+   └─ fix: repair git (git status names the fault), then commit again
 "
 `;

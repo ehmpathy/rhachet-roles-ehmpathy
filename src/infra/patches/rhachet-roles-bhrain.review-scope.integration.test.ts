@@ -37,6 +37,7 @@ describe('rhachet-roles-bhrain review scope: polluter verdict on a stage bind', 
     .map((leaf) => `${route}/1.vision.experience.${leaf}.md`)
     .concat(`${route}/1.vision.yield.md`);
 
+  // the two-glob bind the stage templates ship: one glob for the yield, one for the demos
   given(
     '[case1] the repaired 1.vision guard bind (two --paths-with globs)',
     () => {
@@ -62,10 +63,8 @@ describe('rhachet-roles-bhrain review scope: polluter verdict on a stage bind', 
     },
   );
 
-  // clamp for patches/rhachet-roles-bhrain@0.42.4.patch (getAllTargetsAskedForByName):
-  // a glob whose matches all lie inside the route is exempt, even when one is the yield
   given(
-    '[case2] the stage bind as the template ships it (one --paths-with glob)',
+    '[case2] a one-glob bind, the shape the stage templates no longer ship',
     () => {
       when('[t0] the scope filter judges the 13 joined targets', () => {
         const verdict = getAllTargetsByPolluterVerdict({
@@ -74,10 +73,13 @@ describe('rhachet-roles-bhrain review scope: polluter verdict on a stage bind', 
           mode: 'drop',
         });
 
-        then('all 13 are kept, the yield beside the 12 demos', () => {
-          expect(verdict.kept).toHaveLength(13);
-          expect(verdict.dropped).toEqual([]);
-        });
+        then(
+          'the strict rule applies: the yield is kept, the 12 demos drop',
+          () => {
+            expect(verdict.kept).toEqual([`${route}/1.vision.yield.md`]);
+            expect(verdict.dropped).toHaveLength(12);
+          },
+        );
       });
     },
   );

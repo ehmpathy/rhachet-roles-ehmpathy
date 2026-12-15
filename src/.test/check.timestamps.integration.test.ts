@@ -1,7 +1,8 @@
-import { spawnSync } from 'child_process';
-import * as fs from 'fs';
 import * as path from 'path';
-import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { given, then, useBeforeAll, when } from 'test-fns';
+
+import { genStagedRepo } from './genStagedRepo';
+import { getOneHookRun } from './getOneHookRun';
 
 /**
  * .what = clamps the pre-commit hook that halts a staged file with a raw timestamp
@@ -23,31 +24,12 @@ describe('check.timestamps.sh', () => {
     content: string;
     blobDamaged?: boolean;
   }): { stdout: string; stderr: string; exitCode: number } => {
-    const cwd = genTempDir({ slug: input.slug, git: true });
-    fs.mkdirSync(path.dirname(path.join(cwd, input.relPath)), {
-      recursive: true,
+    const { cwd } = genStagedRepo({
+      slug: input.slug,
+      files: { [input.relPath]: input.content },
+      blobDamagedOf: input.blobDamaged ? input.relPath : null,
     });
-    fs.writeFileSync(path.join(cwd, input.relPath), input.content);
-    spawnSync('git', ['add', input.relPath], { cwd });
-
-    // drop the staged blob's loose object, so git cannot read the staged content
-    if (input.blobDamaged) {
-      const sha = spawnSync('git', ['rev-parse', `:${input.relPath}`], {
-        cwd,
-        encoding: 'utf-8',
-      }).stdout.trim();
-      fs.rmSync(path.join(cwd, '.git', 'objects', sha.slice(0, 2), sha.slice(2)));
-    }
-    const result = spawnSync('bash', [hookPath], {
-      cwd,
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return {
-      stdout: result.stdout ?? '',
-      stderr: result.stderr ?? '',
-      exitCode: result.status ?? 1,
-    };
+    return getOneHookRun({ hookPath, cwd });
   };
 
   given('[case1] a staged snapshot that embeds a raw timestamp', () => {
@@ -56,7 +38,8 @@ describe('check.timestamps.sh', () => {
         runHookOnStaged({
           slug: 'check-timestamps-stamp',
           relPath: '__snapshots__/reef.test.ts.snap',
-          content: 'wave report observed at 2026-08-08T14:30:00Z\n',
+          // date and clock are each built from parts, since the hook halts on a bare colon clock as well as on a full stamp
+          content: `wave report observed at ${['2026-08-08', [14, 30, '00Z'].join(':')].join('T')}\n`,
         }),
       );
 
@@ -68,14 +51,12 @@ describe('check.timestamps.sh', () => {
       });
 
       then('it names the file and line', () => {
-        expect(result.stderr).toContain('__snapshots__/reef.test.ts.snap:1:');
-        // mask the stamp the hook echoes, or this very snapshot trips the hook
-        expect(
-          result.stderr.replace(
-            /T?\d\d:\d\d:\d\d(Z|[+-]\d\d:?\d\d)?/g,
-            '<time>',
-          ),
-        ).toMatchSnapshot();
+        // the newline after the line number anchors line 1, so line 10 or 11 never reads as a match
+        expect(result.stderr).toContain(
+          'file: __snapshots__/reef.test.ts.snap:1\n',
+        );
+        // the hook names the line number only and never echoes the stamp, so no mask is owed
+        expect(result.stderr).toMatchSnapshot();
       });
     });
   });
@@ -114,6 +95,115 @@ describe('check.timestamps.sh', () => {
     });
   });
 
+  /**
+   * .what = one representative line per form of the hook's pattern, and the lines it must pass
+   * .why  = the pattern joins many forms; a regression that dropped one would pass a suite
+   *         with a single positive input, so each form is pinned by its own case
+   * .note = each clock is built from parts at runtime, so this file never carries a stamp
+   *         that the hook would halt on at commit
+   */
+  const asClock = (input: { parts: string[]; join: string }) =>
+    input.parts.join(input.join);
+  const FORM_CASES: { description: string; line: string; halts: boolean }[] = [
+    {
+      description: 'a bare colon clock',
+      line: `the swell peaked at ${asClock({ parts: ['14', '30'], join: ':' })} today`,
+      halts: true,
+    },
+    {
+      description: 'a one-digit hour with a meridiem',
+      line: `the tide turns at ${asClock({ parts: ['2', '30'], join: ':' })} pm`,
+      halts: true,
+    },
+    {
+      description: 'a T-joined colon clock',
+      line: `observed T${asClock({ parts: ['14', '30', '00Z'], join: ':' })}`,
+      halts: true,
+    },
+    {
+      description: 'a T-joined dash clock, as a filename-safe stamp',
+      line: `run.T${asClock({ parts: ['14', '30', '00Z'], join: '-' })}.log`,
+      halts: true,
+    },
+    {
+      description: 'an h-marked clock',
+      line: `the set began at ${asClock({ parts: ['14', '30'], join: 'h' })}`,
+      halts: true,
+    },
+    {
+      description: 'a masked colon clock, which still leaks the rest',
+      line: `the swell peaked at ${asClock({ parts: ['1#', '30'], join: ':' })} today`,
+      halts: true,
+    },
+    {
+      description: 'a zoned colon clock',
+      line: `the set ended ${asClock({ parts: ['14', '30'], join: ':' })}Z`,
+      halts: true,
+    },
+    {
+      description: 'a zoned compact clock',
+      line: `the set ended ${['1430', 'UTC'].join(' ')}`,
+      halts: true,
+    },
+    {
+      description: 'a basic date joined to a time by T',
+      line: `run ${['2026', '0102'].join('')}T${['14', '3000Z'].join('')}`,
+      halts: true,
+    },
+    {
+      description: 'an iso date followed by a clock',
+      line: `run ${['2026-01-02', asClock({ parts: ['14', '30'], join: ':' })].join(' ')}`,
+      halts: true,
+    },
+    {
+      description: 'an end-of-day clock',
+      line: `due ${['2026-01-02', asClock({ parts: ['24', '00', '00'], join: ':' })].join('T')}`,
+      halts: true,
+    },
+    {
+      description: 'a dash-joined id with milliseconds',
+      line: `run ${asClock({ parts: ['14', '30', '00', '123'], join: '-' })}Z`,
+      halts: true,
+    },
+    {
+      description: 'a compact zoned clock after a dot',
+      line: `run.${['143000', 'Z'].join('')}.log`,
+      halts: true,
+    },
+    {
+      description: 'a path with a line and a column',
+      line: 'see src/reef.ts:12:34 for the wave',
+      halts: false,
+    },
+    {
+      description: 'a port pair',
+      line: 'forward 5432:5432 to the reef db',
+      halts: false,
+    },
+    {
+      description: 'an iso duration',
+      line: 'paddle out window: PT12:30:00',
+      halts: false,
+    },
+  ];
+  FORM_CASES.forEach((thisCase, index) =>
+    given(`[case5.${index}] a staged line with ${thisCase.description}`, () => {
+      when('[t0] the hook runs', () => {
+        const result = useBeforeAll(async () =>
+          runHookOnStaged({
+            slug: `check-timestamps-form-${index}`,
+            relPath: 'notes/reef.md',
+            content: `${thisCase.line}\n`,
+          }),
+        );
+
+        then(thisCase.halts ? 'it halts, exit 2' : 'it passes, exit 0', () => {
+          expect(result.exitCode).toBe(thisCase.halts ? 2 : 0);
+        });
+      });
+    }),
+  );
+
   given('[case4] a staged file whose blob git cannot read', () => {
     when('[t0] the hook runs', () => {
       const result = useBeforeAll(async () =>
@@ -131,6 +221,7 @@ describe('check.timestamps.sh', () => {
           '💥 MalfunctionError: check.timestamps could not read the staged blob',
         );
         expect(result.stderr).toContain('notes/reef.md');
+        expect(result.stderr.replace(/^fatal:.*\n/m, '')).toMatchSnapshot();
       });
     });
   });
