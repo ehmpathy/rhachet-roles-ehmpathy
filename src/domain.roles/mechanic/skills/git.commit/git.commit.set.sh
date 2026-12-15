@@ -26,9 +26,8 @@
 #   - requires quota from git.commit.uses
 #   - push only if allowed and requested
 #   - fails fast if unstaged changes exist (unless --unstaged ignore|include)
-#   - defaults to plan mode (preview only); use --mode apply to execute
-#   - --push to a public repo holds before the commit until --promise
-#     text-to-public-repo-is-anonymized
+#   - plan mode (preview) by default; --mode apply to execute
+#   - a public-repo --push stops pre-commit until --promise text-to-public-repo-is-anonymized
 ######################################################################
 set -euo pipefail
 

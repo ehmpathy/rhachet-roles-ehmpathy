@@ -1,8 +1,7 @@
 import { spawnSync } from 'child_process';
-import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
-
 import * as fs from 'fs';
 import * as path from 'path';
+import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
 
 import { genTestDir } from './.test/invokeHook';
 
@@ -190,64 +189,72 @@ exit 1`,
       return { dir, env, getGhCalls, isBranchOnRemote };
     });
 
-    when('[t0] the driver pushes, is held, checks the commit messages, and reruns with the promise', () => {
-      const result = useThen('it runs', async () => {
-        const run = (args: string[]) =>
-          runViaRhachet({
-            dir: scene.dir,
-            args: [...args, '--auth', 'as-human'],
-            env: scene.env,
-          });
+    when(
+      '[t0] the driver pushes, is held, checks the commit messages, and reruns with the promise',
+      () => {
+        const result = useThen('it runs', async () => {
+          const run = (args: string[]) =>
+            runViaRhachet({
+              dir: scene.dir,
+              args: [...args, '--auth', 'as-human'],
+              env: scene.env,
+            });
 
-        // no promise: held before any push
-        const held = run(['--mode', 'apply']);
-        const afterHeld = {
-          isBranchOnRemote: scene.isBranchOnRemote(),
-          prCalls: scene.getGhCalls().filter((call) => call.startsWith('pr ')),
-        };
+          // no promise: held before any push
+          const held = run(['--mode', 'apply']);
+          const afterHeld = {
+            isBranchOnRemote: scene.isBranchOnRemote(),
+            prCalls: scene
+              .getGhCalls()
+              .filter((call) => call.startsWith('pr ')),
+          };
 
-        // the printed rerun: the same command, with the promise
-        const promised = run(['--mode', 'apply', '--promise', PROMISE]);
-        return {
-          held,
-          afterHeld,
-          promised,
-          isBranchOnRemote: scene.isBranchOnRemote(),
-          prCreates: scene
-            .getGhCalls()
-            .filter((call) => call.startsWith('pr create')),
-        };
-      });
+          // the printed rerun: the same command, with the promise
+          const promised = run(['--mode', 'apply', '--promise', PROMISE]);
+          return {
+            held,
+            afterHeld,
+            promised,
+            isBranchOnRemote: scene.isBranchOnRemote(),
+            prCreates: scene
+              .getGhCalls()
+              .filter((call) => call.startsWith('pr create')),
+          };
+        });
 
-      then('the push is held, exit 2, the nudge on both streams', () => {
-        expect(result.held.code).toBe(2);
-        expect(result.held.stdout).toContain(
-          '🐢 hold up — this text goes to a public repo',
+        then('the push is held, exit 2, the nudge on both streams', () => {
+          expect(result.held.code).toBe(2);
+          expect(result.held.stdout).toContain(
+            '🐢 hold up — this text goes to a public repo',
+          );
+          expect(result.held.stderr).toContain(
+            '🐢 hold up — this text goes to a public repo',
+          );
+          expect(result.held.stdout).toContain(
+            'repo: ehmpathy/surf-demo (public)',
+          );
+          expect(result.held.stdout).toContain(
+            `rhx git.commit.push --mode apply --auth as-human --promise ${PROMISE}`,
+          );
+          expect(asSkillRender(result.held)).toMatchSnapshot();
+        });
+
+        then(
+          'the held push sends naught: no branch on the remote, no pr call',
+          () => {
+            expect(result.afterHeld.isBranchOnRemote).toBe(false);
+            expect(result.afterHeld.prCalls).toEqual([]);
+          },
         );
-        expect(result.held.stderr).toContain(
-          '🐢 hold up — this text goes to a public repo',
-        );
-        expect(result.held.stdout).toContain(
-          'repo: ehmpathy/surf-demo (public)',
-        );
-        expect(result.held.stdout).toContain(
-          `rhx git.commit.push --mode apply --auth as-human --promise ${PROMISE}`,
-        );
-        expect(asSkillRender(result.held)).toMatchSnapshot();
-      });
 
-      then('the held push sends naught: no branch on the remote, no pr call', () => {
-        expect(result.afterHeld.isBranchOnRemote).toBe(false);
-        expect(result.afterHeld.prCalls).toEqual([]);
-      });
-
-      then('the rerun with the promise pushes and opens one pr', () => {
-        expect(result.promised.code).toBe(0);
-        expect(result.promised.stdout).toContain('pr #42 (created)');
-        expect(result.isBranchOnRemote).toBe(true);
-        expect(result.prCreates).toHaveLength(1);
-        expect(asSkillRender(result.promised)).toMatchSnapshot();
-      });
-    });
+        then('the rerun with the promise pushes and opens one pr', () => {
+          expect(result.promised.code).toBe(0);
+          expect(result.promised.stdout).toContain('pr #42 (created)');
+          expect(result.isBranchOnRemote).toBe(true);
+          expect(result.prCreates).toHaveLength(1);
+          expect(asSkillRender(result.promised)).toMatchSnapshot();
+        });
+      },
+    );
   });
 });
