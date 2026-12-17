@@ -23,4 +23,4 @@ the change removes behavior a peer pr chose (#1021, #1526) and a test that pinne
 `.husky/check.timestamps.sh`, `.husky/check.timestamps.lock.sh`, `src/.test/check.timestamps.integration.test.ts`
 
 ## .verdict
-open: flagged for the director
+settled by the director: the practice copy and its lock stand; the reseed of both-streams output and the hint into the practice stands
