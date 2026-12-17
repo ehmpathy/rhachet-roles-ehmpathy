@@ -35,6 +35,12 @@ const config: Config = {
     '!**/.agent/.actors/**', // rhachet host-local state; holds a scratch clone of this repo, whose suites are not ours
     '!**/.agent/.cache/**',
     '!**/.yalc/**',
+
+    // the guardBorder.onWebfetch suites invoke a live brain (OPENROUTER_API_KEY), paid and
+    // nondeterministic; they run once, in the test-evaluation job, not in every acceptance shard.
+    // run by hand:
+    //   LOCALLY=true npx jest -c jest.acceptance.config.ts --runInBand --testMatch '<rootDir>/blackbox/guardBorder.onWebfetch*.acceptance.test.ts'
+    '!**/blackbox/guardBorder.onWebfetch*.acceptance.test.ts',
   ],
   // skip all of `.agent/`: rhachet roles, host-local clones, and the rmsafe trash live there. a test
   // there would run as ours, and a snapshot there would read as obsolete (the haste map scans it)

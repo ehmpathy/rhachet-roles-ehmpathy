@@ -55,13 +55,13 @@ const config: Config = {
     '!**/src/domain.roles/mechanic/skills/git.pull/git.pull.real.integration.test.ts',
 
     // the set.package real-registry block cases post to the live npm advisory api, whose
-    // count and titles drift; they run only by hand, so drift cannot redden ci:
+    // count and titles drift; they run only by hand, so drift cannot redden ci (fulcrum F25):
     //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/set.package/set.package.*.real.integration.test.ts'
     '!**/src/domain.roles/mechanic/skills/set.package/set.package.install.real.integration.test.ts',
     '!**/src/domain.roles/mechanic/skills/set.package/set.package.upgrade.real.integration.test.ts',
 
     // the live-brain suites need an OPENROUTER_API_KEY and call a paid, nondeterministic brain;
-    // they are gated off by default so the keyless tiers run green on any host. run by hand:
+    // they run once, in the test-evaluation job, not in every integration shard. run by hand:
     //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.operations/guardBorder/imagineIsContentAdmissible.integration.test.ts'
     //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/librarian/skills/brief.condense/domain.operations/press/pressViaPipeline.integration.test.ts'
     '!**/src/domain.operations/guardBorder/imagineIsContentAdmissible.integration.test.ts',

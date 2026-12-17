@@ -66,7 +66,7 @@ describe('report-slow-tests.sh', () => {
       );
       then('it exits 0 and says no test ran', () => {
         expect(result.code).toBe(0);
-        expect(result.summary).toContain('no test ran in 1 test files');
+        expect(result.summary).toContain('every one skipped (0 tests ran)');
       });
     });
   });
