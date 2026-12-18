@@ -33,7 +33,7 @@ OUTPUT="tree"
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json]
 
 options:
   --key <k>                    your keyed top-level comment; a no-op if absent
@@ -42,7 +42,13 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply deletes and confirms absent (default: plan)
-  --auth as-ehmpath|as-human   who deletes (default: as-ehmpath); a human's comment is refused
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who deletes (default: as-ehmpath, then as-human); a human's comment is refused
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 EOF
@@ -66,7 +72,7 @@ while [[ $# -gt 0 ]]; do
     --reply-to) REPLY_TO="${2:-}"; shift 2 ;;
     --kind) KIND="${2:-}"; shift 2 ;;
     --in) REPO_IN="${2:-}"; shift 2 ;;
-    --auth) AUTH="${2:-}"; shift 2 ;;
+    --auth) AUTH="${2:-}"; AUTH_SUPPLIED=true; shift 2 ;;
     --mode) MODE="${2:-}"; shift 2 ;;
     --output) OUTPUT="${2:-}"; shift 2 ;;
     help|--help|-h) help; exit 0 ;;
@@ -153,7 +159,7 @@ if [[ -n "$ID" ]]; then
   [[ "$rc" == "0" ]] || exit "$rc"
   is_comment_on_pr "$CURRENT" "$PR" || fail_comment_constraint "$KIND comment $ID is not on $COMMENT_REPO#$PR" "rhx git.pull.comment.get $(as_comment_cmd_target "$PR")   # lists the ids"
   AUTHOR="$(printf '%s' "$CURRENT" | jq -r '.user.login // ""')"
-  is_author_self "$AUTHOR" || fail_comment_constraint "$KIND comment $ID is by $AUTHOR, not by $COMMENT_LOGIN ($AUTH)" "rhx git.pull.comment.del $(as_comment_cmd_target "$PR" none) --id $ID --kind $KIND --auth $(as_auth_other "$AUTH")   # if $AUTHOR is that login: plan, then add --mode apply; else only $AUTHOR can delete it"
+  is_author_self "$AUTHOR" || fail_comment_constraint "$KIND comment $ID is by $AUTHOR, not by $COMMENT_LOGIN ($AUTH)" "rhx git.pull.comment.del $(as_comment_cmd_target "$PR" none) --id $ID --kind $KIND --auth $(as_auth_other auth="$AUTH" author="$AUTHOR")   # if $AUTHOR is that login: plan, then add --mode apply; else only $AUTHOR can delete it"
 fi
 if [[ -n "$KEY" ]]; then
   # a top-level key lists the issue comments; a reply key lists one thread

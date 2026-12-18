@@ -31,12 +31,18 @@ INTO=""
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-human] [--output tree|json|text] [--into <path>]
+usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-human   who reads (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who reads (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json|text      the output shape (default: tree); text = the body alone.
                                via rhx, stdout opens with rhx's header lines: for json parse
                                from the first {; to edit the body, use --into
@@ -61,7 +67,7 @@ while [[ $# -gt 0 ]]; do
     --) shift ;;
     --which) PR="${2:-}"; shift 2 ;;
     --in) REPO_IN="${2:-}"; shift 2 ;;
-    --auth) AUTH="${2:-}"; shift 2 ;;
+    --auth) AUTH="${2:-}"; AUTH_SUPPLIED=true; shift 2 ;;
     --output) OUTPUT="${2:-}"; shift 2 ;;
     --into) INTO="${2:-}"; shift 2 ;;
     help|--help|-h) help; exit 0 ;;

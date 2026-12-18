@@ -38,7 +38,7 @@ OUTPUT="tree"
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-human] [--output tree|json]
+usage: git.pull.comment.set (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json]
 
 options:
   --key <k>                    a top-level comment, upserted by key: absent → post, differs → edit, same → no-op
@@ -48,7 +48,13 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-human   who writes (default: as-ehmpath)
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who writes (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 EOF
@@ -82,7 +88,7 @@ while [[ $# -gt 0 ]]; do
     --kind) KIND="${2:-}"; shift 2 ;;
     --from) FROM="${2:-}"; shift 2 ;;
     --in) REPO_IN="${2:-}"; shift 2 ;;
-    --auth) AUTH="${2:-}"; shift 2 ;;
+    --auth) AUTH="${2:-}"; AUTH_SUPPLIED=true; shift 2 ;;
     --mode) MODE="${2:-}"; shift 2 ;;
     --output) OUTPUT="${2:-}"; shift 2 ;;
     help|--help|-h) help; exit 0 ;;
@@ -230,7 +236,7 @@ fi
 
 # refuse an edit of another author's comment, before github would
 if [[ -n "$FOREIGN_AUTHOR" ]]; then
-  fail_comment_constraint "$KIND comment $ID is by $FOREIGN_AUTHOR, not by $COMMENT_LOGIN ($AUTH)" "rerun with --auth $(as_auth_other "$AUTH")   # if $FOREIGN_AUTHOR is that login; else only $FOREIGN_AUTHOR can edit it"
+  fail_comment_constraint "$KIND comment $ID is by $FOREIGN_AUTHOR, not by $COMMENT_LOGIN ($AUTH)" "rerun with --auth $(as_auth_other auth="$AUTH" author="$FOREIGN_AUTHOR")   # if $FOREIGN_AUTHOR is that login; else only $FOREIGN_AUTHOR can edit it"
 fi
 
 # compose the posted body: every body this verb writes wears the 🐢 prefix

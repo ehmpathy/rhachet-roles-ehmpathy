@@ -369,6 +369,28 @@ describe('sedreplace.sh', () => {
         expect(result.stderr.trim()).toMatchSnapshot();
       });
     });
+
+    when('[t2] --help is asked for', () => {
+      then(
+        'it prints the usage and exits 0, never an unknown-argument refusal',
+        () => {
+          // the unknown-argument refusal names `rhx sedreplace --help` as its fix,
+          // so --help itself must answer
+          const result = runInTempGitRepo({
+            files: { 'file1.ts': 'const MATCH_ME = 1;' },
+            sedArgs: ['--help'],
+          });
+
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            'usage: rhx sedreplace --old <pattern>',
+          );
+          expect(result.stdout).toContain('--old @stdin');
+          expect(result.stdout).not.toContain('unknown argument');
+          expect(result.stdout).toMatchSnapshot();
+        },
+      );
+    });
   });
 
   given('[case7] empty replacement (deletion)', () => {
