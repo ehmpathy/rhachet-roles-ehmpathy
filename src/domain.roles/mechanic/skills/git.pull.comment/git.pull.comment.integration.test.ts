@@ -75,6 +75,8 @@ if (argv[0] === 'auth' && argv[1] === 'token') {
   process.exit(0);
 }
 if (argv[0] !== 'api') { process.stderr.write('stub gh: only api\n'); process.exit(1); }
+// a stale token: github refuses it on every read, the viewer read first
+if (state.refuseToken && process.env.GH_TOKEN === state.refuseToken) { process.stderr.write('gh: Bad credentials (HTTP 401)\n'); process.exit(1); }
 // the ambient spot reads the viewer login via --jq, as plain text
 if (argv[1] === 'graphql' && argv.includes('--jq')) { process.stdout.write(login + '\n'); process.exit(0); }
 // the whoami fails only when asked by name: a logged-out gh fails here first
@@ -3676,6 +3678,7 @@ exit 2
       ambientLogin: string;
       comments: Comment[];
       fail?: string;
+      keyrackTokenRefused?: boolean; // github answers 401 to the keyrack token
     }) => {
       const scene = genScene({
         ...SCENE_BARE,
@@ -3685,6 +3688,9 @@ exit 2
           ambientToken: 'ambient-token',
           ambientLogin: input.ambientLogin,
           ...(input.fail ? { fail: input.fail } : {}),
+          ...(input.keyrackTokenRefused
+            ? { refuseToken: input.keyrackToken }
+            : {}),
         },
       });
       spawnSync('git', ['config', 'user.email', 'seaturtle@ehmpath.com'], {
@@ -3692,6 +3698,70 @@ exit 2
       });
       return scene;
     };
+
+    when(
+      '[t9] no --auth, github refuses the keyrack token, gh logged in as ehm-seaturtle',
+      () => {
+        const scene = genAmbientScene({
+          keyrackToken: 'stale-token',
+          keyrackTokenRefused: true,
+          ambientLogin: LOGIN_SELF,
+          comments: [],
+        });
+        const result = useThen('it runs', async () =>
+          scene.run('get', ['--which', '7', '--kind', 'body'], {
+            env: AMBIENT_ENV,
+          }),
+        );
+        then(
+          'the stale token never stops the walk: the ambient login reads',
+          () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain(
+              `as-ehmpath (via ambient) as ${LOGIN_SELF}`,
+            );
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      },
+    );
+
+    when(
+      '[t10] --auth as-ehmpath-via-keyrack, github refuses the keyrack token',
+      () => {
+        const scene = genAmbientScene({
+          keyrackToken: 'stale-token',
+          keyrackTokenRefused: true,
+          ambientLogin: LOGIN_SELF,
+          comments: [],
+        });
+        const result = useThen('it runs', async () =>
+          scene.run(
+            'get',
+            [
+              '--which',
+              '7',
+              '--kind',
+              'body',
+              '--auth',
+              'as-ehmpath-via-keyrack',
+            ],
+            { env: AMBIENT_ENV },
+          ),
+        );
+        then('it refuses, and names a refill, never an unlock', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            'keyrack: granted, but github refused the token',
+          );
+          expect(result.stdout).toContain(
+            'rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh',
+          );
+          expect(result.stdout).not.toContain('rhx keyrack unlock');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
 
     when('[t0] as-ehmpath, keyrack dry, gh logged in as ehm-seaturtle', () => {
       const scene = genAmbientScene({

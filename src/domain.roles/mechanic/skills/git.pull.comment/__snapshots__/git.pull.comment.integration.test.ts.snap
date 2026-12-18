@@ -2121,6 +2121,34 @@ exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- va
 "
 `;
 
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t9] no --auth, github refuses the keyrack token, gh logged in as ehm-seaturtle then: the stale token never stops the walk: the ambient login reads 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.comment.get
+   ├─ target: ehmpathy/surf-demo#7, pr description
+   ├─ auth: as-ehmpath (via ambient) as ehm-seaturtle
+   ├─ counts: 1 pr description, 0 issue comments, 0 review comments
+   └─ pr description by surfer-kai at 2026-10-24T<time>
+      ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
+      ├─ bytes: 18
+      ├─ sha256: 84c901a133ab63b3cec5368b2d42e0347bc83afe9748e82bf9dfaea5204d33bb
+      └─ text
+         surf lesson booker
+"
+`;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t10] --auth as-ehmpath-via-keyrack, github refuses the keyrack token then: it refuses, and names a refill, never an unlock 1`] = `
+"✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+   └─ keyrack: granted, but github refused the token: gh: Bad credentials (HTTP 401)
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts
+      ├─ rerun with --auth as-ehmpath   # also try the ambient gh login
+      └─ rerun with --auth as-ambient   # act under this box's gh login, on purpose
+"
+`;
+
 exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t10] as-ehmpath-via-keyrack reads an id that is absent then: the copyable fix command carries the via- value 1`] = `
 "✋ ConstraintError: no issue comment 999 on ehmpathy/surf-demo
 

@@ -1276,8 +1276,8 @@ exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a 
    └─ ✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, one of:
-   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
-   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   ├─ 1. a human sets a keyrack token github accepts, so the seaturtle can open the pr:
+   │     $ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh
    │
    ├─ 2. or open the pr with this box's gh login, on purpose:
    │     $ rhx git.commit.push --mode apply --auth as-ambient

@@ -221,6 +221,13 @@ get_ordered_pr_fixes() {
     keyrack_cmd="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
   fi
 
+  # a token github refuses is stale: an unlock cannot help, only a new token can
+  if [[ "${GH_PR_TOKEN_MISS:-}" == *"github refused the token"* ]]; then
+    keyrack_label="a human sets a keyrack token github accepts, so the seaturtle can open the pr"
+    keyrack_cmd="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh"
+    keyrack_then="-"
+  fi
+
   # via-ambient never read keyrack, so its first fix is to read keyrack instead
   if [[ "$AUTH" == "as-ehmpath-via-ambient" ]]; then
     keyrack_label="open the pr with the ehmpath keyrack token instead"

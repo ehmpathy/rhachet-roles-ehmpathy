@@ -457,6 +457,8 @@ get_auth_miss_fixes() {
   [[ "$(get_gh_login_auth_for_box)" == "as-ambient" ]] && fix_human="rerun with --auth as-ambient   # act under this box's gh login, on purpose"
   local fixes_keyrack=("$fix_unlock" "$fix_fill")
   [[ "$status" == "absent" || "${cause,,}" == *"not found"* ]] && fixes_keyrack=("$fix_fill" "$fix_unlock")
+  # a token github refuses is stale: an unlock cannot help, only a new token can
+  [[ "$misses" == *"github refused the token"* ]] && fixes_keyrack=("rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts")
   local fixes_gh_login=("$fix_gh_login")
   [[ "${misses,,}" == *"not an ehmpath email"* ]] && fixes_gh_login=()
   [[ "$auth" == "as-ehmpath-via-keyrack" ]] && { printf '%s\n' "${fixes_keyrack[@]}" "rerun with --auth as-ehmpath   # also try the ambient gh login" "$fix_human"; return 0; }

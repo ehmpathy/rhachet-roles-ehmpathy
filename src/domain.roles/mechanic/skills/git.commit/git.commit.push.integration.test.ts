@@ -4436,6 +4436,11 @@ exec /usr/bin/git "$@"
           expect(result.stdout).toContain(
             'keyrack: granted, but github refused the token: HTTP 401: Bad credentials',
           );
+          // a refused token is stale: the guide names a refill, never an unlock
+          expect(result.stdout).toContain(
+            'rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh',
+          );
+          expect(result.stdout).not.toContain('rhx keyrack unlock');
           expect(result.ghCalls).not.toContain('pr create');
           expect(result.stdout).toMatchSnapshot();
         });
