@@ -576,9 +576,10 @@ exec /usr/bin/git "$@"
               // the guide surfaces through the seam (push.sh → set.sh stderr)
               expect(result.stderr).toContain('found no ehmpath token');
               // the guide names the concrete idempotent retry command (the commit
-              // is already pushed, so a re-run of set would dead-end on empty stage)
+              // is already pushed, so a re-run of set would dead-end on empty stage);
+              // the box's git email is ehmpath, so the gh-login retry is as-ambient
               expect(result.stderr).toContain(
-                'rhx git.commit.push --mode apply --auth as-human',
+                'rhx git.commit.push --mode apply --auth as-ambient',
               );
               // the commit still landed locally, reflected in the tree
               expect(result.stdout).toContain(
@@ -600,10 +601,12 @@ exec /usr/bin/git "$@"
   );
 
   given(
-    '[case31] apply + push --auth as-human surfaces who opened the pr',
+    '[case31] apply + push --auth as-ambient surfaces who opened the pr',
     () => {
       when('[t0] the pr opens under the ambient gh login', () => {
-        then('the success tree states opened: as-human (gh cli login)', () => {
+        then('the success tree says opened: as-ambient (gh cli login)', () => {
+          // contract replaced: this box's git email is ehmpath, where as-human
+          // now refuses ([case64]); as-ambient is the on-purpose gh-login path
           // .mock = fake bins: git push succeeds (real git handles the local commit via
           // exec), gh opens the pr and fails loud if a GH_TOKEN override leaks in
           const fakeBinDir = genTempDir({ slug: 'git-set-fakebin-human' });
@@ -652,7 +655,7 @@ exit 1
               'apply',
               '--push',
               '--auth',
-              'as-human',
+              'as-ambient',
             ],
             env: {
               PATH: `${fakeBinDir}:${process.env.PATH}`,
@@ -663,9 +666,7 @@ exit 1
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain('🐢 cowabunga!');
           // the vision's requirement: the tree states who opened the pr
-          expect(result.stdout).toContain(
-            'opened: as-human (gh cli login, fallback)',
-          );
+          expect(result.stdout).toContain('opened: as-ambient (gh cli login)');
           // lock the composed apply+push success tree so drift in the opened:
           // label is caught in review (twin of push.sh case23's snapshot);
           // pin stderr too (expected empty) so a stray line cannot slip in
@@ -677,10 +678,10 @@ exit 1
   );
 
   given(
-    '[case41] apply + push --auth as-human, gh not logged in, guide surfaces through the seam',
+    '[case41] apply + push --auth as-ambient, gh not logged in, guide surfaces through the seam',
     () => {
       when(
-        '[t0] --mode apply --push --auth as-human but the ambient gh login is absent',
+        '[t0] --mode apply --push --auth as-ambient but the ambient gh login is absent',
         () => {
           then(
             'the commit lands, the two-fix guide surfaces, and a non-zero exit propagates',
@@ -741,7 +742,9 @@ exit 1
                   'apply',
                   '--push',
                   '--auth',
-                  'as-human',
+                  // contract replaced: on this ehmpath-email box as-human refuses
+                  // before any push ([case64]); the gh-login path is as-ambient
+                  'as-ambient',
                 ],
                 env: {
                   PATH: `${fakeBinDir}:${process.env.PATH}`,
@@ -943,7 +946,7 @@ exit 0
         '[t0] set --push --auth as-ehmpath fires the guide (keyrack down)',
         () => {
           then(
-            'the guide names the retry, then that retry opens the pr as-human',
+            'the guide names the retry, then that retry opens the pr as-ambient',
             () => {
               // .mock = fake git — `git push` succeeds so the commit transports;
               // all else execs real git (local commit, log, rev-parse)
@@ -1010,8 +1013,9 @@ exit 1
               // the guide fired and named the concrete idempotent retry command
               expect(first.exitCode).toBe(2);
               expect(first.stderr).toContain('found no ehmpath token');
+              // the box's git email is ehmpath, so the gh-login retry is as-ambient
               expect(first.stderr).toContain(
-                'rhx git.commit.push --mode apply --auth as-human',
+                'rhx git.commit.push --mode apply --auth as-ambient',
               );
               // lock BOTH streams of attempt 1: the composed set tree (commit
               // landed + push: ✋ ConstraintError) on stdout, the guide on stderr — the first
@@ -1024,7 +1028,7 @@ exit 1
               // does not dead-end on the now-empty stage
               const retry = spawnSync(
                 'bash',
-                [pushScriptPath, '--mode', 'apply', '--auth', 'as-human'],
+                [pushScriptPath, '--mode', 'apply', '--auth', 'as-ambient'],
                 {
                   cwd: first.tempDir,
                   encoding: 'utf-8' as BufferEncoding,
@@ -1038,10 +1042,10 @@ exit 1
                 },
               );
 
-              // the retry ships: the pr opens under the human's gh login
+              // the retry ships: the pr opens under this box's gh login
               expect(retry.status).toBe(0);
               expect(retry.stdout).toContain(
-                'opened: as-human (gh cli login, fallback)',
+                'opened: as-ambient (gh cli login)',
               );
               // lock the retry success tree — the composed day-in-the-life
               // second half, whose repo state (commit already pushed) differs
@@ -5474,6 +5478,11 @@ if [[ "$GH_TOKEN" != "ghp_composedfake" ]]; then
   echo "expected the threaded token as GH_TOKEN, got: $GH_TOKEN" >&2
   exit 3
 fi
+# the walk asks github whether it accepts the keyrack token; this one is healthy
+if [[ "$1" == "api" && "$2" == "graphql" ]]; then
+  echo "ehm-seaturtle"
+  exit 0
+fi
 if [[ "$1" == "pr" && "$2" == "list" ]]; then
   echo ""
   exit 0
@@ -5521,7 +5530,7 @@ exit 1
               expect(result.stdout).toContain('🐢 cowabunga!');
               expect(result.stdout).toContain('pr #77 (created)');
               expect(result.stdout).toContain(
-                'opened: as-ehmpath (ehmpath keyrack)',
+                'opened: as-ehmpath (via keyrack)',
               );
               // the decisive lock: EXACTLY ONE keyrack fetch across the whole
               // composed run. set.sh fetched once and threaded the token; push.sh
@@ -5766,10 +5775,8 @@ exec /usr/bin/git "$@"
             expect(result.exitCode).toBe(0);
             expect(result.stdout).toContain('pr #78 (created)');
             // the spot set found is the spot push names: dropped, it would read as keyrack
-            expect(result.stdout).toContain(
-              'opened: as-ehmpath (ambient gh login)',
-            );
-            expect(result.stdout).not.toContain('(ehmpath keyrack)');
+            expect(result.stdout).toContain('opened: as-ehmpath (via ambient)');
+            expect(result.stdout).not.toContain('(via keyrack)');
             expect(result.stdout).toMatchSnapshot();
           },
         );
@@ -5828,7 +5835,7 @@ exec /usr/bin/git "$@"
 
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain(
-            'opened: as-ehmpath-via-ambient (ambient gh login)',
+            'opened: as-ehmpath-via-ambient (via ambient)',
           );
           // an explicit via-ambient never falls back to the keyrack spot
           expect(result.calls).toContain('gh auth token');
@@ -5900,6 +5907,46 @@ exec /usr/bin/git "$@"
             // an explicit via-keyrack never reads the ambient spot
             expect(result.calls).not.toContain('gh auth');
             expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case64] --push --auth as-human on a box whose git email is ehmpath',
+    () => {
+      when('[t0] set --mode apply --push --auth as-human', () => {
+        then(
+          'it refuses before any commit, and names as-ehmpath and as-ambient',
+          () => {
+            const result = runInTempGitRepo({
+              files: { 'fix.txt': 'fixed content' },
+              meterState: { uses: 2, held: true },
+              branch: 'turtle/feature',
+              gitUser: {
+                name: 'seaturtle[bot]',
+                email: 'seaturtle@ehmpath.com',
+              },
+              commitArgs: [
+                '--message',
+                'fix(api): human auth on a robot box',
+                '--mode',
+                'apply',
+                '--push',
+                '--auth',
+                'as-human',
+              ],
+            });
+
+            // as-human means a person's gh login; an ehmpath box has none
+            expect(result.exitCode).toBe(2);
+            expect(result.stdout).toContain(
+              '--auth as-human refused: this box',
+            );
+            expect(result.stdout).toContain('--auth as-ambient');
+            expect(result.stdout).not.toContain('header:');
+            expect(result.stdout).toMatchSnapshot();
           },
         );
       });

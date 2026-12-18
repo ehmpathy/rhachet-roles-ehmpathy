@@ -386,7 +386,9 @@ describe('git.pull', () => {
     when('[t0] the keyrack holds no token', () => {
       const scene = genGitPullScene({ ...PULL_SCENE_BARE, token: null });
       const result = useThen('they run', async () => ({
-        verbs: runFourVerbs(scene, []),
+        // an explicit as-ehmpath never falls back; the default now falls to
+        // as-human on a human box, so it no longer refuses here
+        verbs: runFourVerbs(scene, ['--auth', 'as-ehmpath']),
       }));
       then('each exits 2, names the keyrack fix, and calls no gh', () => {
         Object.values(result.verbs).forEach((run) => {
@@ -400,7 +402,12 @@ describe('git.pull', () => {
     when('[t0b] the keyrack holds no token, under --output json', () => {
       const scene = genGitPullScene({ ...PULL_SCENE_BARE, token: null });
       const result = useThen('they run', async () => ({
-        verbs: runFourVerbs(scene, ['--output', 'json']),
+        verbs: runFourVerbs(scene, [
+          '--output',
+          'json',
+          '--auth',
+          'as-ehmpath',
+        ]),
       }));
       then('each prints one json refusal, exit 2, and calls no gh', () => {
         Object.values(result.verbs).forEach((run) => {

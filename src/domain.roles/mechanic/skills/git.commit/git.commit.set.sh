@@ -391,6 +391,7 @@ while [[ $# -gt 0 ]]; do
       #    curated constraint at exit 2.
       shift
       AUTH=""
+      AUTH_SUPPLIED=true
       if [[ $# -gt 0 && "$1" != --* ]]; then
         AUTH="$1"
         shift
@@ -428,23 +429,23 @@ while [[ $# -gt 0 ]]; do
       fi
       ;;
     --help|-h)
-      echo "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply] [--push] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human]"
+      echo "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply] [--push] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient]"
       echo ""
       echo "options:"
       echo "  --message, -m @stdin   read multiline commit message from stdin (required)"
       echo "                         first line = header, after blank line = body"
       echo "  --mode plan|apply      plan shows preview, apply executes (default: plan)"
       echo "  --push                 push after commit (rides the held commit grant)"
-      echo "  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human"
-      echo "                         who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)"
-      echo "                         as-ehmpath-via-keyrack = keyrack only, never the ambient gh login"
-      echo "                         as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login"
-      echo "                         a pr opens only under an ehmpath robot token, or as-human"
-      echo "                         as-human = the gh cli login (fallback on a token miss)"
+      echo "  --auth <value>         who opens the pr (default: as-ehmpath, then as-human)"
+      echo "                         as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient"
+      echo "                         as-ehmpath-via-keyrack  keyrack only"
+      echo "                         as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)"
+      echo "                         as-human                the gh login, only where the git email is not ehmpath"
+      echo "                         as-ambient              the gh login, any identity"
       echo "                         note: --auth governs pr-open only; the commit is always"
-      echo "                         authored as seaturtle[bot]. under as-human no token is"
-      echo "                         fetched — the commit uses the default seaturtle"
-      echo "                         identity, so the fallback escapes keyrack entirely"
+      echo "                         authored as seaturtle[bot]. under as-human or as-ambient"
+      echo "                         no token is fetched — the commit uses the default"
+      echo "                         seaturtle identity, so the gh login escapes keyrack"
       echo "  --unstaged ignore      proceed despite unstaged changes (commit staged only)"
       echo "  --unstaged include     stage all unstaged changes before commit"
       echo "  --promise is-netnew-behavior"
@@ -556,11 +557,33 @@ fi
   "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--unstaged ignore|include]" \
   ignore include
 validate_enum_arg "$AUTH" "--auth" \
-  "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human]" \
+  "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient]" \
   "${AUTH_VALID_VALUES[@]}"
 validate_enum_arg "$MODE" "--mode" \
   "usage: echo 'header\n\n- body' | git.commit.set -m @stdin [--mode plan|apply]" \
   plan apply
+
+# guard: as-human acts under the gh login only where the box is not ehmpath, so
+# the human label never covers a robot send. set alone sends naught; the gh login
+# acts only on --push, so the bar fires there, before the commit lands
+if [[ "$AUTH" == "as-human" && "$DO_PUSH" == true ]]; then
+  AUTH_HUMAN_REFUSAL=$(get_human_auth_refusal)
+  if [[ -n "$AUTH_HUMAN_REFUSAL" ]]; then
+    emit_both "$(
+      print_turtle_header "bummer dude..."
+      print_tree_start "git.commit.set"
+      print_tree_constraint "$AUTH_HUMAN_REFUSAL"
+      print_coconut_hint "$AUTH_HUMAN_REFUSAL_HINT" \
+        "rhx git.commit.set -m @stdin --mode $MODE --push --auth as-ambient"
+    )"
+    exit 2
+  fi
+fi
+
+# the composed push takes --auth only where the caller typed it, so a default
+# run keeps its fallback to as-human downstream, and an explicit value never does
+PUSH_AUTH_ARGS=()
+[[ "$AUTH_SUPPLIED" == true ]] && PUSH_AUTH_ARGS=(--auth "$AUTH")
 
 # guard: bound level constraint with inference + hard-nudge
 LEVEL_FILE="$REPO_ROOT/.branch/.bind/git.commit.level"
@@ -1122,7 +1145,7 @@ ROBOT_TOKEN_STATUS=""
 ROBOT_TOKEN_SPOT=""
 ROBOT_TOKEN_MISS=""
 ROBOT_TOKEN_FETCHED=false
-if [[ "$AUTH" != "as-human" && "${NODE_ENV:-}" != "test" ]]; then
+if ! is_gh_login_auth "$AUTH" && [[ "${NODE_ENV:-}" != "test" ]]; then
   # capture each spot's miss rather than discard it: a miss soft-fails to the
   # default seaturtle identity (the commit still lands), but the cause must not
   # vanish — surface it on stderr so the human can tell which spot missed, and
@@ -1235,7 +1258,7 @@ if [[ "$MODE" == "plan" ]]; then
     # re-invoke push.sh in tree mode, whose guide already rides BOTH streams, so
     # the cause is never hidden (rule.forbid.failhide).
     PUSH_PLAN_EXIT=0
-    PUSH_PLAN_JSON=$("$SCRIPT_DIR/git.commit.push.sh" --mode plan --output json --auth "$AUTH" --pr-title-fallback "$HEADER" 2>/dev/null) || PUSH_PLAN_EXIT=$?
+    PUSH_PLAN_JSON=$("$SCRIPT_DIR/git.commit.push.sh" --mode plan --output json ${PUSH_AUTH_ARGS[@]+"${PUSH_AUTH_ARGS[@]}"} --pr-title-fallback "$HEADER" 2>/dev/null) || PUSH_PLAN_EXIT=$?
     if [[ -z "$PUSH_PLAN_JSON" ]]; then
       PUSH_PLAN_JSON='{"status":"error","error":"push plan failed"}'
     fi
@@ -1247,7 +1270,7 @@ if [[ "$MODE" == "plan" ]]; then
       # there is no extra guide to surface. we do NOT re-echo push.sh's json-mode
       # stderr here — in plan mode it only duplicates the tree's error line and
       # would glue a raw json blob onto the human tree on stderr.
-      "$SCRIPT_DIR/git.commit.push.sh" --mode plan --auth "$AUTH" --pr-title-fallback "$HEADER" || true
+      "$SCRIPT_DIR/git.commit.push.sh" --mode plan ${PUSH_AUTH_ARGS[@]+"${PUSH_AUTH_ARGS[@]}"} --pr-title-fallback "$HEADER" || true
       exit 2
     fi
   fi
@@ -1356,7 +1379,7 @@ if [[ "$DO_PUSH" == true ]]; then
   # capture the delegated exit code (not masked by a `|| echo`) so a failed
   # push/pr-open can propagate below — push.sh still emits its json error
   # object on stdout even when it exits non-zero (e.g. the keyrack guide)
-  PUSH_RESULT_JSON=$("$SCRIPT_DIR/git.commit.push.sh" --mode apply --output json --auth "$AUTH" 2>"$PUSH_STDERR_FILE") || PUSH_EXIT=$?
+  PUSH_RESULT_JSON=$("$SCRIPT_DIR/git.commit.push.sh" --mode apply --output json ${PUSH_AUTH_ARGS[@]+"${PUSH_AUTH_ARGS[@]}"} 2>"$PUSH_STDERR_FILE") || PUSH_EXIT=$?
   # guard: if push.sh emitted no json at all (hard crash), synthesize one
   if [[ -z "$PUSH_RESULT_JSON" ]]; then
     PUSH_RESULT_JSON='{"status":"error","error":"push failed"}'

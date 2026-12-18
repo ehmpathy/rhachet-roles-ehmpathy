@@ -671,7 +671,7 @@ describe('git.pull.title', () => {
           expect(result.stdout).toContain(
             'title: feat(lessons): book a surf lesson',
           );
-          expect(result.stdout).toContain('as-ehmpath (ambient gh login)');
+          expect(result.stdout).toContain('as-ehmpath (via ambient)');
           expect(getPullCalls().length).toBeGreaterThan(0);
           getPullCalls().forEach((call) =>
             expect(call.ghToken).toBe('ambient-token'),
@@ -748,7 +748,7 @@ describe('git.pull.title', () => {
         then('the keyrack token pays, and the render names that spot', () => {
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain(
-            'as-ehmpath-via-keyrack (ehmpath keyrack)',
+            'as-ehmpath-via-keyrack (via keyrack)',
           );
           expect(result.stdout).toContain(
             'title: feat(lessons): book a surf lesson',

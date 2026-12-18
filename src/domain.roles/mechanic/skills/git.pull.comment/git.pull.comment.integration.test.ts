@@ -1895,7 +1895,7 @@ exit 2
               );
               expect(one.stdout).toContain('\noptions:\n');
               expect(one.stdout).toContain(
-                '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human',
+                '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient',
               );
               expect(one.stdout).toContain('--which <n>');
               expect(one.stdout).toContain('--help, -h');
@@ -2826,9 +2826,11 @@ exit 2
 
   given('[case15] auth: as-ehmpath needs a token; as-human strips them', () => {
     when('[t0] as-ehmpath with no token reachable', () => {
+      // contract replaced: the default now falls to as-human on this human box
+      // ([t0b]); an explicit as-ehmpath never falls back, so it still refuses
       const scene = genScene({ ...SCENE_BARE, token: null });
       const result = useThen('it runs', async () =>
-        scene.run('get', ['--which', '7']),
+        scene.run('get', ['--which', '7', '--auth', 'as-ehmpath']),
       );
       then('it exits 2, names both fixes, calls no gh', () => {
         expect(result.exitCode).toBe(2);
@@ -2841,6 +2843,19 @@ exit 2
         expect(result.stdout).toMatchSnapshot();
       });
     });
+    when('[t0b] no --auth, no token reachable, a human box', () => {
+      const scene = genScene({ ...SCENE_BARE, token: null });
+      const result = useThen('it runs', async () =>
+        scene.run('get', ['--which', '7']),
+      );
+      then('the default walks as-ehmpath, then reads as-human', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain('auth: as-human');
+        // as-human reads under the gh login: no token override on any call
+        scene.getCalls().forEach((call) => expect(call.ghToken).toBeFalsy());
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
     when('[t1] as-ehmpath with the token', () => {
       const scene = genScene(SCENE_BARE);
       const result = useThen('it runs', async () =>
@@ -2849,7 +2864,7 @@ exit 2
       then('gh runs with GH_TOKEN set to the keyrack token', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          `as-ehmpath (ehmpath keyrack) as ${LOGIN_SELF}`,
+          `as-ehmpath (via keyrack) as ${LOGIN_SELF}`,
         );
         const calls = scene.getCalls();
         expect(calls.length).toBeGreaterThan(0);
@@ -3692,7 +3707,7 @@ exit 2
       then('the ambient token pays, and the label names the spot', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          `as-ehmpath (ambient gh login) as ${LOGIN_SELF}`,
+          `as-ehmpath (via ambient) as ${LOGIN_SELF}`,
         );
         const apiCalls = scene
           .getCalls()
@@ -3710,9 +3725,14 @@ exit 2
         comments: [],
       });
       const result = useThen('it runs', async () =>
-        scene.run('get', ['--which', '7', '--kind', 'body'], {
-          env: AMBIENT_ENV,
-        }),
+        // explicit: the default would read the box's email, as-ehmpath never does
+        scene.run(
+          'get',
+          ['--which', '7', '--kind', 'body', '--auth', 'as-ehmpath'],
+          {
+            env: AMBIENT_ENV,
+          },
+        ),
       );
       then('it refuses, names both spots, and reads no pull', () => {
         expect(result.exitCode).toBe(2);
@@ -3764,7 +3784,7 @@ exit 2
         () => {
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain(
-            `as-ehmpath-via-keyrack (ehmpath keyrack) as ${LOGIN_SELF}`,
+            `as-ehmpath-via-keyrack (via keyrack) as ${LOGIN_SELF}`,
           );
           const calls = scene.getCalls();
           expect(calls.some((call) => call.argv[0] === 'auth')).toBe(false);
@@ -3797,7 +3817,7 @@ exit 2
       then('the ambient token pays; keyrack is skipped', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          `as-ehmpath-via-ambient (ambient gh login) as ${LOGIN_SELF}`,
+          `as-ehmpath-via-ambient (via ambient) as ${LOGIN_SELF}`,
         );
         scene
           .getCalls()

@@ -171,25 +171,25 @@ exports[`git.pull given: [case1b] each verb refuses bad input before any gh call
 
 exports[`git.pull given: [case1b] each verb refuses bad input before any gh call when: [t3] a bad --auth then: each exits 2, names the input, on both streams, no gh call 1`] = `
 {
-  "descriptionGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
+  "descriptionGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "descriptionSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
+  "descriptionSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "titleGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
+  "titleGet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
       └─ --auth as-ehmpath (the default)
 ",
-  "titleSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human', got 'as-robot'
+  "titleSet": "✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient', got 'as-robot'
 
 🥥 did you know?
    └─ to fix it
@@ -321,7 +321,7 @@ exports[`git.pull given: [case1b] each verb refuses bad input before any gh call
 
 🐚 git.pull.description.set --mode plan
    ├─ target: ehmpathy/surf-demo#7, description
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -355,7 +355,7 @@ exports[`git.pull given: [case1b] each verb refuses bad input before any gh call
 
 🐚 git.pull.title.set --mode plan
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -472,7 +472,7 @@ exports[`git.pull given: [case2c] github fails a read when: [t1] every GET answe
 🥥 did you know?
    └─ to fix it, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts
-      └─ rerun with --auth as-human   # act under your own gh login instead
+      └─ rerun with --auth as-human   # act under the gh login instead
 ",
   "descriptionSet": "✋ ConstraintError: github refused the credential (as-ehmpath) on GET repos/ehmpathy/surf-demo/pulls?state=open&head=ehmpathy:surf/book-lesson
    └─ detail: gh: Bad credentials (HTTP 401)
@@ -480,7 +480,7 @@ exports[`git.pull given: [case2c] github fails a read when: [t1] every GET answe
 🥥 did you know?
    └─ to fix it, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts
-      └─ rerun with --auth as-human   # act under your own gh login instead
+      └─ rerun with --auth as-human   # act under the gh login instead
 ",
   "titleGet": "✋ ConstraintError: github refused the credential (as-ehmpath) on GET repos/ehmpathy/surf-demo/pulls?state=open&head=ehmpathy:surf/book-lesson
    └─ detail: gh: Bad credentials (HTTP 401)
@@ -488,7 +488,7 @@ exports[`git.pull given: [case2c] github fails a read when: [t1] every GET answe
 🥥 did you know?
    └─ to fix it, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts
-      └─ rerun with --auth as-human   # act under your own gh login instead
+      └─ rerun with --auth as-human   # act under the gh login instead
 ",
   "titleSet": "✋ ConstraintError: github refused the credential (as-ehmpath) on GET repos/ehmpathy/surf-demo/pulls?state=open&head=ehmpathy:surf/book-lesson
    └─ detail: gh: Bad credentials (HTTP 401)
@@ -496,7 +496,7 @@ exports[`git.pull given: [case2c] github fails a read when: [t1] every GET answe
 🥥 did you know?
    └─ to fix it, pick one
       ├─ rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts
-      └─ rerun with --auth as-human   # act under your own gh login instead
+      └─ rerun with --auth as-human   # act under the gh login instead
 ",
 }
 `;
@@ -526,7 +526,7 @@ exports[`git.pull given: [case4] --in names the repo when: [t0] --in names the h
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -542,7 +542,7 @@ exports[`git.pull given: [case4] --in names the repo when: [t0] --in names the h
 
 🐚 git.pull.description.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, description
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -627,7 +627,7 @@ exports[`git.pull given: [case5] the dispatcher routes set, as it routes get whe
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -643,7 +643,7 @@ exports[`git.pull given: [case5] the dispatcher routes set, as it routes get whe
 
 🐚 git.pull.description.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, description
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -700,7 +700,7 @@ exports[`git.pull given: [case6] the less-trod contract paths of each noun when:
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -718,15 +718,18 @@ exports[`git.pull given: [case6] the less-trod contract paths of each noun when:
 `;
 
 exports[`git.pull given: [case6] the less-trod contract paths of each noun when: [t3] each get and each noun shows its --help then: each get help names every flag 1`] = `
-"usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
+"usage: git.pull.title.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who reads (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json|text      the output shape (default: tree). via rhx, stdout opens with
                                rhx's header lines: for text (the title alone) read the last
                                line; for json parse from the first {; to edit it, use --into
@@ -741,15 +744,18 @@ example:
 `;
 
 exports[`git.pull given: [case6] the less-trod contract paths of each noun when: [t3] each get and each noun shows its --help then: each get help names every flag 2`] = `
-"usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json|text] [--into <path>]
+"usage: git.pull.description.get [--which <n>] [--in <owner/name>] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json|text] [--into <path>]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who reads (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json|text      the output shape (default: tree); text = the body alone.
                                via rhx, stdout opens with rhx's header lines: for json parse
                                from the first {; to edit the body, use --into

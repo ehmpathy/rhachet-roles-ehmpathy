@@ -8,7 +8,7 @@ exports[`git.commit.push.sh given: [case1] plan mode on feature branch when: [t0
    ├─ pr
    │  ├─ title: feat: first commit
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (keyrack, then ambient)
+   │  └─ opened: as-ehmpath (via keyrack, then ambient), then as-human
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -70,7 +70,7 @@ exports[`git.commit.push.sh given: [case9] stacked branch pr title when: [t0] br
    ├─ pr
    │  ├─ title: feat: B1 first on branch-b
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (keyrack, then ambient)
+   │  └─ opened: as-ehmpath (via keyrack, then ambient), then as-human
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -112,7 +112,7 @@ exports[`git.commit.push.sh given: [case14] a depleted grant stays held for push
    ├─ pr
    │  ├─ title: feat: prior commit
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (keyrack, then ambient)
+   │  └─ opened: as-ehmpath (via keyrack, then ambient), then as-human
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -126,7 +126,7 @@ exports[`git.commit.push.sh given: [case14b] a depleted grant stays held for pus
 🐚 git.commit.push
    ├─ push: origin/turtle/push-revoke-stage ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -184,7 +184,7 @@ exports[`git.commit.push.sh given: [case14e] a legacy push block grant (F6, F20)
 🐚 git.commit.push
    ├─ push: origin/turtle/push-legacy-grant ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -296,7 +296,7 @@ exports[`git.commit.push.sh given: [case18] CI watch reminder after successful p
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -312,7 +312,7 @@ exports[`git.commit.push.sh given: [case18b] an enrolled clone whose pr watch re
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: ✋ ConstraintError: no repo: --in <owner/name> absent, and the cwd has no github origin; rerun: rhx git.pull.watch set --which 42 --mode apply
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -330,7 +330,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: set → @:mechanic (daemon v1.40.0+abcd1234 pid 4242, spawned)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -348,7 +348,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: ✋ ConstraintError: the watch said naught (exit 2); stderr: git.pull.watch.set.sh: line 9: syntax error near unexpected token; rerun: rhx git.pull.watch set --which 42 --mode apply
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -366,7 +366,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: 💥 MalfunctionError: the clone registry is unreadable; no watch was set; rerun: rhx git.pull.watch set --which 42 --mode apply
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -394,7 +394,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #55 (found)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: set → @:mechanic (daemon v1.40.0+abcd1234 pid 4242, spawned)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -414,7 +414,7 @@ exports[`git.commit.push.sh given: [case19] local main behind origin/main (PR #2
    ├─ pr
    │  ├─ title: feat: D unique to feature
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (keyrack, then ambient)
+   │  └─ opened: as-ehmpath (via keyrack, then ambient), then as-human
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -469,12 +469,12 @@ exports[`git.commit.push.sh given: [case21] global blocker guard when: [t0] glob
 `;
 
 exports[`git.commit.push.sh given: [case22] invalid --auth value when: [t0] --auth as-robot (unsupported) then: exits as constraint with a clear error 1`] = `
-"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human'
+"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient'
 "
 `;
 
 exports[`git.commit.push.sh given: [case22] invalid --auth value when: [t0] --auth as-robot (unsupported) then: exits as constraint with a clear error 2`] = `
-"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human'
+"✋ ConstraintError: --auth must be 'as-ehmpath' or 'as-ehmpath-via-keyrack' or 'as-ehmpath-via-ambient' or 'as-human' or 'as-ambient'
 "
 `;
 
@@ -703,7 +703,7 @@ exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-ope
    ├─ pr
    │  ├─ title: feat: auth default plan
    │  ├─ action: findsert
-   │  └─ opened: as-ehmpath (keyrack, then ambient)
+   │  └─ opened: as-ehmpath (via keyrack, then ambient), then as-human
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
 
@@ -721,16 +721,16 @@ exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-ope
 exports[`git.commit.push.sh given: [case30] --auth plan mode reflects the pr-open source when: [t2] --auth json plan then: json carries the auth mode 2`] = `""`;
 
 exports[`git.commit.push.sh given: [case31] --help short-circuits before any keyrack fetch when: [t0] a fake rhachet records if it is ever called then: --help exits 0 with usage and never touches keyrack 1`] = `
-"usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json] [--pr-title-fallback "..."] [--debug]
+"usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json] [--pr-title-fallback "..."] [--debug]
 
 options:
   --mode plan|apply            plan shows preview, apply executes (default: plan)
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
-                               a pr opens only under an ehmpath robot token, or as-human
-                               as-human = the gh cli login (fallback on a token miss)
+  --auth <value>               who opens the pr (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           tree for standalone, json for composition (default: tree)
   --pr-title-fallback "..."    fallback pr title when no commits on branch yet
   --debug                      show verbose debug output
@@ -780,7 +780,7 @@ exports[`git.commit.push.sh given: [case33] a threaded (prefetched) token is reu
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #42 (created)
-   ├─ opened: as-ehmpath (ehmpath keyrack)
+   ├─ opened: as-ehmpath (via keyrack)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1014,7 +1014,7 @@ exports[`git.commit.push.sh given: [case50] --auth as-ehmpath falls to an ambien
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
-   ├─ opened: as-ehmpath (ambient gh login)
+   ├─ opened: as-ehmpath (via ambient)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1030,7 +1030,7 @@ exports[`git.commit.push.sh given: [case50] --auth as-ehmpath falls to an ambien
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
-   ├─ opened: as-ehmpath (ambient gh login)
+   ├─ opened: as-ehmpath (via ambient)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1046,14 +1046,14 @@ exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person a
 🐚 git.commit.push
    ├─ keyrack: not granted (locked)
    ├─ ambient: gh login bert is not an ehmpath robot login
-   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   └─ ✋ ConstraintError: the default auth (no --auth) found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
    │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
    │
-   └─ 2. or open the pr with the human's github login:
-         $ rhx git.commit.push --mode apply --auth as-human
+   └─ 2. or open the pr with this box's gh login, on purpose:
+         $ rhx git.commit.push --mode apply --auth as-ambient
 "
 `;
 
@@ -1080,17 +1080,33 @@ exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person a
 🐚 git.commit.push
    ├─ keyrack: not granted (locked)
    ├─ ambient: ehmpath email, but gh has no login
-   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   └─ ✋ ConstraintError: the default auth (no --auth) found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, one of:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
    │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
    │
-   ├─ 2. or open the pr with the human's github login:
-   │     $ rhx git.commit.push --mode apply --auth as-human
+   ├─ 2. or open the pr with this box's gh login, on purpose:
+   │     $ rhx git.commit.push --mode apply --auth as-ambient
    │
    └─ 3. or log the ehmpath robot token into gh, so the ambient spot can open the pr:
          $ gh auth login --with-token
+"
+`;
+
+exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person ambient login when: [t3] no --auth, keyrack locked, a human email then: the default walks as-ehmpath, then opens the pr as-human 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
 "
 `;
 
@@ -1100,7 +1116,7 @@ exports[`git.commit.push.sh given: [case52] the explicit via- values read one sp
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
-   ├─ opened: as-ehmpath-via-keyrack (ehmpath keyrack)
+   ├─ opened: as-ehmpath-via-keyrack (via keyrack)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1121,8 +1137,8 @@ exports[`git.commit.push.sh given: [case52] the explicit via- values read one sp
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
    │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
    │
-   ├─ 2. or open the pr with the human's github login:
-   │     $ rhx git.commit.push --mode apply --auth as-human
+   ├─ 2. or open the pr with this box's gh login, on purpose:
+   │     $ rhx git.commit.push --mode apply --auth as-ambient
    │
    └─ 3. or let the ambient gh login open the pr, if it is an ehmpath robot login:
          $ rhx git.commit.push --mode apply --auth as-ehmpath
@@ -1135,7 +1151,7 @@ exports[`git.commit.push.sh given: [case52] the explicit via- values read one sp
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
-   ├─ opened: as-ehmpath-via-ambient (ambient gh login)
+   ├─ opened: as-ehmpath-via-ambient (via ambient)
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1156,21 +1172,21 @@ exports[`git.commit.push.sh given: [case52] the explicit via- values read one sp
    ├─ 1. open the pr with the ehmpath keyrack token instead:
    │     $ rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack
    │
-   └─ 2. or open the pr with the human's github login:
-         $ rhx git.commit.push --mode apply --auth as-human
+   └─ 2. or open the pr with this box's gh login, on purpose:
+         $ rhx git.commit.push --mode apply --auth as-ambient
 "
 `;
 
 exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t4] --auth as-ehmpath-via-ambient misses under --output json then: the json retry names via-keyrack, never a keyrack unlock 1`] = `
 {
-  "error": "--auth as-ehmpath-via-ambient found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack (or --auth as-human)",
+  "error": "--auth as-ehmpath-via-ambient found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack (or --auth as-ambient)",
   "status": "error",
 }
 `;
 
 exports[`git.commit.push.sh given: [case52] the explicit via- values read one spot each when: [t5] --auth as-ehmpath-via-keyrack misses under --output json then: the json miss names keyrack alone and never reads gh 1`] = `
 {
-  "error": "--auth as-ehmpath-via-keyrack found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-human (or unlock keyrack)",
+  "error": "--auth as-ehmpath-via-keyrack found no ehmpath token — retry: rhx git.commit.push --mode apply --auth as-ambient (or unlock keyrack)",
   "status": "error",
 }
 `;
@@ -1181,13 +1197,92 @@ exports[`git.commit.push.sh given: [case53] a test that declares no gh stub neve
 🐚 git.commit.push
    ├─ keyrack: not granted (locked)
    ├─ ambient: refused under NODE_ENV=test: no stub gh declared (set EHMPATH_GH_STUB=1 beside a stub gh on PATH)
-   └─ ✋ ConstraintError: --auth as-ehmpath found no ehmpath token
+   └─ ✋ ConstraintError: the default auth (no --auth) found no ehmpath token
 
 🥥 your commit is pushed; to open its pr, either:
    ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
    │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
    │
-   └─ 2. or open the pr with the human's github login:
-         $ rhx git.commit.push --mode apply --auth as-human
+   └─ 2. or open the pr with this box's gh login, on purpose:
+         $ rhx git.commit.push --mode apply --auth as-ambient
+"
+`;
+
+exports[`git.commit.push.sh given: [case54] --auth as-human and as-ambient on an ehmpath box when: [t0] --auth as-human, ehmpath email then: it refuses, names as-ambient, and calls no gh 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   └─ ✋ ConstraintError: --auth as-human refused: this box's git config user.email = seaturtle@ehmpath.com, an ehmpath email
+
+🥥 did you know?
+   ├─ send as the robot: --auth as-ehmpath; or under the gh login, on purpose: --auth as-ambient
+   └─ rhx git.commit.push --mode apply --auth as-ambient
+"
+`;
+
+exports[`git.commit.push.sh given: [case54] --auth as-human and as-ambient on an ehmpath box when: [t1] --auth as-ambient, ehmpath email then: the pr opens under the gh login, on purpose 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ambient (gh cli login)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a stale robot token) when: [t0] no --auth, an ehmpath email, gh logged in as ehm-seaturtle then: the walk moves on, and the ambient robot login opens the pr 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-ehmpath (via ambient)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a stale robot token) when: [t1] no --auth, a human email then: the default never stops: the pr opens as-human 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #91 (created)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a stale robot token) when: [t2] --auth as-ehmpath-via-keyrack, an ehmpath email then: the pin refuses and names the refusal 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: granted, but github refused the token: HTTP 401: Bad credentials
+   └─ ✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, one of:
+   ├─ 1. unlock the ehmpath keyrack, so the seaturtle can open the pr:
+   │     $ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
+   │
+   ├─ 2. or open the pr with this box's gh login, on purpose:
+   │     $ rhx git.commit.push --mode apply --auth as-ambient
+   │
+   └─ 3. or let the ambient gh login open the pr, if it is an ehmpath robot login:
+         $ rhx git.commit.push --mode apply --auth as-ehmpath
 "
 `;

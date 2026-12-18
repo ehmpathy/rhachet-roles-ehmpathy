@@ -15,7 +15,8 @@
 #     holds the commit grant (even at 0 left); a push never ships — a release
 #     needs git.release.uses
 #   - never pushes to main/master
-#   - opens the pr --auth as-ehmpath (default, keyrack) or as-human (gh login)
+#   - opens the pr as-ehmpath (keyrack, then the ambient robot login), else
+#     as-human (the gh login) where the box is not ehmpath; --auth picks one
 #   - a new pr body ends in one seaturtle line; claude and co-author lines stripped
 #   - an enrolled clone then watches the pr; a failed watch never fails the push
 #   - never decrements uses
@@ -77,6 +78,7 @@ while [[ $# -gt 0 ]]; do
     --auth)
       shift
       AUTH=""
+      AUTH_SUPPLIED=true
       if [[ $# -gt 0 && "$1" != --* ]]; then
         AUTH="$1"
         shift
@@ -94,16 +96,16 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --help|-h)
-      echo "usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json] [--pr-title-fallback \"...\"] [--debug]"
+      echo "usage: git.commit.push [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json] [--pr-title-fallback \"...\"] [--debug]"
       echo ""
       echo "options:"
       echo "  --mode plan|apply            plan shows preview, apply executes (default: plan)"
-      echo "  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human"
-      echo "                               who opens the pr (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)"
-      echo "                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login"
-      echo "                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login"
-      echo "                               a pr opens only under an ehmpath robot token, or as-human"
-      echo "                               as-human = the gh cli login (fallback on a token miss)"
+      echo "  --auth <value>               who opens the pr (default: as-ehmpath, then as-human)"
+      echo "                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient"
+      echo "                               as-ehmpath-via-keyrack  keyrack only"
+      echo "                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)"
+      echo "                               as-human                the gh login, only where the git email is not ehmpath"
+      echo "                               as-ambient              the gh login, any identity"
       echo "  --output tree|json           tree for standalone, json for composition (default: tree)"
       echo "  --pr-title-fallback \"...\"    fallback pr title when no commits on branch yet"
       echo "  --debug                      show verbose debug output"
@@ -139,6 +141,12 @@ validate_enum_arg "$AUTH" "--auth" "" "${AUTH_VALID_VALUES[@]}"
 # human-readable label for the pr-open auth source (shared with git.commit.set
 # so the composed success tree names the same credential — see get_auth_who_label)
 AUTH_WHO=$(get_auth_who_label auth="$AUTH")
+
+# the --auth value that acts under the gh login here: a fix line names it, so it
+# never names as-human on an ehmpath box, where as-human refuses
+GH_LOGIN_AUTH=$(get_gh_login_auth_for_box)
+GH_LOGIN_LABEL="open the pr with the human's github login"
+[[ "$GH_LOGIN_AUTH" == "as-ambient" ]] && GH_LOGIN_LABEL="open the pr with this box's gh login, on purpose"
 
 ######################################################################
 # emit_error: emit an error in the chosen output format
@@ -220,9 +228,9 @@ get_ordered_pr_fixes() {
     keyrack_then="-"
   fi
 
-  # under as-human the caller already opted out of keyrack, so the mode fix leads
-  # (the final newline lets the caller's `read` return 0 under set -e)
-  if [[ "$AUTH" == "as-human" ]]; then
+  # under a gh-login value the caller already opted out of keyrack, so the mode
+  # fix leads (the final newline lets the caller's `read` return 0 under set -e)
+  if is_gh_login_auth "$AUTH"; then
     printf '%s\n' "${fix2_label}${sep}${fix2_cmd}${sep}-${sep}${keyrack_label} instead${sep}${keyrack_cmd}${sep}${keyrack_then}"
     return
   fi
@@ -257,7 +265,7 @@ get_ambient_pr_fix() {
   fi
 
   # an ambient spot read and found with no login is fixed by a login
-  if [[ "$auth" != "as-human" && "$misses" == *"gh has no login"* ]]; then
+  if ! is_gh_login_auth "$auth" && [[ "$misses" == *"gh has no login"* ]]; then
     printf '%s\n' "log the ehmpath robot token into gh, so the ambient spot can open the pr${sep}gh auth login --with-token"
     return
   fi
@@ -286,15 +294,18 @@ get_pr_open_json_error() {
   done
   local retry="rhx git.commit.push --mode apply"
 
+  local subject="--auth $auth"
+  [[ "$AUTH_SUPPLIED" != "true" ]] && subject="the default auth (no --auth)"
+
   if [[ "$auth" == "as-ehmpath-via-ambient" ]]; then
-    printf '%s\n' "--auth $auth found no ehmpath token — retry: $retry --auth as-ehmpath-via-keyrack (or --auth as-human)"
+    printf '%s\n' "$subject found no ehmpath token — retry: $retry --auth as-ehmpath-via-keyrack (or --auth $GH_LOGIN_AUTH)"
     return
   fi
   if [[ "$status" == "absent" ]]; then
-    printf '%s\n' "--auth $auth found no ehmpath token, keyrack token absent — retry: $retry --auth as-human (or a human fills the keyrack token)"
+    printf '%s\n' "$subject found no ehmpath token, keyrack token absent — retry: $retry --auth $GH_LOGIN_AUTH (or a human fills the keyrack token)"
     return
   fi
-  printf '%s\n' "--auth $auth found no ehmpath token — retry: $retry --auth as-human (or unlock keyrack)"
+  printf '%s\n' "$subject found no ehmpath token — retry: $retry --auth $GH_LOGIN_AUTH (or unlock keyrack)"
 }
 
 ######################################################################
@@ -397,6 +408,26 @@ emit_pr_open_guide() {
 ######################################################################
 # GUARDS
 ######################################################################
+
+# guard: as-human acts under the gh login only where the box is not ehmpath, so
+# the human label never covers a robot send. it fires before the push, since
+# the value is wrong on this box whatever the push would find
+AUTH_HUMAN_REFUSAL=""
+[[ "$AUTH" == "as-human" ]] && AUTH_HUMAN_REFUSAL=$(get_human_auth_refusal)
+if [[ -n "$AUTH_HUMAN_REFUSAL" ]]; then
+  if [[ "$OUTPUT" == "json" ]]; then
+    emit_error class=constraint message="$AUTH_HUMAN_REFUSAL"
+    exit 2
+  fi
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    print_tree_start "git.commit.push"
+    print_tree_constraint "$AUTH_HUMAN_REFUSAL"
+    print_coconut_hint "$AUTH_HUMAN_REFUSAL_HINT" \
+      "rhx git.commit.push --mode $MODE --auth as-ambient"
+  )"
+  exit 2
+fi
 
 # guard: global blocker must not be active
 if ! check_global_blocker; then
@@ -619,13 +650,14 @@ fi
 PUSH_STATUS="$PUSH_TARGET ✓"
 
 # pick the pr-open auth
-# - as-human     → no token; gh uses the human's own `gh auth login` session
-# - as-ehmpath*  → walk the token spots the value names (keyrack, then the
-#                  ambient gh login, only where it is an ehmpath robot login),
-#                  so an ehmpath robot opens the pr
+# - as-human, as-ambient → no token; gh uses its own stored login
+# - as-ehmpath*          → walk the token spots the value names (keyrack, then
+#                          the ambient gh login, only where it is an ehmpath
+#                          robot login), so an ehmpath robot opens the pr
+# - no --auth            → as-ehmpath; on a miss of both spots, as-human
 GH_PR_TOKEN=""
 GH_PR_TOKEN_SPOT=""
-if [[ "$AUTH" != "as-human" ]]; then
+if ! is_gh_login_auth "$AUTH"; then
   # reuse a token an upstream git.commit.set already fetched, if it threaded one.
   # a composed --push then performs exactly ONE keyrack fetch and ONE identity
   # resolution shared by the commit author (set.sh) and the pr opener (here), so
@@ -681,9 +713,16 @@ if [[ "$AUTH" != "as-human" ]]; then
     assert_token_identity_in_sync "$GH_PR_TOKEN" skill=git.commit.push || exit 2
   fi
 
+  # no spot paid, under the default → fall to as-human, where the box is not
+  # ehmpath. on an ehmpath box as-human would refuse, so the guide below names
+  # each spot and the fixes, as-ambient among them
+  if [[ -z "$GH_PR_TOKEN" && "$AUTH_SUPPLIED" != "true" && "$GH_LOGIN_AUTH" == "as-human" ]]; then
+    AUTH="as-human"
+  fi
+
   # no spot paid → the commit is already pushed; only the pr-open is
-  # blocked. guide the caller to the as-human fallback instead of a dead end.
-  if [[ -z "$GH_PR_TOKEN" ]]; then
+  # blocked. guide the caller to the gh-login fallback instead of a dead end.
+  if [[ -z "$GH_PR_TOKEN" && "$AUTH" != "as-human" ]]; then
     # the json error stays concise and deterministic — a machine-safe retry hint,
     # not a place to embed a multi-line keyrack trace
     TOKEN_JSON_ERROR=$(get_pr_open_json_error auth="$AUTH" status="$KEYRACK_TOKEN_STATUS")
@@ -694,11 +733,13 @@ if [[ "$AUTH" != "as-human" ]]; then
     # trace, and the json stdout stays a concise machine object.
     TOKEN_CAUSE=""
     [[ -n "$TOKEN_FETCH_ERR" ]] && TOKEN_CAUSE="cause: $TOKEN_FETCH_ERR"
+    TOKEN_MISS_SUBJECT="--auth $AUTH"
+    [[ "$AUTH_SUPPLIED" != "true" ]] && TOKEN_MISS_SUBJECT="the default auth (no --auth)"
     emit_pr_open_guide \
-      error_line="--auth $AUTH found no ehmpath token" \
+      error_line="$TOKEN_MISS_SUBJECT found no ehmpath token" \
       spot_lines="$GH_PR_TOKEN_MISS" \
-      fix2_label="open the pr with the human's github login" \
-      fix2_cmd="rhx git.commit.push --mode apply --auth as-human" \
+      fix2_label="$GH_LOGIN_LABEL" \
+      fix2_cmd="rhx git.commit.push --mode apply --auth $GH_LOGIN_AUTH" \
       json_error="$TOKEN_JSON_ERROR" \
       detail="$TOKEN_CAUSE"
   fi
@@ -735,8 +776,8 @@ if [[ "$AUTH" != "as-human" ]]; then
         echo "   ├─ pr opener: $PR_OPENER_NAME"
         echo "   ├─ why: a pr opened now would show a 3rd contributor on squash"
         print_tree_constraint "pr-open identity out of sync with the commit author"
-        print_coconut_hint "the commit is already pushed; open the pr with the human's github login instead" \
-          "rhx git.commit.push --mode apply --auth as-human"
+        print_coconut_hint "the commit is already pushed; ${GH_LOGIN_LABEL} instead" \
+          "rhx git.commit.push --mode apply --auth $GH_LOGIN_AUTH"
       )"
       exit 2  # caller must fix: identities diverged
     fi

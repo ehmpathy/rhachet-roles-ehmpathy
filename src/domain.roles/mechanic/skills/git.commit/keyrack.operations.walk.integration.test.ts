@@ -112,6 +112,7 @@ if [[ "$1 $2" == "auth token" ]]; then
 fi
 if [[ "$1 $2" == "api graphql" ]]; then
   if [[ "\${STUB_GH_GRAPHQL_FAIL:-}" == "1" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
+  if [[ -n "\${STUB_GH_REFUSE_TOKEN:-}" && "\${GH_TOKEN:-}" == "$STUB_GH_REFUSE_TOKEN" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
   echo "$STUB_GH_LOGIN"
   exit 0
 fi
@@ -360,18 +361,80 @@ PATH="$STUB_REAL_PATH" exec mktemp "$@"
 
   given('[case4] fetch_github_token_by_auth, per --auth value', () => {
     when('[t0] as-ehmpath with keyrack granted', () => {
-      then('keyrack pays and gh is never read', () => {
-        const result = runWalk({
-          call: byAuth('as-ehmpath'),
-          rhachet: RHACHET_GRANTED,
-          email: 'seaturtle@ehmpath.com',
-          gh: ROBOT_GH,
-        });
-        expect(result.token).toBe('ghs_keyrackfake');
-        expect(result.spot).toBe('keyrack');
-        expect(result.ghCalls).toBe('');
-      });
+      then(
+        'keyrack pays after github accepts it; the gh login is never read',
+        () => {
+          // contract replaced: a keyrack token is now checked against github
+          // (one graphql viewer read), so a stale one can fall through ([t9])
+          const result = runWalk({
+            call: byAuth('as-ehmpath'),
+            rhachet: RHACHET_GRANTED,
+            email: 'seaturtle@ehmpath.com',
+            gh: ROBOT_GH,
+          });
+          expect(result.token).toBe('ghs_keyrackfake');
+          expect(result.spot).toBe('keyrack');
+          expect(result.ghCalls).toContain('api graphql');
+          expect(result.ghCalls).not.toContain('auth token');
+        },
+      );
     });
+    when(
+      '[t9] as-ehmpath, github refuses the keyrack token, a robot gh login',
+      () => {
+        then('the keyrack miss names the refusal, and ambient pays', () => {
+          const result = runWalk({
+            call: byAuth('as-ehmpath'),
+            rhachet: RHACHET_GRANTED,
+            email: 'seaturtle@ehmpath.com',
+            gh: { ...ROBOT_GH, STUB_GH_REFUSE_TOKEN: 'ghs_keyrackfake' },
+          });
+          expect(result.exitCode).toBe(0);
+          expect(result.token).toBe('gho_ambientfake');
+          expect(result.spot).toBe('ambient');
+        });
+      },
+    );
+    when(
+      '[t10] as-ehmpath, github refuses the keyrack token, a person email',
+      () => {
+        then(
+          'the walk misses with both lines, so the caller may fall to as-human',
+          () => {
+            const result = runWalk({
+              call: byAuth('as-ehmpath'),
+              rhachet: RHACHET_GRANTED,
+              email: 'bert@example.com',
+              gh: { ...ROBOT_GH, STUB_GH_REFUSE_TOKEN: 'ghs_keyrackfake' },
+            });
+            expect(result.exitCode).toBe(0);
+            expect(result.token).toBe('');
+            expect(result.miss.split('\n')).toEqual([
+              'keyrack: granted, but github refused the token: HTTP 401: Bad credentials',
+              'ambient: git config user.email = bert@example.com, not an ehmpath email',
+            ]);
+          },
+        );
+      },
+    );
+    when(
+      '[t11] as-ehmpath-via-keyrack, github refuses the keyrack token',
+      () => {
+        then('the pin stays a pin: one keyrack line, no ambient read', () => {
+          const result = runWalk({
+            call: byAuth('as-ehmpath-via-keyrack'),
+            rhachet: RHACHET_GRANTED,
+            email: 'seaturtle@ehmpath.com',
+            gh: { ...ROBOT_GH, STUB_GH_REFUSE_TOKEN: 'ghs_keyrackfake' },
+          });
+          expect(result.token).toBe('');
+          expect(result.miss).toBe(
+            'keyrack: granted, but github refused the token: HTTP 401: Bad credentials',
+          );
+          expect(result.ghCalls).not.toContain('auth token');
+        });
+      },
+    );
     when('[t1] as-ehmpath with keyrack locked and a robot gh login', () => {
       then('ambient pays', () => {
         const result = runWalk({

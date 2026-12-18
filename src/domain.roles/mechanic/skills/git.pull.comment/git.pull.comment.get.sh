@@ -8,7 +8,7 @@
 #   rhx git.pull.comment.get --which 69 [--output json]
 #   rhx git.pull.comment.get --which 69 --id <id> --kind issue|review
 #   rhx git.pull.comment.get --which 69 --key status [--reply-to <id>]
-#   rhx git.pull.comment.get --help    # every flag; --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human on all three verbs
+#   rhx git.pull.comment.get --help    # every flag; --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient on all three verbs
 ######################################################################
 set -euo pipefail
 
@@ -30,7 +30,7 @@ UNANSWERED="false"
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
+usage: git.pull.comment.get [--which <n>] [--in <owner/name>] [--unanswered | --id <id> --kind issue|review | --key <k> [--reply-to <id>] | --kind body] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json]
 
 options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
@@ -39,10 +39,13 @@ options:
   --id <id> --kind <kind>      one comment, by id; kind = issue | review, never guessed
   --key <k> [--reply-to <id>]  your keyed comment (in that review thread, with --reply-to)
   --kind body                  the pr description alone
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who reads (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who reads (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 EOF
@@ -64,7 +67,7 @@ while [[ $# -gt 0 ]]; do
     --reply-to) REPLY_TO="${2:-}"; shift 2 ;;
     --kind) KIND="${2:-}"; shift 2 ;;
     --in) REPO_IN="${2:-}"; shift 2 ;;
-    --auth) AUTH="${2:-}"; shift 2 ;;
+    --auth) AUTH="${2:-}"; AUTH_SUPPLIED=true; shift 2 ;;
     --output) OUTPUT="${2:-}"; shift 2 ;;
     help|--help|-h) help; exit 0 ;;
     *) fail_comment_constraint "unknown arg '$1'" "rhx git.pull.comment.get --help" ;;

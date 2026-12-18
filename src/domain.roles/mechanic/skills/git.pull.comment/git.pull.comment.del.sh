@@ -33,7 +33,7 @@ OUTPUT="tree"
 # .why  = --help is the one authoritative flag list; the file header names none
 help() {
   cat <<'EOF'
-usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
+usage: git.pull.comment.del (--key <k> [--reply-to <id>] | --id <id> --kind issue|review) [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json]
 
 options:
   --key <k>                    your keyed top-level comment; a no-op if absent
@@ -42,10 +42,13 @@ options:
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply deletes and confirms absent (default: plan)
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who deletes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box); a human's comment is refused
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who deletes (default: as-ehmpath, then as-human); a human's comment is refused
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 EOF
@@ -69,7 +72,7 @@ while [[ $# -gt 0 ]]; do
     --reply-to) REPLY_TO="${2:-}"; shift 2 ;;
     --kind) KIND="${2:-}"; shift 2 ;;
     --in) REPO_IN="${2:-}"; shift 2 ;;
-    --auth) AUTH="${2:-}"; shift 2 ;;
+    --auth) AUTH="${2:-}"; AUTH_SUPPLIED=true; shift 2 ;;
     --mode) MODE="${2:-}"; shift 2 ;;
     --output) OUTPUT="${2:-}"; shift 2 ;;
     help|--help|-h) help; exit 0 ;;

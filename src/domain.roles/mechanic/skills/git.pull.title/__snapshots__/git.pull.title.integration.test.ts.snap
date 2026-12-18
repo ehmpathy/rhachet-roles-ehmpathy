@@ -10,7 +10,7 @@ exports[`git.pull.title given: [case3] a driver retitles its own pull when: [t0]
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -23,7 +23,7 @@ exports[`git.pull.title given: [case3] a driver retitles its own pull when: [t1]
 
 🐚 git.pull.title.set --mode plan
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -42,7 +42,7 @@ exports[`git.pull.title given: [case3] a driver retitles its own pull when: [t2]
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -58,7 +58,7 @@ exports[`git.pull.title given: [case3] a driver retitles its own pull when: [t3]
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -73,7 +73,7 @@ exports[`git.pull.title given: [case3b] the round trip through a file: get --int
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -92,7 +92,7 @@ exports[`git.pull.title given: [case3b] the round trip through a file: get --int
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -155,7 +155,7 @@ exports[`git.pull.title given: [case6] a peer pull, by number when: [t0] set --w
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -171,7 +171,7 @@ exports[`git.pull.title given: [case6] a peer pull, by number when: [t1] set --w
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: closed
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/8
@@ -241,17 +241,20 @@ exports[`git.pull.title given: [case10] the verbs dispatch as \`git.pull.title <
 `;
 
 exports[`git.pull.title given: [case10] the verbs dispatch as \`git.pull.title <verb>\` when: [t0] get, help, and an unknown verb run via the dispatcher then: help names both verbs; set --help names its flags 1`] = `
-"usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human] [--output tree|json]
+"usage: git.pull.title.set --from <path|@stdin> [--which <n>] [--in <owner/name>] [--mode plan|apply] [--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient] [--output tree|json]
 
 options:
   --from <path|@stdin>         the new title, one line; from a file, or piped in
   --which <n>                  the pull request (default: the open pull of the cwd branch)
   --in <owner/name>            the repo (default: the cwd's github origin); a home org only
   --mode plan|apply            plan shows preview, apply writes and reads back (default: plan)
-  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human
-                               who writes (default: as-ehmpath = keyrack, then an ehmpath robot gh login on an ehmpath box)
-                               as-ehmpath-via-keyrack = keyrack only, never the ambient gh login
-                               as-ehmpath-via-ambient = the ambient gh login only, on an ehmpath email and robot login
+  --auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient
+                               who writes (default: as-ehmpath, then as-human)
+                               as-ehmpath              as-ehmpath-via-keyrack, then as-ehmpath-via-ambient
+                               as-ehmpath-via-keyrack  keyrack only
+                               as-ehmpath-via-ambient  the gh login only (ehmpath email + robot login)
+                               as-human                the gh login, only where the git email is not ehmpath
+                               as-ambient              the gh login, any identity
   --output tree|json           the output shape (default: tree)
   --help, -h                   show this help
 
@@ -308,7 +311,7 @@ exports[`git.pull.title given: [case13] a title passed with blanks at its ends w
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -324,7 +327,7 @@ exports[`git.pull.title given: [case13] a title passed with blanks at its ends w
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -361,7 +364,7 @@ exports[`git.pull.title given: [case18] a title a shell would mangle, via @stdin
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -377,7 +380,7 @@ exports[`git.pull.title given: [case18] a title a shell would mangle, via @stdin
 
 🐚 git.pull.title.set --mode plan
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -396,7 +399,7 @@ exports[`git.pull.title given: [case19] a merged pull, and a write github refuse
 
 🐚 git.pull.title.set --mode plan
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: merged
    │  └─ note: the squash commit is already written; this edits the pull record only
@@ -416,7 +419,7 @@ exports[`git.pull.title given: [case19] a merged pull, and a write github refuse
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#8, title
-   ├─ auth: as-ehmpath (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: merged
    │  └─ note: the squash commit is already written; this edits the pull record only
@@ -464,7 +467,7 @@ exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath (ambient gh login) as ehm-seaturtle
+   ├─ auth: as-ehmpath (via ambient) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -477,7 +480,7 @@ exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a
 
 🐚 git.pull.title.set --mode apply
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ auth: as-ehmpath-via-ambient (via ambient) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -493,7 +496,7 @@ exports[`git.pull.title given: [case22] keyrack is dry, and gh is logged in as a
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath-via-ambient (ambient gh login) as ehm-seaturtle
+   ├─ auth: as-ehmpath-via-ambient (via ambient) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7
@@ -512,7 +515,7 @@ exports[`git.pull.title given: [case23] keyrack grants a token, under an explici
 
 🐚 git.pull.title.get
    ├─ target: ehmpathy/surf-demo#7, title
-   ├─ auth: as-ehmpath-via-keyrack (ehmpath keyrack) as ehm-seaturtle
+   ├─ auth: as-ehmpath-via-keyrack (via keyrack) as ehm-seaturtle
    ├─ author: ehm-seaturtle
    ├─ state: open
    ├─ url: https://github.com/ehmpathy/surf-demo/pull/7

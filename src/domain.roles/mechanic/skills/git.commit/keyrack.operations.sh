@@ -628,10 +628,42 @@ fetch_github_token_ambient() {
 }
 
 ######################################################################
+# get_github_token_refusal
+#
+# .what = ask github whether it accepts a token: one graphql viewer read
+# .why  = a stale keyrack token is a miss in the keyrack spot, never a stop:
+#         the walk must move on to the next spot, as for any other miss
+#
+# .note = under NODE_ENV=test the read runs only where the test declares a stub
+#         gh (EHMPATH_GH_STUB=1), as for the ambient spot; else the token stands
+#
+# usage: refusal=$(get_github_token_refusal "$token")
+# returns: empty stdout when github accepts the token (or the read is skipped);
+#          else one line that names github's refusal
+######################################################################
+get_github_token_refusal() {
+  local token="${1:-}"
+  if [[ "${NODE_ENV:-}" == "test" && "${EHMPATH_GH_STUB:-}" != "1" ]]; then
+    return 0
+  fi
+
+  local err_file read_exit=0 login=""
+  err_file=$(mktemp) || return 0
+  login=$(GH_TOKEN="$token" timeout "$EXTERNAL_CALL_TIMEOUT" gh api graphql \
+    -f query='query { viewer { login } }' --jq '.data.viewer.login' 2>"$err_file") || read_exit=$?
+  if [[ $read_exit -ne 0 || -z "$login" ]]; then
+    printf '%s\n' "github refused the token: $(as_first_stderr_line "$err_file")"
+  fi
+  rm -f "$err_file"
+}
+
+######################################################################
 # fetch_github_token_by_auth
 #
 # .what = walk the token spots an `--auth` value names, in order:
-#         as-ehmpath             keyrack, then ambient
+#         as-ehmpath             keyrack, then ambient; a keyrack token that
+#                                github refuses is a keyrack miss, so ambient
+#                                still reads
 #         as-ehmpath-via-keyrack keyrack only
 #         as-ehmpath-via-ambient ambient only
 #         as-human               no spot (the caller uses the gh login itself)
@@ -676,7 +708,10 @@ fetch_github_token_by_auth() {
     fi
     keyrack_status=$(cat "$own_status")
     [[ -n "$status_file" ]] && printf '%s' "$keyrack_status" >"$status_file"
-    if [[ -n "$token_keyrack" ]]; then
+    # a token github refuses (a stale or revoked one) is a miss in this spot
+    local keyrack_refusal=""
+    [[ -n "$token_keyrack" ]] && keyrack_refusal=$(get_github_token_refusal "$token_keyrack")
+    if [[ -n "$token_keyrack" && -z "$keyrack_refusal" ]]; then
       [[ -n "$spot_file" ]] && printf '%s' "keyrack" >"$spot_file"
       rm -f "$own_status" "$own_miss"
       printf '%s\n' "$token_keyrack"
@@ -685,6 +720,7 @@ fetch_github_token_by_auth() {
     misses="keyrack: not granted${keyrack_status:+ ($keyrack_status)}"
     # a grant whose reply carried no secret is no grant; say so plainly
     [[ "$keyrack_status" == "granted" ]] && misses="keyrack: granted, but no token was read"
+    [[ -n "$keyrack_refusal" ]] && misses="keyrack: granted, but $keyrack_refusal"
   fi
 
   # spot 2: ambient, for as-ehmpath and via-ambient

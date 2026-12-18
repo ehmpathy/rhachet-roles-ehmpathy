@@ -328,7 +328,9 @@ describe('git.pull.description', () => {
       const result = useThen('it runs', async () =>
         scene.run(
           skill('git.pull.description.set'),
-          ['--from', '@stdin', '--mode', 'apply'],
+          // an explicit as-ehmpath never falls back; the default now falls
+          // to as-human on a human box, so it no longer refuses here
+          ['--from', '@stdin', '--mode', 'apply', '--auth', 'as-ehmpath'],
           { stdin: 'a body' },
         ),
       );
@@ -1037,7 +1039,7 @@ describe('git.pull.description', () => {
         );
         then('the ambient token pays for every pull read', () => {
           expect(result.stdout).toContain('surf lesson booker');
-          expect(result.stdout).toContain('as-ehmpath (ambient gh login)');
+          expect(result.stdout).toContain('as-ehmpath (via ambient)');
           expect(result.exitCode).toBe(0);
           expect(getPullCalls().length).toBeGreaterThan(0);
           getPullCalls().forEach((call) =>
@@ -1117,7 +1119,7 @@ describe('git.pull.description', () => {
         then('the keyrack token pays, and the render names that spot', () => {
           expect(result.exitCode).toBe(0);
           expect(result.stdout).toContain(
-            'as-ehmpath-via-keyrack (ehmpath keyrack)',
+            'as-ehmpath-via-keyrack (via keyrack)',
           );
           expect(result.stdout).toMatchSnapshot();
         });

@@ -2515,7 +2515,7 @@ exit 1`,
 
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          'opened: as-ehmpath (keyrack, then ambient)',
+          'opened: as-ehmpath (via keyrack, then ambient), then as-human',
         );
         expect(result.stdout).toMatchSnapshot();
         // pin stderr too (expected empty) so a stray warn cannot slip in unseen
@@ -3464,7 +3464,7 @@ exit 1
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain('usage: git.commit.push');
         expect(result.stdout).toContain(
-          '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human',
+          '--auth as-ehmpath|as-ehmpath-via-keyrack|as-ehmpath-via-ambient|as-human|as-ambient',
         );
         // the decisive assertion: --help never invoked keyrack
         expect(fs.existsSync(sentinel)).toBe(false);
@@ -4163,6 +4163,7 @@ exit 1
     keyrack: 'granted' | 'locked';
     gitEmail: string;
     ghLogin: string | null; // null = gh has no stored login
+    keyrackTokenRefused?: boolean; // github answers 401 to the keyrack token
   }) => {
     const tempDir = setupTempRepo({
       meterState: { uses: 3, held: true },
@@ -4192,6 +4193,7 @@ if [[ "$1" == "auth" && "$2" == "token" ]]; then
   ${input.ghLogin === null ? 'echo "no oauth token found for github.com" >&2; exit 1' : 'echo "gho_ambient_token"; exit 0'}
 fi
 if [[ "$1" == "api" && "$2" == "graphql" ]]; then
+  ${input.keyrackTokenRefused ? 'if [[ "${GH_TOKEN:-}" == "ghp_keyrack_token" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi' : ''}
   echo "${input.ghLogin ?? ''}"
   exit 0
 fi
@@ -4248,9 +4250,7 @@ exec /usr/bin/git "$@"
         );
         then('the pr opens under the ambient token, and names the spot', () => {
           expect(result.exitCode).toBe(0);
-          expect(result.stdout).toContain(
-            'opened: as-ehmpath (ambient gh login)',
-          );
+          expect(result.stdout).toContain('opened: as-ehmpath (via ambient)');
           expect(result.ghCalls).toContain(
             'GH_TOKEN=gho_ambient_token pr create',
           );
@@ -4298,8 +4298,13 @@ exec /usr/bin/git "$@"
           expect(result.stdout).toContain(
             'ambient: gh login bert is not an ehmpath robot login',
           );
+          // the default, on an ehmpath box, never falls to as-human: it names
+          // as-ambient as the on-purpose gh-login path
           expect(result.stdout).toContain(
-            '--auth as-ehmpath found no ehmpath token',
+            'the default auth (no --auth) found no ehmpath token',
+          );
+          expect(result.stdout).toContain(
+            'rhx git.commit.push --mode apply --auth as-ambient',
           );
           expect(result.ghCalls).not.toContain('pr create');
           expect(result.stdout).toMatchSnapshot();
@@ -4307,9 +4312,11 @@ exec /usr/bin/git "$@"
       );
     });
     when('[t1] keyrack locked, a human email', () => {
+      // contract replaced: the default now falls to as-human on a human box
+      // ([t3]); an explicit as-ehmpath keeps the refusal this case proves
       const result = useThen('the push runs', async () =>
         runAmbientPush({
-          authArgs: [],
+          authArgs: ['--auth', 'as-ehmpath'],
           keyrack: 'locked',
           gitEmail: 'bert@surfschool.example',
           ghLogin: 'ehm-seaturtle',
@@ -4341,6 +4348,135 @@ exec /usr/bin/git "$@"
         expect(result.stdout).toMatchSnapshot();
       });
     });
+    when('[t3] no --auth, keyrack locked, a human email', () => {
+      const result = useThen('the push runs', async () =>
+        runAmbientPush({
+          authArgs: [],
+          keyrack: 'locked',
+          gitEmail: 'bert@surfschool.example',
+          ghLogin: 'bert',
+        }),
+      );
+      then('the default walks as-ehmpath, then opens the pr as-human', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain(
+          'opened: as-human (gh cli login, fallback)',
+        );
+        // as-human opens the pr under the gh login, with no token override
+        expect(result.ghCalls).toContain('GH_TOKEN= pr create');
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+  });
+
+  given(
+    '[case55] github refuses the keyrack token (a stale robot token)',
+    () => {
+      when(
+        '[t0] no --auth, an ehmpath email, gh logged in as ehm-seaturtle',
+        () => {
+          const result = useThen('the push runs', async () =>
+            runAmbientPush({
+              authArgs: [],
+              keyrack: 'granted',
+              keyrackTokenRefused: true,
+              gitEmail: 'seaturtle@ehmpath.com',
+              ghLogin: 'ehm-seaturtle',
+            }),
+          );
+          then(
+            'the walk moves on, and the ambient robot login opens the pr',
+            () => {
+              expect(result.exitCode).toBe(0);
+              expect(result.stdout).toContain(
+                'opened: as-ehmpath (via ambient)',
+              );
+              expect(result.ghCalls).toContain(
+                'GH_TOKEN=gho_ambient_token pr create',
+              );
+              expect(result.ghCalls).not.toContain(
+                'GH_TOKEN=ghp_keyrack_token pr',
+              );
+              expect(result.stdout).toMatchSnapshot();
+            },
+          );
+        },
+      );
+      when('[t1] no --auth, a human email', () => {
+        const result = useThen('the push runs', async () =>
+          runAmbientPush({
+            authArgs: [],
+            keyrack: 'granted',
+            keyrackTokenRefused: true,
+            gitEmail: 'bert@surfschool.example',
+            ghLogin: 'bert',
+          }),
+        );
+        then('the default never stops: the pr opens as-human', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain(
+            'opened: as-human (gh cli login, fallback)',
+          );
+          expect(result.ghCalls).toContain('GH_TOKEN= pr create');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+      when('[t2] --auth as-ehmpath-via-keyrack, an ehmpath email', () => {
+        const result = useThen('the push runs', async () =>
+          runAmbientPush({
+            authArgs: ['--auth', 'as-ehmpath-via-keyrack'],
+            keyrack: 'granted',
+            keyrackTokenRefused: true,
+            gitEmail: 'seaturtle@ehmpath.com',
+            ghLogin: 'ehm-seaturtle',
+          }),
+        );
+        then('the pin refuses and names the refusal', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            'keyrack: granted, but github refused the token: HTTP 401: Bad credentials',
+          );
+          expect(result.ghCalls).not.toContain('pr create');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given('[case54] --auth as-human and as-ambient on an ehmpath box', () => {
+    when('[t0] --auth as-human, ehmpath email', () => {
+      const result = useThen('the push runs', async () =>
+        runAmbientPush({
+          authArgs: ['--auth', 'as-human'],
+          keyrack: 'locked',
+          gitEmail: 'seaturtle@ehmpath.com',
+          ghLogin: 'ehm-seaturtle',
+        }),
+      );
+      then('it refuses, names as-ambient, and calls no gh', () => {
+        expect(result.exitCode).toBe(2);
+        expect(result.stdout).toContain('--auth as-human refused: this box');
+        expect(result.stdout).toContain('--auth as-ambient');
+        expect(result.ghCalls).toEqual('');
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
+    when('[t1] --auth as-ambient, ehmpath email', () => {
+      const result = useThen('the push runs', async () =>
+        runAmbientPush({
+          authArgs: ['--auth', 'as-ambient'],
+          keyrack: 'locked',
+          gitEmail: 'seaturtle@ehmpath.com',
+          ghLogin: 'ehm-seaturtle',
+        }),
+      );
+      then('the pr opens under the gh login, on purpose', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain('opened: as-ambient (gh cli login)');
+        expect(result.ghCalls).toContain('GH_TOKEN= pr create');
+        expect(result.stdout).toMatchSnapshot();
+      });
+    });
   });
 
   given('[case52] the explicit via- values read one spot each', () => {
@@ -4356,7 +4492,7 @@ exec /usr/bin/git "$@"
       then('the keyrack token opens the pr; ambient is never read', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          'opened: as-ehmpath-via-keyrack (ehmpath keyrack)',
+          'opened: as-ehmpath-via-keyrack (via keyrack)',
         );
         expect(result.ghCalls).not.toContain('auth token');
         expect(result.ghCalls).toContain(
@@ -4394,7 +4530,7 @@ exec /usr/bin/git "$@"
       then('the ambient token opens the pr; keyrack is never read', () => {
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toContain(
-          'opened: as-ehmpath-via-ambient (ambient gh login)',
+          'opened: as-ehmpath-via-ambient (via ambient)',
         );
         expect(result.ghCalls).toContain(
           'GH_TOKEN=gho_ambient_token pr create',

@@ -454,6 +454,7 @@ get_auth_miss_fixes() {
   local fix_fill="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN   # a human, where the token was never set"
   local fix_gh_login="gh auth login --with-token   # ask your sponsor: a human logs gh in with an ehmpath robot token"
   local fix_human="rerun with --auth as-human   # act under your own gh login instead"
+  [[ "$(get_gh_login_auth_for_box)" == "as-ambient" ]] && fix_human="rerun with --auth as-ambient   # act under this box's gh login, on purpose"
   local fixes_keyrack=("$fix_unlock" "$fix_fill")
   [[ "$status" == "absent" || "${cause,,}" == *"not found"* ]] && fixes_keyrack=("$fix_fill" "$fix_unlock")
   local fixes_gh_login=("$fix_gh_login")
@@ -475,7 +476,16 @@ get_auth_miss_fixes() {
 #         spot it names
 set_comment_auth() {
   COMMENT_AUTH="$1"
-  [[ "$COMMENT_AUTH" == "as-human" ]] && return 0
+
+  # as-human acts under the gh login only where the box is not ehmpath, so the
+  # human label never covers a robot send; as-ambient acts under it on any box
+  if [[ "$COMMENT_AUTH" == "as-human" ]]; then
+    local refusal
+    refusal="$(get_human_auth_refusal)"
+    [[ -z "$refusal" ]] || fail_comment_constraint "$refusal" "$AUTH_HUMAN_REFUSAL_HINT"
+    return 0
+  fi
+  [[ "$COMMENT_AUTH" == "as-ambient" ]] && return 0
 
   # the env's token, when present, under as-ehmpath only
   if [[ "$COMMENT_AUTH" == "as-ehmpath" && -n "${EHMPATHY_SEATURTLE_GITHUB_TOKEN:-}" ]]; then
@@ -505,6 +515,14 @@ set_comment_auth() {
     return 0
   fi
 
+  # the default is coalesce(as-ehmpath, as-human): no spot paid, so fall to
+  # as-human, where the box is not ehmpath; on an ehmpath box as-human would
+  # refuse, so the miss below names each spot and the fixes
+  if [[ "$AUTH_SUPPLIED" != "true" && "$(get_gh_login_auth_for_box)" == "as-human" ]]; then
+    COMMENT_AUTH="as-human"
+    return 0
+  fi
+
   # each spot's miss, then the keyrack cause where keyrack was read
   local details=()
   mapfile -t details <<<"$misses"
@@ -513,7 +531,9 @@ set_comment_auth() {
   # the fixes, by the spots read
   local fixes=()
   mapfile -t fixes < <(get_auth_miss_fixes auth="$COMMENT_AUTH" status="$status" cause="$cause" misses="$misses")
-  emit_comment_refusal ConstraintError "--auth $COMMENT_AUTH found no ehmpath token" \
+  local subject="--auth $COMMENT_AUTH"
+  [[ "$AUTH_SUPPLIED" != "true" ]] && subject="the default auth (no --auth)"
+  emit_comment_refusal ConstraintError "$subject found no ehmpath token" \
     "to fix it, by the spot" details fixes
   exit 2
 }
@@ -524,7 +544,7 @@ set_comment_auth() {
 #         the same split as git.commit.push.sh run_gh
 run_gh_as_auth() {
   [[ -n "$COMMENT_AUTH" ]] || fail_comment_malfunction "gh ran before set_comment_auth" "a verb must set the credential before any gh call"
-  if [[ "$COMMENT_AUTH" == "as-human" ]]; then
+  if is_gh_login_auth "$COMMENT_AUTH"; then
     env -u GH_TOKEN -u GITHUB_TOKEN gh "$@"
     return
   fi
@@ -558,10 +578,12 @@ fail_gh_call() {
   local first="${detail%%$'\n'*}"
   if is_gh_auth_failure "$detail"; then
     # github refused the token's value, so an unlock would hand back the same one
-    local fix="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts"$'\n'"rerun with --auth as-human   # act under your own gh login instead"
+    local gh_login_auth
+    gh_login_auth="$(get_gh_login_auth_for_box)"
+    local fix="rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts"$'\n'"rerun with --auth $gh_login_auth   # act under the gh login instead"
     # an env token wins over the keyrack, so a keyrack refill alone would not change it
-    [[ "$COMMENT_TOKEN_SOURCE" == "env" ]] && fix="unset EHMPATHY_SEATURTLE_GITHUB_TOKEN, then rerun   # the env token wins over the keyrack"$'\n'"rerun with --auth as-human   # act under your own gh login instead"
-    [[ "$COMMENT_AUTH" == "as-human" ]] && fix="gh auth login"
+    [[ "$COMMENT_TOKEN_SOURCE" == "env" ]] && fix="unset EHMPATHY_SEATURTLE_GITHUB_TOKEN, then rerun   # the env token wins over the keyrack"$'\n'"rerun with --auth $gh_login_auth   # act under the gh login instead"
+    is_gh_login_auth "$COMMENT_AUTH" && fix="gh auth login"
     fail_comment_constraint "github refused the credential ($COMMENT_AUTH) on $what" "detail: $first" "$fix"
   fi
   if [[ "$detail" == *"HTTP 403"* && "${detail,,}" != *"rate limit"* ]]; then
@@ -896,12 +918,12 @@ as_auth_other() {
     esac
   done
   [[ -n "$auth" ]] || fail_comment_malfunction "as_auth_other ran without auth=" "a caller must pass auth=<value>"
-  [[ "$auth" == "as-human" ]] && { echo "as-ehmpath"; return 0; }
+  is_gh_login_auth "$auth" && { echo "as-ehmpath"; return 0; }
   [[ -n "$author" ]] && is_ehmpath_robot_login "$author" && author_is_robot=true
   [[ "$author_is_robot" == true && "$spot" == "ambient" ]] && { echo "as-ehmpath-via-keyrack"; return 0; }
   [[ "$author_is_robot" == true ]] && { echo "as-ehmpath-via-ambient"; return 0; }
   [[ -z "$author" && "$spot" == "ambient" ]] && { echo "as-ehmpath-via-keyrack"; return 0; }
-  echo "as-human"
+  get_gh_login_auth_for_box
 }
 
 # .what = refuse when the current login holds a key twice
