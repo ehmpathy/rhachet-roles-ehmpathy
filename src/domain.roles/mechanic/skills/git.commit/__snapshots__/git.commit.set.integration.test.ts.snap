@@ -1649,7 +1649,9 @@ exports[`git.commit.set.sh given: [case56] a stack parent that advances after it
    └─ meter
       ├─ left: 4
       └─ push: held
-=======
+"
+`;
+
 exports[`git.commit.set.sh given: [case60] a --push into a public repo waits on the anonymized promise when: [t0] apply --push with no promise into a public repo then: it exits 2 with the nudge, whose rerun pipes the message again 1`] = `
 "🐢 hold up — this text goes to a public repo
    ├─ repo: ehmpathy/surf-demo (public)

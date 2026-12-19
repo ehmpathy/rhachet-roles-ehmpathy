@@ -4095,6 +4095,9 @@ exit 1`,
                   '--message',
                   'cont(gym): show kinds\n\n- list kinds',
                   '--push',
+                  // the fake gh cannot read visibility, so the public-repo gate is passed via the promise
+                  '--promise',
+                  'text-to-public-repo-is-anonymized',
                 ],
                 {
                   cwd: repo.tempDir,
