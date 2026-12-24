@@ -1,6 +1,6 @@
 /**
- * .what = whether a hook command invokes a ported `.sh` directly, rather than
- *         through the `rhachet roles boot` runner
+ * .what = whether a hook command invokes a ported `.sh` directly via `bash`, rather
+ *         than through a rhachet runner
  * .why = three separate assertions need this one tell — a path-existence check, a
  *        path-shape check, and an event-key control.
  *

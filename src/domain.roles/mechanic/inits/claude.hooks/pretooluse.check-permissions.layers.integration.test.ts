@@ -810,6 +810,33 @@ describe('pretooluse.check-permissions.sh layers', () => {
       },
     );
 
+    when(
+      '[t1b] only the actor dir grove entry marks the split, and it dangles; no settings.of.repo.json anywhere',
+      () => {
+        then(
+          'the absent-actor note still fires: the grove entry alone marks the split',
+          () => {
+            // clamp: the layout once keyed on settings.of.repo.json alone, so a split actor dir
+            //        that lost that file read as the old layout and the alarm stayed silent
+            const result = runCheck({
+              files: {
+                'actor/brain/.claude/settings.json': asAllowSettings('ls:*'),
+                'actor/brain/.claude/settings.of.grove.json': {
+                  linkTo: 'home/.claude/absent.settings.json',
+                },
+              },
+              command: 'wavetool',
+              configDir: 'actor/brain/.claude',
+            });
+            expect(result.exitCode).toBe(2);
+            expect(result.stderr).toContain(
+              `💥 MalfunctionError: ${path.join(result.tempDir, 'actor/brain/.claude')}/settings.of.repo.json is absent`,
+            );
+          },
+        );
+      },
+    );
+
     when('[t2] no actor.json beside the actor dir', () => {
       then('the fix names the enroll command in its generic form', () => {
         const result = runCheck({

@@ -167,8 +167,8 @@ describe('getMechanicRole', () => {
         // 🔴 the regression to catch. a re-stamp from a template, or a copy of a
         //    hook row from another role, restores the wrapper silently — the
         //    hook still works, and each tool call pays the boot again.
-        // .note = the tell, and its `rhachet roles boot` carve-out, live WITH
-        //         the predicate — see `asWrappedCommands`. restated inline, the
+        // .note = the tell lives WITH the predicate — see `asWrappedCommands`.
+        //         restated inline, the
         //         two-token tell would sit in two files and no test could
         //         observe them drift apart.
         const wrapped = asWrappedCommands({

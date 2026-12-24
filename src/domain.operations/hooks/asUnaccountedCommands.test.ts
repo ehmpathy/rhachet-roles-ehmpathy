@@ -4,14 +4,14 @@ import { asUnaccountedCommands } from './asUnaccountedCommands';
 
 /**
  * .what = unit coverage for the KIND test over registered hook commands
- * .why = every command this role registers takes one of exactly two shapes, so a
- *        command that is neither is a shape nobody declared. the caller asserts
- *        this set is empty — and an empty result is also what a BROKEN predicate
- *        returns, so the cases that prove it discriminates are owed here rather than
- *        inferred from a green caller.
+ * .why = every command this role registers takes exactly one shape, so a command of
+ *        any other shape is one nobody declared. the caller asserts this set is
+ *        empty — and an empty result is also what a BROKEN predicate returns, so the
+ *        cases that prove it discriminates are owed here rather than inferred from a
+ *        green caller.
  *
- * ⚠️ this is a KIND test — "which of the two is it?" — never a SHAPE test. whether a
- *    bash-invoked path holds its `.sh`-under-the-ported-tree shape is
+ * ⚠️ this is a KIND test — "is it the registered kind?" — never a SHAPE test. whether
+ *    a bash-invoked path holds its `.sh`-under-the-ported-tree shape is
  *    `asMalformedHookPaths`, a separate claim. ⇒ do not fuse the two.
  */
 describe('asUnaccountedCommands', () => {
@@ -20,15 +20,15 @@ describe('asUnaccountedCommands', () => {
   const BOOT =
     './node_modules/.bin/rhachet roles boot --repo ehmpathy --role mechanic';
 
-  given('[case1] both declared kinds', () => {
-    when('[t0] the pair is walked', () => {
-      then('neither is unaccounted', () => {
-        expect(asUnaccountedCommands({ commands: [PORTED, BOOT] })).toEqual([]);
+  given('[case1] the registered kind', () => {
+    when('[t0] a ported hook is walked', () => {
+      then('it is not unaccounted', () => {
+        expect(asUnaccountedCommands({ commands: [PORTED] })).toEqual([]);
       });
     });
   });
 
-  given('[case2] a command of neither kind', () => {
+  given('[case2] a command of another kind', () => {
     when('[t0] the old wrapper command is walked', () => {
       then('it is unaccounted', () => {
         // the shape lever B retired. if a re-stamp restores it, this is one of
@@ -49,18 +49,12 @@ describe('asUnaccountedCommands', () => {
       });
     });
 
-    when('[t2] a boot command with a different bin path is walked', () => {
+    when('[t2] a self-boot command is walked', () => {
       then('it is unaccounted', () => {
-        // ⚠️ the carve-out is a LITERAL, prefix-anchored on
-        //    `./node_modules/.bin/rhachet roles boot `. a bare `rhachet roles
-        //    boot` does NOT satisfy it. that is deliberate — the carve-out is
-        //    as narrow as the registry it describes — and it is pinned so a
-        //    later widen is a decision rather than a drift.
-        expect(
-          asUnaccountedCommands({
-            commands: ['rhachet roles boot --repo ehmpathy --role mechanic'],
-          }),
-        ).toEqual(['rhachet roles boot --repo ehmpathy --role mechanic']);
+        // rhachet ≥ 1.49 renders role briefs into boot.md and its repo introspect
+        // refuses a role that also boots itself, so a re-stamp that restores the
+        // old onBoot boot hook must surface here, not pass as a declared kind
+        expect(asUnaccountedCommands({ commands: [BOOT] })).toEqual([BOOT]);
       });
     });
   });
@@ -86,7 +80,7 @@ describe('asUnaccountedCommands', () => {
           asUnaccountedCommands({
             commands: [PORTED, 'node ./reef.hook.js', BOOT],
           }),
-        ).toEqual(['node ./reef.hook.js']);
+        ).toEqual(['node ./reef.hook.js', BOOT]);
       });
     });
   });

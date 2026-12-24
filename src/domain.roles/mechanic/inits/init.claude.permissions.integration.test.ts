@@ -268,6 +268,61 @@ describe('init.claude.permissions.sh', () => {
         expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
       });
     });
+
+    when(
+      '[t1] its deny carries a Bash rule with a mid-pattern `*` and a `:*` suffix',
+      () => {
+        // .note = claude code reads `--org * allow:*` as a literal prefix, so it never
+        //         matched; the manifest ships the glob form `--org * allow*` instead
+        const result = useThen('init runs over the older settings', () =>
+          runInit({
+            permissionsJsonc: `{
+  "permissions": {
+    "allow": ["Bash(pwd)"],
+    "deny": ["Bash(rhx git.commit.uses --org * allow*)"],
+    "ask": []
+  }
+}`,
+            settingsJson: JSON.stringify(
+              {
+                permissions: {
+                  allow: [],
+                  deny: [
+                    'Bash(rhx git.commit.uses --org * allow:*)',
+                    'Bash(rhx git.commit.uses set:*)',
+                    'Bash(rhx surfboard.wax --spot * apply:*)',
+                  ],
+                  ask: [],
+                },
+              },
+              null,
+              2,
+            ),
+          }),
+        );
+
+        then(
+          'the retired rule leaves; a plain `:*` rule and the glob form stay',
+          () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).not.toContain('--org * allow:*');
+            expect(result.stdout).toContain('Bash(rhx git.commit.uses set:*)');
+            expect(result.stdout).toContain(
+              'Bash(rhx git.commit.uses --org * allow*)',
+            );
+          },
+        );
+
+        then(
+          "a human's own `* … :*` rule stays, since the auto-approve decider still honors it",
+          () => {
+            expect(result.stdout).toContain(
+              'Bash(rhx surfboard.wax --spot * apply:*)',
+            );
+          },
+        );
+      },
+    );
   });
 
   given('[case6] the REAL manifest guards the sponsor mutations', () => {
@@ -381,11 +436,11 @@ describe('init.claude.permissions.sh', () => {
       then('it denies the flag-before-verb grants and the org del', () => {
         for (const rule of [
           'Bash(rhx git.release.uses --global allow:*)',
-          'Bash(rhx git.release.uses --org * allow:*)',
+          'Bash(rhx git.release.uses --org * allow*)',
           'Bash(npx rhachet run --skill git.release.uses --global allow:*)',
-          'Bash(npx rhachet run --skill git.release.uses --org * allow:*)',
-          'Bash(rhx git.release.uses --org * del:*)',
-          'Bash(npx rhachet run --skill git.release.uses --org * del:*)',
+          'Bash(npx rhachet run --skill git.release.uses --org * allow*)',
+          'Bash(rhx git.release.uses --org * del*)',
+          'Bash(npx rhachet run --skill git.release.uses --org * del*)',
         ])
           expect(manifest).toContain(rule);
       });
@@ -508,10 +563,10 @@ describe('init.claude.permissions.sh', () => {
           '"Bash(rhx git.branch.uses -- allow:*)"',
           '"Bash(rhx git.branch.uses --global allow:*)"',
           '"Bash(npx rhachet run --skill git.branch.uses --global allow:*)"',
-          '"Bash(rhx git.branch.uses --org * allow:*)"',
-          '"Bash(npx rhachet run --skill git.branch.uses --org * allow:*)"',
-          '"Bash(rhx git.branch.uses --org * del:*)"',
-          '"Bash(npx rhachet run --skill git.branch.uses --org * del:*)"',
+          '"Bash(rhx git.branch.uses --org * allow*)"',
+          '"Bash(npx rhachet run --skill git.branch.uses --org * allow*)"',
+          '"Bash(rhx git.branch.uses --org * del*)"',
+          '"Bash(npx rhachet run --skill git.branch.uses --org * del*)"',
         ]) {
           expect(sectionDeny).toContain(rule);
           expect(sectionAllow).not.toContain(rule);
@@ -530,4 +585,53 @@ describe('init.claude.permissions.sh', () => {
       });
     });
   });
+
+  given(
+    '[case9] the REAL manifest has no Bash rule with a `*` before a `:*` suffix',
+    () => {
+      /**
+       * .what = no quoted `Bash(...)` rule sets a `*` mid-pattern and then ends in `:*`
+       *
+       * 🔴 .why = claude code reads such a rule as a literal prefix, the `*` unexpanded,
+       *        and warns at each session boot that it "will likely never match". in a
+       *        DENY list that is a hole: `--org * allow:*` never caught
+       *        `git.commit.uses --org <x> allow`, so the self-grant fell through to the
+       *        broad rhx allow with no prompt. the glob form is `--org * allow*`.
+       */
+      const manifest = fs.readFileSync(
+        path.join(__dirname, 'init.claude.permissions.jsonc'),
+        'utf-8',
+      );
+
+      when('[t0] the rules are read', () => {
+        const rulesBash = manifest.match(/"Bash\([^"]*\)"/g) ?? [];
+
+        then('no rule mixes a mid-pattern `*` with the `:*` suffix', () => {
+          expect(rulesBash.length).toBeGreaterThan(0);
+          const rulesNeverMatch = rulesBash.filter((rule) =>
+            /\*.*:\*\)"$/.test(rule),
+          );
+          expect(rulesNeverMatch).toEqual([]);
+        });
+
+        then('the org-scoped self-grants stay denied in the glob form', () => {
+          const sectionDeny = manifest.slice(
+            manifest.indexOf('"deny": ['),
+            manifest.indexOf('"ask": ['),
+          );
+          for (const rule of [
+            '"Bash(rhx git.commit.uses --org * allow*)"',
+            '"Bash(npx rhachet run --skill git.commit.uses --org * allow*)"',
+            '"Bash(rhx git.commit.uses --org * del*)"',
+            '"Bash(npx rhachet run --skill git.commit.uses --org * del*)"',
+            '"Bash(rhx git.release.uses --org * allow*)"',
+            '"Bash(npx rhachet run --skill git.release.uses --org * allow*)"',
+            '"Bash(rhx git.release.uses --org * del*)"',
+            '"Bash(npx rhachet run --skill git.release.uses --org * del*)"',
+          ])
+            expect(sectionDeny).toContain(rule);
+        });
+      });
+    },
+  );
 });
