@@ -144,6 +144,13 @@ describe('git.repo.test.sh bound', () => {
       .forEach((dir) =>
         fs.readdirSync(dir).forEach((tool) => {
           if (tool === 'timeout' || tool === 'gtimeout') return;
+
+          // a tool is a file; a dir on a PATH dir (pnpm's `.tools`) is no tool, and a link to it
+          // under the real HOME is what the write fence refuses
+          const file = fs.statSync(path.join(dir, tool), {
+            throwIfNoEntry: false,
+          });
+          if (!file?.isFile()) return;
           const target = path.join(bin, tool);
           if (fs.existsSync(target)) return;
           fs.symlinkSync(path.join(dir, tool), target);

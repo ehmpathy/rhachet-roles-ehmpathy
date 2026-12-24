@@ -2,6 +2,7 @@ import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
 import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/.test/useKeyrack';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+import { withHomeOfHost } from './src/.test/withHomeOfHost';
 
 /**
  * .what = jest globalSetup for the acceptance suite — runs once, in the main process, before
@@ -38,14 +39,20 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
   // name the target access, or stop with the fix
   const access = getOneKeyrackEnvForAcceptance({ env: process.env });
 
-  // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
-  // to the shared prep peer fleet, so 'prep' is
-  // the one cluster either access reaches; only prod is self-contained and never woken.
-  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+  // the wake and the keyrack source read the host's own credentials, so they run under the host HOME;
+  // the config pinned HOME for the workers (see useHomeOfTestRun)
+  await withHomeOfHost({
+    work: async () => {
+      // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
+      // to the shared prep peer fleet, so 'prep' is
+      // the one cluster either access reaches; only prod is self-contained and never woken.
+      await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
 
-  // source the credentials for the run's access once for the run; `strict` fails fast if keyrack
-  // is locked or a key is absent
-  useKeyrack({ env: access, mode: 'strict' });
+      // source the credentials for the run's access once for the run; `strict` fails fast if keyrack
+      // is locked or a key is absent
+      useKeyrack({ env: access, mode: 'strict' });
+    },
+  });
 
   await autopruneSetup(globalConfig);
 };

@@ -2,6 +2,7 @@ import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
 import { useKeyrack } from './src/.test/useKeyrack';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+import { withHomeOfHost } from './src/.test/withHomeOfHost';
 
 /**
  * .what = jest globalSetup for the integration suite — runs once, in the main process, before
@@ -34,11 +35,17 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
   // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
   // to the shared prep peer fleet, so 'prep' is
   // the one cluster either access reaches; only prod is self-contained and never woken.
-  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+  // the wake and the keyrack source read the host's own credentials, so they run under the host HOME;
+  // the config pinned HOME for the workers (see useHomeOfTestRun)
+  await withHomeOfHost({
+    work: async () => {
+      await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
 
-  // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
-  // service under declared aws auth, so the instance role cannot stand in
-  useKeyrack({ env: 'test' });
+      // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
+      // service under declared aws auth, so the instance role cannot stand in
+      useKeyrack({ env: 'test' });
+    },
+  });
 
   await autopruneSetup(globalConfig);
 };

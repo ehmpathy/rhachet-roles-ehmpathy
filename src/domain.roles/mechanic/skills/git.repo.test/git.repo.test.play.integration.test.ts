@@ -241,7 +241,7 @@ exit 1
   const sanitizeOutput = (output: string): string => {
     return (
       maskSpinnerTicks(output)
-        // sanitize timestamps: 2026-04-08T14-23-01Z -> TIMESTAMP
+        // sanitize the log stamp of a run -> TIMESTAMP
         .replace(/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z/g, 'TIMESTAMP')
         // sanitize temp paths
         .replace(/\/tmp\/[^/\s]+/g, '/tmp/TEMP')
@@ -2410,7 +2410,13 @@ Time:        0.1 s`,
           return runGitRepoTest({
             tempDir,
             gitRepoTestArgs: ['--what', 'integration'],
-            // no env override - uses real PATH with real rhx/keyrack
+            // real PATH with real rhx/keyrack. keyrack reads the host's manifest from HOME alone, so
+            // this one spawn gets the host HOME the run saved (the config pinned HOME for every
+            // other test); the case exists to run the real keyrack on a dev box
+            env: {
+              ...process.env,
+              HOME: process.env.TEST_HOME_OF_HOST ?? process.env.HOME,
+            },
           });
         });
 
