@@ -181,6 +181,8 @@ always:
       - skills/git.package.patch/output.sh
       - skills/git.package.patch/git.package.patch.integration.test.ts
       - skills/git.package.patch/__snapshots__/git.package.patch.integration.test.ts.snap
+      # the public-repo text promise: a sourced library; each writer's --help names the flag
+      - skills/git/git.promise.operations.sh
 
 subject.code.prod:
   briefs:
