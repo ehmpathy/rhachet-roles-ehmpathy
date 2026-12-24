@@ -9,4 +9,5 @@
 | F5 | the hand fixes ship as tracked files; the mechanic init does not own them | clean | best-guessed, awaits council; ownership queued as task #f590571f (`dispatch/v2026_12_24.this.own-permissionrequest-seam-entry.md`) | 85% |
 | F6 | the settings-link probe stays a repo skill, with its fake-claude test | clean | best-guessed, awaits council | 90% |
 | F7 | `asWrappedCommands` and `asUnaccountedCommands` both stay | clean | best-guessed, awaits council | 88% |
-| F8 | on rebase, take main's copy wherever #1028 already fixed a part; port only what main lacks | clean | best-guessed; runs at the 20:00 commit gate | 85% |
+| F8 | on rebase, take main's copy wherever #1028 already fixed a part; port only what main lacks | clean | best-guessed; applied at the rebase onto main, awaits council | 85% |
+| F9 | the lookup's allow-only verdict is deferred to a dream, not fixed here | clean | best-guessed, awaits council | 80% |

@@ -301,6 +301,6 @@ exports[`probe.claude.settings-link given: [case16] a fixture step that fails wh
 
 🥥 did you know?
    ├─ read what the run left behind
-   └─ tree -L 2 /tmp/test-fns/rhachet-roles-ehmpathy.beav.fix-check-permissions-reads-settings-repo/.temp/2026-12-24T21-51-23.894Z.probe-settings-link.0a7e4237/.temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ tree -L 2 <repo>/.temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
 "
 `;
