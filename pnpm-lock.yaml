@@ -12,7 +12,7 @@ patchedDependencies:
     hash: a33874c281f7000ff0e32dde95e754eb9681360e6b8e22d838718d9202cf828f
     path: patches/bottleneck@2.19.5.patch
   rhachet-roles-bhrain@0.42.4:
-    hash: 4323ac828e65c976eec49662d2ad41d9a07cf8cbf46355347480dd3164b99ab8
+    hash: 552a6fb7694e5fe2ff5e4ed0a53169ee95be5ad826331b7f0347f08ace9e0775
     path: patches/rhachet-roles-bhrain@0.42.4.patch
 
 importers:
