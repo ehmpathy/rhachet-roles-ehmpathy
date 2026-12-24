@@ -30,7 +30,7 @@
 #     spends one use per apply; a commit grant never ships
 #   - watches CI until complete or timeout (15 min)
 #   - surfaces errors with links and retry hints
-#   - apply refuses (exit 2) while a pr comment waits; no flag skips it
+#   - apply refuses while a pr comment waits
 #
 # note:
 #   - MUST run in FOREGROUND (never background), with a TTY for the spinner
