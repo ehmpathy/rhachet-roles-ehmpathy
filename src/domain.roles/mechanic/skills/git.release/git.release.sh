@@ -55,6 +55,7 @@ source "$SKILL_DIR/git.release._.emit_transport_status.sh"
 source "$SKILL_DIR/git.release._.emit_transport_watch.sh"
 source "$SKILL_DIR/git.release._.emit_one_transport_status_exitcode.sh"
 source "$SKILL_DIR/git.release._.and_then_await.sh"
+source "$SKILL_DIR/git.release._.run_release_gates.sh"
 
 ######################################################################
 # argument parse
@@ -116,8 +117,8 @@ while [[ $# -gt 0 ]]; do
       echo "  --into main   merge feature branch to main only (stops before prod)"
       echo "  --watch       watch CI without automerge"
       echo "  --apply       enable automerge and watch (alias for --mode apply)"
-      echo "  --mode plan   show status only (default)"
-      echo "  --mode apply  enable automerge and watch"
+      echo "  --mode plan   show status + preview each release gate verdict (default)"
+      echo "  --mode apply  run release gates, then enable automerge and watch"
       echo "  --retry       rerun failed workflows before watch"
       echo "  --dirty block fail fast if unstaged changes (default)"
       echo "  --dirty allow allow release even with unstaged changes"
@@ -596,11 +597,32 @@ if [[ "$MODE" == "apply" ]]; then
   bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode check || exit $?
 fi
 
+# the release gates: every role linked into the tree may stop a release. they
+# run on apply after the stamp check and before any pr preflight or arm, so a
+# refusal spends no release use. --watch and --retry with no apply run none
+RELEASE_GATES_FOOTER_VERDICT=""
+
+# a bare plan is a plan with neither --watch nor --retry
+IS_BARE_PLAN="false"
+[[ "$MODE" == "plan" && "$WATCH" != "true" && "$RETRY" != "true" ]] && IS_BARE_PLAN="true"
+
+if [[ "$MODE" == "apply" ]]; then
+  run_release_gates into="$GOAL_INTO" from="$RELEASE_BRANCH" mode=apply
+  if [[ "$RELEASE_GATE_WORST" -ne 0 ]]; then
+    emit_release_gates_refusal into="$GOAL_INTO" from="$RELEASE_BRANCH"
+    exit "$RELEASE_GATE_WORST"
+  fi
+  RELEASE_GATES_FOOTER_VERDICT=$(as_release_gates_footer_verdict mode=apply)
+elif [[ "$IS_BARE_PLAN" == "true" ]]; then
+  run_release_gates into="$GOAL_INTO" from="$RELEASE_BRANCH" mode=plan
+  RELEASE_GATES_FOOTER_VERDICT=$(as_release_gates_footer_verdict mode=plan)
+fi
+
 # a bare plan previews the same check, read only: it never refuses, it names
 # what apply would meet, so a stampless crew learns before its first apply
 RELEASE_PLAN_PREVIEW_STATUS=0
 RELEASE_PLAN_PREVIEW_REASON=""
-if [[ "$MODE" == "plan" && "$WATCH" != "true" && "$RETRY" != "true" ]]; then
+if [[ "$IS_BARE_PLAN" == "true" ]]; then
   RELEASE_PLAN_PREVIEW_REASON=$(bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode preview 2>/dev/null) \
     || RELEASE_PLAN_PREVIEW_STATUS=$?
 fi
@@ -646,6 +668,9 @@ print_release_plan_preview() {
 }
 
 print_release_footers() {
+  if [[ -n "$RELEASE_GATES_FOOTER_VERDICT" ]]; then
+    print_release_gates_footer verdict="$RELEASE_GATES_FOOTER_VERDICT"
+  fi
   print_release_spend_footer
   print_release_plan_preview
 }

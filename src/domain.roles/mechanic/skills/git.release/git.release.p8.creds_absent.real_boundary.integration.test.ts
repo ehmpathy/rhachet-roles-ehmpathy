@@ -45,6 +45,7 @@ const BUILT_PAIRS: { name: string; src: string; dist: string }[] = [
   'git.release.sh',
   'git.release.operations.sh',
   'git.release._.guard_release_meter.sh',
+  'git.release._.run_release_gates.sh',
 ].map((name) => ({
   name,
   src: path.join(__dirname, name),
