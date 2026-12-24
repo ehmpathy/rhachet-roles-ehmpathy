@@ -719,3 +719,20 @@ exports[`git.release.p9.comment_gate given: [case20] the watch is stopped by a s
          └─ or, to make sure it is off: gh pr merge 42 --disable-auto
 "
 `;
+
+exports[`git.release.p9.comment_gate given: [case21] gh prints an advisory to stderr on every read when: [t0] apply, one comment waits then: reads every response, and refuses on the comment, exit 2 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(reef): add tide sensor
+   ├─ 👌 all checks passed
+   ├─ 💬 1 comment(s) unanswered
+   ├─ 🌴 automerge unfound — held until each comment has an answer
+   └─ ✋ ConstraintError: release blocked until each comment has an answer
+      ├─ find them: rhx git.pull.comment get --which 42 --unanswered
+      ├─ answer each
+      │  └─ a review thread: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
+      └─ then: re-run this same release command
+"
+`;
