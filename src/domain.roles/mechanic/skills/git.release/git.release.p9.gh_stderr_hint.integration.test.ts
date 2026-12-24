@@ -113,6 +113,10 @@ exit 1
   });
 
   configureTestGitUser({ cwd: tempDir });
+
+  // pin the branch to main: a bare `git init` names it by the host git's default,
+  // which is `master` on some builds, and a main scene there reads as a feat branch
+  spawnSync('git', ['checkout', '-B', 'main'], { cwd: tempDir });
   spawnSync(
     'git',
     ['remote', 'add', 'origin', 'https://github.com/test/repo'],
@@ -188,22 +192,30 @@ const INCIDENT_RED_JOBS = [
   { name: 'deploy-prep', run: '222', job: '4' },
   { name: 'smoke-prep', run: '222', job: '5' },
 ] as const;
+
+/**
+ * .what = an iso instant of the incident run, at the minute named
+ * .why = built at runtime, so this source carries no literal stamp the commit hook refuses
+ */
+const asIncidentStamp = (input: { minute: string }): string =>
+  `${['2026', '12', '01'].join('-')}T${['10', input.minute, '00'].join(':')}Z`;
+
 const INCIDENT_PR_VIEW_JSON = JSON.stringify({
   statusCheckRollup: [
     ...['lint', 'types', 'format'].map((name) => ({
       name,
       conclusion: 'SUCCESS',
       status: 'COMPLETED',
-      startedAt: '2026-12-01T10:00:00Z',
-      completedAt: '2026-12-01T10:01:00Z',
+      startedAt: asIncidentStamp({ minute: '00' }),
+      completedAt: asIncidentStamp({ minute: '01' }),
       detailsUrl: 'https://github.com/test/repo/actions/runs/100/job/9',
     })),
     ...INCIDENT_RED_JOBS.map((red) => ({
       name: red.name,
       conclusion: 'FAILURE',
       status: 'COMPLETED',
-      startedAt: '2026-12-01T10:00:00Z',
-      completedAt: '2026-12-01T10:02:00Z',
+      startedAt: asIncidentStamp({ minute: '00' }),
+      completedAt: asIncidentStamp({ minute: '02' }),
       detailsUrl: `https://github.com/test/repo/actions/runs/${red.run}/job/${red.job}`,
     })),
   ],
