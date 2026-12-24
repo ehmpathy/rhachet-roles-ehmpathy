@@ -11,8 +11,11 @@ import { given, then, useThen, when } from 'test-fns';
  *         alone, whatever gh prints to stderr, and it passes the read guards
  * .note = read-only, on a merged pr and a released tag of this public repo; the
  *         token is the ehmpath test key (keyrack env test)
- * .note = runs on every integration run, ci included: the token is an env.test key
- *         that ci exports via keyrack; an absent token fails loud, never skips
+ * .note = ci never runs this suite: its secrets carry no ehmpath github token
+ *         (jest.integration.config.ts excludes it, as it does the other real-api
+ *         suites). run it by hand after a keyrack unlock; an absent token fails
+ *         loud, never skips:
+ *         npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/git.release/git.release.real.integration.test.ts'
  */
 const SKILL_DIR = __dirname;
 const REPO = 'ehmpathy/rhachet-roles-ehmpathy';
