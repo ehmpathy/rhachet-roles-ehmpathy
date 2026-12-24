@@ -12,7 +12,7 @@
 - `git.release._.get_one_transport_status.stderr-hint` — the verdict matrix, a hint before and after the value, pr and tag
 - `git.release.p9.gh_stderr_hint` — the cli walks: red in both hint orders, green, unread status, a mid-watch fault, rate-limit retry, one rerun per run, refused reruns, a commit-status-only red, and `--apply` over red (main's code read it `👌 all checks passed` and armed automerge)
 - `git.commit.push` cases 42–48 — a hint beside the pr find and the pr create, tree and json
-- `git.release.real` — the real-gh split. its 11 tests stay red here: they need `EHMPATHY_SEATURTLE_GITHUB_TOKEN` under env test, and only the commander fills that key
+- `git.release.real` — the real-gh split; it runs against the real gh api in ci
 
 ## .beyond the wish — for the commander to rule on
 
@@ -30,4 +30,16 @@
 
 ---
 
-> pushback: the `.husky/*`, `package.json`, `pnpm-*`, and `patches/*` edits in the worktree are not this pr's (F3), and stay out of it.
+## .the rhachet upgrade rides in its own commit
+
+- `chore(practs)` carries the upgrade this tree had, per the commander's order: rhachet 1.55.1, bhrain 0.45.0, bhuild 0.26.0, bhrowser 0.3.0, ghlitch 0.4.0, the upgraded `.husky` hooks and `.claude` settings
+- 🟡 **4 tests stay red on purpose, until the commander grants the re-patch.** the upgrade drops the bhrain@0.42.4 patch, and bhrain 0.45.0 lacks both its fixes (a one-glob stage bind drops 12 of 13 review files; the promised emit renders the next guide). the `rhachet-roles-bhrain.patch` and `.review-scope` suites pin them. a clone may not patch bhrain without the grant: `rhx git.package.patch.uses allow --package rhachet-roles-bhrain`
+- a third commit keeps the behaviors the upgrade touched
+  - `prepare:rhachet` seats the PermissionRequest decider again; a fresh `rhachet init` dropped it
+  - `pnpm-workspace.yaml` sets `allowUnusedPatches` + `ignorePatchFailures`, so a stale patch never fails an install
+  - bhrowser 0.3.0 carries the dropped bhrowser patch's fix upstream
+  - bottleneck: pnpm applies both hunks. `git.package.patch get` reads it `underapplied` because the `Group.js` hunk ends with no context lines after it; that misread predates this pr (#1388)
+
+---
+
+> pushback: F3 kept the upgrade out of this pr; the commander's order puts it in, and that order rules.
