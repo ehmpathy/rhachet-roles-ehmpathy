@@ -160,7 +160,6 @@ print_rows_tree() {
           + (if $c.in_reply_to then "  reply-to=\($c.in_reply_to)" else "" end)
           + (if $c.thread then "  thread=\($c.thread)" else "" end)
           + (if $c.key then "  key=\($c.key)" else "" end)
-          + (if $c.waits_on == "reviewer" then "  waits-on=reviewer (answered \($c.answer_id), no reply since)" else "" end)
           + "\n" + $pad + "├─ url: \($c.url // "?")"
           + "\n" + $pad + "├─ bytes: \($c.bytes)"
           + "\n" + $pad + "├─ sha256: \($c.sha256)"

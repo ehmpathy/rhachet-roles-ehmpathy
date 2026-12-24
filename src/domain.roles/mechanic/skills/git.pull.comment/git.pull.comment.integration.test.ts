@@ -3828,17 +3828,17 @@ exit 2
           expect(result.exitCode).toBe(0);
           const rows = JSON.parse(result.stdout);
           expect(rows.map((r: { id: number }) => r.id)).toEqual([
-            901, 903, 906, 909, 910,
+            903, 906, 909, 910,
           ]);
         },
       );
       then(
-        'an open thread whose latest comment is an answer waits on its reviewer',
+        'an open thread whose latest comment is an answer waits on no one',
         () => {
           const rows = JSON.parse(result.stdout);
-          const unread = rows.find((r: { id: number }) => r.id === 901);
-          expect(unread.waits_on).toBe('reviewer');
-          expect(unread.answer_key).toBe(null);
+          expect(
+            rows.find((r: { id: number }) => r.id === 901),
+          ).toBeUndefined();
         },
       );
       then('a re-asked thread is marked asked_again', () => {
@@ -3849,7 +3849,6 @@ exit 2
       then('each row carries the key that answers it: answer-<its id>', () => {
         const rows = JSON.parse(result.stdout);
         expect(rows.map((r: { answer_key: string }) => r.answer_key)).toEqual([
-          null,
           'answer-903',
           'answer-906',
           'answer-909',
@@ -4010,28 +4009,21 @@ exit 2
           then('each set applies', () => {
             expect(result.sets.map((s) => s.exitCode)).toEqual([0, 0]);
           });
+          then('after: no row waits, the open thread included', () => {
+            expect(result.after.exitCode).toBe(0);
+            expect(JSON.parse(result.after.stdout)).toEqual([]);
+          });
           then(
-            'after: the issue comment clears; the review thread waits on its reviewer, unread',
-            () => {
-              expect(result.after.exitCode).toBe(0);
-              const rows = JSON.parse(result.after.stdout);
-              expect(
-                rows.map((r: { id: number; waits_on: string }) => [
-                  r.id,
-                  r.waits_on,
-                ]),
-              ).toEqual([[961, 'reviewer']]);
-            },
-          );
-          then(
-            'after, the tree counts what it read and names the row that waits on its reviewer',
+            'after, the tree counts what it read and says each has an answer, never "no comments"',
             () => {
               expect(result.afterTree.exitCode).toBe(0);
               expect(result.afterTree.stdout).toContain(
                 'counts: 1 pr description, 2 issue comments, 2 review comments',
               );
-              expect(result.afterTree.stdout).toContain('unanswered: 1');
-              expect(result.afterTree.stdout).toContain('waits-on=reviewer');
+              expect(result.afterTree.stdout).toContain('unanswered: 0');
+              expect(result.afterTree.stdout).toContain(
+                '└─ (every comment has an answer)',
+              );
               expect(result.afterTree.stdout).not.toContain('(no comments)');
               expect(result.afterTree.stdout).toMatchSnapshot();
             },

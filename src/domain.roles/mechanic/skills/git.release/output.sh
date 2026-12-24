@@ -130,14 +130,13 @@ print_comment_status() {
 }
 
 ######################################################################
-# .what = the answer kinds a row list holds, as words: review issue unread
+# .what = the answer kinds a row list holds, as words: review issue
 # .why  = the refusal names only the cures that apply to what waits
 ######################################################################
 as_answer_kinds_of_rows() {
   printf '%s' "$1" | jq -r '
-    [ (if any(.[]; .kind == "review" and .waits_on != "reviewer") then "review" else empty end),
-      (if any(.[]; .kind == "issue") then "issue" else empty end),
-      (if any(.[]; .waits_on == "reviewer") then "unread" else empty end) ] | join(" ")'
+    [ (if any(.[]; .kind == "review") then "review" else empty end),
+      (if any(.[]; .kind == "issue") then "issue" else empty end) ] | join(" ")'
 }
 
 ######################################################################
@@ -173,7 +172,6 @@ print_comment_refusal() {
 
   [[ " $kinds " == *" review "* ]] && cures+=("a review thread: rhx git.pull.comment set --which $pr_number --reply-to <id> --key answer-<id> --from <file>")
   [[ " $kinds " == *" issue "* ]] && cures+=("an issue comment: rhx git.pull.comment set --which $pr_number --key answer-<id> --from <file>")
-  [[ " $kinds " == *" unread "* ]] && cures+=("answered, unread: its reviewer marks the thread resolved on github")
 
   last=$(( ${#cures[@]} - 1 ))
   for i in "${!cures[@]}"; do

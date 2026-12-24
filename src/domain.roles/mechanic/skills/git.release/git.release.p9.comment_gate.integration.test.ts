@@ -436,75 +436,61 @@ describe('git.release.p9.comment_gate', () => {
     );
   });
 
-  given(
-    '[case2] a pr whose every thread holds a signed answer, with no reply from its reviewer since',
-    () => {
-      /**
-       * .why = rhachet #713 merged 90s after five crew thread answers, before
-       *        the reviewer read one. an answer the reviewer has not read is no
-       *        close: the thread waits on the reviewer until they mark it resolved
-       */
-      when('[t0] apply, the thread still open', () => {
-        then(
-          'refuses, exit 2, and names the reviewer the thread waits on',
-          () => {
-            const result = runCase(
-              {
-                'pr list': '42',
-                'pr view': PR_PASSED_WOUT_AUTOMERGE,
-                'api review comments': JSON.stringify([
-                  REVIEW_ASK,
-                  REVIEW_ANSWER,
-                ]),
-                'api graphql': asThreadsPage([
-                  { isResolved: false, ids: [801, 802] },
-                ]),
-              },
-              ['--into', 'main', '--apply'],
-            );
-            expect(result.status).toEqual(2);
-            expect(result.stdout).toContain('💬 1 comment(s) unanswered');
-            expect(result.stdout).toContain(
-              'answered, unread: its reviewer marks the thread resolved on github',
-            );
-            // no crew verb cures it, so none is offered
-            expect(result.stdout).not.toContain('a review thread:');
-            expect(result.stdout).not.toContain('🌴 automerge enabled');
-            expect(result.stderr).toContain('ConstraintError');
-            expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
+  given('[case2] a pr whose every thread holds a signed answer', () => {
+    /**
+     * .why = the commander's rule (#1290): an answer suffices. a thread the
+     *        reviewer has not marked resolved holds no release once answered
+     */
+    when('[t0] apply, the thread still open', () => {
+      then('passes the gate and enables automerge, exit 0', () => {
+        const result = runCase(
+          {
+            'pr list': '42',
+            'pr view': `SEQUENCE:${JSON.stringify([
+              PR_PASSED_WOUT_AUTOMERGE,
+              PR_MERGED,
+            ])}`,
+            'pr merge': 'auto-merge enabled',
+            'api review comments': JSON.stringify([REVIEW_ASK, REVIEW_ANSWER]),
+            'api graphql': asThreadsPage([
+              { isResolved: false, ids: [801, 802] },
+            ]),
           },
+          ['--into', 'main', '--apply'],
         );
+        expect(result.status).toEqual(0);
+        expect(result.stdout).not.toContain('💬'); // naught waits: no comment line
+        expect(result.stdout).toContain('🌴 automerge enabled');
+        expect(result.stdout).not.toContain('ConstraintError');
+        expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
+    });
 
-      when('[t1] apply, the reviewer marked the thread resolved', () => {
-        then('passes the gate and enables automerge, exit 0', () => {
-          const result = runCase(
-            {
-              'pr list': '42',
-              'pr view': `SEQUENCE:${JSON.stringify([
-                PR_PASSED_WOUT_AUTOMERGE,
-                PR_MERGED,
-              ])}`,
-              'pr merge': 'auto-merge enabled',
-              'api review comments': JSON.stringify([
-                REVIEW_ASK,
-                REVIEW_ANSWER,
-              ]),
-              'api graphql': asThreadsPage([
-                { isResolved: true, ids: [801, 802] },
-              ]),
-            },
-            ['--into', 'main', '--apply'],
-          );
-          expect(result.status).toEqual(0);
-          expect(result.stdout).not.toContain('💬'); // naught waits: no comment line
-          expect(result.stdout).toContain('🌴 automerge enabled');
-          expect(result.stdout).not.toContain('ConstraintError');
-          expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
-        });
+    when('[t1] apply, the reviewer marked the thread resolved', () => {
+      then('passes the gate and enables automerge, exit 0', () => {
+        const result = runCase(
+          {
+            'pr list': '42',
+            'pr view': `SEQUENCE:${JSON.stringify([
+              PR_PASSED_WOUT_AUTOMERGE,
+              PR_MERGED,
+            ])}`,
+            'pr merge': 'auto-merge enabled',
+            'api review comments': JSON.stringify([REVIEW_ASK, REVIEW_ANSWER]),
+            'api graphql': asThreadsPage([
+              { isResolved: true, ids: [801, 802] },
+            ]),
+          },
+          ['--into', 'main', '--apply'],
+        );
+        expect(result.status).toEqual(0);
+        expect(result.stdout).not.toContain('💬'); // naught waits: no comment line
+        expect(result.stdout).toContain('🌴 automerge enabled');
+        expect(result.stdout).not.toContain('ConstraintError');
+        expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
-    },
-  );
+    });
+  });
 
   given('[case3] a pr whose only thread is resolved, with no reply', () => {
     when('[t0] apply', () => {
@@ -662,7 +648,6 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.stdout).toContain(
           'a review thread: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
         );
-        expect(result.stdout).not.toContain('answered, unread');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
     });
@@ -1197,7 +1182,6 @@ describe('git.release.p9.comment_gate', () => {
           );
           // the rows themselves live in `get --unanswered`, never in the release tree
           expect(result.stdout).not.toContain('#discussion_r805');
-          expect(result.stdout).not.toContain('answered, unread');
           expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
         },
       );

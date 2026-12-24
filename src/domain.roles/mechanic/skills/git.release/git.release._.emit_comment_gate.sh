@@ -32,7 +32,7 @@
 #
 # sets:
 #   COMMENT_GATE_UNANSWERED   = how many comments wait on an answer
-#   COMMENT_GATE_ANSWER_KINDS = words: review issue unread (the cures that apply)
+#   COMMENT_GATE_ANSWER_KINDS = words: review issue (the cures that apply)
 #   COMMENT_GATE_AUTOMERGE    = on | off | removed (removed = this gate turned it off)
 #
 # returns:
