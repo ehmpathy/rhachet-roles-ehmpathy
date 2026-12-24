@@ -1,0 +1,64 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`useFenceOfRealHome given: [case2] a work dir whose settings link leads outside the roots when: [t0] a fixture writes through the link then: the refusal reads as a treestruct, with path and real apart 1`] = `
+"✋ ConstraintError: a test may not write outside the repo or temp dir
+   ├─ path: <temp>/work/settings.json
+   ├─ real: <temp>/outside/settings.json
+   ├─ roots
+   │  └─ <temp>/work
+   └─ fix: write under a root; to stand in for a home file, use process.env.HOME (a per-run temp dir)"
+`;
+
+exports[`useFenceOfRealHome given: [case6] a relative path that leaves the repo when: [t0] a fixture writes ../<file> from the repo then: the refusal reads as a treestruct, with the typed path and the real one 1`] = `
+"✋ ConstraintError: a test may not write outside the repo or temp dir
+   ├─ path: ../<name>
+   ├─ real: <peer-of-repo>/<name>
+   ├─ roots
+   │  └─ <repo>
+   └─ fix: write under a root; to stand in for a home file, use process.env.HOME (a per-run temp dir)"
+`;
+
+exports[`useFenceOfRealHome given: [case7] fixed roots and a fixed real HOME, none on disk when: [t0] a write lands outside the roots then: the refusal reads as a treestruct 1`] = `
+"✋ ConstraintError: a test may not write outside the repo or temp dir
+   ├─ path: /nonexistent/elsewhere/reef-notes.txt
+   ├─ real: /nonexistent/elsewhere/reef-notes.txt
+   ├─ roots
+   │  ├─ /nonexistent/roots/repo
+   │  └─ /nonexistent/roots/tmp
+   └─ fix: write under a root; to stand in for a home file, use process.env.HOME (a per-run temp dir)"
+`;
+
+exports[`useFenceOfRealHome given: [case7] fixed roots and a fixed real HOME, none on disk when: [t1] a link points under the real HOME then: the refusal reads as a treestruct 1`] = `
+"✋ ConstraintError: a test may not link into the real HOME
+   ├─ link: /nonexistent/roots/tmp/work/settings.of.grove.json
+   ├─ target: /nonexistent/home/seaturtle/.claude/settings.json
+   ├─ real home: /nonexistent/home/seaturtle
+   └─ fix: point the link at a path under process.env.HOME (a per-run temp dir), or at /nonexistent/... if the target need not exist"
+`;
+
+exports[`useFenceOfRealHome given: [case8] a real HOME stood in outside the roots, with a tool and a settings file when: [t2] a fixture links to a dir under the real HOME then: it is refused: a dir is no executable file 1`] = `
+"✋ ConstraintError: a test may not link into the real HOME
+   ├─ link: <temp>/work/claude-dir
+   ├─ target: <temp>/home/.claude
+   ├─ real home: <temp>/home
+   └─ fix: point the link at a path under process.env.HOME (a per-run temp dir), or at /nonexistent/... if the target need not exist"
+`;
+
+exports[`useFenceOfRealHome given: [case8] a real HOME stood in outside the roots, with a tool and a settings file when: [t3] a fixture links to a path under the real HOME that is absent then: it is refused: a child could create the file through the link 1`] = `
+"✋ ConstraintError: a test may not link into the real HOME
+   ├─ link: <temp>/work/absent
+   ├─ target: <temp>/home/.claude/absent.json
+   ├─ real home: <temp>/home
+   └─ fix: point the link at a path under process.env.HOME (a per-run temp dir), or at /nonexistent/... if the target need not exist"
+`;
+
+exports[`useFenceOfRealHome given: [case10] three roots, none on disk when: [t0] a write lands outside the roots then: every root is listed, and the last one closes the list 1`] = `
+"✋ ConstraintError: a test may not write outside the repo or temp dir
+   ├─ path: /nonexistent/elsewhere/reef-notes.txt
+   ├─ real: /nonexistent/elsewhere/reef-notes.txt
+   ├─ roots
+   │  ├─ /nonexistent/roots/repo
+   │  ├─ /nonexistent/roots/tmp
+   │  └─ /nonexistent/roots/os-tmp
+   └─ fix: write under a root; to stand in for a home file, use process.env.HOME (a per-run temp dir)"
+`;

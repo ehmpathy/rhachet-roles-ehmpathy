@@ -23,7 +23,8 @@ const DISPATCHER_PATH = path.join(
 const AMBIENT_DIR = '.agent/.actors/actor.via.repo=ambient/brain/.claude';
 const SETTINGS = `${AMBIENT_DIR}/settings.of.repo.json`;
 const GROVE = `${AMBIENT_DIR}/settings.of.grove.json`;
-const LINK_TARGET_COMMITTED = '/home/seaturtle/.claude/settings.json';
+const LINK_TARGET_COMMITTED =
+  '/nonexistent/turtle/.claude/settings.committed.json';
 const LINK_TARGET_ABSENT = '/nonexistent/turtle/.claude/settings.json';
 const SETTINGS_DRIFT = '{ "hooks": "v2-regenerated" }\n';
 

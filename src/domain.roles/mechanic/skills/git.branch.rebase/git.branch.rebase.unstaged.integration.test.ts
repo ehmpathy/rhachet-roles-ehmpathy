@@ -20,7 +20,8 @@ const DISPATCHER_PATH = path.join(__dirname, 'git.branch.rebase.sh');
 const SETTINGS = 'settings.of.repo.json';
 const GROVE = 'settings.of.grove.json';
 const KEPT_DIR = 'git.branch.rebase.superseded';
-const LINK_TARGET_COMMITTED = '/home/seaturtle/.claude/settings.json';
+const LINK_TARGET_COMMITTED =
+  '/nonexistent/turtle/.claude/settings.committed.json';
 const LINK_TARGET_ABSENT = '/nonexistent/turtle/.claude/settings.json';
 const LINK_TARGET_FRESH = '/nonexistent/turtle/.claude/settings.fresh.json';
 

@@ -6,12 +6,19 @@ import { jest } from '@jest/globals';
 import { ConstraintError } from 'helpful-errors';
 
 import { useTestdbPortOverride } from './src/.test/assets/database/useTestdbPortOverride';
+import { useFenceOfRealHome } from './src/.test/useFenceOfRealHome';
 import { useWakeOfTestdb } from './src/.test/useWakeOfTestdb';
 
 jest.setTimeout(90000); // since we're calling downstream apis
 
 // set console.log to not truncate nested objects
 util.inspect.defaultOptions.depth = 5;
+
+/**
+ * .what = fence this worker's fs writes to the repo and temp dirs, and refuse a link into the real HOME
+ * .why = a fixture that writes through a link out of those dirs can corrupt a human's real HOME
+ */
+useFenceOfRealHome();
 
 /**
  * .what = isolate every test's git from the machine's own git config

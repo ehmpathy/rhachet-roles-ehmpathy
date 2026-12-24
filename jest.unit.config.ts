@@ -3,11 +3,16 @@
  */
 import type { Config } from 'jest';
 
+import { useHomeOfTestRun } from './src/.test/useHomeOfTestRun';
+
 // ensure tests run in utc, like they will on cicd and on server; https://stackoverflow.com/a/56277249/15593329
 process.env.TZ = 'UTC';
 
 // ensure tests run like on local machines, so snapshots are equal on local && cicd
 process.env.FORCE_COLOR = 'true';
+
+// point HOME at a temp dir for the run, in the real env before jest forks its workers, so no test or skill a test spawns writes a human's real HOME
+useHomeOfTestRun();
 
 // https://jestjs.io/docs/configuration
 const config: Config = {
