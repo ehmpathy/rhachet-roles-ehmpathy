@@ -1,5 +1,4 @@
 import { spawnSync } from 'child_process';
-
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 
 import { genTestDir } from './.test/invokeHook';
@@ -105,7 +104,9 @@ describe('git.release, via rhachet', () => {
         expect(result.stderr).toContain(
           '✋ ConstraintError: unknown argument: --skip-comments',
         );
-        expect(result.stdout).toContain('see every flag: rhx git.release --help');
+        expect(result.stdout).toContain(
+          'see every flag: rhx git.release --help',
+        );
       });
       then('it says no flag skips the gate, and how to clear it', () => {
         expect(result.stdout).toContain(
