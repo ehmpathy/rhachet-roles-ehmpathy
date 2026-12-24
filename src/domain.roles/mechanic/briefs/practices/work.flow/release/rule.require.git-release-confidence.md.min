@@ -7,7 +7,7 @@ on a human's "release into prod": stage all, drive the workflow, no re-ask
 
 ## .the only judgment
 did cicd pass? green → ship. red → fix the cause or retry a proven flake (`rhx show.gh.test.errors`). never leave main dirty
-a comment waits (exit 2)? find via `git.pull.comment get --unanswered`, fix or explain each, answer via the refusal's `set` line, re-run. human-only call → surface it
+a comment waits (exit 2)? answer each the refusal names, re-run
 
 ## .why
 the gates absorb the risk; a second confirm adds friction, not safety
