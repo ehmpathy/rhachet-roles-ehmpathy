@@ -10,8 +10,11 @@
 #
 # usage:
 #   source git.release._.get_one_transport_status.sh
-#   STATUS=$(get_one_transport_status "pr" "$pr_number")
-#   STATUS=$(get_one_transport_status "tag" "$tag_name")
+#   STATUS=$(get_one_transport_status "pr" "$pr_number") || { echo "$STATUS"; return 1; }
+#   STATUS=$(get_one_transport_status "tag" "$tag_name") || { echo "$STATUS"; return 1; }
+#
+#   an unread status (pr or tag) returns 1 with the refusal as its value; a caller
+#   that drops the code rebuilds the silent zero-check green
 #
 # output:
 #   stdout: "check={unfound|inflight|passed|failed|merged}"
@@ -39,10 +42,10 @@ get_one_transport_status() {
 
   case "$transport_type" in
     pr)
-      _get_pr_transport_status "$transport_ref" "$status_json"
+      _get_pr_transport_status "$transport_ref" "$status_json" || return 1
       ;;
     tag)
-      _get_tag_transport_status "$transport_ref"
+      _get_tag_transport_status "$transport_ref" || return 1
       ;;
     *)
       echo "check=unfound"
@@ -70,7 +73,8 @@ _get_pr_transport_status() {
 
   # get PR status JSON if not provided (uses git.release.operations.sh)
   if [[ -z "$status_json" ]]; then
-    status_json=$(get_pr_status "$pr_number")
+    # an unread status fails loud; it never reads as zero checks
+    status_json=$(get_pr_status "$pr_number") || { echo "$status_json"; return 1; }
   fi
 
   # extract title
@@ -98,7 +102,7 @@ _get_pr_transport_status() {
 
   # parse check counts
   local counts
-  counts=$(parse_check_counts "$status_json")
+  counts=$(parse_check_counts "$status_json") || { echo "$counts"; return 1; }
 
   local passed failed progress
   passed=$(echo "$counts" | grep -oP 'passed:\K\d+')
@@ -146,8 +150,9 @@ _get_tag_transport_status() {
   local tag_name="$1"
 
   # get tag workflow runs (uses git.release.operations.sh)
+  # unread runs fail loud; they never read as zero runs
   local runs_json
-  runs_json=$(get_tag_runs "$tag_name")
+  runs_json=$(get_tag_runs "$tag_name") || { echo "$runs_json"; return 1; }
 
   # check if any runs exist
   local total_runs
@@ -161,42 +166,17 @@ _get_tag_transport_status() {
     return 0
   fi
 
-  # count states
-  local failed_count in_progress_count success_count
-  failed_count=$(echo "$runs_json" | jq '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled")] | length')
-  in_progress_count=$(echo "$runs_json" | jq '[.[] | select(.status != "completed")] | length')
-  success_count=$(echo "$runs_json" | jq '[.[] | select(.conclusion == "success")] | length')
+  # count runs per verdict
+  local failed_count in_progress_count settled_count
+  read -r failed_count in_progress_count settled_count < <(get_tag_run_counts "$runs_json")
 
-  # check for publish.yml or deploy.yml target
-  local publish_status deploy_status
-  publish_status=$(echo "$runs_json" | jq -r '.[] | select(.name | test("publish"; "i")) | .conclusion // .status' | head -1)
-  deploy_status=$(echo "$runs_json" | jq -r '.[] | select(.name | test("deploy"; "i")) | .conclusion // .status' | head -1)
+  # the run a tag release waits on, by name
+  local target_name target_verdict
+  read -r target_name target_verdict < <(get_tag_target "$runs_json")
 
-  local target_status="${publish_status:-$deploy_status}"
-  local target_name
-  if [[ -n "$publish_status" ]]; then
-    target_name="publish.yml"
-  elif [[ -n "$deploy_status" ]]; then
-    target_name="deploy.yml"
-  else
-    target_name="workflow"
-  fi
-
-  # determine check status
+  # the one tag verdict, shared with the watch
   local check_status
-  if [[ "$target_status" == "success" ]]; then
-    check_status="passed"
-  elif [[ "$target_status" == "failure" || "$target_status" == "cancelled" ]]; then
-    check_status="failed"
-  elif [[ $in_progress_count -gt 0 ]]; then
-    check_status="inflight"
-  elif [[ $failed_count -gt 0 ]]; then
-    check_status="failed"
-  elif [[ $success_count -gt 0 ]]; then
-    check_status="passed"
-  else
-    check_status="unfound"
-  fi
+  check_status=$(get_tag_run_verdict "$runs_json")
 
   echo "check=$check_status"
   echo "automerge=n/a"

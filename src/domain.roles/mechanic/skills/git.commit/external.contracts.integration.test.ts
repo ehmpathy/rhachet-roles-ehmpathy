@@ -101,6 +101,19 @@ describe('external contracts — the real services the git.commit skills cross',
         );
 
         then(
+          'the real gh keeps its refusal on stderr; stdout carries no value',
+          () => {
+            // .why = git.commit.push reads the pr number from gh's stdout alone and
+            //        sends stderr apart (2>"$PR_GH_ERR_FILE"). this clamp proves on
+            //        the real gh that its words land on stderr, so the value the
+            //        push reads is empty and never a pr number (is_pr_number)
+            expect(result.stdout).toEqual('');
+            expect(result.stderr.trim()).not.toEqual('');
+            expect(result.stdout).not.toMatch(/^[0-9]+$/);
+          },
+        );
+
+        then(
           '🔴 is_gh_auth_failure matches the live refusal — the guide fires',
           () => {
             // .why = the pr-open guide gates on gh's freeform text. a gh release

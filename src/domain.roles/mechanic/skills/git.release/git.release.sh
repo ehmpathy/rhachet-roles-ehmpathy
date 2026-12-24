@@ -67,6 +67,7 @@ WATCH="false"
 RETRY="false"
 DIRTY="block"  # default: fail fast if unstaged changes on --mode apply
 FROM_PROD="false"  # set by release_to_prod to suppress headers in release_to_main
+RERUN_LANDED_COUNT=0  # runs gh accepted a rerun for; the --retry hint reads it
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -386,11 +387,12 @@ show_failed_tag_runs_in_status() {
 
   # get tag runs
   local runs_json
-  runs_json=$(get_tag_runs "$tag_name")
+  # unread runs fail loud (exit 1); a blank line parts its tree from the status tree
+  runs_json=$(get_tag_runs "$tag_name") || { echo ""; echo "$runs_json"; return 1; }
 
   # get failed runs
   local failed_runs
-  failed_runs=$(echo "$runs_json" | jq -c '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled")]')
+  failed_runs=$(get_failed_tag_runs "$runs_json")
 
   local failed_count
   failed_count=$(echo "$failed_runs" | jq 'length')
@@ -432,9 +434,14 @@ show_failed_tag_runs_in_status() {
 
     # print check with optional retry
     if [[ "$retry" == "true" && -n "$run_id" ]]; then
-      # failloud: let rerun errors propagate (suppress success output, keep stderr)
-      rerun_failed_workflows "$run_id" > /dev/null
-      print_failed_check_with_retry "$name" "$url" "$message" "$is_last" "$run_id"
+      # failloud: gh's reason goes to stderr; a refused rerun is named on its line
+      local rerun_result="triggered"
+      if rerun_failed_workflows "$run_id" > /dev/null; then
+        RERUN_LANDED_COUNT=$(( ${RERUN_LANDED_COUNT:-0} + 1 ))
+      else
+        rerun_result="refused"
+      fi
+      print_failed_check_with_retry "$name" "$url" "$message" "$is_last" "$run_id" "$rerun_result"
     else
       print_failed_check "$name" "$url" "$message" "$is_last"
     fi
@@ -452,7 +459,7 @@ show_failed_tag_runs() {
 
   # get failed runs
   local failed_runs
-  failed_runs=$(echo "$runs_json" | jq -c '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled")]')
+  failed_runs=$(get_failed_tag_runs "$runs_json")
 
   local failed_count
   failed_count=$(echo "$failed_runs" | jq 'length')
@@ -515,6 +522,13 @@ show_failed_checks() {
   local count
   count=$(echo "$failed_json" | jq 'length')
 
+  # one rerun per run: `gh run rerun --failed` reruns every red job of its run,
+  # and a second call on a run already queued is refused by gh. a run gh
+  # refuses is named as refused on each of its checks, and the rest still rerun
+  # .note = deliberate mutation; the loop appends each run id once tried
+  local reran_run_ids=" "
+  local refused_run_ids=" "
+
   local i=0
   while IFS= read -r check; do
     local name url conclusion
@@ -556,9 +570,23 @@ show_failed_checks() {
 
     # print check with optional retry
     if [[ "$retry" == "true" && -n "$run_id" ]]; then
-      # failloud: let rerun errors propagate (suppress success output, keep stderr)
-      rerun_failed_workflows "$run_id" > /dev/null
-      print_failed_check_with_retry "$name" "$url" "$message" "$is_last" "$run_id"
+      # rerun each run once; gh's reason for a refusal stays on stderr, and the check says refused
+      if [[ "$reran_run_ids" != *" $run_id "* && "$refused_run_ids" != *" $run_id "* ]]; then
+        if rerun_failed_workflows "$run_id" > /dev/null; then
+          reran_run_ids+="$run_id "
+          RERUN_LANDED_COUNT=$(( ${RERUN_LANDED_COUNT:-0} + 1 ))
+        else
+          refused_run_ids+="$run_id "
+        fi
+      fi
+      local rerun_result="triggered"
+      if [[ "$refused_run_ids" == *" $run_id "* ]]; then
+        rerun_result="refused"
+      fi
+      print_failed_check_with_retry "$name" "$url" "$message" "$is_last" "$run_id" "$rerun_result"
+    elif [[ "$retry" == "true" ]]; then
+      # no actions run behind this check (a commit status): gh cannot rerun it, and the check says so
+      print_failed_check_with_retry "$name" "$url" "$message" "$is_last" "" "unrunnable"
     else
       print_failed_check "$name" "$url" "$message" "$is_last"
     fi
@@ -702,8 +730,8 @@ if [[ "$GOAL_FROM" != "main" ]]; then
     exit 2
   fi
 
-  # get pr status for display
-  status_json=$(get_pr_status "$pr_number")
+  # get pr status for display; an unread status fails loud (exit 1), never green
+  status_json=$(get_pr_status "$pr_number") || { echo "$status_json"; exit 1; }
 
   # print turtle header
   if [[ "$TURTLE_PRINTED" == "false" ]]; then
@@ -794,7 +822,7 @@ if [[ "$GOAL_FROM" != "main" ]]; then
 
   # check if PR is merged before we continue to release branch
   # (watch returns 0 even when checks pass without automerge - in that case, exit 0)
-  merged_status=$(get_pr_status "$pr_number")
+  merged_status=$(get_pr_status "$pr_number") || { echo ""; echo "$merged_status"; exit 1; }
   if [[ $(is_pr_merged "$merged_status") != "true" ]]; then
     # not merged - watch showed hint, we're done
     exit 0
@@ -827,7 +855,7 @@ if [[ "$GOAL_INTO" == "prod" ]]; then
     release_pr=$(echo "$AWAIT_RESULT" | jq -r '.number')
   else
     # direct entry via --from main, lookup release pr
-    release_pr=$(get_release_pr) || exit 1
+    release_pr=$(get_release_pr) || { echo "$release_pr"; exit 1; }
   fi
 
   if [[ -z "$release_pr" ]]; then
@@ -913,8 +941,13 @@ if [[ "$GOAL_INTO" == "prod" ]]; then
     exit 0
   fi
 
-  # get release pr status
-  release_status_json=$(get_pr_status "$release_pr")
+  # get release pr status; an unread status fails loud (exit 1), never green
+  # .note = a blank line parts the refusal from a tree above it, where one was printed
+  release_status_json=$(get_pr_status "$release_pr") || {
+    [[ "$TURTLE_PRINTED" == "true" ]] && echo ""
+    echo "$release_status_json"
+    exit 1
+  }
 
   # print turtle header if not yet printed
   if [[ "$TURTLE_PRINTED" == "false" ]]; then
@@ -982,7 +1015,7 @@ if [[ "$GOAL_INTO" == "prod" ]]; then
 
   # check if release PR is merged before we continue to tag transport
   # (watch returns 0 even when checks pass without automerge - in that case, exit 0)
-  release_merged_status=$(get_pr_status "$release_pr")
+  release_merged_status=$(get_pr_status "$release_pr") || { echo ""; echo "$release_merged_status"; exit 1; }
   if [[ $(is_pr_merged "$release_merged_status") != "true" ]]; then
     # not merged - watch showed hint, we're done
     exit 0

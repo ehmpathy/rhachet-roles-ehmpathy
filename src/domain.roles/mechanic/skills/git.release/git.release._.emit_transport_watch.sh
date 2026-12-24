@@ -41,7 +41,8 @@ emit_transport_watch() {
   # check if already merged before watch loop
   if [[ "$transport_type" == "pr" ]]; then
     local status_json
-    status_json=$(get_pr_status "$transport_ref")
+    # an unread status fails loud (exit 1); a blank line parts its tree from the status tree above
+    status_json=$(get_pr_status "$transport_ref") || { echo ""; echo "$status_json"; return 1; }
     if [[ $(is_pr_merged "$status_json") == "true" ]]; then
       # already merged - emit terminator for tree consistency
       # (emit_transport_status may have used ├─ for automerge)
@@ -129,7 +130,8 @@ _watch_pr_transport() {
 
     # get current status
     local status_json
-    status_json=$(get_pr_status "$pr_number")
+    # an unread status fails loud (exit 1), never zero checks; a blank line parts its tree from the watch tree
+    status_json=$(get_pr_status "$pr_number") || { echo ""; echo "$status_json"; return 1; }
 
     # set ci_start_time from oldest check
     if [[ "$ci_start_time_set" == "false" ]]; then
@@ -142,7 +144,7 @@ _watch_pr_transport() {
     fi
 
     local counts
-    counts=$(parse_check_counts "$status_json")
+    counts=$(parse_check_counts "$status_json") || { echo ""; echo "$counts"; return 1; }
 
     local passed failed progress
     passed=$(echo "$counts" | grep -oP 'passed:\K\d+')
@@ -299,7 +301,8 @@ _watch_tag_transport() {
 
     # get tag runs
     local runs_json
-    runs_json=$(get_tag_runs "$tag_name")
+    # unread runs fail loud (exit 1), never zero runs; a blank line parts its tree from the watch tree
+    runs_json=$(get_tag_runs "$tag_name") || { echo ""; echo "$runs_json"; return 1; }
 
     # check if no workflows
     local total_runs
@@ -382,28 +385,20 @@ _watch_tag_transport() {
       ci_end_time="$latest_completed"
     fi
 
-    # count states
-    local failed_count in_progress_count
-    failed_count=$(echo "$runs_json" | jq '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled")] | length')
-    in_progress_count=$(echo "$runs_json" | jq '[.[] | select(.status != "completed")] | length')
+    # count runs per verdict; the inflight count feeds the red render
+    local in_progress_count
+    read -r _ in_progress_count _ < <(get_tag_run_counts "$runs_json")
 
-    # check for target workflow
-    local publish_status deploy_status
-    publish_status=$(echo "$runs_json" | jq -r '.[] | select(.name | test("publish"; "i")) | .conclusion // .status' | head -1)
-    deploy_status=$(echo "$runs_json" | jq -r '.[] | select(.name | test("deploy"; "i")) | .conclusion // .status' | head -1)
-
-    local target_status="${publish_status:-$deploy_status}"
+    # the run a tag release waits on, by name
     local target_name
-    if [[ -n "$publish_status" ]]; then
-      target_name="publish.yml"
-    elif [[ -n "$deploy_status" ]]; then
-      target_name="deploy.yml"
-    else
-      target_name="workflow"
-    fi
+    read -r target_name _ < <(get_tag_target "$runs_json")
+
+    # the one tag verdict, shared with the status read
+    local tag_verdict
+    tag_verdict=$(get_tag_run_verdict "$runs_json")
 
     # check completion
-    if [[ "$target_status" == "success" ]]; then
+    if [[ "$tag_verdict" == "passed" ]]; then
       # use actual completion time, not current time
       local ci_end_time
       ci_end_time=$(get_latest_tag_run_completed_at "$runs_json")
@@ -419,7 +414,7 @@ _watch_tag_transport() {
       fi
       print_watch_result "done" "$target_name, $in_action_str in action, $elapsed_str watched"
       return 0
-    elif [[ "$target_status" == "failure" || "$target_status" == "cancelled" ]]; then
+    elif [[ "$tag_verdict" == "failed" ]]; then
       show_failed_tag_runs "$runs_json" "$in_progress_count"
       print_watch_retry_hint
       print_watch_errors_hint

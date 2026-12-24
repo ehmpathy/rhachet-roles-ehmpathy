@@ -667,41 +667,81 @@ emit_gh_auth_guide() {
     detail="$cause"
 }
 
+######################################################################
+# .what = is this value a bare pr number?
+# .why  = only bare digits name a pr; aught else is an unread value
+######################################################################
+is_pr_number() {
+  [[ "$1" =~ ^[0-9]+$ ]]
+}
+
 # findsert draft pr
 [[ "$DEBUG" == "true" ]] && echo "[debug] findsert pr for branch $CURRENT_BRANCH..." >&2
 
 PR_STATUS=""
 PR_LIST_OUTPUT=""
 PR_LIST_EXIT=0
-PR_LIST_OUTPUT=$(run_gh pr list --head "$CURRENT_BRANCH" --json number --jq '.[0].number' 2>&1) || PR_LIST_EXIT=$?
-[[ "$DEBUG" == "true" ]] && echo "[debug] pr list exit=$PR_LIST_EXIT, output: '$PR_LIST_OUTPUT'" >&2
+# .why = stdout is the value, stderr apart: gh writes hints to stderr even on
+#        exit 0, and a hint merged into the value garbles the pr number
+PR_GH_ERR_FILE="$(mktemp)"
+# an abort under set -e between here and the last rm still removes the file
+trap 'rm -f "$PR_GH_ERR_FILE"' EXIT
+PR_LIST_OUTPUT=$(run_gh pr list --head "$CURRENT_BRANCH" --json number --jq '.[0].number' 2>"$PR_GH_ERR_FILE") || PR_LIST_EXIT=$?
+PR_LIST_ERR="$(cat "$PR_GH_ERR_FILE")"
+[[ "$DEBUG" == "true" ]] && echo "[debug] pr list exit=$PR_LIST_EXIT, output: '$PR_LIST_OUTPUT', stderr: '$PR_LIST_ERR'" >&2
 
 # the earliest signal of an unusable pr-open credential: guide now, before a
 # doomed create attempt, when the list failed for lack of auth (both modes)
-if [[ $PR_LIST_EXIT -ne 0 ]] && is_gh_auth_failure "$PR_LIST_OUTPUT"; then
-  emit_gh_auth_guide gh_output="$PR_LIST_OUTPUT"
+if [[ $PR_LIST_EXIT -ne 0 ]] && is_gh_auth_failure "$PR_LIST_ERR"; then
+  rm -f "$PR_GH_ERR_FILE" # the guide exits; its text is already read
+  emit_gh_auth_guide gh_output="$PR_LIST_ERR"
 fi
-
-PR_FOUND=""
-if [[ $PR_LIST_EXIT -eq 0 && -n "$PR_LIST_OUTPUT" && "$PR_LIST_OUTPUT" != "null" ]]; then
-  PR_FOUND="$PR_LIST_OUTPUT"
-fi
-[[ "$DEBUG" == "true" ]] && echo "[debug] pr found: '$PR_FOUND'" >&2
 
 # PR_OK decomposes the pr-open outcome from the git-push transport: the push
 # can succeed while the pr-open fails (branch protection, rate limit). without
 # this split a failed pr-open would ride the push's success and exit 0, so a
 # chained caller (`... --push && rhx git.release`) would believe a pr exists.
 PR_OK=true
+# a failed pr create exits 2, whatever its cause; an unread find (a failed list
+# or a value that is no pr number) is a malfunction, exit 1
+PR_FAIL_EXIT=2
+
+# found: only a bare pr number is a pr; "null" or empty means none
+PR_FOUND=""
+PR_FIND_UNREAD=false
+if [[ $PR_LIST_EXIT -eq 0 && -n "$PR_LIST_OUTPUT" && "$PR_LIST_OUTPUT" != "null" ]]; then
+  PR_FOUND="$PR_LIST_OUTPUT"
+fi
+
+# unread: a failed list (not auth, which guided above) is no answer, so it never
+# reads as "no pr" and never leads to a create over a pr that may exist
+if [[ $PR_LIST_EXIT -ne 0 ]]; then
+  PR_LIST_CAUSE=$(as_value_excerpt "$(as_gh_stderr_cause "${PR_LIST_ERR:-gh exited $PR_LIST_EXIT with no stderr}")" 200)
+  PR_STATUS="💥 MalfunctionError: could not list the prs for this branch: $PR_LIST_CAUSE"
+  PR_FIND_UNREAD=true
+  PR_OK=false
+  PR_FAIL_EXIT=1
+fi
+
+# unread: a value that is not a bare pr number fails loud, never passed on as a pr.
+# no create follows, since a pr may already exist behind the unread value
+if [[ -n "$PR_FOUND" ]] && ! is_pr_number "$PR_FOUND"; then
+  PR_STATUS="💥 MalfunctionError: could not read the pr number gh printed: $(as_value_excerpt "$PR_FOUND")"
+  PR_FIND_UNREAD=true
+  PR_FOUND=""
+  PR_OK=false
+  PR_FAIL_EXIT=1
+fi
+[[ "$DEBUG" == "true" ]] && echo "[debug] pr found: '$PR_FOUND'" >&2
 
 # found: record the extant pr (guard-clause, no else)
 if [[ -n "$PR_FOUND" ]]; then
   PR_STATUS="pr #$PR_FOUND (found)"
 fi
 
-# create: only when no pr was found (guarded on the negated condition — no else,
-# so the narrative stays linear per rule.forbid.else-branches)
-if [[ -z "$PR_FOUND" ]]; then
+# create: only when no pr was found and the find was read (guarded on the
+# negated condition — no else, so the narrative stays linear per rule.forbid.else-branches)
+if [[ -z "$PR_FOUND" && "$PR_FIND_UNREAD" == false ]]; then
   # strip foreign attribution, then sign once (git/git.attribution.operations.sh)
   PR_BODY_FULL=$(as_pr_body_attributed "$PR_BODY")
   [[ "$DEBUG" == "true" ]] && echo "[debug] pr create as $AUTH (token len=${#GH_PR_TOKEN})" >&2
@@ -710,9 +750,10 @@ if [[ -z "$PR_FOUND" ]]; then
   PR_CREATE_OUTPUT=$(run_gh pr create \
     --title "$PR_TITLE" \
     --body "$PR_BODY_FULL" \
-    2>&1) || PR_CREATE_EXIT=$?
+    2>"$PR_GH_ERR_FILE") || PR_CREATE_EXIT=$?
+  PR_CREATE_ERR="$(cat "$PR_GH_ERR_FILE")"
   [[ "$DEBUG" == "true" ]] && echo "[debug] pr create exit=$PR_CREATE_EXIT" >&2
-  [[ "$DEBUG" == "true" ]] && echo "[debug] pr create output: $PR_CREATE_OUTPUT" >&2
+  [[ "$DEBUG" == "true" ]] && echo "[debug] pr create output: $PR_CREATE_OUTPUT, stderr: $PR_CREATE_ERR" >&2
 
   if [[ $PR_CREATE_EXIT -eq 0 ]]; then
     NEW_PR=$(echo "$PR_CREATE_OUTPUT" | grep -oE '[0-9]+$' || echo "")
@@ -724,16 +765,18 @@ if [[ -z "$PR_FOUND" ]]; then
   else
     # an auth failure here means the credential is unusable under this mode —
     # guide to the two fixes rather than surface a bare gh error as pr status
-    if is_gh_auth_failure "$PR_CREATE_OUTPUT"; then
-      emit_gh_auth_guide gh_output="$PR_CREATE_OUTPUT"
+    if is_gh_auth_failure "$PR_CREATE_ERR"; then
+      rm -f "$PR_GH_ERR_FILE" # the guide exits; its text is already read
+      emit_gh_auth_guide gh_output="$PR_CREATE_ERR"
     fi
     # a non-auth pr-create failure (branch protection, rate limit, no commits)
     # is a caller-must-fix constraint — record it so the output path reports the
     # failure and exits non-zero rather than hide it under the push success
-    PR_STATUS="pr creation failed: $PR_CREATE_OUTPUT"
+    PR_STATUS="pr creation failed: $(as_value_excerpt "$(as_gh_stderr_cause "${PR_CREATE_ERR:-gh exited $PR_CREATE_EXIT with no stderr}")" 200)"
     PR_OK=false
   fi
 fi
+rm -f "$PR_GH_ERR_FILE"
 
 # the pr field decomposes the pr-open outcome (ok|error) from the push status,
 # so a caller can tell a failed pr-open apart from a successful one even though
@@ -816,7 +859,7 @@ if [[ "$OUTPUT" == "json" ]]; then
   # success stays stdout-only.
   if [[ "$PR_OK" == false ]]; then
     echo "$PR_JSON" >&2
-    exit 2
+    exit "$PR_FAIL_EXIT"
   fi
   # the push and pr landed, but the watch failed: its line rides stderr too
   is_push_watch_fault && echo "watch: $WATCH_STATUS" >&2
@@ -852,7 +895,7 @@ TREE_OUTPUT=$(
 echo "$TREE_OUTPUT"
 if [[ "$PR_OK" == false ]]; then
   echo "$TREE_OUTPUT" >&2
-  exit 2
+  exit "$PR_FAIL_EXIT"
 fi
 # the push and pr landed, but the watch failed: its line rides stderr too
 is_push_watch_fault && echo "watch: $WATCH_STATUS" >&2

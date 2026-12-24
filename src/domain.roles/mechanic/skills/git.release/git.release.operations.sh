@@ -8,7 +8,7 @@
 # usage:
 #   source "$SKILL_DIR/git.release.operations.sh"
 #   PR_NUMBER=$(get_pr_for_branch "$branch")
-#   STATUS=$(get_pr_status "$pr_number")
+#   STATUS=$(get_pr_status "$pr_number") || { echo "$STATUS"; exit 1; }
 ######################################################################
 
 ######################################################################
@@ -17,26 +17,33 @@
 # reimplements extant alias logic from ~/.bash_aliases
 #
 # usage: _gh_with_retry gh pr list ...
-# returns: gh command output, exits on failure after 3 retries
+# returns: gh's stdout alone, exits on failure after 3 retries
+# .note = stdout and stderr stay apart: gh writes hints to stderr even on
+#         exit 0, and a hint merged into the value garbles every parse downstream
 ######################################################################
 _gh_with_retry() {
   local max_retries=3
   local delay=5
   local attempt=1
   local output
+  local err
   local exit_code
+  local err_file
+  err_file="$(mktemp)"
 
   while [[ $attempt -le $max_retries ]]; do
-    # capture output and exit code; avoid set -e exit on failure
-    output=$("$@" 2>&1) && exit_code=0 || exit_code=$?
+    # capture stdout as the value and stderr apart; avoid set -e exit on failure
+    output=$("$@" 2>"$err_file") && exit_code=0 || exit_code=$?
+    err="$(cat "$err_file")"
 
     if [[ $exit_code -eq 0 ]]; then
+      rm -f "$err_file"
       echo "$output"
       return 0
     fi
 
     # check for transient errors (rate limit, network)
-    if echo "$output" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
+    if echo "$err" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
       if [[ $attempt -lt $max_retries ]]; then
         sleep "$delay"
         ((attempt++))
@@ -45,16 +52,14 @@ _gh_with_retry() {
     fi
 
     # non-transient error or retries exhausted - failloud to stderr
-    if [[ -n "$output" ]]; then
-      echo "$output" >&2
+    rm -f "$err_file"
+    if [[ -n "$err" ]]; then
+      echo "$err" >&2
     else
       echo "gh command failed with exit code $exit_code" >&2
     fi
     return $exit_code
   done
-
-  echo "$output" >&2
-  return 1
 }
 
 ######################################################################
@@ -97,31 +102,60 @@ get_pr_for_branch() {
 # find release PR (semantic-release format: "chore(release): vX.Y.Z")
 # searches open first, then merged as fallback (similar to get_pr_for_branch)
 #
-# usage: get_release_pr
+# usage: release_pr=$(get_release_pr) || { echo "$release_pr"; exit 1; }
 # returns: PR number or empty if not found
 # exits: 1 if multiple release PRs found (ambiguous)
+#        1 if a query fails, as a MalfunctionError; a failed query is never 'not found'.
+#          the refusal is the value and rides stderr, so the caller echoes it
 ######################################################################
 get_release_pr() {
   local result
+  local query_exit=0
 
-  # check open PRs first
-  result=$(_gh_with_retry gh pr list --state open --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .number')
+  # check open PRs first; a failed query is NOT 'no release pr' (the cause is on stderr)
+  result=$(_gh_with_retry gh pr list --state open --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .number') || query_exit=$?
+  if [[ $query_exit -ne 0 ]]; then
+    emit_release_pr_query_refusal which=open
+    return 1
+  fi
 
   # fail fast if ambiguous (multiple open release PRs)
   local count
   # note: grep -c outputs count AND exits 1 when count is 0; use || true to avoid set -e exit
   count=$(echo "$result" | grep -c . 2>/dev/null) || true
   if [[ $count -gt 1 ]]; then
-    echo "error: multiple release PRs found ($count), expected at most one" >&2
+    emit_both "error: multiple release PRs found ($count), expected at most one"
     return 1
   fi
 
   # fallback to merged PRs (most recent)
   if [[ -z "$result" ]]; then
-    result=$(_gh_with_retry gh pr list --state merged --limit 1 --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .number')
+    result=$(_gh_with_retry gh pr list --state merged --limit 1 --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .number') || query_exit=$?
+    if [[ $query_exit -ne 0 ]]; then
+      emit_release_pr_query_refusal which=merged
+      return 1
+    fi
   fi
 
   echo "$result"
+}
+
+######################################################################
+# emit_release_pr_query_refusal
+# .what = the refusal for a release-pr query that failed
+# .why  = a failed query is never 'no release pr found'; on both streams,
+#         as its peer emit_status_unreadable_refusal
+#
+# usage: emit_release_pr_query_refusal which=open|merged
+######################################################################
+emit_release_pr_query_refusal() {
+  local which="${1#which=}"
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    echo "🐚 git.release"
+    echo "   └─ 💥 MalfunctionError: could not query github for $which release prs"
+    echo "      └─ this is not 'no release pr found'; gh's reason is on stderr"
+  )"
 }
 
 ######################################################################
@@ -135,38 +169,6 @@ extract_tag_from_release_title() {
   local title="$1"
   # extract vX.Y.Z from "chore(release): vX.Y.Z ..." or "chore(release): vX.Y.Z"
   echo "$title" | sed -n 's/.*chore(release): \(v[0-9]*\.[0-9]*\.[0-9]*\).*/\1/p'
-}
-
-######################################################################
-# get_release_pr_title
-# get the title of the release PR
-# searches open first, then merged as fallback (similar to get_pr_for_branch)
-#
-# usage: get_release_pr_title
-# returns: PR title or empty if not found
-# exits: 1 if multiple release PRs found (ambiguous)
-######################################################################
-get_release_pr_title() {
-  local result
-
-  # check open PRs first
-  result=$(_gh_with_retry gh pr list --state open --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .title')
-
-  # fail fast if ambiguous (multiple open release PRs)
-  local count
-  # note: grep -c outputs count AND exits 1 when count is 0; use || true to avoid set -e exit
-  count=$(echo "$result" | grep -c . 2>/dev/null) || true
-  if [[ $count -gt 1 ]]; then
-    echo "error: multiple release PRs found ($count), expected at most one" >&2
-    return 1
-  fi
-
-  # fallback to merged PRs (most recent)
-  if [[ -z "$result" ]]; then
-    result=$(_gh_with_retry gh pr list --state merged --limit 1 --json number,title --jq '.[] | select(.title | startswith("chore(release):")) | .title')
-  fi
-
-  echo "$result"
 }
 
 ######################################################################
@@ -196,47 +198,283 @@ get_latest_merged_release_pr_info() {
 # get_pr_status
 # get PR status details (checks, automerge, merge state, title)
 #
-# usage: get_pr_status "42"
+# usage: status_json=$(get_pr_status "42") || { echo "$status_json"; return 1; }
 # returns: JSON with statusCheckRollup, autoMergeRequest, mergeStateStatus, state, title
+#          on an unread status: exit 1, the refusal as its value and on stderr
+# .note = an unread status is never zero checks: a value that is not a json
+#         object with statusCheckRollup fails loud, so it can never read green
 ######################################################################
 get_pr_status() {
   local pr_number="$1"
   local result
+  local gh_exit=0
 
-  result=$(_gh_with_retry gh pr view "$pr_number" --json statusCheckRollup,autoMergeRequest,mergeStateStatus,state,title)
-  echo "$result"
+  result=$(_gh_with_retry gh pr view "$pr_number" --json statusCheckRollup,autoMergeRequest,mergeStateStatus,state,title) || gh_exit=$?
+
+  # guard: only a json object with statusCheckRollup is a pr status
+  if [[ "$gh_exit" -eq 0 ]] && is_pr_status_json "$result"; then
+    echo "$result"
+    return 0
+  fi
+
+  # unread status: fail loud, never a green read
+  emit_status_unreadable_refusal \
+    subject="pr #$pr_number" \
+    by_hand="gh pr view $pr_number --json statusCheckRollup" \
+    gh_exit="$gh_exit" \
+    value="$result"
+  return 1
+}
+
+######################################################################
+# is_pr_status_json
+# .what = is this value exactly one json object whose statusCheckRollup is an
+#         array of objects, and whose pr status is a string?
+# .why  = the one test that parts a pr status from a garbled value; it checks
+#         the shape every reader uses, so a null rollup can never read as zero
+#         checks, and so green. each element must be an object, since
+#         check_verdict errors on aught else, and an errored count reads as zero
+# .note = `-s` slurps the stream into an array, so the gate decides its own
+#         edge cases: no value (a bare `jq -e` would run no filter and exit 0,
+#         see git.commit.operations.sh) and a second value behind the status
+######################################################################
+is_pr_status_json() {
+  local value="$1"
+  printf '%s' "$value" | jq -e -s 'length == 1 and (.[0] | type == "object" and (.statusCheckRollup | type == "array") and all(.statusCheckRollup[]; type == "object") and (.state | type == "string"))' 1>/dev/null 2>/dev/null
+}
+
+######################################################################
+# is_tag_runs_json
+# .what = is this value exactly one json array of objects (the runs of a tag)?
+# .why  = the one test that parts a tag's runs from a garbled value;
+#         slurped, as is_pr_status_json, so no value and two values refuse.
+#         each run must be an object, the one shape the run readers cannot error on
+######################################################################
+is_tag_runs_json() {
+  local value="$1"
+  printf '%s' "$value" | jq -e -s 'length == 1 and (.[0] | type == "array" and all(.[]; type == "object"))' 1>/dev/null 2>/dev/null
+}
+
+######################################################################
+# emit_status_unreadable_refusal
+# .what = the refusal for a transport status that could not be read
+# .why  = says plainly this is NOT a green read, shows what gh printed,
+#         and names the next move; on both streams, as its twin
+#         emit_unpushed_refusal
+#
+# usage: emit_status_unreadable_refusal subject="pr #42" \
+#          by_hand="gh pr view 42 --json statusCheckRollup" gh_exit="0" value="..."
+######################################################################
+emit_status_unreadable_refusal() {
+  local subject="" by_hand="" gh_exit="" value=""
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      subject=*) subject="${arg#subject=}" ;;
+      by_hand=*) by_hand="${arg#by_hand=}" ;;
+      gh_exit=*) gh_exit="${arg#gh_exit=}" ;;
+      value=*) value="${arg#value=}" ;;
+    esac
+  done
+  local excerpt
+  excerpt=$(as_value_excerpt "$value")
+
+  # an empty value from a failed gh is no answer; gh's reason went to stderr, so
+  # the leaf says where to look rather than claim gh printed a value
+  local printed_label="gh printed"
+  local printed="${excerpt:-(naught)}"
+  if [[ -z "$excerpt" && "$gh_exit" != "0" ]]; then
+    printed_label="gh stdout"
+    printed="empty; gh's reason is on stderr"
+  fi
+  # whitespace alone would render as an invisible tail; name it instead
+  if [[ -n "$excerpt" && -z "${excerpt//[[:space:]]/}" ]]; then
+    printed="whitespace only, no value"
+  fi
+
+  emit_both "$(
+    print_turtle_header "bummer dude..."
+    echo "🐚 git.release"
+    echo "   └─ 💥 MalfunctionError: could not read the status of $subject"
+    echo "      ├─ this is not a green read: no check was counted"
+    echo "      ├─ gh exit: $gh_exit"
+    echo "      └─ $printed_label: $printed"
+    echo ""
+    echo "🥥 did you know?"
+    echo "   ├─ rerun first, since a gh blip may pass"
+    echo "   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version"
+    echo "   └─ read the checks by hand: $by_hand"
+  )"
+}
+
+######################################################################
+# CHECK_VERDICT_JQ_DEF
+# .what = the one verdict of a pr check: passed, benign, failed, or progress
+# .why  = the green set is closed: SUCCESS passes; NEUTRAL and SKIPPED are
+#         benign and uncounted; any other conclusion is red, so a conclusion
+#         gh adds later (or STARTUP_FAILURE, ACTION_REQUIRED, STALE) can never
+#         pass by omission. a completed check with no conclusion is red too
+# .note = read by parse_check_counts and get_failed_checks, so the count and
+#         the list of red checks can never disagree
+# .note = a commit status (StatusContext) carries no conclusion, only a
+#         `state`: SUCCESS, FAILURE, ERROR, PENDING, or EXPECTED. it is read
+#         as its conclusion, and PENDING or EXPECTED is progress; a check run
+#         never concludes PENDING or EXPECTED, so the two kinds never collide
+######################################################################
+CHECK_VERDICT_JQ_DEF='def check_verdict:
+  (.conclusion // .state // "") as $conclusion
+  | if $conclusion == "SUCCESS" then "passed"
+    elif $conclusion == "NEUTRAL" or $conclusion == "SKIPPED" then "benign"
+    elif $conclusion == "PENDING" or $conclusion == "EXPECTED" then "progress"
+    elif $conclusion != "" then "failed"
+    elif .status == "COMPLETED" then "failed"
+    else "progress"
+    end;'
+
+######################################################################
+# RUN_VERDICT_JQ_DEF
+# .what = the one verdict of a tag workflow run: passed, benign, failed, or progress
+# .why  = the twin of CHECK_VERDICT_JQ_DEF for `gh run list`, whose conclusions
+#         are lowercase: success passes; neutral and skipped are benign; any
+#         other conclusion (timed_out, startup_failure, action_required, …) is red
+# .note = an inflight run has an empty conclusion and a status not completed
+######################################################################
+RUN_VERDICT_JQ_DEF='def run_verdict:
+  (.conclusion // "") as $conclusion
+  | if $conclusion == "success" then "passed"
+    elif $conclusion == "neutral" or $conclusion == "skipped" then "benign"
+    elif $conclusion != "" then "failed"
+    elif .status == "completed" then "failed"
+    else "progress"
+    end;'
+
+######################################################################
+# get_tag_target
+# .what = the run a tag release waits on (publish, else deploy): its name and verdict
+# .why  = one pick feeds both the name and the verdict, so the status line can
+#         never name one run while it judges another
+#
+# usage: read -r target_name target_verdict < <(get_tag_target "$runs_json")
+# returns: "publish.yml <verdict>" | "deploy.yml <verdict>" | "workflow"
+#          where verdict = passed | benign | failed | progress (RUN_VERDICT_JQ_DEF)
+######################################################################
+get_tag_target() {
+  local runs_json="$1"
+  printf '%s' "$runs_json" | jq -r "$RUN_VERDICT_JQ_DEF"'
+    ([.[] | select((.name // "") | test("publish"; "i"))] | first) as $publish
+    | ([.[] | select((.name // "") | test("deploy"; "i"))] | first) as $deploy
+    | if $publish != null then "publish.yml \($publish | run_verdict)"
+      elif $deploy != null then "deploy.yml \($deploy | run_verdict)"
+      else "workflow"
+      end'
+}
+
+######################################################################
+# get_tag_run_counts
+# .what = the count of tag runs per verdict: failed, progress, settled
+# .why  = the twin of parse_check_counts for tag runs; every count reads
+#         RUN_VERDICT_JQ_DEF, so a neutral or skipped run settles, and no
+#         predicate is copied by hand
+#
+# usage: read -r failed_count progress_count settled_count < <(get_tag_run_counts "$runs_json")
+# returns: "<failed> <progress> <settled>", where settled = passed + benign
+######################################################################
+get_tag_run_counts() {
+  local runs_json="$1"
+  printf '%s' "$runs_json" | jq -r "$RUN_VERDICT_JQ_DEF"'
+    "\([.[] | select(run_verdict == "failed")] | length) \([.[] | select(run_verdict == "progress")] | length) \([.[] | select(run_verdict == "passed" or run_verdict == "benign")] | length)"'
+}
+
+######################################################################
+# get_tag_run_verdict
+# .what = the one verdict of a tag release: passed, failed, inflight, or unfound
+# .why  = the status and the watch both read it, so they cannot disagree; the
+#         target run (publish, else deploy) decides when it has ended, else
+#         the counts do, so a tag with no target run still ends red or green
+# .note = a skipped or neutral target published naught, so it reads unfound,
+#         never passed by the green of its peer runs
+# .note = an unread count reads 0, so it can only fall toward unfound, never passed
+#
+# usage: tag_verdict=$(get_tag_run_verdict "$runs_json")
+######################################################################
+get_tag_run_verdict() {
+  local runs_json="$1"
+  local failed_count progress_count settled_count target_name target_verdict
+  read -r failed_count progress_count settled_count < <(get_tag_run_counts "$runs_json")
+  read -r target_name target_verdict < <(get_tag_target "$runs_json")
+
+  # the target run decides, once it has ended
+  if [[ "$target_verdict" == "passed" || "$target_verdict" == "failed" ]]; then
+    echo "$target_verdict"
+    return 0
+  fi
+
+  # a skipped or neutral target published naught, so the release is not found
+  if [[ "$target_verdict" == "benign" ]]; then
+    echo "unfound"
+    return 0
+  fi
+
+  # else the counts decide, red before green
+  if [[ "${progress_count:-0}" -gt 0 ]]; then
+    echo "inflight"
+    return 0
+  fi
+  if [[ "${failed_count:-0}" -gt 0 ]]; then
+    echo "failed"
+    return 0
+  fi
+  if [[ "${settled_count:-0}" -gt 0 ]]; then
+    echo "passed"
+    return 0
+  fi
+  echo "unfound"
+}
+
+######################################################################
+# get_failed_tag_runs
+# .what = the tag runs whose verdict is failed, as a json array
+# .why  = one home for the red set of tag runs, read by the status, the
+#         watch, and the failed-run display
+#
+# usage: failed_runs=$(get_failed_tag_runs "$runs_json")
+######################################################################
+get_failed_tag_runs() {
+  local runs_json="$1"
+  printf '%s' "$runs_json" | jq -c "$RUN_VERDICT_JQ_DEF"' [.[] | select(run_verdict == "failed")]'
 }
 
 ######################################################################
 # parse_check_counts
 # parse check status JSON and return counts
 #
-# usage: parse_check_counts "$status_json"
+# usage: counts=$(parse_check_counts "$status_json") || { echo "$counts"; return 1; }
 # returns: "passed:N failed:N progress:N"
+# .note = a jq fault fails loud on both streams and returns 1; it never yields
+#         empty counts, which a reader would take as green. the refusal is the
+#         value, so the caller echoes it, as with get_pr_status
 ######################################################################
 parse_check_counts() {
   local status_json="$1"
-  local passed=0
-  local failed=0
-  local progress=0
+  local counts
 
-  # parse statusCheckRollup array
-  while IFS= read -r check; do
-    local conclusion
-    local status
-    conclusion=$(echo "$check" | jq -r '.conclusion // empty')
-    status=$(echo "$check" | jq -r '.status // empty')
+  counts=$(printf '%s' "$status_json" | jq -r "$CHECK_VERDICT_JQ_DEF"'
+    [.statusCheckRollup[]? | check_verdict] as $verdicts
+    | "passed:\($verdicts | map(select(. == "passed")) | length) failed:\($verdicts | map(select(. == "failed")) | length) progress:\($verdicts | map(select(. == "progress")) | length)"' 2>/dev/null) || counts=""
 
-    if [[ "$conclusion" == "SUCCESS" ]]; then
-      ((passed++))
-    elif [[ "$conclusion" == "FAILURE" || "$conclusion" == "CANCELLED" || "$conclusion" == "TIMED_OUT" ]]; then
-      ((failed++))
-    elif [[ "$status" != "COMPLETED" ]]; then
-      ((progress++))
-    fi
-  done < <(echo "$status_json" | jq -c '.statusCheckRollup[]? // empty')
+  # fail loud unless all three counts were read
+  if [[ ! "$counts" =~ ^passed:[0-9]+\ failed:[0-9]+\ progress:[0-9]+$ ]]; then
+    emit_both "$(
+      print_turtle_header "bummer dude..."
+      echo "🐚 git.release"
+      echo "   └─ 💥 MalfunctionError: could not count the checks of this pr"
+      echo "      ├─ this is not a green read: no check was counted"
+      echo "      └─ its check list did not parse as a list of checks"
+    )"
+    return 1
+  fi
 
-  echo "passed:$passed failed:$failed progress:$progress"
+  echo "$counts"
 }
 
 ######################################################################
@@ -249,7 +487,7 @@ parse_check_counts() {
 get_failed_checks() {
   local status_json="$1"
 
-  echo "$status_json" | jq -c '[.statusCheckRollup[]? | select(.conclusion == "FAILURE" or .conclusion == "CANCELLED" or .conclusion == "TIMED_OUT") | {name: .name, url: .detailsUrl, conclusion: .conclusion}]'
+  printf '%s' "$status_json" | jq -c "$CHECK_VERDICT_JQ_DEF"' [.statusCheckRollup[]? | select(check_verdict == "failed") | {name: (.name // .context), url: (.detailsUrl // .targetUrl), conclusion: (if (.conclusion // "") != "" then .conclusion elif (.state // "") != "" then .state else "no conclusion" end)}]'
 }
 
 ######################################################################
@@ -598,13 +836,32 @@ enable_automerge() {
 # get_tag_runs
 # list workflow runs for a tag
 #
-# usage: get_tag_runs "v1.2.3"
+# usage: runs_json=$(get_tag_runs "v1.2.3") || { echo "$runs_json"; return 1; }
 # returns: JSON array of runs with name, conclusion, status, url, startedAt
+#          on unread runs: exit 1, the refusal as its value and on stderr
+# .note = unread runs are never zero runs: zero runs reads as a clean tag,
+#         so a gh fault must fail loud, never read green
 ######################################################################
 get_tag_runs() {
   local tag="$1"
+  local result
+  local gh_exit=0
 
-  _gh_with_retry gh run list --branch "$tag" --json name,conclusion,status,url,startedAt,updatedAt
+  result=$(_gh_with_retry gh run list --branch "$tag" --json name,conclusion,status,url,startedAt,updatedAt) || gh_exit=$?
+
+  # guard: only a json array is the runs of a tag
+  if [[ "$gh_exit" -eq 0 ]] && is_tag_runs_json "$result"; then
+    echo "$result"
+    return 0
+  fi
+
+  # unread runs: fail loud, never a green read
+  emit_status_unreadable_refusal \
+    subject="tag $tag" \
+    by_hand="gh run list --branch $tag" \
+    gh_exit="$gh_exit" \
+    value="$result"
+  return 1
 }
 
 ######################################################################
@@ -963,7 +1220,7 @@ show_failed_tag_runs() {
 
   # get failed runs
   local failed_runs
-  failed_runs=$(echo "$runs_json" | jq -c '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled")]')
+  failed_runs=$(get_failed_tag_runs "$runs_json")
 
   local failed_count
   failed_count=$(echo "$failed_runs" | jq 'length')
