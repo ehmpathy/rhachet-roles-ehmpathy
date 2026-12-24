@@ -323,6 +323,51 @@ describe('init.claude.permissions.sh', () => {
         );
       },
     );
+
+    when(
+      '[t2] its deny carries the old `:*` twin of every glob deny the REAL manifest ships',
+      () => {
+        // .note = the twins derive from the shipped manifest, so a glob deny added there with no
+        //         twin in the init's retired list (or a typo in the list) goes red here
+        const manifest = fs.readFileSync(
+          path.join(__dirname, 'init.claude.permissions.jsonc'),
+          'utf-8',
+        );
+        const twinsRetired = (
+          manifest.match(/"Bash\([^"]*--org \* (allow|del)\*\)"/g) ?? []
+        ).map((quoted) => quoted.slice(1, -1).replace(/\*\)$/, ':*)'));
+        const result = useThen('init runs over the older settings', () =>
+          runInit({
+            permissionsJsonc: `{
+  "permissions": {
+    "allow": ["Bash(pwd)"],
+    "deny": [],
+    "ask": []
+  }
+}`,
+            settingsJson: JSON.stringify(
+              { permissions: { allow: [], deny: twinsRetired, ask: [] } },
+              null,
+              2,
+            ),
+          }),
+        );
+
+        then('the manifest ships all twelve org-scoped glob denies', () => {
+          expect(twinsRetired).toHaveLength(12);
+        });
+
+        then('every retired twin leaves on reinit', () => {
+          expect(result.exitCode).toBe(0);
+          const [, settingsAfter] = result.stdout.split('---settings.json---');
+          const denyAfter: string[] = JSON.parse(settingsAfter ?? '{}')
+            .permissions.deny;
+          expect(
+            twinsRetired.filter((rule) => denyAfter.includes(rule)),
+          ).toEqual([]);
+        });
+      },
+    );
   });
 
   given('[case6] the REAL manifest guards the sponsor mutations', () => {

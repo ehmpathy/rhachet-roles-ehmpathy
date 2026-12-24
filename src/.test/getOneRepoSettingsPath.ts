@@ -14,6 +14,6 @@ import { isSplitLayoutAtDir } from './isSplitLayoutAtDir';
  *         fails loud rather than fall back to the home defaults
  */
 export const getOneRepoSettingsPath = (input: { claudeDir: string }): string =>
-  isSplitLayoutAtDir({ dir: path.dirname(input.claudeDir) })
+  isSplitLayoutAtDir({ claudeDir: input.claudeDir })
     ? path.join(input.claudeDir, 'settings.of.repo.json')
     : path.join(input.claudeDir, 'settings.json');

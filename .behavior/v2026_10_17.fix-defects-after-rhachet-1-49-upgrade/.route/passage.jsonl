@@ -190,3 +190,5 @@
 {"stone":"5.1.execution.from_vision","status":"conceded","reviewer":"enroll-impl-arch-defects","about":"nitpick.3","given":"/home/camper/git/ehmpathy/_worktrees/rhachet-roles-ehmpathy.beav.fix-check-permissions-reads-settings-repo/.behavior/v2026_10_17.fix-defects-after-rhachet-1-49-upgrade/.reviews/peer/5.1.execution.from_vision._.review.i006.343a134e6a315331e3.r011._.given.by_peer.enroll-impl-arch-defects.md","severity":"better","reason":"conceded review.peer: enroll-impl-arch-defects nitpick.3 (better)"}
 {"stone":"5.1.execution.from_vision","status":"absorbed","reason":"absorbed review.peer: enroll-impl-arch-defects"}
 {"stone":"5.1.execution.from_vision","status":"blocked"}
+{"stone":"5.1.execution.from_vision","status":"arrived","reason":"entered guard reviews"}
+{"stone":"5.1.execution.from_vision","status":"blocked","blocker":"review.peer","reason":"nitpicks exceed threshold (10 > 7), after 2 blockers shed (0 disputed + 2 conceded better), 7 nitpicks shed (0 disputed + 7 conceded better)"}

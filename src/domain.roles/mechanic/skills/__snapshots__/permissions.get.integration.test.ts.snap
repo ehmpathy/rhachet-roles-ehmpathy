@@ -250,3 +250,79 @@ exports[`permissions.get.sh given: [case3] edges when: [t9] the repo has no .cla
 
 "
 `;
+
+exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t0] the bot runs the bare skill as the repo actor then: the render matches snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 permissions.get
+   ├─ sources
+   │  ├─ .claude/settings.of.repo.json (7)
+   │  └─ <repo>/.agent/.actors/actor.via.repo=ambient/brain/.claude/settings.json (1)
+   ├─ total: 8 pre-approved (dupes removed)
+   │
+   ├─ cat (1)
+   │  └─ [p] cat
+   │
+   ├─ git (3)
+   │  ├─ [p] git diff
+   │  ├─ [p] git log
+   │  └─ [p] git status
+   │
+   ├─ jq (1)
+   │  └─ [e] jq
+   │
+   ├─ pwd (1)
+   │  └─ [e] pwd
+   │
+   ├─ rhx (1)
+   │  └─ [p] rhx
+   │
+   ├─ tree (1)
+   │  └─ [p] tree
+   │
+   └─ key: [e] = the whole part must match exactly · [p] = the part must start with it
+
+🥥 did you know?
+   ├─ narrow to one head: rhx permissions.get --head <head>
+   └─ check one exact command: rhx permissions.get --for '<command>'
+
+"
+`;
+
+exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t3] a plain session runs: no $CLAUDE_CONFIG_DIR, only the <repo>/.claude link then: the render matches snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 permissions.get
+   ├─ sources
+   │  ├─ .claude/settings.of.repo.json (7)
+   │  └─ <repo>/.home/.claude/settings.json (1)
+   ├─ total: 8 pre-approved (dupes removed)
+   │
+   ├─ cat (1)
+   │  └─ [p] cat
+   │
+   ├─ git (3)
+   │  ├─ [p] git diff
+   │  ├─ [p] git log
+   │  └─ [p] git status
+   │
+   ├─ jq (1)
+   │  └─ [e] jq
+   │
+   ├─ pwd (1)
+   │  └─ [e] pwd
+   │
+   ├─ rhx (1)
+   │  └─ [p] rhx
+   │
+   ├─ tree (1)
+   │  └─ [p] tree
+   │
+   └─ key: [e] = the whole part must match exactly · [p] = the part must start with it
+
+🥥 did you know?
+   ├─ narrow to one head: rhx permissions.get --head <head>
+   └─ check one exact command: rhx permissions.get --for '<command>'
+
+"
+`;

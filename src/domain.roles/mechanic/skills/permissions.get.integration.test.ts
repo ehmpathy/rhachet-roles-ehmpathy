@@ -293,6 +293,186 @@ describe('permissions.get.sh', () => {
     });
   });
 
+  given('[case4] a repo on the split layout', () => {
+    /**
+     * .what = a temp repo on rhachet's split layout, as this repo ships it: the repo's allows
+     *         sit in an actor's settings.of.repo.json; the actor's settings.json links to the
+     *         home defaults; settings.local.json links to settings.of.repo.json
+     * .why = clamp: the bare view once read only settings.json + settings.local.json, so on the
+     *        split layout it listed the home file's allows and missed every repo allow
+     */
+    const genRepoSplit = (input: {
+      allowRepo: string[] | null;
+      allowHome: string[];
+      repoRaw: string | null;
+    }): { dir: string; configDir: string; home: string } => {
+      // the real path: genTempDir hands back a linked path, while the spawned cwd resolves it,
+      // so $CLAUDE_CONFIG_DIR and $PWD would name one dir two ways
+      const dir = fs.realpathSync(
+        genTempDir({ slug: 'permissions-get', git: true }),
+      );
+      const home = path.join(dir, '.home');
+      fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+      fs.writeFileSync(
+        path.join(home, '.claude', 'settings.json'),
+        JSON.stringify({ permissions: { allow: input.allowHome } }),
+      );
+      const configDir = path.join(
+        dir,
+        '.agent',
+        '.actors',
+        'actor.via.repo=ambient',
+        'brain',
+        '.claude',
+      );
+      fs.mkdirSync(configDir, { recursive: true });
+      fs.symlinkSync(
+        path.join(home, '.claude', 'settings.json'),
+        path.join(configDir, 'settings.json'),
+      );
+      if (input.allowRepo !== null || input.repoRaw !== null)
+        fs.writeFileSync(
+          path.join(configDir, 'settings.of.repo.json'),
+          input.repoRaw ??
+            JSON.stringify({ permissions: { allow: input.allowRepo } }),
+        );
+      fs.symlinkSync(
+        'settings.of.repo.json',
+        path.join(configDir, 'settings.local.json'),
+      );
+      fs.symlinkSync(configDir, path.join(dir, '.claude'));
+      return { dir, configDir, home };
+    };
+
+    /**
+     * .what = run the skill in a split repo, with its home, and its actor dir or none
+     */
+    const runSkillSplit = (input: {
+      repo: { dir: string; configDir: string; home: string };
+      args: string[];
+      actor: boolean;
+    }): { stdout: string; stderr: string; exitCode: number } => {
+      const result = spawnSync('bash', [scriptPath, ...input.args], {
+        cwd: input.repo.dir,
+        env: {
+          ...asEnvHermetic(),
+          HOME: input.repo.home,
+          ...(input.actor ? { CLAUDE_CONFIG_DIR: input.repo.configDir } : {}),
+        },
+        encoding: 'utf-8',
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      return {
+        stdout: result.stdout ?? '',
+        stderr: result.stderr ?? '',
+        exitCode: result.status ?? 1,
+      };
+    };
+
+    when('[t0] the bot runs the bare skill as the repo actor', () => {
+      const repo = useBeforeAll(async () =>
+        genRepoSplit({
+          allowRepo: ALLOW,
+          allowHome: ['Bash(pwd)'],
+          repoRaw: null,
+        }),
+      );
+      const res = useBeforeAll(async () =>
+        runSkillSplit({ repo, args: [], actor: true }),
+      );
+
+      then('it reads the actor allowlist and the home file, exit 0', () => {
+        expect(res.exitCode).toBe(0);
+        expect(res.stdout).toContain('.claude/settings.of.repo.json (7)');
+        expect(res.stdout).toContain('total: 8 pre-approved (dupes removed)');
+        expect(res.stdout).toContain('[p] rhx');
+      });
+
+      then('the render matches snapshot', () => {
+        expect(
+          asSnapshotSafe({ text: res.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
+      });
+    });
+
+    when('[t1] the bot asks for one head', () => {
+      const repo = useBeforeAll(async () =>
+        genRepoSplit({
+          allowRepo: ALLOW,
+          allowHome: ['Bash(pwd)'],
+          repoRaw: null,
+        }),
+      );
+      const res = useBeforeAll(async () =>
+        runSkillSplit({ repo, args: ['--head', 'git'], actor: true }),
+      );
+
+      then('the head lists the repo allows', () => {
+        expect(res.exitCode).toBe(0);
+        expect(res.stdout).toContain('[p] git status');
+        expect(res.stdout).not.toContain('is not on the allowlist');
+      });
+    });
+
+    when('[t2] the actor allowlist is not valid json', () => {
+      const repo = useBeforeAll(async () =>
+        genRepoSplit({ allowRepo: null, allowHome: [], repoRaw: '{ broken' }),
+      );
+      const res = useBeforeAll(async () =>
+        runSkillSplit({ repo, args: [], actor: true }),
+      );
+
+      then(
+        'the malfunction names the actor file on both streams, exit 1',
+        () => {
+          expect(res.exitCode).toBe(1);
+          const expected =
+            '💥 MalfunctionError: .claude/settings.of.repo.json is not valid json';
+          expect(res.stdout).toContain(expected);
+          expect(res.stderr).toContain(expected);
+        },
+      );
+    });
+
+    when(
+      '[t3] a plain session runs: no $CLAUDE_CONFIG_DIR, only the <repo>/.claude link',
+      () => {
+        /**
+         * .what = the shape a plain `claude` at the repo root has: no actor named, so the walk-up
+         *         reaches the repo through the <repo>/.claude link, and $HOME has the user layer
+         * .why = every other split case names $CLAUDE_CONFIG_DIR, so the walk-up path went unclamped
+         */
+        const repo = useBeforeAll(async () =>
+          genRepoSplit({
+            allowRepo: ALLOW,
+            allowHome: ['Bash(pwd)'],
+            repoRaw: null,
+          }),
+        );
+        const res = useBeforeAll(async () =>
+          runSkillSplit({ repo, args: [], actor: false }),
+        );
+
+        then(
+          'it reads the repo allows through the link and the home file, exit 0',
+          () => {
+            expect(res.exitCode).toBe(0);
+            expect(res.stdout).toContain('.claude/settings.of.repo.json (7)');
+            expect(res.stdout).toContain(
+              'total: 8 pre-approved (dupes removed)',
+            );
+          },
+        );
+
+        then('the render matches snapshot', () => {
+          expect(
+            asSnapshotSafe({ text: res.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        });
+      },
+    );
+  });
+
   given('[case3] edges', () => {
     when('[t0] the repo has no .claude/ dir', () => {
       const repo = useBeforeAll(async () =>

@@ -6,10 +6,10 @@ import { genTempDir, given, then, when } from 'test-fns';
 import { isSplitLayoutAtDir } from './isSplitLayoutAtDir';
 
 /**
- * .what = the shell twin's verdict for one dir: `is_split_layout_dir` reads the `.claude` dir
+ * .what = the shell twin's verdict for one `.claude` dir: `is_split_layout_dir`, same argument
  * .why = the hooks decide the layout in bash; the tests decide it in ts. both must agree
  */
-const isSplitLayoutAtDirViaShell = (input: { dir: string }): boolean => {
+const isSplitLayoutAtDirViaShell = (input: { claudeDir: string }): boolean => {
   const lib = path.join(
     __dirname,
     '..',
@@ -21,7 +21,7 @@ const isSplitLayoutAtDirViaShell = (input: { dir: string }): boolean => {
   );
   const result = spawnSync(
     'bash',
-    ['-c', 'source "$1" && is_split_layout_dir "$2"', '_', lib, path.join(input.dir, '.claude')],
+    ['-c', 'source "$1" && is_split_layout_dir "$2"', '_', lib, input.claudeDir],
     { encoding: 'utf-8' },
   );
   if (result.status !== 0 && result.status !== 1)
@@ -76,13 +76,16 @@ describe('isSplitLayoutAtDir · parity with is_split_layout_dir', () => {
     given(`[case${index + 1}] a .claude dir with ${fixture.description}`, () => {
       when('[t0] both predicates read it', () => {
         then(`both say split=${fixture.expected}`, () => {
+          // the dir is not named `.claude`, so neither twin may lean on the name
           const dir = genTempDir({ slug: `split-layout-parity-${index + 1}` });
-          const claudeDir = path.join(dir, '.claude');
+          const claudeDir = path.join(dir, 'brain.claude');
           mkdirSync(claudeDir, { recursive: true });
           fixture.lay({ claudeDir });
 
-          expect(isSplitLayoutAtDir({ dir })).toEqual(fixture.expected);
-          expect(isSplitLayoutAtDirViaShell({ dir })).toEqual(fixture.expected);
+          expect(isSplitLayoutAtDir({ claudeDir })).toEqual(fixture.expected);
+          expect(isSplitLayoutAtDirViaShell({ claudeDir })).toEqual(
+            fixture.expected,
+          );
         });
       });
     }),
