@@ -200,12 +200,12 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
   },
   {
     slugRole: 'architect',
-    path: 'practices/domain.abstractions/define.abstraction.kind=contract.md',
+    path: 'practices/domain.abstractions/define.abstraction.level=shape.kind=contract.md',
     tier: 'ref',
   },
   {
     slugRole: 'architect',
-    path: 'practices/domain.abstractions/define.abstraction.kind=construct.md',
+    path: 'practices/domain.abstractions/define.abstraction.level=shape.kind=construct.md',
     tier: 'ref',
   },
   {
@@ -419,7 +419,7 @@ const MEMBERS_UNBOOTED: { slugRole: string; dir: string; prefix: string }[] = [
   {
     slugRole: 'architect',
     dir: 'practices/domain.abstractions',
-    prefix: 'catalog.of=tactic.abstraction.kind=',
+    prefix: 'catalog.of=tactic.abstraction.level=shape.kind=',
   },
   {
     slugRole: 'architect',

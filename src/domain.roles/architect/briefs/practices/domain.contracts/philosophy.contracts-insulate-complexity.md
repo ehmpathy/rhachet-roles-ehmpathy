@@ -28,13 +28,13 @@ the three agree on the move (expose less) and differ on the test. a surface that
 
 ## .why rigid
 
-a shape may vary over time: a domain object gains a field, a status gains a value. a contract may not bend. every caller leans on it, and a contract that flexes under one caller moves under all of them. so its form is fixed at the boundary: root facts, named enums, no flags (`define.invariant.boundary.carries-root-facts`).
+a shape may vary over time: a domain object gains a field, a status gains a value. a contract may not bend. every caller leans on it, and a contract that flexes under one caller moves under all of them. so its form is fixed at the boundary: root facts, named enums, no flags (`rule.forbid.derived-views-across-durable-boundaries`).
 
 rigid is not thick. the strongest insulator is the one with the least path across it.
 
 ## .why isolate
 
-each side of a contract is free to change only what the other side cannot see. complexity that crosses is complexity both sides now own. so the default is closed, and each concept that crosses owes a proof (`define.invariant.contract.surface-implies-proof`).
+each side of a contract is free to change only what the other side cannot see. complexity that crosses is complexity both sides now own. so the default is closed, and each concept that crosses owes a proof (`rule.forbid.unproven-contract-surface`).
 
 ## .what the older domain teaches
 

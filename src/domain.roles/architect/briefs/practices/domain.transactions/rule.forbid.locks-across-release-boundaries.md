@@ -57,4 +57,5 @@ the owner of the resource keeps its isolation behind its own contract. outside c
 - `rule.forbid.sagas` — two services that write one resource is the saga's smell, whatever lock sits between them
 - `rule.require.optimistic-locks` — the check the storage itself runs
 - `rule.forbid.two-phase-commits` — the same fake, for atomicity
-- `define.constraint.kind=guarantee` — what a release boundary is
+- `define.constraint.kind=guarantee` — the promise kept at a release boundary
+- `catalog.of=contract-boundary.kind=release` (domain.contracts/boundary) — what a release boundary is

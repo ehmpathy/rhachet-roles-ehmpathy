@@ -1,7 +1,7 @@
 # rule.forbid.dimensions-named-after-an-ordinal
 
 > depth 2 companion of `rule.forbid.binaries-before-the-dimension-is-walked`. indexed by
-> `define.invariant.boundary.carries-root-facts`.
+> `rule.forbid.derived-views-across-durable-boundaries`.
 
 ## .what
 

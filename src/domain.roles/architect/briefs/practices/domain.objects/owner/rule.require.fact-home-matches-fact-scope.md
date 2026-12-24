@@ -100,7 +100,7 @@ svc-group-lessons
 
 two facts, two scopes: the surfer's credit is product-scoped (`svc-surf-accounts`); the use of a
 leased slice is channel-scoped (`svc-group-lessons`). the lease is the seam between them
-(`rule.require.lessee-owns-the-use-of-a-lease`).
+(`rule.require.receiver-owns-the-use-of-a-handoff`, domain.contracts/isolation).
 
 ## .enforcement
 

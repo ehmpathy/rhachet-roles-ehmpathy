@@ -29,13 +29,14 @@ lessons and payments talk through a well-drawn `refundPayment` endpoint. one rep
 | `rule.require.hermetic-subdomains` | the deep import |
 | `rule.forbid.writes-into-a-peer-domain` · `rule.forbid.command-messages` | the write around the owner |
 | `rule.forbid.multiplicative-composition` | the read of a peer's internals |
+| `rule.forbid.persistence-reached-by-a-second-owner` | the read or write of a peer's persistence, in place |
 | `rule.forbid.locks-across-release-boundaries` | the shared lock |
 | `rule.forbid.mirrors-of-intra-org-resources` | the copy kept in step |
 | `rule.forbid.misplaced-operations` | the import from a peer's leaf |
 
 ## .what the metaphor adds
 
-- **one name for the class.** six rules each ban one bridge. the question that covers them all: *is there a path between these two components that does not pass through the contract?*
+- **one name for the class.** each rule above bans one bridge. the question that covers them all: *is there a path between these two components that does not pass through the contract?*
 - **effort on the wall is wasted while a bridge stands.** tighten the contract after the side paths are closed, not before
 - **look where it is cold.** the place two components break together is the place to search for a bridge
 

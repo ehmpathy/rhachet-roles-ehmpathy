@@ -28,7 +28,7 @@ the proxy. a guard that reads the instructor-hours worked needs none of them.
 
 ## .see also
 
-`define.invariant.boundary.carries-commitments-only` · `rule.forbid.derived-views-across-durable-boundaries`
+`rule.require.receiver-owns-the-use-of-a-handoff` · `rule.forbid.derived-views-across-durable-boundaries`
 
 ---
 

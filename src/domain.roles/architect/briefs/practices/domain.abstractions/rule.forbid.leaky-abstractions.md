@@ -40,7 +40,8 @@ the tells:
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=expose` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=expose` — the full tactic, with the sources
 - `rule.require.safe-escape-primitives` — the require twin
 - `rule.forbid.shallow-contracts` — the peer: a surface too large, where this is a surface too thin
 - `rule.forbid.multiplicative-composition` — the caller-side face: a reach past a promise
+- `rule.forbid.internal-mechanics-in-cross-service-contracts` (domain.contracts/structure) — the same leak, where the contract crosses to a peer service

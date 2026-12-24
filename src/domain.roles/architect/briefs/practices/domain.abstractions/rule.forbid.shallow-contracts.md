@@ -45,6 +45,7 @@ deepen the contract (`rule.require.deep-contracts`):
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
 - `rule.require.deep-contracts` — the require twin
 - `define.domain-operation-grains` — each grain adds words of its own
+- `rule.forbid.consumer-shaped-contracts` (domain.contracts/structure) — a surface cut to one consumer's use: wide for that one, absent for the next

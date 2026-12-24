@@ -36,3 +36,4 @@ the tells:
 
 - `rule.require.pii-quarantine` — the require twin: how the quarantine works
 - `rule.forbid.real-identities-in-fixtures` (mechanic) — the same concern, for test data
+- `rule.forbid.derived-views-across-durable-boundaries` (domain.contracts/structure) — why a concept such as `consentRequired` may cross: the owner of its rule concluded it

@@ -24,7 +24,7 @@ a contract exists to keep the producer free to change. every concept that crosse
 
 ## .the rules that enforce it
 
-`define.invariant.contract.surface-implies-proof` · `rule.forbid.unproven-contract-surface` · `rule.forbid.consumer-shaped-contracts` · `rule.forbid.derived-views-across-durable-boundaries` · `define.constraint.kind=guarantee` (exclusions) · `rule.forbid.implicit-contracts`
+`rule.forbid.unproven-contract-surface` · `rule.forbid.consumer-shaped-contracts` · `rule.forbid.derived-views-across-durable-boundaries` · `define.constraint.kind=guarantee` (exclusions) · `rule.forbid.implicit-contracts`
 
 ## .its bound
 

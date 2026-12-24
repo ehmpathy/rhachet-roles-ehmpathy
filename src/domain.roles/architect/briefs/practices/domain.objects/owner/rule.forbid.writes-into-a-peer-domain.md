@@ -43,7 +43,7 @@ removal. the two are different prices, and svc-rentals originates the price down
 ## .the one exception
 
 an extra-org fact (a vendor feed, a bank webhook) is buffered at the edge by the component that
-faces the vendor, and never leaves it (`define.control-boundary`).
+faces the vendor, and never leaves it (`catalog.of=contract-boundary.kind=control`).
 
 ## .enforcement
 
@@ -55,7 +55,7 @@ faces the vendor, and never leaves it (`define.control-boundary`).
 
 - `rule.forbid.command-messages` (domain.events) — the house parent: no write past the owner's contract
 - `rule.require.one-writer-per-resource` (domain.events) — the read-only, event-fed copy
-- `define.control-boundary`
+- `catalog.of=contract-boundary.kind=control`
 - `rule.forbid.mirrors-of-intra-org-resources`
 - `philosophy.composable-isolated-lowtrust-contract-components.[philosophy].md` — the three ways across
 

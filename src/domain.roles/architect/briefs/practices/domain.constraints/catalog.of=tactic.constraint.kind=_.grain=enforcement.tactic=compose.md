@@ -28,4 +28,4 @@ cases that multiply across parts. `getLessonInvoice` reads reservation records s
 - `tactic=refuse` · `tactic=assert` · `tactic=prove` — the per-kind enforcements compose arranges; a seam is where one part's guarantee meets the next one's assumption
 - `define.constraint.grain=enforcement` — the ladder each part's enforcement sits on
 - `philosophy.constraints-shrink-the-space` — comprehension as the first benefit of a smaller space
-- `catalog.of=tactic.abstraction.kind=_.verb=set.tactic=gather` — one home per invariant
+- `catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=gather` — one home per invariant

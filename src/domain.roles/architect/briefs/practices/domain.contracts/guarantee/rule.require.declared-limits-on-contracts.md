@@ -4,6 +4,8 @@
 
 a contract declares each limit a caller can reach: the largest payload, the highest rate, the range of each value, the longest wait. past a limit, the contract refuses with its own named error.
 
+owed from the severity "our own service" up (`catalog.of=contract-boundary.kind=release`, boundary). within the same release, a limit in the type is enough: the caller is there to read.
+
 ## .why
 
 - a limit exists whether or not it is declared. undeclared, a caller finds it in production, as a timeout or as a supplier's raw fault from layers below
@@ -32,6 +34,9 @@ drawn from `philosophy.contracts-insulate-complexity.lesson=breakdown`. no found
 
 ## .see also
 
-- `define.constraint.kind=guarantee` — where a limit is itemized
+- `catalog.of=contract-guarantee-part._` — the limits, among the seven parts of a guarantee
+- `define.backcompat` — a limit made tighter is a break
+- `philosophy.contracts-insulate-complexity.lesson=breakdown` (domain.contracts) — a rated load; fail loud past it
+- `define.constraint.kind=guarantee` (domain.constraints) — where a limit is itemized
 - `rule.forbid.illegal-values-constructible` — the structural form, for a value's range
 - `rule.require.failloud` (mechanic) — the refusal's shape

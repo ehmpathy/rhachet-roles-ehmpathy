@@ -48,7 +48,7 @@ one concern per operation; each cross-cut concern from outside:
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=decorate` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=decorate` — the full tactic, with the sources
 - `rule.require.single-responsibility` (mechanic) — the require twin: one concern per operation
 - `rule.require.hook-wrapper-pattern` (mechanic) — the decorator shape in our code
 - `rule.forbid.temporal-decomposition` — the peer at the grain of a module

@@ -31,7 +31,7 @@ the blueprint tidy, not toward what the business committed to:
 | rental participation gets a writer in svc-surfers, to save a hop | internal to svc-rentals | to the surfer, only "in the rental program or not" |
 | "svc-lessons' copied model" goes | the model was never a copy; svc-lessons promises a price per lesson, not a model | the price per lesson |
 | fulcrum rows labeled "no-lease draw", "forecast tiers" | "what?" | a row for the wisher states the commitment at stake, in plain words |
-| rentals sets each lesson's price in svc-lessons, to avoid a dep cycle | svc-lessons asks rentals when the lesson opens: a consumer asks the source of truth for a fact when it needs it | rentals answers for the price; the guess also broke `define.control-boundary`, already ruled |
+| rentals sets each lesson's price in svc-lessons, to avoid a dep cycle | svc-lessons asks rentals when the lesson opens: a consumer asks the source of truth for a fact when it needs it | rentals answers for the price; the guess also broke `catalog.of=contract-boundary.kind=control`, already ruled |
 
 a best guess is checked against the house's ruled laws before it is offered. a guess that an
 extant law already decides is not a fulcrum; it is a miss.
@@ -51,7 +51,7 @@ wrong guess put a mechanism's convenience in the commitment's place.
 ## .see also
 
 - `define.deriver-and-officiator` — the estimate vs the promise
-- `define.control-boundary` — how to treat an owner's outage; this rule decides who the owner is
+- `catalog.of=contract-boundary.kind=control` — how to treat an owner's outage; this rule decides who the owner is
 - `rule.forbid.internal-mechanics-in-cross-service-contracts`
 - `rule.require.hermetic-subdomains` — this rule decides who owns a fact; that one, whether anyone else may see it
 - `rule.always.ask-whether-before-who` — ask whether before you ask who

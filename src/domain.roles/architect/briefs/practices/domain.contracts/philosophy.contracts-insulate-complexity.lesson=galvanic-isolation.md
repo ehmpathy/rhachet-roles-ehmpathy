@@ -30,6 +30,7 @@ the shed exposes `boardStatus: 'IN_REPAIR'` instead. the fact reads the same on 
 | `rule.forbid.internal-mechanics-in-cross-service-contracts` | the producer's mechanics do not cross |
 | `rule.require.root-facts-across-durable-boundaries` | what crosses is a fact that stands without the producer's context |
 | `rule.forbid.consumer-shaped-contracts` | the producer's contract does not take on the consumer's ground either |
+| `rule.require.receiver-owns-the-use-of-a-handoff` | how a side uses what it got stays on that side; only commitments cross |
 | `rule.forbid.scattered-parse` | translation happens once, at the barrier |
 | `rule.forbid.writes-into-a-peer-domain` · `rule.forbid.locks-across-release-boundaries` | no conductor spans the gap |
 | `rule.forbid.pii-egress` | a concept crosses in place of the raw value |

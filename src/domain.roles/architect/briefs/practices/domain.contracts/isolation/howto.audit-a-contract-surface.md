@@ -2,7 +2,7 @@
 
 ## .what
 
-a procedure to audit a component's contract surface — a blueprint, a service, a subdomain — and
+a procedure to audit a component's contract surface — a design, a service, a subdomain — and
 cut every concept without a proof.
 
 ## .steps
@@ -20,11 +20,13 @@ cut every concept without a proof.
    so, cut
 5. **write the proof** for what survives: "without exactly this, the consumer cannot ___, and no
    smaller fact would do"
-6. **shrink to the smallest fact.** a list → a yes/no; inputs → a decision; a record → a value
+6. **shrink to the smallest fact.** a list or a rule's inputs → the owner's conclusion, as a named
+   status (never a boolean, and only where the producer owns the rule:
+   `rule.forbid.derived-views-across-durable-boundaries`, `.scope`); a record → a value
 7. **check both leak directions.** does any field name the producer's mechanics (out)? does any
    parameter make sense to only one caller (in)?
 8. **record** the final surface as the contract surface table
-   (`define.invariant.contract.surface-implies-proof`), and list each cut with its reason
+   (`rule.forbid.unproven-contract-surface`), and list each cut with its reason
 
 ## .the output
 
@@ -36,8 +38,7 @@ plus a cut list: each removed concept, and which step removed it.
 ## .see also
 
 - `rule.require.hermetic-subdomains` · `rule.forbid.unproven-contract-surface`
-- `inventory.of=demo.contract-surface._.md` — worked cases
-
----
-
-written by human + beaver 🦫
+- `catalog.of=example.contract-surface._.md` — the examples, set on the axes of the walk
+- `philosophy.contracts-insulate-complexity.lesson=leakage` (domain.contracts) — why an audit is a measurement: find the leak, then bound it or close it
+- `philosophy.contracts-insulate-complexity.lesson=creepage` (domain.contracts) — the two paths an audit walks: what is declared, and what a caller can observe
+- `philosophy.contracts-insulate-complexity.lesson=heatwear` (domain.contracts) — why the audit repeats, and where first

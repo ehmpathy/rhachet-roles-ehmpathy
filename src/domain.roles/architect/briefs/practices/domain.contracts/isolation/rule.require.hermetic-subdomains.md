@@ -18,16 +18,16 @@ applies at every grain:
 ## .the test
 
 for each concept in a contract (an endpoint, a field, an export), write its proof
-(the formula lives in `define.invariant.contract.surface-implies-proof`):
+(the formula lives in `rule.forbid.unproven-contract-surface`):
 
 > "without exactly this, the consumer cannot ___, and no smaller fact would do."
 
 | the proof | verdict |
 |---|---|
 | a fundamental requirement, and no smaller fact serves | expose it, as the smallest answer |
-| a smaller fact would serve (a yes/no in place of a list, a decision in place of its inputs) | expose the smaller fact |
-| "it saves a hop", "it was already there", "the consumer might want it", "it is the surfer's fact" | ❌ stays in |
-| no proof written | ❌ stays in |
+| a smaller fact would serve (the owner's conclusion, as a named status, in place of a list or of the rule's inputs) | expose the smaller fact; never as a boolean (`rule.forbid.derived-views-across-durable-boundaries`, `.scope`) |
+| "it saves a hop", "it was already there", "the consumer might want it", "it is the surfer's fact" | 👎 stays in |
+| no proof written | 👎 stays in |
 
 the default is in. the burden of proof sits on the leak.
 
@@ -57,13 +57,10 @@ private. lift widens exposure; this rule narrows it.
 ## .see also
 
 - `philosophy.composable-isolated-lowtrust-contract-components.[philosophy].md`
-- `define.invariant.contract.surface-implies-proof` — the home of the proof formula
-- `rule.forbid.unproven-contract-surface` — the forbid twin
+- `rule.forbid.unproven-contract-surface` — the forbid twin, and the home of the proof formula
+- `philosophy.contracts-insulate-complexity.lesson=thermal-bridge` (domain.contracts) — a deep import is a side path: one defeats a contract that is sound everywhere else
 - `rule.forbid.internal-mechanics-in-cross-service-contracts` — the out-leak special case
 - `rule.require.model-facts-as-commitments` — who owns a fact; this rule: whether anyone else may see it
 - `rule.forbid.misplaced-operations` (repo.structure): lift to a common ancestor; the tie-breaker above says when
-- `rule.require.hermetic-subdomains.demo=hermetic-subdomain-export.md`
-
----
-
-written by human + beaver 🦫
+- `rule.require.hermetic-subdomains.example=negative.a-peer-imports-a-deep-transformer.md`
+- `rule.require.hermetic-subdomains.example=positive.one-root-operation-per-subdomain.md`

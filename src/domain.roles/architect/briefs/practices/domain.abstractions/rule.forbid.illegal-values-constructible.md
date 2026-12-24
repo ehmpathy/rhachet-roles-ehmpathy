@@ -44,7 +44,8 @@ the bound holds here too: a derived or time-varied fact (a surfer's age) stays a
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=construct.verb=set.tactic=precise` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=construct.verb=set.tactic=precise` — the full tactic, with the sources
 - `rule.require.precise-constructs` — the require twin
 - `rule.forbid.scattered-invariant-guards` — the check this cure removes, when it sits in one caller
 - `rule.forbid.any-price`, `rule.forbid.any-time` (mechanic) — the glossary types
+- `rule.forbid.boolean-flags-on-durable-boundaries`, `rule.require.enums-and-facts-on-durable-boundaries` (domain.contracts/structure) — the same defect, where the type is persisted or crosses a contract

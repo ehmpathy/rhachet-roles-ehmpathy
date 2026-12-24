@@ -60,4 +60,5 @@
 | F56 | guard and router share one term brief, with the surf-school demo; both read on demand | clean | best-guess | 75% |
 | F57 | the bent-names rule lives in the architect names lane, read on demand | clean | best-guess | 75% |
 | F58 | edge vs leaf; the claim-first shape vs the as-built shape of the sms operation | clean | ruled: the commander chose `converger`, a role beside the grains; the two shapes both stay, in the own-record example | 90% |
+| F60 | an event-fed copy reads the payload; an entity of the handler's own reads the owner | clean | best guess; reads the commander's "an entity" as the handler's own | 75% |
 | F59 | the shape of the converger catalog: facet × enforcer, six tactics, three compositions | clean | names ruled by the commander; examples as files, no rule per member, and unread adapter sources are a best guess | 85% |

@@ -45,7 +45,7 @@ parse once, at the boundary (`rule.require.parse-at-the-boundary`):
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=construct.verb=use.tactic=standardize` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=construct.verb=use.tactic=standardize` — the full tactic, with the sources
 - `rule.require.parse-at-the-boundary` — the require twin
 - `rule.forbid.scattered-invariant-guards` — the same scatter, for a domain invariant
 - `rule.forbid.illegal-values-constructible` — the type that makes the inner checks moot

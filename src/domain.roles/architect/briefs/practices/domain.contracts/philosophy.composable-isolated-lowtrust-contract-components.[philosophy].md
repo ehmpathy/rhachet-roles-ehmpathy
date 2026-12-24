@@ -19,7 +19,7 @@ every unit we build — a function, a file, a subdomain directory, a service, a 
 the four are one idea seen from four sides. isolation makes low trust possible: a component with
 no shared insides has no secret channel to rely on. low trust makes the contract honest: if the
 contract is all a caller may assume, the contract must say all that matters. a small, honest
-contract makes composition free: a hundred consumers can stand on a yes/no; one consumer can
+contract makes composition free: a hundred consumers can stand on one named answer; one consumer can
 stand on a list shaped to its own algorithm.
 
 the root law, from which the rest follows:
@@ -81,8 +81,10 @@ both halves must be met.
 1. **a fundamental requirement** — the consumer must do this for the business, and cannot do it
    without input from this component. not "it would be handy", not "it saves a hop", not "it is
    already there", not "it is about the surfer, so the surfer service should share it"
-2. **no smaller fact** — the exposed shape is the least that serves. a yes/no where a list was
-   offered; a decision where its inputs were offered; one value where a record was offered
+2. **no smaller fact** — the exposed shape is the least that serves. the owner's conclusion, as a
+   named status, where a list or the rule's inputs were offered; one value where a record was
+   offered. never a boolean, and only where the producer owns the rule
+   (`rule.forbid.derived-views-across-durable-boundaries`, `.scope`)
 
 a proof that cannot be written is a proof that the concept stays in.
 
@@ -234,20 +236,15 @@ the answer is "naught a business requirement needs", cut it.
 
 ## .see also
 
-- `define.invariant.contract.surface-implies-proof` — the invariant, stated formally
+- `rule.forbid.unproven-contract-surface` — the proof, as a formula
 - `rule.require.hermetic-subdomains` — every exposure carries its proof
-- `rule.forbid.unproven-contract-surface` — no exposure without proof
 - `rule.forbid.consumer-shaped-contracts` — the in-leak
 - `rule.forbid.writes-into-a-peer-domain` — the forbidden write
 - `rule.always.ask-whether-before-who` — ask whether a fact should cross before who owns it
 - `howto.audit-a-contract-surface` — the procedure
-- `inventory.of=demo.contract-surface._.md` — good and bad demos, case by case
+- `catalog.of=example.contract-surface._.md` — the examples, negative and positive, case by case
 - `rule.forbid.internal-mechanics-in-cross-service-contracts` — the out-leak, in depth
 - `rule.require.model-facts-as-commitments` — who owns a fact
-- `define.control-boundary` — intra-org: cure at the source; extra-org: buffer at the edge
+- `catalog.of=contract-boundary.kind=control` — intra-org: cure at the source; extra-org: buffer at the edge
 - `philosophy.domain-as-a-garden` (architect) — decomposed, reusable, idempotent, low-trust contract components; the garden this philosophy keeps alive
 - `rule.require.decision-decomposition` (domain.abstractions) — the secret, in one home per decision likely to change
-
----
-
-written by human + beaver 🦫

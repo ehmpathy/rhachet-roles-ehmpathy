@@ -91,11 +91,11 @@ exports[`boot.lessons given: [case:architect] the architect boot a clone receive
     "tier": "ref",
   },
   {
-    "path": "practices/domain.abstractions/define.abstraction.kind=contract.md",
+    "path": "practices/domain.abstractions/define.abstraction.level=shape.kind=contract.md",
     "tier": "ref",
   },
   {
-    "path": "practices/domain.abstractions/define.abstraction.kind=construct.md",
+    "path": "practices/domain.abstractions/define.abstraction.level=shape.kind=construct.md",
     "tier": "ref",
   },
   {

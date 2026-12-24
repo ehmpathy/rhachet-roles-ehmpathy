@@ -23,4 +23,7 @@ usage: *"is this a guarantee, or an internal contract free to change?"* · *"whi
 - `define.constraint._` — the generic over the three peers
 - `define.constraint.kind=assumption` — the downstream half of the chain
 - `rule.require.acceptance.blackbox` (mechanic) — the proof
+- `catalog.of=contract-boundary.kind=release` (domain.contracts/boundary) — the boundary a guarantee sits at, and its four severities
+- `catalog.of=contract-guarantee-part._` (domain.contracts/guarantee) — the parts of a contract's guarantee, and the brief that owns each
+- `define.backcompat` (domain.contracts/guarantee) — the guarantee kept over time: when it is owed, and what it covers
 - `define.constraint.kind=guarantee.evidence` — the term's etymology, precedent, and rejected alternatives

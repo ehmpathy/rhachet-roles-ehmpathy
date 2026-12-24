@@ -38,7 +38,7 @@ cut by decision, not by step (`rule.require.decision-decomposition`):
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=_.verb=set.tactic=separate` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=separate` — the full tactic, with the sources
 - `rule.require.decision-decomposition` — the require twin
 - `rule.require.group-by-noun-not-verb` — the same cut, for directories
 - `rule.require.orchestrators-as-narrative` — where the steps go once each decision has a home

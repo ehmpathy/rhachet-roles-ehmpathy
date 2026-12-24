@@ -1,7 +1,7 @@
 # demo.contract-surface case=4 — no mirror of an intra-org fact
 
 law: `rule.forbid.mirrors-of-intra-org-resources` · `rule.forbid.writes-into-a-peer-domain` ·
-`define.control-boundary`
+`catalog.of=contract-boundary.kind=control`
 
 walk: service · copy · no leak beyond the copy itself
 

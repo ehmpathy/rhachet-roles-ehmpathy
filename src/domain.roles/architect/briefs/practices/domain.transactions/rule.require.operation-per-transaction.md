@@ -39,6 +39,6 @@ a transaction wider than one aggregate is a smell for a lack of idempotency. a s
 ## .see also
 
 - `catalog.of=pattern.transaction.bound=storage.trait=atomicity.pattern=operation-per-transaction` — the member, in full
-- `catalog.of=tactic.abstraction.kind=_.verb=set.tactic=gather` — the resource and the parts it owns
+- `catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=gather` — the resource and the parts it owns
 - `rule.require.one-storage-transaction` — the all-or-none unit this scopes
 - `rule.forbid.sagas` — what a transaction that sprawls across contracts becomes

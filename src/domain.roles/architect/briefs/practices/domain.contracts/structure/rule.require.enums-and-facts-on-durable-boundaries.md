@@ -4,7 +4,7 @@
 
 ## .what
 
-what crosses a durable boundary (a store or a contract) is one of three shapes, never a flag:
+what crosses a durable boundary (`catalog.of=contract-boundary._`, boundary) is one of three shapes, never a flag:
 
 | shape | when | example |
 |---|---|---|
@@ -28,10 +28,7 @@ to what the first two stood for.
 ## .see also
 
 - `rule.forbid.boolean-flags-on-durable-boundaries`
+- `catalog.of=contract-boundary._` (boundary) — what a durable boundary is
 - `rule.require.dimensions-walked-before-a-type-is-chosen` — depth 2
 - `rule.require.root-facts-across-durable-boundaries` — depth 3
 - `rule.require.precise-constructs` (domain.abstractions): a closed enum for a stable fact, at the type level; this rule binds the durable boundary
-
----
-
-written by human + beaver 🦫

@@ -29,4 +29,4 @@ a promise consumers infer from behavior. the school's reservation app shows less
 - `tactic=itemize` — the `_` declaration: the entry this guarantee is written into
 - `define.constraint.kind=guarantee` — the term, and the assume → guarantee chain
 - `howto.itemize-constraints.template=guarantee` — the entry form, with its exclusions
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=narrow` — expose only what you will keep
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=narrow` — expose only what you will keep

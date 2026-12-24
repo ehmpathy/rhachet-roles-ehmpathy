@@ -35,7 +35,8 @@ type SurfLessonStatus =
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=construct.verb=set.tactic=precise` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=construct.verb=set.tactic=precise` — the full tactic, with the sources
 - `rule.forbid.illegal-values-constructible` — the forbid twin
 - `rule.require.parse-at-the-boundary` — the use-half: the precise type is built once, where raw input enters
 - `rule.forbid.any-price`, `rule.forbid.any-time` (mechanic) — two precise types the glossaries already own
+- `rule.require.enums-and-facts-on-durable-boundaries`, `rule.forbid.boolean-flags-on-durable-boundaries` (domain.contracts/structure) — the same precision, where the type is persisted or crosses a contract

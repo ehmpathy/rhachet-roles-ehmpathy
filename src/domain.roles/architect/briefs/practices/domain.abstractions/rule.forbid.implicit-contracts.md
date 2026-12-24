@@ -38,7 +38,8 @@ narrow the contract (`rule.require.narrow-contracts`):
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=narrow` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=narrow` — the full tactic, with the sources
 - `rule.require.narrow-contracts` — the require twin
 - `rule.forbid.multiplicative-composition` — the caller-side face: a lean on undeclared behavior
 - `rule.forbid.implicit-invariants` — the same gap, for a domain rule no entry declares
+- `catalog.of=contract-guarantee-part._` (domain.contracts/guarantee) — the exclusions, among the parts of a guarantee

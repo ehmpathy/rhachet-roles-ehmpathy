@@ -27,7 +27,7 @@ common habits, and the house laws that rule against them in this house (the arch
 
 | generic default | house law |
 |---|---|
-| tolerate a peer's outage; degrade gracefully | intra-org faults are cured at the source (`define.control-boundary`) |
+| tolerate a peer's outage; degrade gracefully | intra-org faults are cured at the source (`catalog.of=contract-boundary.kind=control`) |
 | keep a local copy to cut calls or survive faults | intra-org facts are read from their owner (`rule.forbid.mirrors-of-intra-org-resources`) |
 | a guard should not block on its own fault | guards fail closed (`rule.forbid.guards-that-open-on-their-own-failure`) |
 | one canonical word across the whole system | native words per bounded context (`rule.require.native-terms-per-bounded-context`) |
@@ -62,7 +62,7 @@ waiver desk fix.
 
 ## .see also
 
-- `define.control-boundary`
+- `catalog.of=contract-boundary.kind=control`
 - `rule.always.search-verdicts-before-a-proposal` — the search this rule owes
 
 ---

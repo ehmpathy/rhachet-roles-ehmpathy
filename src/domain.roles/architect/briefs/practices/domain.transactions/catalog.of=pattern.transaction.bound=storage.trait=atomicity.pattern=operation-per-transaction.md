@@ -14,7 +14,7 @@ a transaction wider than one aggregate is a smell for a lack of idempotency: mak
 
 ## .in our tools
 
-`LessonReservation` and its one write path `setLessonReservation` (`catalog.of=tactic.abstraction.kind=_.verb=set.tactic=gather`). the operation is an orchestrator (`define.domain-operation-grains`); its leaf operations join its transaction, never open their own.
+`LessonReservation` and its one write path `setLessonReservation` (`catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=gather`). the operation is an orchestrator (`define.domain-operation-grains`); its leaf operations join its transaction, never open their own.
 
 ## .the failure it prevents
 

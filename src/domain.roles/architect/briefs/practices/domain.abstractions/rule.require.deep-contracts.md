@@ -29,7 +29,7 @@ a caller cannot get wrong a decision it never makes, so the bare call is the cor
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
 - `rule.forbid.shallow-contracts` — the forbid twin: knobs, shallow surfaces, pass-through layers
 - `rule.require.safe-escape-primitives` — the counterweight: when an escape past the contract is justified
 - `rule.require.safe-by-default` (ergonomist) — the pit of success this digs

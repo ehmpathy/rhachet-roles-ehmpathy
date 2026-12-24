@@ -52,7 +52,7 @@ of an intra-org fact (`rule.forbid.mirrors-of-intra-org-resources`). call it **o
 
 ## .see also
 
-- `define.control-boundary`
+- `catalog.of=contract-boundary.kind=control`
 - `rule.require.domain-ownership-registry`: the registry lists the deriver's and the officiator's facts as two rows
 - `rule.require.corrected-versions` (domain.events): a published fact is never edited in place to fix a wrong report
 

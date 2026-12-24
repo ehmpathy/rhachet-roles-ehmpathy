@@ -20,7 +20,6 @@ always:
       - briefs/practices/rule.forbid.symptom-workarounds.md
       - briefs/practices/repo.structure/rule.forbid.misplaced-operations.md
       - briefs/practices/repo.structure/rule.forbid.directory.by-secondary-noun.md
-      - briefs/practices/prefer.env_access.prep_over_dev.md
 
       # domain operations
       - briefs/practices/domain.operations/define.domain-operation-grains.md
@@ -40,9 +39,7 @@ always:
       - briefs/practices/lang.prose/rule.forbid.surplus-words.md
       - briefs/practices/lang.prose/rule.forbid.rambles.md
       - briefs/practices/lang.prose/rule.forbid.chronological-accretion.md
-      - briefs/practices/lang.prose/rule.avoid.long-sentences.md
       - briefs/practices/lang.prose/rule.avoid.passive-voice.md
-      - briefs/practices/lang.prose/rule.avoid.rambles-left-in-touched-prose.md
 
       # domain discovery
       - briefs/practices/domain.discovery/def.domain-discovery.md
@@ -95,6 +92,11 @@ always:
       - briefs/practices/domain.operations/convergence/philosophy.declarative-converges-imperative-escalates.[philosophy].md
       - briefs/practices/domain.operations/rule.require.fewer-paths-via-idempotency.md
 
+      # the nitpick-grade prose avoids and the env name preference: read on demand, so the blocker-grade forbids fit the budget
+      - briefs/practices/lang.prose/rule.avoid.long-sentences.md
+      - briefs/practices/lang.prose/rule.avoid.rambles-left-in-touched-prose.md
+      - briefs/practices/prefer.env_access.prep_over_dev.md
+
       # repo structure — the require twins of the say forbids
       - briefs/practices/repo.structure/rule.require.most-common-denominator.md
       - briefs/practices/repo.structure/rule.require.directory.by-primary-noun.md
@@ -124,8 +126,11 @@ always:
 
       # abstractions — the terms, the philosophy, the catalog root (members below, under not)
       - briefs/practices/domain.abstractions/define.abstraction._.md
-      - briefs/practices/domain.abstractions/define.abstraction.kind=contract.md
-      - briefs/practices/domain.abstractions/define.abstraction.kind=construct.md
+      - briefs/practices/domain.abstractions/define.abstraction.level=shape._.md
+      - briefs/practices/domain.abstractions/define.abstraction.level=frame._.md
+      - briefs/practices/domain.abstractions/philosophy.frame-driven-architecture.md
+      - briefs/practices/domain.abstractions/define.abstraction.level=shape.kind=contract.md
+      - briefs/practices/domain.abstractions/define.abstraction.level=shape.kind=construct.md
       - briefs/practices/domain.abstractions/philosophy.abstraction-creates-precision.md
       - briefs/practices/domain.abstractions/catalog.of=tactic.abstraction._.md
       # abstractions — the forbid pole of each tactic no other rule owns (each names its cure)
@@ -166,7 +171,32 @@ always:
       - briefs/practices/domain.abstractions/rule.require.*
       - briefs/practices/domain.transactions/rule.require.*
       - briefs/practices/domain.events/rule.require.*
-      - briefs/practices/domain.abstractions/catalog.of=tactic.abstraction.kind=*
+      - briefs/practices/domain.abstractions/catalog.of=tactic.abstraction.level=shape.kind=*
+      - briefs/practices/domain.abstractions/catalog.of=tactic.abstraction.level=frame.*
+      # the examples of a level, found from `define.abstraction._`
+      - briefs/practices/domain.abstractions/define.abstraction.level=_.example=*
+      # the rules of the frame level: each is named, by tactic and by attribute or mechanism, in the catalog root
+      # (`catalog.of=tactic.abstraction._.md`, ref above); one glob per rule, since the seven forbids at ref share the prefix
+      - briefs/practices/domain.abstractions/rule.prefer.*
+      - briefs/practices/domain.abstractions/rule.forbid.constraints-that-vary-by-instance.*
+      - briefs/practices/domain.abstractions/rule.forbid.control-flow-in-declarations.*
+      - briefs/practices/domain.abstractions/rule.forbid.decorations-that-change-the-contract.*
+      - briefs/practices/domain.abstractions/rule.forbid.forked-instances.*
+      - briefs/practices/domain.abstractions/rule.forbid.frames-*
+      - briefs/practices/domain.abstractions/rule.forbid.hand-edits-to-generator-owned-output.*
+      - briefs/practices/domain.abstractions/rule.forbid.hosts-that-branch-on-the-instance.*
+      - briefs/practices/domain.abstractions/rule.forbid.machinery-before-the-third-instance.*
+      - briefs/practices/domain.abstractions/rule.forbid.partial-instances.*
+      - briefs/practices/domain.abstractions/rule.forbid.self-moved-lifecycle-status.*
+      - briefs/practices/domain.abstractions/rule.forbid.silent-misses-in-registration.*
+      - briefs/practices/domain.abstractions/rule.forbid.speculative-suppliables.*
+      - briefs/practices/domain.abstractions/rule.forbid.supplier-specific-terms-in-an-adapter-contract.*
+      - briefs/practices/domain.abstractions/rule.forbid.suppliers-that-leak-past-their-adapter.*
+      - briefs/practices/domain.abstractions/rule.forbid.unenforced-frames.*
+      - briefs/practices/domain.abstractions/rule.forbid.unframed-repeat-patterns.*
+      - briefs/practices/domain.abstractions/rule.forbid.ungated-lifecycle-moves.*
+      - briefs/practices/domain.abstractions/rule.forbid.unregistered-mandatory-concerns.*
+      - briefs/practices/domain.abstractions/rule.forbid.untyped-suppliables.*
       - briefs/practices/domain.transactions/catalog.of=pattern.transaction.bound=*
       - briefs/practices/domain.events/catalog.of=pattern.event.facet=*
       - briefs/practices/domain.constraints/howto.itemize-constraints.template=*
@@ -186,14 +216,15 @@ always:
       - briefs/practices/domain.discovery/rule.require.persist-domain-term-evidence.md
       - briefs/practices/domain.contracts/isolation/rule.always.*
       - briefs/practices/domain.contracts/philosophy.*
+      - briefs/practices/domain.contracts/catalog.*
+      - briefs/practices/domain.contracts/boundary/**
       - briefs/practices/domain.contracts/structure/**
+      - briefs/practices/domain.contracts/translation/**
       - briefs/practices/domain.contracts/guarantee/**
-      - briefs/practices/domain.contracts/isolation/define.*
       - briefs/practices/domain.contracts/isolation/howto.*
-      - briefs/practices/domain.contracts/isolation/inventory.*
       - briefs/practices/domain.contracts/isolation/rule.require.*
       - briefs/practices/domain.contracts/isolation/rule.prefer.*
-      - briefs/practices/domain.contracts/isolation/*.demo=*
+      - briefs/practices/domain.contracts/isolation/*.example=*
       - briefs/practices/domain.objects/**
       # domain.language: the symmetric pair (rule.avoid, rule.prefer) boots above; all else on demand
       - briefs/practices/domain.language/terms/**
@@ -216,6 +247,7 @@ always:
       - briefs/practices/domain.operations/convergence/philosophy.convergers-sit-nearest-the-leaves.md
       - briefs/practices/domain.discovery/howto.dimensional-decomposition.example=*
       - briefs/practices/domain.discovery/tactic.of=discovery.via=domain-priors.*
+      - briefs/practices/domain.events/rule.forbid.event-streams-shaped-by-usecase.md
       - briefs/practices/domain.operations/howto.lint-the-operation-graph.md
       - briefs/practices/domain.operations/rule.forbid.public-steps-of-a-fact.md
       - briefs/practices/domain.operations/rule.require.one-home-per-computation.md

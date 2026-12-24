@@ -45,7 +45,4 @@ no → the contract is consumer-shaped.
 - `rule.require.membership-derived-from-the-commitment`
 - `rule.forbid.shallow-contracts` (domain.abstractions): an option nearly every caller sets alike; this rule bans the opposite, an option only one caller understands
 - `rule.require.consumer-decides` (domain.events): the consumer applies its own policy
-
----
-
-written by human + beaver 🦫
+- examples: `rule.forbid.consumer-shaped-contracts.example=negative.a-member-list-shaped-for-one-planner.md` · `rule.forbid.consumer-shaped-contracts.example=negative.a-role-flag-in-place-of-the-commitment.md` · `rule.forbid.consumer-shaped-contracts.example=positive.membership-read-from-the-commitment.md`

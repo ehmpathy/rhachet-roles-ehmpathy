@@ -35,7 +35,7 @@ export const handler = async (event: { body: string }) => {
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=construct.verb=use.tactic=standardize` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=construct.verb=use.tactic=standardize` — the full tactic, with the sources
 - `rule.forbid.scattered-parse` — the forbid twin
 - `rule.require.precise-constructs` — the construct this builds
 - `rule.forbid.implicit-assumptions` — the payload assumption this cast converts

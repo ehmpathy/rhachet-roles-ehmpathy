@@ -1,7 +1,7 @@
 # demo.contract-surface case=2 — read the owner at decision time
 
 law: `rule.forbid.writes-into-a-peer-domain` · `rule.require.read-the-owner-at-decision-time` ·
-`define.control-boundary`
+`catalog.of=contract-boundary.kind=control`
 
 walk: service · write → read · out-leak
 
