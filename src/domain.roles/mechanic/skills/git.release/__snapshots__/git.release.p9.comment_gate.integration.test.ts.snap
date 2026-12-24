@@ -121,24 +121,20 @@ exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered rev
 "
 `;
 
-exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread holds a signed answer, with no reply from its reviewer since when: [t0] apply, the thread still open then: refuses, exit 2, and names the reviewer the thread waits on 1`] = `
+exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread holds a signed answer when: [t0] apply, the thread still open then: passes the gate and enables automerge, exit 0 1`] = `
 "🐢 cowabunga!
 
 🐚 git.release --into main --mode apply --watch
 
 🌊 release: feat(reef): add tide sensor
    ├─ 👌 all checks passed
-   ├─ 💬 1 comment(s) unanswered
-   ├─ 🌴 automerge unfound — held until each comment has an answer
-   └─ ✋ ConstraintError: release blocked until each comment has an answer
-      ├─ find them: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answered, unread: its reviewer marks the thread resolved on github
-      └─ then: re-run this same release command
+   └─ 🌴 automerge enabled [added] -> and merged already
+
+[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
 "
 `;
 
-exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread holds a signed answer, with no reply from its reviewer since when: [t1] apply, the reviewer marked the thread resolved then: passes the gate and enables automerge, exit 0 1`] = `
+exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread holds a signed answer when: [t1] apply, the reviewer marked the thread resolved then: passes the gate and enables automerge, exit 0 1`] = `
 "🐢 cowabunga!
 
 🐚 git.release --into main --mode apply --watch

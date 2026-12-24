@@ -49,9 +49,6 @@ if `--apply` refuses with `✋ ConstraintError: release blocked until each comme
 2. address each comment: fix what it asks, or explain why not
 3. answer each with the `rhx git.pull.comment set` line the refusal names for its kind
 4. re-run the same release command
-
-an answered thread still open waits on its reviewer, who marks it resolved on github.
-
 ## .default: `--into prod`
 
 to ship your work, the default and safe command is:

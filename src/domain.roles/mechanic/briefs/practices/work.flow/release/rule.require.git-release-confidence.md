@@ -85,7 +85,7 @@ this is not a license to release unprompted. it is a mandate to act decisively o
 - answer each with the `rhx git.pull.comment set` line the refusal names — say what you did, never a bare ack
 - re-run the same release command
 
-an answered thread still open waits on its reviewer; it clears when they mark it resolved. a comment that asks for a call only a human can make (scope, a product choice) is surfaced to the human, not answered around.
+a signed answer clears a comment; the thread need not be resolved. a comment that asks for a call only a human can make (scope, a product choice) is surfaced to the human, not answered around.
 
 ## .when cicd fails
 
