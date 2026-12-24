@@ -14,7 +14,6 @@ always:
 
       # philosophy
       - briefs/practices/philosophy.domain-as-a-garden.[philosophy].md
-      - briefs/practices/domain.operations/philosophy.transformer-orchestrator-separation.[philosophy].md
 
       # architecture
       - briefs/practices/rule.forbid.symptom-workarounds.md
@@ -39,7 +38,9 @@ always:
       - briefs/practices/lang.prose/rule.forbid.surplus-words.md
       - briefs/practices/lang.prose/rule.forbid.rambles.md
       - briefs/practices/lang.prose/rule.forbid.chronological-accretion.md
+      - briefs/practices/lang.prose/rule.avoid.long-sentences.md
       - briefs/practices/lang.prose/rule.avoid.passive-voice.md
+      - briefs/practices/lang.prose/rule.avoid.rambles-left-in-touched-prose.md
 
       # domain discovery
       - briefs/practices/domain.discovery/def.domain-discovery.md
@@ -92,9 +93,9 @@ always:
       - briefs/practices/domain.operations/convergence/philosophy.declarative-converges-imperative-escalates.[philosophy].md
       - briefs/practices/domain.operations/rule.require.fewer-paths-via-idempotency.md
 
-      # the nitpick-grade prose avoids and the env name preference: read on demand, so the blocker-grade forbids fit the budget
-      - briefs/practices/lang.prose/rule.avoid.long-sentences.md
-      - briefs/practices/lang.prose/rule.avoid.rambles-left-in-touched-prose.md
+      # the why of the grains (its forbid, decode-friction, boots above) and the env name preference:
+      # read on demand, so the forbid poles fit the budget
+      - briefs/practices/domain.operations/philosophy.transformer-orchestrator-separation.[philosophy].md
       - briefs/practices/prefer.env_access.prep_over_dev.md
 
       # repo structure — the require twins of the say forbids

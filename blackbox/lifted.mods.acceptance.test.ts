@@ -1,7 +1,6 @@
 import { execSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 
 import { execAsync, genTestDir } from './.test/invokeHook';
@@ -24,7 +23,9 @@ const FIXTURES_SRC = path.join(
  * .what = a linked repo with both roles, plus a few notes to act on
  * .note = returns an object: useBeforeAll proxies its value
  */
-const genLinkedRepo = async (input: { slug: string }): Promise<{ dir: string }> => {
+const genLinkedRepo = async (input: {
+  slug: string;
+}): Promise<{ dir: string }> => {
   const dir = await genTestDir({ slug: input.slug });
   await execAsync('npx rhachet roles link --role architect', { cwd: dir });
   fs.mkdirSync(path.join(dir, 'notes'), { recursive: true });
@@ -55,13 +56,21 @@ const runViaRhachet = (input: {
   skill: string;
   args: string[];
 }): { stdout: string; stderr: string; code: number | null } => {
-  const result = spawnSync('npx', ['rhachet', 'run', '--skill', input.skill, ...input.args], {
-    cwd: input.dir,
-    encoding: 'utf-8', // node api param name
-    stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: 120_000, // node api param name; a hang guard
-  });
-  return { stdout: result.stdout ?? '', stderr: result.stderr ?? '', code: result.status };
+  const result = spawnSync(
+    'npx',
+    ['rhachet', 'run', '--skill', input.skill, ...input.args],
+    {
+      cwd: input.dir,
+      encoding: 'utf-8', // node api param name
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: 120_000, // node api param name; a hang guard
+    },
+  );
+  return {
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+    code: result.status,
+  };
 };
 
 /**
@@ -86,7 +95,9 @@ const SKILLS_LIFTED = [
 
 describe('lifted mods (acceptance)', () => {
   given('[case1] a repo linked to the architect and mechanic roles', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-help' }));
+    const repo = useBeforeAll(async () =>
+      genLinkedRepo({ slug: 'lifted-mods-help' }),
+    );
 
     for (const skill of SKILLS_LIFTED) {
       when(`[t0] ${skill} --help runs through rhachet`, () => {
@@ -94,48 +105,79 @@ describe('lifted mods (acceptance)', () => {
           runViaRhachet({ dir: repo.dir, skill, args: ['--help'] }),
         );
 
-        then('exit 0; the dispatch reaches the built skill and its header', () => {
-          expect(result.code).toBe(0);
-          expect(result.stdout).toContain('.what');
-        });
+        then(
+          'exit 0; the dispatch reaches the built skill and its header',
+          () => {
+            expect(result.code).toBe(0);
+            expect(result.stdout).toContain('.what');
+          },
+        );
       });
     }
   });
 
-  given('[case2] a crew renames a term across notes with sedreplace.batch', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-sedreplace' }));
+  given(
+    '[case2] a crew renames a term across notes with sedreplace.batch',
+    () => {
+      const repo = useBeforeAll(async () =>
+        genLinkedRepo({ slug: 'lifted-mods-sedreplace' }),
+      );
 
-    when('[t0] the plan, then the apply, run through rhachet', () => {
-      const result = useThen('it runs', async () => {
-        fs.writeFileSync(path.join(repo.dir, 'rename.tsv'), 'surf board\twave board\n');
-        const args = ['--pairs', 'rename.tsv', '--glob', 'notes/*.md'];
-        const plan = runViaRhachet({ dir: repo.dir, skill: 'sedreplace.batch', args });
-        const reefAfterPlan = fs.readFileSync(path.join(repo.dir, 'notes', 'reef.md'), 'utf-8');
-        const apply = runViaRhachet({
-          dir: repo.dir,
-          skill: 'sedreplace.batch',
-          args: [...args, '--mode', 'apply'],
+      when('[t0] the plan, then the apply, run through rhachet', () => {
+        const result = useThen('it runs', async () => {
+          fs.writeFileSync(
+            path.join(repo.dir, 'rename.tsv'),
+            'surf board\twave board\n',
+          );
+          const args = ['--pairs', 'rename.tsv', '--glob', 'notes/*.md'];
+          const plan = runViaRhachet({
+            dir: repo.dir,
+            skill: 'sedreplace.batch',
+            args,
+          });
+          const reefAfterPlan = fs.readFileSync(
+            path.join(repo.dir, 'notes', 'reef.md'),
+            'utf-8',
+          );
+          const apply = runViaRhachet({
+            dir: repo.dir,
+            skill: 'sedreplace.batch',
+            args: [...args, '--mode', 'apply'],
+          });
+          const reef = fs.readFileSync(
+            path.join(repo.dir, 'notes', 'reef.md'),
+            'utf-8',
+          );
+          return { plan, apply, reefAfterPlan, reef };
         });
-        const reef = fs.readFileSync(path.join(repo.dir, 'notes', 'reef.md'), 'utf-8');
-        return { plan, apply, reefAfterPlan, reef };
-      });
 
-      then('the plan leaves the file as is; the apply lands the pair via the real sedreplace', () => {
-        expect(result.plan.code).toBe(0);
-        expect(result.reefAfterPlan).toBe('surf board at dawn\n');
-        expect(result.apply.code).toBe(0);
-        expect(result.reef).toBe('wave board at dawn\n');
-        expect(asSkillRender({ stdout: result.apply.stdout, dir: repo.dir })).toMatchSnapshot();
+        then(
+          'the plan leaves the file as is; the apply lands the pair via the real sedreplace',
+          () => {
+            expect(result.plan.code).toBe(0);
+            expect(result.reefAfterPlan).toBe('surf board at dawn\n');
+            expect(result.apply.code).toBe(0);
+            expect(result.reef).toBe('wave board at dawn\n');
+            expect(
+              asSkillRender({ stdout: result.apply.stdout, dir: repo.dir }),
+            ).toMatchSnapshot();
+          },
+        );
       });
-    });
-  });
+    },
+  );
 
   given('[case3] a crew moves a note with mvsafe.batch', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-mvsafe' }));
+    const repo = useBeforeAll(async () =>
+      genLinkedRepo({ slug: 'lifted-mods-mvsafe' }),
+    );
 
     when('[t0] the apply runs through rhachet', () => {
       const result = useThen('it runs', async () => {
-        fs.writeFileSync(path.join(repo.dir, 'moves.tsv'), 'notes/kelp.md\tnotes/seagrass.md\n');
+        fs.writeFileSync(
+          path.join(repo.dir, 'moves.tsv'),
+          'notes/kelp.md\tnotes/seagrass.md\n',
+        );
         const run = runViaRhachet({
           dir: repo.dir,
           skill: 'mvsafe.batch',
@@ -144,7 +186,9 @@ describe('lifted mods (acceptance)', () => {
         return {
           run,
           sourceFound: fs.existsSync(path.join(repo.dir, 'notes', 'kelp.md')),
-          targetFound: fs.existsSync(path.join(repo.dir, 'notes', 'seagrass.md')),
+          targetFound: fs.existsSync(
+            path.join(repo.dir, 'notes', 'seagrass.md'),
+          ),
         };
       });
 
@@ -152,29 +196,45 @@ describe('lifted mods (acceptance)', () => {
         expect(result.run.code).toBe(0);
         expect(result.sourceFound).toBe(false);
         expect(result.targetFound).toBe(true);
-        expect(asSkillRender({ stdout: result.run.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asSkillRender({ stdout: result.run.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
   });
 
   given('[case4] a crew slices lines and lists names', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-slice' }));
+    const repo = useBeforeAll(async () =>
+      genLinkedRepo({ slug: 'lifted-mods-slice' }),
+    );
 
     when('[t0] lines.slice writes two lines into a new file', () => {
       const result = useThen('it runs', async () => {
         const run = runViaRhachet({
           dir: repo.dir,
           skill: 'lines.slice',
-          args: ['--from', 'notes/tide.md', '--ranges', '1-2', '--into', 'notes/ebb.md'],
+          args: [
+            '--from',
+            'notes/tide.md',
+            '--ranges',
+            '1-2',
+            '--into',
+            'notes/ebb.md',
+          ],
         });
-        const ebb = fs.readFileSync(path.join(repo.dir, 'notes', 'ebb.md'), 'utf-8');
+        const ebb = fs.readFileSync(
+          path.join(repo.dir, 'notes', 'ebb.md'),
+          'utf-8',
+        );
         return { run, ebb };
       });
 
       then('exit 0; the new file has exactly the two lines asked for', () => {
         expect(result.run.code).toBe(0);
         expect(result.ebb).toBe('tide one\ntide two\n');
-        expect(asSkillRender({ stdout: result.run.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asSkillRender({ stdout: result.run.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -190,13 +250,17 @@ describe('lifted mods (acceptance)', () => {
       then('exit 0; each operation is listed with its count', () => {
         expect(result.code).toBe(0);
         expect(result.stdout).toMatch(/\d+\top\t\w+/);
-        expect(asSkillRender({ stdout: result.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asSkillRender({ stdout: result.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
   });
 
   given('[case5] a crew lints a blueprint with the architect lint', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-lint' }));
+    const repo = useBeforeAll(async () =>
+      genLinkedRepo({ slug: 'lifted-mods-lint' }),
+    );
 
     when('[t0] the lint reads the defect blueprint', () => {
       const result = useThen('it runs', async () =>
@@ -211,7 +275,9 @@ describe('lifted mods (acceptance)', () => {
         expect(result.code).toBe(2);
         expect(result.stdout).toContain('orphan-twin');
         expect(result.stdout).toContain('4 blockers');
-        expect(asSkillRender({ stdout: result.stdout, dir: repo.dir })).toMatchSnapshot();
+        expect(
+          asSkillRender({ stdout: result.stdout, dir: repo.dir }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -232,27 +298,51 @@ describe('lifted mods (acceptance)', () => {
   });
 
   given('[case6] a crew hands sedreplace.batch a malformed pairs file', () => {
-    const repo = useBeforeAll(async () => genLinkedRepo({ slug: 'lifted-mods-refusal' }));
+    const repo = useBeforeAll(async () =>
+      genLinkedRepo({ slug: 'lifted-mods-refusal' }),
+    );
 
     when('[t0] the apply runs through rhachet', () => {
       const result = useThen('it runs', async () => {
-        fs.writeFileSync(path.join(repo.dir, 'rename.tsv'), 'surf board wave board\n');
+        fs.writeFileSync(
+          path.join(repo.dir, 'rename.tsv'),
+          'surf board wave board\n',
+        );
         const run = runViaRhachet({
           dir: repo.dir,
           skill: 'sedreplace.batch',
-          args: ['--pairs', 'rename.tsv', '--glob', 'notes/*.md', '--mode', 'apply'],
+          args: [
+            '--pairs',
+            'rename.tsv',
+            '--glob',
+            'notes/*.md',
+            '--mode',
+            'apply',
+          ],
         });
-        const reef = fs.readFileSync(path.join(repo.dir, 'notes', 'reef.md'), 'utf-8');
+        const reef = fs.readFileSync(
+          path.join(repo.dir, 'notes', 'reef.md'),
+          'utf-8',
+        );
         return { run, reef };
       });
 
-      then('exit 2; the refusal names the bad line on both streams; no file changes', () => {
-        expect(result.run.code).toBe(2);
-        expect(result.run.stdout).toContain('no tab in line: surf board wave board');
-        expect(result.run.stderr).toContain('no tab in line: surf board wave board');
-        expect(result.reef).toBe('surf board at dawn\n');
-        expect(asSkillRender({ stdout: result.run.stdout, dir: repo.dir })).toMatchSnapshot();
-      });
+      then(
+        'exit 2; the refusal names the bad line on both streams; no file changes',
+        () => {
+          expect(result.run.code).toBe(2);
+          expect(result.run.stdout).toContain(
+            'no tab in line: surf board wave board',
+          );
+          expect(result.run.stderr).toContain(
+            'no tab in line: surf board wave board',
+          );
+          expect(result.reef).toBe('surf board at dawn\n');
+          expect(
+            asSkillRender({ stdout: result.run.stdout, dir: repo.dir }),
+          ).toMatchSnapshot();
+        },
+      );
     });
   });
 });
