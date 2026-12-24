@@ -1,0 +1,21 @@
+# F13 — concerns answered by judgment, not by rework
+
+- **fork**: some concerns name a change that costs more than the gain, or that sits outside this change. rework each, or answer each with a reason?
+  - (a) rework all
+  - (b) answer each with a reason, and catch a dream where the work is real
+- **taken**: (b), per concern
+  - the `.husky` hooks (`check.lockfile.sh`, `check.yalc.sh`, `check.timestamps.sh`, `check.secrets.sh`, `check.timestamps.lock.sh`; r2.n2, r7.n1, and in round 2 r2.n1, r6.b1, r7.n1): the diff since main shows them edited because the work tree carries those edits, and they were there before this route began: the session-start `git status` lists each as ` M`, unstaged and uncommitted. this branch did not write them, and the pr stages none of them. a reviewer who reads the work-tree diff sees them; the pr will not. the fixture timestamps that r6.b1 cites sit in a test this change did not touch for that fixture. no rework here; the upgrade that wrote the hooks owns the point
+  - r5.n1 the pull family sources the commit family's operations: pre-extant, and a lift to a neutral dir is a real move across three skills. caught as a dream: `.dream/v2026_12_04.refactor.lift-auth-walk-out-of-git-commit.md`
+  - r5.n2 `is_ehmpath_email` stays: it is a directly testable leaf, with a three-case predicate suite
+  - r3.n1 (round 1) the push guide loop draws every leaf as `├─`, since the constraint line closes the tree; the set heads-up draws a final `└─`. the glyph contracts differ, and the files are separate skills
+  - r1.n1 (round 3) the vision and seeds name the twin role and its files. the rule it cites grades a brief, skill, init, or test; a route artifact is none of those, and the route is where the twin's gap is recorded for the pr body to carry. no rework
+  - r9.n2 (round 3) the husky hooks' own test coverage belongs to the upgrade that wrote them, for the same reason as the rest of this list
+  - the enroll-level reviewers' nitpicks (round 4): the decompose and scope-leak items (one walk call that owns its scratch files, one `get_auth_spots` transformer, one shared fix catalog, one `print_auth_help`, a neutral `git.auth/` dir) are one lift, and it is the dream `lift-auth-walk-out-of-git-commit`. it moves the same code across three skills, so it is not clean to pull in here
+  - `as_auth_other` reads `COMMENT_TOKEN_SOURCE` when `spot=` is absent: kept for the callers that never learn a spot (a 403 before any token read); every caller that knows one passes it
+  - the walk branches on `NODE_ENV=test` plus `EHMPATH_GH_STUB`: the guard is the constraint "no test reads a real gh login", and a test that skips the stub is refused before gh runs ([case53], [t5])
+  - the push json gains `auth_spot`, and a miss line for an env token that gh ignored: both are one-line hints with no consumer yet, left for the first consumer that asks
+  - a title and description ambient-hit test is closed in this round: `[case22]` in both suites
+- **rework**: clean for each; none ripples
+- **confidence**: 70% for the `.husky` answer, 75% for the rest
+- **where**: `.husky/*`, `git.commit.push.sh`, `keyrack.operations.sh`
+- **verdict**: open
