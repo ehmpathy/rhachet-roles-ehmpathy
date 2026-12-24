@@ -1,0 +1,1 @@
+../../../../../src/domain.roles/architect/briefs/practices/domain.operations/convergence/define.converger.md

@@ -17,8 +17,8 @@ a sum stays reviewable as the system grows. a product does not: three parts with
 
 ## .how
 
-1. **one home per invariant** — the part that owns the data owns the rule (`catalog.of=tactic.abstraction.kind=_.verb=set.tactic=gather`)
-2. **small promises** — each part declares what it guarantees to callers, and no more (`define.constraint.kind=guarantee`, `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=narrow`)
+1. **one home per invariant** — the part that owns the data owns the rule (`catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=gather`)
+2. **small promises** — each part declares what it guarantees to callers, and no more (`define.constraint.kind=guarantee`, `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=narrow`)
 3. **trust the promise, not the body** — a caller reasons from the declared contract; it never leans on how the part below happens to work today
 4. **test each seam** — one test per seam proves the caller's assumption matches the callee's promise: the order, the units, the empty case, the error shape
 

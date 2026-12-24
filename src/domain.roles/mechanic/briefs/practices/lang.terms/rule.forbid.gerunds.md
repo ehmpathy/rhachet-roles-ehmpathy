@@ -50,7 +50,7 @@ gerund usage = **BLOCKER**
 | `pending` | `queued`, `awaited`, `unresolved` | explicit status |
 | `missing` | `absent`, `notFound`, `lacks` | explicit status or verb |
 | `remaining` | `left`, `rest`, `residual` | noun or adjective |
-| `matching` | `matched`, `match`, `fits` | result, noun, or verb |
+| `matching` | `fits`, `equals`, `found` | verb or result |
 | `composing` | `composer`, `compose` | agent or verb |
 | `naming` | `name`, `named` | noun or result |
 

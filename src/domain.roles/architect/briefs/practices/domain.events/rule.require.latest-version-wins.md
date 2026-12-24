@@ -8,7 +8,7 @@ every consumer applies each fact by its unique key and `observedAt`, keeps the n
 
 ```ts
 // 👎 last write by arrival — an older report that lands second wins
-await context.daoLessonCopy.upsert({ lesson: fact.lesson, status: fact.status, price: fact.price });
+await daoLessonCopy.upsert({ lesson: fact.lesson, status: fact.status, price: fact.price });
 ```
 
 delivery is at least once and in no promised order: a retry, a second partition, a replay, or a late publisher reorders the stream. this consumer is correct only on a quiet day.

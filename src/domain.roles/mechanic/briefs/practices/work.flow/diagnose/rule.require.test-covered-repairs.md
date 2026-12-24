@@ -82,3 +82,7 @@ git commit -m "fix(invoice): handle negative line items
 
 - defect fix without test = blocker
 - production incident fix without regression test = blocker
+
+## .see also
+
+- `rule.require.vet-the-fix-against-the-reason` — the test proves the fix; that rule proves the new form passes each rule it touches on its reason

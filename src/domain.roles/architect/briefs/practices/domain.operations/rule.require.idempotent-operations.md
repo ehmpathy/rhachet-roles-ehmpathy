@@ -42,10 +42,14 @@ do not let the exception become the default. an operation that is non-idempotent
 
 ## .see also
 
+- `define.structural-idempotency` — the objective: this contract kept by the operation's shape, not by a guard
+- `rule.require.structural-idempotency` · `rule.forbid.operational-idempotency` — the pair that names which rung keeps this contract
+- `philosophy.declarative-converges-imperative-escalates.[philosophy]` — why a declared end makes this contract free, and a step needs a patch
+- `rule.require.declarative-convergence` · `rule.forbid.imperative-escalations` — the shape that earns idempotency, and the shape that forfeits it
 - `rule.require.idempotent-procedures` (mechanic) — the implementation-scale twin
 - `rule.forbid.nonidempotent-mutations` (mechanic) — findsert/upsert/delete vocabulary
 - `rule.require.fewer-paths-via-idempotency` — idempotency as license to delete guards
 - `rule.require.get-set-gen-verbs` (mechanic) — the verbs that name convergence
 - `philosophy.domain-as-a-garden.[philosophy]` — idempotent operations as recomposable atoms
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=idempotent` — the abstraction tactic this rule enforces: a benign case is a defined result, a break is refused loud
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=idempotent` — the abstraction tactic this rule enforces: a benign case is a defined result, a break is refused loud
 - `catalog.of=pattern.transaction.bound=storage.trait=idempotency.pattern=upsert-on-natural-key` · `….bound=contract.trait=idempotency.pattern=idempotency-key` — the transaction members that keep the contract at the write

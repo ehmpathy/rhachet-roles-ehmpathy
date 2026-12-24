@@ -36,10 +36,10 @@ you inject those dependencies via the standard `(input, context)` pattern:
 // 👍 dependency injection via context
 export const upsert = async (
   { cost }: { cost: JobLeadCost },
-  context: { dbConnection: DatabaseConnection, log: LogMethods }, // note how the .context pattern cleanly separates inputs from dependencies
+  context: { database: DatabaseContext, log: LogMethods }, // note how the .context pattern cleanly separates inputs from dependencies
 ) => {
   context.log.debug("began.upsert", { cost });
-  const updated = await context.dbConnection.query('SELECT * FROM ...');
+  const updated = await context.database.connection.query('SELECT * FROM ...');
   await emitJobLeadCostSetEvent(result, context); // note how easy it is to reuse dependencies via the context pattern
   return updated;
 };

@@ -112,6 +112,7 @@ like organisms that enter symbiotic relationships to create greater complexity, 
 - rule.require.idempotent-procedures — why idempotency enables recomposition
 - rule.require.bounded-contexts — where operations live
 - rule.prefer.wet-over-dry — let patterns emerge before abstraction
+- philosophy.composable-isolated-lowtrust-contract-components (domain.contracts) — the same units, seen from the contract each one offers
 
 ## .note on domain.objects
 

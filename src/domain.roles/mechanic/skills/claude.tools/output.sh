@@ -178,10 +178,10 @@ refuse_if_human_grant() {
   frame=$(
     print_turtle_header "bummer dude..."
     print_tree_start "$skill"
-    echo "   └─ ✋ ConstraintError: $rel holds a human's grant; no file tool may write it"
+    echo "   └─ ✋ ConstraintError: $rel lies under .meter/ or .branch/.bind/, where a human's grants live; no file tool may write there"
     echo ""
     echo "🥥 did you know?"
-    echo "   ├─ only a human grants it, at a terminal; read it instead"
+    echo "   ├─ only a human writes a grant, at a terminal; a robot may read one"
     echo "   └─ $read_hint"
   )
   echo "$frame"
@@ -224,6 +224,19 @@ emit_refusal_to_streams() {
   fi
   echo "$vibes"
   echo "$vibes" >&2
+}
+
+# .what = copy each stdin line onto stdout and stderr
+# .why  = a refusal reaches both streams (rule.require.skill-output-streams);
+#         one home, so the claude.tools skills that pipe a refusal share it
+# .note = two echoes per line, not `| tee /dev/stderr`, for the reason above
+# usage: echo "✋ ConstraintError: …" | emit_to_both_streams
+emit_to_both_streams() {
+  local line
+  while IFS= read -r line; do
+    echo "$line"
+    echo "$line" >&2
+  done
 }
 
 # .what = render the house refusal frame: turtle, shell tree, coconut hint

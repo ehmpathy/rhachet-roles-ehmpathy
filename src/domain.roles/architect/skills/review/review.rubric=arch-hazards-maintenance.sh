@@ -34,8 +34,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RULES_ARCH='.agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.solve-at-cause.md'
 
 # ubiqlang rules prevent name drift
-RULES_UBIQLANG_1='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.synonym.md'
-RULES_UBIQLANG_2='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.ambiguous.md'
+RULES_UBIQLANG_1='.agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.term.addition.synonym.md'
+RULES_UBIQLANG_2='.agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.overloaded-terms.md'
 
 # filter out --skill and its value from args (rhachet injects these)
 # also extract --brain if provided

@@ -1,0 +1,18 @@
+# howto.itemize-constraints
+
+keep a repo's invariants, assumptions, and guarantees as briefs: one file per entry, grouped by subdomain, so every role reads one list and every test cites an entry by id
+sort each fact: true in every scenario a reader can observe → **invariant** (`i`) · kept by a party outside our control → **assumption** (`a`) · promised to a consumer across a release boundary → **guarantee** (`g`). a release boundary = a contract whose two sides release apart; a contract inside one release gets no entry. our `g001` is a consumer's `a00n`
+```
+.agent/repo=.this/role=any/briefs/domain/subdomain=$slug/
+  inventory.of=invariant._.md                                  # summary: one line per entry, refs only
+  inventory.of=invariant.case=i001-$slug.md                    # one entry
+  inventory.of=invariant.case=i001-$slug.example=$slug.md      # a scenario zoom-in, only where subtle or costly
+  inventory.of=invariant.case=i001-$slug.enforcement=$slug.md  # cites one enforcement, beside the entry
+```
+same for `assumption` (`a001`) and `guarantee` (`g001`). ids lowercase, unique across the repo
+every entry is declarative: **what** is true, relied on, or promised; never how. no table, column, dao, operation, test name, enforcement status, or review status. test: would the sentence change if the implementation were swapped? yes → cut it
+an assumption entry carries its evidence and what a break must cause; a guarantee entry lists its exclusions
+each proof test cites the id: `given('[i001] two reservations race for the last board', …)`. each guarantee is proven by a blackbox acceptance test
+a route that changes a writer of governed data, or an external surface, walks the entries it touches: break cases, the enforcement of each. an entry with no enforcement is a gap the route closes before it passes
+boot: entries and zoom-ins as `ref`; only the `._` summaries may `say`, in the repo that owns them
+templates: `howto.itemize-constraints.template=invariant|assumption|guarantee|summary|example|enforcement` · full brief: `howto.itemize-constraints._.md`

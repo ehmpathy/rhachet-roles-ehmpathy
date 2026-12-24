@@ -1,0 +1,6 @@
+# define.structural-idempotency
+
+the objective: structural idempotency, via declarative convergence — every domain operation is idempotent by its shape; no path can stack an effect on a re-run
+- structural: the input names an end, the write keys on natural identity, storage compares the version. covers every path
+- operational: a guard (dedupe table, "already ran" flag). covers only paths that pass it
+an act on the world: keyed record first, vendor key at the boundary. declastruct does this per remote resource, infra or sdk

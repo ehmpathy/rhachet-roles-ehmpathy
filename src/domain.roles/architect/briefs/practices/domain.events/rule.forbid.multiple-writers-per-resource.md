@@ -8,10 +8,10 @@ never let two services write one resource. a resource has one owner; every other
 
 ```ts
 // 👎 in the lesson service — reserves a board on the board service's table
-await context.daoBoardReservation.upsert({ board, lesson, status: 'RESERVED' });
+await daoBoardReservation.upsert({ board, lesson, status: 'RESERVED' });
 
 // 👎 in the board service — releases the same record on its own repair flow
-await context.daoBoardReservation.upsert({ board, lesson: null, status: 'RELEASED' });
+await daoBoardReservation.upsert({ board, lesson: null, status: 'RELEASED' });
 ```
 
 the board's invariant — one lesson per board per slot — now lives in two services, and neither holds it. a race between the two writes lands with no error.

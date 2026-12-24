@@ -87,6 +87,7 @@ both are leaf operations that orchestrators compose.
 
 ## .see also
 
+- `rule.forbid.term=pure` (mechanic) — transformer is the one name for a procedure with no side effects
 - `rule.require.orchestrators-as-narrative` — orchestrators must read as narrative
 - `rule.forbid.decode-friction-in-orchestrators` — orchestrators must not contain decode-friction
 - `philosophy.transformer-orchestrator-separation.[philosophy]` — the book metaphor

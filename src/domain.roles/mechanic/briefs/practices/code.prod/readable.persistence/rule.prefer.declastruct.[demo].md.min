@@ -8,5 +8,6 @@ control every remote resource (stripe customer, aws vpc, a db row in a foreign s
 3. get — `getCustomer({ by: PickOne<{ primary; unique; ref }> }, context)` → declared | null. not-found returns null (catch only the "no such" error, rethrow the rest); >1 match on unique = ConstraintError
 4. set — `setCustomer(PickOne<{ findsert; upsert }>, context)`: get by unique → findsert returns extant · upsert updates extant → else create, with an idempotency key (hash of the desired shape). primary/unique mismatch = MalfunctionError. wrap with `withLogTrail`
 
+why: a declared `set` converges, a raw sdk `create` escalates; the interface makes the resource idempotent by shape, for every caller (architect `define.structural-idempotency`). infra and sdks alike: `declastruct-aws`, `declastruct-github`, `declastruct-stripe-sdk`
 test get + set as integration tests against the real api (findsert keeps extant attrs; upsert overwrites)
 full demo with code: `rule.prefer.declastruct.[demo].md`; reference impl: `rhx git.repo.get files --in ehmpathy/declastruct-stripe-sdk`

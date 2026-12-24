@@ -109,4 +109,4 @@ the wrapper pattern produces a 1-line diff; the inline pattern touches every lin
 inline hook decoration = **BLOCKER**
 
 #### .see also
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=decorate` (architect) — the abstraction tactic this shape implements
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=decorate` (architect) — the abstraction tactic this shape implements

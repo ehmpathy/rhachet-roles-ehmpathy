@@ -200,12 +200,12 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
   },
   {
     slugRole: 'architect',
-    path: 'practices/domain.abstractions/define.abstraction.kind=contract.md',
+    path: 'practices/domain.abstractions/define.abstraction.level=shape.kind=contract.md',
     tier: 'ref',
   },
   {
     slugRole: 'architect',
-    path: 'practices/domain.abstractions/define.abstraction.kind=construct.md',
+    path: 'practices/domain.abstractions/define.abstraction.level=shape.kind=construct.md',
     tier: 'ref',
   },
   {
@@ -255,12 +255,12 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
   },
   {
     slugRole: 'architect',
-    path: 'practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md',
+    path: 'practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md',
     tier: 'say',
   },
   {
     slugRole: 'architect',
-    path: 'practices/ubiqlang/rule.prefer.symmetric-term-pairs.md',
+    path: 'practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md',
     tier: 'ref',
   },
   {
@@ -345,13 +345,21 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
     path: 'practices/lang.terms/philosophy.why-we-ban-terms.md',
     tier: 'ref',
   },
-  ...['hold', 'row', 'fold', 'nothing', 'staging', 'script'].map(
-    (slug): { slugRole: string; path: string; tier: BootTier } => ({
-      slugRole: 'mechanic',
-      path: `practices/lang.terms/rule.forbid.term=${slug}.md`,
-      tier: 'ref',
-    }),
-  ),
+  ...[
+    'hold',
+    'row',
+    'fold',
+    'nothing',
+    'staging',
+    'script',
+    'function',
+    'pure',
+    'match',
+  ].map((slug): { slugRole: string; path: string; tier: BootTier } => ({
+    slugRole: 'mechanic',
+    path: `practices/lang.terms/rule.forbid.term=${slug}.md`,
+    tier: 'ref',
+  })),
   // the example files sit beside their rules and never boot: each rule cites its own
   ...[
     'dryrun.example=demo',
@@ -371,6 +379,9 @@ const PLAN: { slugRole: string; path: string; tier: BootTier }[] = [
     'fold.example=demo',
     'nothing.example=demo',
     'staging.example=demo',
+    'function.example=demo',
+    'pure.example=demo',
+    'match.example=demo',
   ].map((slug): { slugRole: string; path: string; tier: BootTier } => ({
     slugRole: 'mechanic',
     path: `practices/lang.terms/rule.forbid.term=${slug}.md`,
@@ -408,7 +419,7 @@ const MEMBERS_UNBOOTED: { slugRole: string; dir: string; prefix: string }[] = [
   {
     slugRole: 'architect',
     dir: 'practices/domain.abstractions',
-    prefix: 'catalog.of=tactic.abstraction.kind=',
+    prefix: 'catalog.of=tactic.abstraction.level=shape.kind=',
   },
   {
     slugRole: 'architect',

@@ -92,6 +92,8 @@ the only candidate with the clean value on every axis: **converge / contrast**.
 
 ## .see also
 
+- `catalog.of=term-pair.term=converge` — the two pairs of `converge`, and the axis each sits on
+- `rule.prefer.converge-escalate` — the other pair of `converge`, for what a re-run does to an effect
 - `rule.require.ubiqlang` — one canonical word per concept
 - `rule.prefer.symmetric-term-pairs` (architect) — the shape this pair holds
 - `rule.prefer.expected-detected` (architect) — a peer pair, for desired vs observed

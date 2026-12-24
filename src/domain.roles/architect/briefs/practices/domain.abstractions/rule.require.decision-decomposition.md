@@ -34,7 +34,7 @@ export const getWaveReport = async (input: { spot: SurfSpot }, context: { sdkSur
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=_.verb=set.tactic=separate` — the full tactic, with the sources (parnas 1972: information hides behind a module)
+- `catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=separate` — the full tactic, with the sources (parnas 1972: information hides behind a module)
 - `rule.forbid.temporal-decomposition` — the forbid twin: the cut by step order
 - `rule.require.aggregate-roots` — the other half: gather what changes for the same reason
 - `rule.require.group-by-noun-not-verb` — this cut at the grain of a directory

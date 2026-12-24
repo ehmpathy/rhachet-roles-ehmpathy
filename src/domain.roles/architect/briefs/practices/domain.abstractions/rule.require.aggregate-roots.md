@@ -18,7 +18,7 @@ wrap what must change together under one root. outside references go to the root
 await setLessonReservation({ reservation: { surfer, lesson, consent } }, context);
 
 // 👎 an inner part written around the root — the consent rule never runs
-await context.daoLessonConsent.set({ consent: { surferUuid, lessonUuid } });
+await daoLessonConsent.set({ consent: { surferUuid, lessonUuid } });
 ```
 
 ## .enforcement
@@ -28,7 +28,7 @@ await context.daoLessonConsent.set({ consent: { surferUuid, lessonUuid } });
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=_.verb=set.tactic=gather` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=gather` — the full tactic, with the sources
 - `rule.forbid.scattered-invariant-guards` — the forbid twin: the invariant guarded in each caller rather than kept by its root
 - `rule.require.decision-decomposition` — the other half: separate what changes for different reasons
 - `rule.require.single-responsibility` (mechanic) — one reason to change per unit

@@ -66,3 +66,4 @@ src/logic/advertise/invoice/lifecycle/
 - `rule.require.most-common-denominator` — the require twin, with the full worked trees
 - `rule.prefer.directory.subdomain-clusters` — the clusters an operation nests into
 - `rule.prefer.wet-over-dry` — when to generalize, a different concern from where to place
+- `rule.require.hermetic-subdomains` (domain.contracts/isolation) — what a peer may import at all: the subdomain's root operations, never a leaf

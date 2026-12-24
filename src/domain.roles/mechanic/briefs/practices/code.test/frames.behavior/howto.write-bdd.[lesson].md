@@ -58,7 +58,7 @@ Instead of `let` + `beforeAll` + `afterAll`:
 e.g.,
 ```typescript
 // 👎 Don't do this
-let dbConnection: DatabaseConnection;
+let database: DatabaseContext;
 beforeAll(async () => {
   dbConnection = await getDatabaseConnection();
 });

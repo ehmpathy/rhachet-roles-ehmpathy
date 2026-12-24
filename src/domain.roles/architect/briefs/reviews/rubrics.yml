@@ -40,7 +40,7 @@ rubrics:
   - slug: arch-ambiguous-terms
     purpose: detect ambiguous or synonym term additions
     rules:
-      - .agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.synonym.md
-      - .agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.ambiguous.md
+      - .agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.term.addition.synonym.md
+      - .agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/rule.forbid.overloaded-terms.md
     refs:
-      - .agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/ref.reviewer.dont-bikeshed-terms.md
+      - .agent/repo=ehmpathy/role=architect/briefs/practices/domain.language/terms/ref.reviewer.dont-bikeshed-terms.md

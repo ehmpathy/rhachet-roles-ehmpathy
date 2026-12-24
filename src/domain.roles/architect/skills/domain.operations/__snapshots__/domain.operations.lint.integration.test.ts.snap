@@ -1,0 +1,408 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`domain.operations.lint.sh given: [case1] the bad fixture, the blueprint the lint was built to catch when: [t0] the lint reads it via --from then: the reviewer contract: a defect reads as blockers 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.bad.md
+   ├─ ops seen: 6; facts rows: 2; chain edges: 3; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     1
+   │  ├─ ⛔ twin-shape      1
+   │  ├─ ⛔ qualifier-lead  1
+   │  ├─ ⛔ pipe-through    1
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ orphan-twin (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ no twin \`getOneExpectedLessonCost\`: draw it, or declare why the set is open here (\`domain.operations.lint: keep getOneDetectedLessonCost — <reason>\`)
+   ├─ ⛔ twin-shape (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneLessonPriceExpected
+   │  │  └─ inputs differ from its twin \`getOneLessonPriceDetected\`: \`\`{ of: { instructor }, at }\`\` vs \`\`{ of: { instructor }, on: { lesson } }\`\`
+   ├─ ⛔ qualifier-lead (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ \`Detected\` sits before the noun: a qualifier trails its noun, and one up front hides which side the op serves
+   ├─ ⛔ pipe-through (1)  [rule.forbid.public-steps-of-a-fact]
+   │  ├─ getOneLessonCostSampleRange
+   │  │  └─ every chain edge (3) passes it straight to \`getOneDetectedLessonCost\`: a step of a fact. fold it, or keep it and name the reader that reads it for itself
+   └─ result: 4 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+4 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case2] the good fixture, the fix when: [t0] the lint reads it via --from then: the reviewer contract: a clean set reads as zero 1`] = `
+"🐢 righteous!
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.good.md
+   ├─ ops seen: 7; facts rows: 5; chain edges: 2; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   └─ result: no op-graph defects
+
+0 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case3] both fixtures by glob when: [t0] --paths-with selects the whole set then: exit 2; both files read; the bad file defects show 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 2
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.bad.md
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.good.md
+   ├─ ops seen: 9; facts rows: 7; chain edges: 5; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     1
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  1
+   │  ├─ ⛔ pipe-through    1
+   │  ├─ ⛔ double-home     2
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ orphan-twin (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ no twin \`getOneExpectedLessonCost\`: draw it, or declare why the set is open here (\`domain.operations.lint: keep getOneDetectedLessonCost — <reason>\`)
+   ├─ ⛔ qualifier-lead (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneDetectedLessonCost
+   │  │  └─ \`Detected\` sits before the noun: a qualifier trails its noun, and one up front hides which side the op serves
+   ├─ ⛔ pipe-through (1)  [rule.forbid.public-steps-of-a-fact]
+   │  ├─ getOneLessonCostSampleRange
+   │  │  └─ every chain edge (3) passes it straight to \`getOneDetectedLessonCost\`: a step of a fact. fold it, or keep it and name the reader that reads it for itself
+   ├─ ⛔ double-home (2)  [rule.require.one-home-per-computation]
+   │  ├─ getOneLessonPriceExpected
+   │  │  └─ two facts rows name this op: "the lesson price expected" and "the lesson price expected"
+   │  ├─ getOneLessonPriceDetected
+   │  │  └─ two facts rows name this op: "the lesson price detected" and "the lesson price detected"
+   └─ result: 5 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+5 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case3] both fixtures by glob when: [t1] --paths-wout drops the bad file from the set then: the dropped file's defects never show 1`] = `
+"🐢 righteous!
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.good.md
+   ├─ ops seen: 7; facts rows: 5; chain edges: 2; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   └─ result: no op-graph defects
+
+0 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case4] no target when: [t0] the lint runs with no args then: exit 2; the refusal names each target flag, on stdout and stderr 1`] = `
+"✋ ConstraintError: name a target: --paths-with <glob>, --diffs since-main, or --from <file>
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case4] no target when: [t1] --help is asked for then: exit 0; the header names every flag and the exit codes 1`] = `
+"######################################################################
+# .what = lint how a domain's operations decompose, across a set of files
+#
+# .why  = a word lint grades one name at a time, by its words. a public
+#         step, a computation with two homes, or an asymmetric qualifier set
+#         lives BETWEEN ops, so a word lint passes all three. this is its
+#         structural twin: brainless, offline, deterministic, so free to run
+#         every round. it sees an op only by its verb lead: get, gen, set,
+#         del, is, as, or cron. a name with any other lead is not read as an op.
+#
+# usage:
+#   rhx domain.operations.lint --paths-with '.behavior/**/*.blueprint.*.yield.md'
+#   rhx domain.operations.lint --paths-with 'a.md' --paths-with 'b.md' --paths-wout '**/archive/**'
+#   rhx domain.operations.lint --diffs since-main
+#   rhx domain.operations.lint --from path/to/blueprint.yield.md        # one file
+#
+# targets (the same flags as \`rhx review\`; each repeats):
+#   --paths-with <glob>   include files that match (git pathspec glob)
+#   --paths-wout <glob>   exclude files that match
+#   --diffs since-main    the files changed since the fork from origin/main, plus untracked
+#   --from <file>         one file (alias of one --paths-with)
+#   one op graph spans the whole set: --diffs reads every \`.md\` in the diff, docs
+#   and demos too; scope a blueprint lint with --paths-with. \`.md\` → the blueprint
+#   reader; other files are listed as skipped (the \`.ts\` reader is a follow-up)
+#
+# flags (each a blocker):
+#   facts-table     a blueprint yield with no \`## facts\` table   rule.require.facts-table-in-blueprints
+#   orphan-twin     an …Expected op with no …Detected twin (or back)
+#                                                   rule.require.symmetric-qualifier-sets
+#   twin-shape      twins whose facts-table inputs differ
+#   qualifier-lead  a qualifier right after the verb (getOneDetectedX)
+#   pipe-through    an op whose every chain edge (A → B) goes to one op
+#                                                   rule.forbid.public-steps-of-a-fact
+#   double-home     one op in two facts rows, or two ops on one input + basis
+#                                                   rule.require.one-home-per-computation
+#   stale-row       a facts-table op named nowhere else in the set
+#
+# escape:
+#   a line \`domain.operations.lint: keep <name> — <reason>\` keeps that name
+#   off every flag but facts-table, with its reason on record for the reviewer
+#
+# qualifier sets: \`house.qualifierSets\` of <role>/briefs/domain.terms/glossary.json, or of --glossary <path>.
+#   no package ships that file, so the default set applies: expected/detected. an absent --glossary path → exit 2
+#
+# guarantee:
+#   - read-only; offline; no network
+#   - stdout ends in the reviewer contract (\`N blockers\` / \`N nitpicks\`), so a
+#     route guard can run it as a brainless reviewer
+#   - exit 0 = no defect · exit 2 = a defect, or bad input · exit 1 = malfunction
+######################################################################
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case4] no target when: [t2] an unknown arg is passed then: exit 2; the refusal points to --help on both streams 1`] = `
+"✋ ConstraintError: unknown arg --wave (see --help)
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case5] no node on PATH when: [t0] the lint runs on a valid target then: exit 2; the refusal names node, on stdout and stderr 1`] = `
+"✋ ConstraintError: node is required
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case6] the facts-table flags, one fixture per path when: [t0] a blueprint with no \`## facts\` table then: exit 2; facts-table fires on the file; a keep does not excuse it 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint.flags/blueprint.nofacts.md
+   ├─ ops seen: 2; facts rows: 0; chain edges: 0; keeps: 1
+   ├─ summary
+   │  ├─ ⛔ facts-table     1
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ facts-table (1)  [rule.require.facts-table-in-blueprints]
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint.flags/blueprint.nofacts.md
+   │  │  └─ no \`## facts\` table: one row per derived fact (its one op, inputs, rests on, readers)
+   └─ result: 1 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+1 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case6] the facts-table flags, one fixture per path when: [t1] a facts table with a stale entry and two double homes then: exit 2; the stale flag names the op seen only in the table; double-home fires for the repeated op and the shared basis 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint.flags/blueprint.lines.md
+   ├─ ops seen: 4; facts rows: 4; chain edges: 0; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     2
+   │  ├─ ⛔ stale-row       1
+   │
+   ├─ ⛔ double-home (2)  [rule.require.one-home-per-computation]
+   │  ├─ getOneBoardStock
+   │  │  └─ two facts rows name this op: "boards in stock" and "boards free"
+   │  ├─ getOneBoardCount
+   │  │  └─ same inputs and basis as \`getOneBoardStock\`: one computation, two homes
+   ├─ ⛔ stale-row (1)  [rule.require.facts-table-in-blueprints]
+   │  ├─ getOneSurfSlotOpen
+   │  │  └─ named in the facts table and nowhere else in the set
+   └─ result: 3 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+3 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case6] the facts-table flags, one fixture per path when: [t2] a keep with a reason on the op a flag would name then: exit 0; the kept op is off the double-home flag 1`] = `
+"🐢 righteous!
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint.flags/blueprint.lines.kept.md
+   ├─ ops seen: 3; facts rows: 2; chain edges: 0; keeps: 1
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   └─ result: no op-graph defects
+
+0 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case7] a --glossary path that is absent when: [t0] the lint runs on a valid target then: exit 2; the refusal names the path and the fix, on stdout and stderr 1`] = `
+"✋ ConstraintError: --glossary names an absent file: briefs/domain.terms/glosary.json
+
+🥥 did you know?
+   ├─ drop --glossary to use the default expected/detected set, or pass a glossary.json path
+   └─ rhx domain.operations.lint --paths-with '<glob>'
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t0] --paths-with matches no file then: exit 2; the refusal and its fix reach stdout and stderr 1`] = `
+"✋ ConstraintError: no readable .md file in the target set
+
+🥥 did you know?
+   ├─ the glob reads tracked and untracked .md files; widen it
+   └─ rhx domain.operations.lint --paths-with '<dir>/**/*.md'
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t1] --diffs since-main runs in a repo with no origin then: exit 2; a ConstraintError names origin/main and the fix, on both streams 1`] = `
+"✋ ConstraintError: --diffs since-main needs origin/main, and no merge base with it was found
+
+🥥 did you know?
+   ├─ name the files instead, or ask your human to fetch origin/main
+   └─ rhx domain.operations.lint --paths-with '<glob>'
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t2] --limit is passed with no value then: exit 2; the refusal names the flag, on both streams 1`] = `
+"✋ ConstraintError: --limit needs a value (see --help)
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t3] --diffs names a base other than since-main then: exit 2; the refusal names the one base it takes 1`] = `
+"✋ ConstraintError: --diffs takes since-main
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t4] --limit is not a number then: exit 2; the refusal asks for a number on both streams 1`] = `
+"✋ ConstraintError: --limit must be a number
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case8] a target set the lint cannot read when: [t5] the run sits outside a git repo then: exit 2; the refusal says the target set is read from git 1`] = `
+"✋ ConstraintError: run the lint inside a git repo; the target set is read from git
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case9] --diffs since-main, in a repo whose origin/main is its first commit when: [t0] the diff adds a blueprint and a doc that names an op then: exit 2; both files read into one graph, so the example op in the doc is flagged beside the blueprint 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 2
+   │  ├─ lesson.blueprint.md
+   │  ├─ notes.md
+   ├─ ops seen: 8; facts rows: 5; chain edges: 2; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     1
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    0
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ orphan-twin (1)  [rule.require.symmetric-qualifier-sets]
+   │  ├─ getOneWaveHeightExpected
+   │  │  └─ no twin \`getOneWaveHeightDetected\`: draw it, or declare why the set is open here (\`domain.operations.lint: keep getOneWaveHeightExpected — <reason>\`)
+   └─ result: 1 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+1 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case9] --diffs since-main, in a repo whose origin/main is its first commit when: [t1] the diff adds code alone, no .md file then: exit 0; a skip that still carries the reviewer contract, so a route guard reads 0 and 0 1`] = `
+"🌙 skipped — the diff since main has no .md file to read
+   └─ summary
+      ├─ 0 blockers
+      └─ 0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case10] the flags that tune the read when: [t0] --limit 0 on the bad fixture then: exit 2; each flag group names how many it left out, and how to see them 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  └─ … 1 more
+   ├─ ops seen: 6; facts rows: 2; chain edges: 3; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     1
+   │  ├─ ⛔ twin-shape      1
+   │  ├─ ⛔ qualifier-lead  1
+   │  ├─ ⛔ pipe-through    1
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ orphan-twin (1)  [rule.require.symmetric-qualifier-sets]
+   │  └─ … 1 more; raise --limit
+   ├─ ⛔ twin-shape (1)  [rule.require.symmetric-qualifier-sets]
+   │  └─ … 1 more; raise --limit
+   ├─ ⛔ qualifier-lead (1)  [rule.require.symmetric-qualifier-sets]
+   │  └─ … 1 more; raise --limit
+   ├─ ⛔ pipe-through (1)  [rule.forbid.public-steps-of-a-fact]
+   │  └─ … 1 more; raise --limit
+   └─ result: 4 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+4 blockers
+0 nitpicks
+"
+`;
+
+exports[`domain.operations.lint.sh given: [case10] the flags that tune the read when: [t1] a --glossary whose qualifier set is planned/actual, on the bad fixture then: the expected/detected flags no longer fire; the qualifier set comes from the glossary 1`] = `
+"🐢 bummer dude...
+
+🐚 domain.operations.lint
+   ├─ files read: 1
+   │  ├─ src/domain.roles/architect/skills/domain.operations/.test/domain.operations.lint/blueprint.bad.md
+   ├─ ops seen: 6; facts rows: 2; chain edges: 3; keeps: 0
+   ├─ summary
+   │  ├─ ⛔ facts-table     0
+   │  ├─ ⛔ orphan-twin     0
+   │  ├─ ⛔ twin-shape      0
+   │  ├─ ⛔ qualifier-lead  0
+   │  ├─ ⛔ pipe-through    1
+   │  ├─ ⛔ double-home     0
+   │  ├─ ⛔ stale-row       0
+   │
+   ├─ ⛔ pipe-through (1)  [rule.forbid.public-steps-of-a-fact]
+   │  ├─ getOneLessonCostSampleRange
+   │  │  └─ every chain edge (3) passes it straight to \`getOneDetectedLessonCost\`: a step of a fact. fold it, or keep it and name the reader that reads it for itself
+   └─ result: 1 blocker(s); fix each, or keep it with a reason (\`domain.operations.lint: keep <name> — <reason>\`)
+
+1 blockers
+0 nitpicks
+"
+`;

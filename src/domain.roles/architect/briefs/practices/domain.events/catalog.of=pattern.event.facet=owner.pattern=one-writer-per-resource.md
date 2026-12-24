@@ -14,7 +14,7 @@ two parts of the domain both need a resource: the invoice service and the lesson
 
 1. **name the owner.** each resource has one writer — the bound whose storage holds it. the invariants of the resource live there (`define.constraint.kind=invariant`)
 2. **copies are read-only.** a peer may keep the fields it acts on, but never writes them. its copy changes only when the owner's fact arrives (`pattern=idempotent-consumer`, `pattern=guarded-status-transitions`)
-3. **the owner writes by its own decision.** a peer never asks the owner to change the resource; it publishes its own fact, and the owner's policy decides (`pattern=consumer-decides`, `rule.forbid.command-messages`)
+3. **the owner writes by its own decision.** a peer never writes the resource and never sends a command. it either calls an endpoint that exposes one of the owner's domain operations and handles its refusal, or publishes its own fact; the owner's policy decides (`pattern=consumer-decides`, `rule.forbid.command-messages`)
 
 ## .the failure it prevents
 

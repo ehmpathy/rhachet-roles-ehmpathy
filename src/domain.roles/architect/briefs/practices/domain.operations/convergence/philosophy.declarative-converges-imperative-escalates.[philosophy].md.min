@@ -1,0 +1,6 @@
+# philosophy.declarative-converges-imperative-escalates
+
+a declared end (`setSeats(12)`) converges: a replay finds it reached, does naught. a step (`addSeats(2)`) escalates: a replay stacks again
+- idempotency is free: equal to extant → no-op; a step needs an adhoc patch
+- staleness is checkable: newer extant → skip as stale; a delta cannot tell
+- duplicate, retry, replay, reorder, concurrent call: each a re-run, so each converges

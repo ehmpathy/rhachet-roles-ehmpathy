@@ -63,21 +63,47 @@ always:
       - briefs/practices/lang.terms/rule.forbid.term=nothing.md
       - briefs/practices/lang.terms/rule.forbid.term=staging.md
       - briefs/practices/lang.terms/rule.forbid.term=script.md
+      - briefs/practices/lang.terms/rule.forbid.term=function.md
+      - briefs/practices/lang.terms/rule.forbid.term=pure.md
+      - briefs/practices/lang.terms/rule.forbid.term=match.md
 
       # supplements and references
       - briefs/practices/lang.terms/rule.forbid.flag-pr.md
       - briefs/practices/lang.terms/rule.prefer.term-supplier.md
       - briefs/practices/lang.terms/rule.prefer.kind-over-type.md
       - briefs/practices/lang.terms/rule.prefer.converge-contrast.md
+      - briefs/practices/lang.terms/rule.prefer.converge-escalate.md
+      - briefs/practices/lang.terms/catalog.of=term-pair.term=converge.md
+      - briefs/practices/lang.terms/catalog.of=term-kind.term=procedure.md
       - briefs/practices/lang.terms/rule.prefer.occurred-observed.md
       - briefs/practices/lang.terms/rule.prefer.root-leaf.md
       - briefs/practices/lang.terms/rule.require.order.noun_adj.md.pt2.md
       - briefs/practices/lang.terms/define.exec-vs-apply.md
       - briefs/practices/lang.terms/define.prodcode-testcode.terms=prodcode_vs_testcode.md
 
+      # the index of every practice read on demand (each listed brief sits under not, below)
+      - briefs/practices/.readme.md
+
     # term-ban examples: read on demand, each path computable from its rule's see-also
     not:
       - briefs/practices/lang.terms/rule.forbid.term=*.example=*
+
+      # practices read on demand: each listed in briefs/practices/.readme.md (ref, above);
+      # a demo beside its rule as <rule>.demo=*
+      - briefs/practices/code.prod/evolvable.procedures/rule.require.purpose-named-inputs.md
+      - briefs/practices/code.prod/pitofsuccess.errors/rule.forbid.action-on-failed-reads.md
+      - briefs/practices/work.flow/diagnose/rule.always.cure-the-premise-not-the-instance.md
+      - briefs/practices/work.flow/rule.always.search-verdicts-before-a-proposal.md
+      - briefs/practices/work.flow/rule.forbid.answers-beyond-the-question.md
+      - briefs/practices/work.flow/rule.forbid.generic-defaults-over-house-law.md
+      - briefs/practices/work.flow/rule.forbid.generic-defaults-over-house-law.demo=*
+      - briefs/practices/work.flow/rule.forbid.questions-the-territory-answers.md
+      - briefs/practices/work.flow/rule.require.distillate-in-prose-before-artifacts-on-a-correction.md
+      - briefs/practices/work.flow/rule.require.distillate-in-prose-before-artifacts-on-a-correction.demo=*
+      - briefs/practices/work.flow/rule.require.frame-questions-from-purpose.md
+      - briefs/practices/work.flow/rule.require.trust-but-verify.demo=*
+      - briefs/practices/work.flow/rule.require.vet-the-fix-against-the-reason.md
+      - briefs/practices/work.flow/rule.require.vet-the-fix-against-the-reason.demo=*
 
   skills:
     say:
@@ -160,7 +186,23 @@ always:
       # permissions: what the nudge has recorded
       - skills/permissions.nudges.sh
 
+      # claude tools — batch twins of the safe tools; a line slicer and a name lister for long files
+      - skills/claude.tools/lines.slice.sh
+      - skills/claude.tools/names.list.sh
+      - skills/claude.tools/mvsafe.batch.sh
+      - skills/claude.tools/sedreplace.batch.sh
+
+      # package patches — a rare, deliberate act
+      - skills/claude.tools/pnpm.patch.sh
+
+      # git commit — wait for the global commit switch to open
+      - skills/git.commit/git.commit.uses.await.sh
+
     not:
+      # test files and their snapshots: the build drops them; no consumer boots them
+      - skills/**/*.test.ts
+      - skills/**/__snapshots__/**
+
       # the cutover + meter sub-files: the dispatchers in ref name each subcommand
       # (`help`); operations + output are sourced libraries no human calls
       - skills/git.branch.cutover/git.branch.cutover.abort.sh
@@ -190,6 +232,7 @@ subject.code.prod:
       - briefs/practices/code.prod/evolvable.procedures/rule.require.arrow-only.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.clear-contracts.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.dependency-injection.md.pt1.md
+      - briefs/practices/code.prod/evolvable.procedures/rule.forbid.imports-via-context.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.named-args.md
       - briefs/practices/code.prod/evolvable.procedures/rule.require.single-responsibility.md
       - briefs/practices/code.prod/evolvable.procedures/rule.forbid.io-as-domain-objects.md

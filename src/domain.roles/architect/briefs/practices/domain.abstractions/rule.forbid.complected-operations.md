@@ -15,7 +15,7 @@ export const setLessonReservation = async (input: { reservation: LessonReservati
   for (let attempt = 0; attempt < 3; attempt++) {
     const lock = await context.lock.acquire(`lesson:${input.reservation.lessonUuid}`);
     try {
-      const result = await context.daoLessonReservation.set(input, context);
+      const result = await daoLessonReservation.set(input, context);
       context.log.info('setLessonReservation.output', result);
       return result;
     } finally {
@@ -48,7 +48,7 @@ one concern per operation; each cross-cut concern from outside:
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=decorate` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=decorate` — the full tactic, with the sources
 - `rule.require.single-responsibility` (mechanic) — the require twin: one concern per operation
 - `rule.require.hook-wrapper-pattern` (mechanic) — the decorator shape in our code
 - `rule.forbid.temporal-decomposition` — the peer at the grain of a module

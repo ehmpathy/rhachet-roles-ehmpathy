@@ -29,6 +29,25 @@ a linear list shows only what exists. the product shows what *could* exist and w
 
 4. **read the empties.** the filled cells confirm what you know; the **empty** cells carry the new information. a gap is a road not taken; a forbidden cell is a law of the domain surfaced.
 
+## .test the walk before you trust it
+
+a grid that looks full reads as proof. it is not. run each test cell by cell; a line that says "the dimensions pass" with no run behind it is a claim, not a test.
+
+| test | ask | the defect it catches |
+|---|---|---|
+| **orthogonal** | does a value on one axis imply a value on another? | two axes that are one |
+| **one question per axis** | does every value of this axis answer the same question? | an axis that mixes two questions: its values cannot be compared |
+| **no twin axes** | could two axes give different answers for one cell? no → they ask one question | one axis split in two by accident |
+| **no filler cell** | does each filled cell name an object someone makes, or a move someone takes? | a non-move written in to make the grid look exhaustive. an honest empty cell is a gap or a forbidden |
+| **each name against every cell it covers** | is the axis's name true for each of its values, at each value of the other axes? | a name taken from the one cell that came to mind first (`rule.require.enumerate-before-you-name`) |
+| **each name against the document's own terms** | does an axis or value name reuse a word the same document defines in another sense? | an overload a reader meets twenty lines apart |
+| **why, not how** | what decides the value on this axis: a motive, or a mechanism? | a "when to pick which" table that lists what a tool offers, and misses the reason |
+
+the tests, run on a real grid:
+
+- `howto.dimensional-decomposition.example=negative.the-converger-walk-cut-from-eight-cells-to-six` — a grid that claimed to pass, and what each test cut from it
+- `howto.dimensional-decomposition.example=positive.axis-names-for-the-converger-walk` — six candidate names for one axis, run as columns against the tests
+
 ## .the payoff
 
 - **completeness of consideration** — you have accounted for every combination, so a reviewer can see none was missed

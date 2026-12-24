@@ -91,11 +91,11 @@ exports[`boot.lessons given: [case:architect] the architect boot a clone receive
     "tier": "ref",
   },
   {
-    "path": "practices/domain.abstractions/define.abstraction.kind=contract.md",
+    "path": "practices/domain.abstractions/define.abstraction.level=shape.kind=contract.md",
     "tier": "ref",
   },
   {
-    "path": "practices/domain.abstractions/define.abstraction.kind=construct.md",
+    "path": "practices/domain.abstractions/define.abstraction.level=shape.kind=construct.md",
     "tier": "ref",
   },
   {
@@ -135,11 +135,11 @@ exports[`boot.lessons given: [case:architect] the architect boot a clone receive
     "tier": "ref",
   },
   {
-    "path": "practices/ubiqlang/rule.avoid.asymmetric-term-pairs.md",
+    "path": "practices/domain.language/names/kind=_/rule.avoid.asymmetric-term-pairs.md",
     "tier": "say",
   },
   {
-    "path": "practices/ubiqlang/rule.prefer.symmetric-term-pairs.md",
+    "path": "practices/domain.language/names/kind=_/rule.prefer.symmetric-term-pairs.md",
     "tier": "ref",
   },
   {
@@ -236,6 +236,18 @@ exports[`boot.lessons given: [case:mechanic] the mechanic boot a clone receives 
     "tier": "ref",
   },
   {
+    "path": "practices/lang.terms/rule.forbid.term=function.md",
+    "tier": "ref",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=pure.md",
+    "tier": "ref",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=match.md",
+    "tier": "ref",
+  },
+  {
     "path": "practices/lang.terms/rule.forbid.term=dryrun.example=demo.md",
     "tier": "absent",
   },
@@ -301,6 +313,18 @@ exports[`boot.lessons given: [case:mechanic] the mechanic boot a clone receives 
   },
   {
     "path": "practices/lang.terms/rule.forbid.term=staging.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=function.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=pure.example=demo.md",
+    "tier": "absent",
+  },
+  {
+    "path": "practices/lang.terms/rule.forbid.term=match.example=demo.md",
     "tier": "absent",
   },
   {

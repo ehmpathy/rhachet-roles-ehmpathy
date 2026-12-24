@@ -31,7 +31,8 @@ export const getAllOpenLessonSlots = async (
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=narrow` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=narrow` — the full tactic, with the sources
 - `rule.forbid.implicit-contracts` — the forbid twin
 - `rule.require.safe-escape-primitives` — the tension: each exposed primitive becomes a contract to keep
 - `define.constraint.kind=guarantee` — the declared promise at a release boundary
+- `rule.forbid.internal-mechanics-in-cross-service-contracts` (domain.contracts/structure) — what a narrow contract leaves out, where it crosses to a peer service

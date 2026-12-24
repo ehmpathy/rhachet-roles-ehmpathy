@@ -102,7 +102,7 @@ const sendDocument = async <T extends { id: string; customer: Customer }>(
 
 #### .knowledge, not text
 
-the rule of three counts duplicate **text**. duplicate **knowledge** is another matter: one business rule, one format, one invariant, written in two places. collapse that at once — the two copies drift, and the day they disagree is a defect (`catalog.of=tactic.abstraction.kind=_.verb=set.tactic=separate`, architect).
+the rule of three counts duplicate **text**. duplicate **knowledge** is another matter: one business rule, one format, one invariant, written in two places. collapse that at once — the two copies drift, and the day they disagree is a defect (`catalog.of=tactic.abstraction.level=shape.kind=_.verb=set.tactic=separate`, architect).
 
 | the duplicate | when to collapse |
 |---|---|

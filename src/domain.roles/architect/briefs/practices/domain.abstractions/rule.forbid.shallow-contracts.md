@@ -17,7 +17,7 @@ await setSurfer(
 
 // 👎 a pass-through: one signature, one hop, no word of its own
 export const saveSurfer = (input: { surfer: Surfer }, context: Context) =>
-  context.daoSurfer.set(input, context);
+  daoSurfer.set(input, context);
 ```
 
 > "A pass-through method is one that does little except invoke …" — ousterhout 2018, p. 46 ✅
@@ -45,6 +45,7 @@ deepen the contract (`rule.require.deep-contracts`):
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=absorb` — the full tactic, with the sources
 - `rule.require.deep-contracts` — the require twin
 - `define.domain-operation-grains` — each grain adds words of its own
+- `rule.forbid.consumer-shaped-contracts` (domain.contracts/structure) — a surface cut to one consumer's use: wide for that one, absent for the next

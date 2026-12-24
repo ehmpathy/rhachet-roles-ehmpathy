@@ -6,16 +6,71 @@ an abstraction serves three ends: change stays local, the reader carries less, a
 
 ```
 catalog.of=tactic.abstraction._.md                                   # this root
-catalog.of=tactic.abstraction.kind=$kind.verb=$verb.tactic=$tactic.md  # one member per tactic
+catalog.of=tactic.abstraction.level=shape.kind=$kind.verb=$verb.tactic=$tactic.md  # one member per shape tactic
+catalog.of=tactic.abstraction.level=frame.verb=$verb.tactic=$tactic.md               # one member per frame tactic
 rule.require.$move.md                                                # the move, as a rule a reviewer loads
 rule.forbid.$failure.md                                              # the failure it prevents, as a rule
 ```
 
 a reviewer loads only `rule.*` files, so each tactic's move and failure each have a rule, here or in the role that already owns it.
 
-## .the dimensions — kind × verb
+## .the level — shape tactics and frame tactics
 
-- **kind** — which abstraction the tactic shapes: `contract` (`define.abstraction.kind=contract`), `construct` (`define.abstraction.kind=construct`), or `_`, a tactic that shapes either
+an abstraction is a shape or a frame (`define.abstraction._`), and the members sort by that level first:
+
+- a **shape tactic** makes or uses one shape, and sorts by kind, which only a shape has
+- a **frame tactic** makes or uses one frame. a frame has no kind, so its members carry none
+
+## .the frame tactics — by verb
+
+| verb | tactic | the move, in one line | the failure it prevents | in our tools |
+|---|---|---|---|---|
+| `set` | `adapter` | one frame as the target; each supplier behind its own interchangeable instance | callers that branch on the supplier | `getOneInvoice({ via: 'stripe' \| 'square' })`; each declastruct supplier; daos; `rhachet-brains-*` |
+| `set` | `convention` | decide once how every instance is named and placed; the name carries the frame | synonym verbs for one promise; one choice argued again per review | `get` · `set` · `gen` · `del`; `[verb][...noun]`; `Svc*` · `App*` · `Api*` · `Sdk*` |
+| `set` | `declaration` | an instance is a declared object with its suppliables supplied; a host does the rest | each author writes the how again, by hand | a role; a hook; a declastruct resource; a domain object |
+| `set` | `decoration` | one concern, added to a subject from outside, by a wrapper, a hook, or a guard | the concern woven into each body | `withSimpleMutex`; a role's `onTool` hooks; a route stone's guard |
+| `set` | `generation` | the constraints sit in a template; a generator supplies its suppliables from a declaration and emits the instance | each instance written by hand from the last one | `sql-dao-generator`; `dynamodb-dao-generator`; `sql-schema-generator` |
+| `set` | `lifecycle` | the frame owns the steps and their order; an instance supplies the work of each step | each instance moves its own status; the order lives in a chain of callers | a route and its stones; `simple-async-tasks` |
+| `use` | `instantiation` | supply every required suppliable, add none, and use the instance as given | a forked instance; work done beside a frame that fits it | a role built with `Role.build`; a stone and its guard |
+| `use` | `composition` | a suppliable declares its kind by another frame, so any instance of that frame fits | a frame welded to one supplier; one large frame that fixes what should be a suppliable | `withSimpleCache` with any `simple-*-cache` |
+
+the `set` members: one per manner of instantiation (`define.abstraction.level=frame._`, `.the construct of a frame`). the `use` members: what an author does with a frame that is already there.
+
+each `use` member converges with a shape tactic, by one definition at two levels: `instantiation` with `barrier` (use the abstraction as declared, never look below), `composition` with `rule.require.compose-additively` (parts combine only through what each declares).
+
+`decoration` is the frame behind the shape tactic `decorate`: `decorate` is the move seen on one contract; `decoration` is the frame that delivers it.
+
+a translation is no frame tactic: it casts one shape into another at a boundary (`define.contract-translation`, domain.contracts). an adapter uses translation inside; the pattern is the common frame and its instances.
+
+the rules a reviewer loads for the frame tactics:
+
+| tactic | rule |
+|---|---|
+| `adapter` | `rule.forbid.suppliers-that-leak-past-their-adapter`, `rule.forbid.supplier-specific-terms-in-an-adapter-contract`; `rule.prefer.declastruct`, `rule.require.dependency-injection` (mechanic) |
+| `convention` | `rule.require.get-set-gen-verbs`, `rule.require.treestruct` (mechanic); `rule.forbid.mislabeled-contract-namespaces` (domain.contracts/translation); `rule.forbid.directory.by-secondary-noun` (repo.structure) |
+| `declaration` | `rule.forbid.control-flow-in-declarations`, `rule.forbid.hosts-that-branch-on-the-instance`; `rule.prefer.declastruct` (mechanic); `rule.require.declarative-convergence` (domain.operations/convergence) |
+| `decoration` | `rule.forbid.decorations-that-change-the-contract`, `rule.forbid.complected-operations`; `rule.require.hook-wrapper-pattern` (mechanic) |
+| `generation` | `rule.require.declared-owner-of-generated-output`, `rule.forbid.hand-edits-to-generator-owned-output` |
+| `lifecycle` | `rule.forbid.self-moved-lifecycle-status`, `rule.forbid.ungated-lifecycle-moves`; `rule.forbid.choreographed-flows`, `rule.forbid.sagas` (domain.events, domain.transactions) |
+| `instantiation` | `rule.forbid.forked-instances`, `rule.forbid.partial-instances` |
+| `composition` | `rule.forbid.frames-welded-to-one-supplier`; `rule.require.compose-additively`, `rule.forbid.multiplicative-composition` (domain.constraints) |
+
+the rules a reviewer loads for the construct of any frame, whatever its tactic (`define.abstraction.level=frame._`):
+
+| attribute · mechanism | rule |
+|---|---|
+| constraints | `rule.forbid.frames-kept-by-habit`, `rule.forbid.constraints-that-vary-by-instance` |
+| suppliables | `rule.forbid.untyped-suppliables`, `rule.forbid.speculative-suppliables` |
+| instances | `rule.forbid.forked-instances`, `rule.forbid.partial-instances` |
+| instantiation | `rule.forbid.machinery-before-the-third-instance` |
+| enforcement | `rule.forbid.unenforced-frames`, `rule.prefer.earliest-enforcement-of-a-frame` |
+| registration | `rule.forbid.unregistered-mandatory-concerns`, `rule.forbid.silent-misses-in-registration` |
+| when a frame is owed | `rule.forbid.unframed-repeat-patterns` |
+| when a frame is retired | `rule.forbid.frames-patched-past-their-fit` |
+
+## .the shape tactics — kind × verb
+
+- **kind** — which abstraction the tactic shapes: `contract` (`define.abstraction.level=shape.kind=contract`), `construct` (`define.abstraction.level=shape.kind=construct`), or `_`, a tactic that shapes either
 - **verb** — what the tactic does with it: `set` shapes one, new or extant; `use` calls through one
 
 | kind \ verb | set (shape one) | use (call through one) |

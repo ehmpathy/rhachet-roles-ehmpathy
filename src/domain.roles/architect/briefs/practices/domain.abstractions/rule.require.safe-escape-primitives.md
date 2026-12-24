@@ -29,7 +29,7 @@ const customer = asCustomer({ stripe: raw });            // the escape: one safe
 
 ## .see also
 
-- `catalog.of=tactic.abstraction.kind=contract.verb=set.tactic=expose` — the full tactic, with the sources
+- `catalog.of=tactic.abstraction.level=shape.kind=contract.verb=set.tactic=expose` — the full tactic, with the sources
 - `rule.forbid.leaky-abstractions` — the forbid twin: the leak and the inversion an escape prevents
 - `rule.require.deep-contracts` — the composite this escape bounds
 - `rule.require.narrow-contracts` — the tension: each exposed primitive becomes a contract to keep
