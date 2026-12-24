@@ -59,6 +59,11 @@ const config: Config = {
     //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/set.package/set.package.*.real.integration.test.ts'
     '!**/src/domain.roles/mechanic/skills/set.package/set.package.install.real.integration.test.ts',
     '!**/src/domain.roles/mechanic/skills/set.package/set.package.upgrade.real.integration.test.ts',
+
+    // the git.release real-gh reads need the ehmpath github token, which ci's secrets do not
+    // carry; they run only by hand, after `rhx keyrack unlock --owner ehmpath --env test`:
+    //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/git.release/git.release.real.integration.test.ts'
+    '!**/src/domain.roles/mechanic/skills/git.release/git.release.real.integration.test.ts',
   ],
   // skip all of `.agent/`: rhachet roles, host-local clones, and the rmsafe trash live there. a test
   // there would run as ours, and a snapshot there would read as obsolete (the haste map scans it)
