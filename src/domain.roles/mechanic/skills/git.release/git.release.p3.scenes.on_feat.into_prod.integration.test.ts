@@ -749,6 +749,10 @@ describe('git.release.p3.scenes.on_feat.into_prod', () => {
               expect(result.stdout).toContain('merged');
               expect(result.stdout).toContain('and then...');
               expect(result.stdout).toContain('found!');
+              // the found release pr reads by its title, and its passed checks read passed
+              expect(asSnapshotReadyWithAnsi(result.stdout)).toContain(
+                '🌊 release: chore(release): v1.3.0\n   ├─ 👌 all checks passed',
+              );
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
               expect(result.status).toEqual(0);
             } finally {
@@ -772,6 +776,10 @@ describe('git.release.p3.scenes.on_feat.into_prod', () => {
                 });
                 expect(result.stdout).toContain('and then...');
                 expect(result.stdout).toContain('found!');
+                // the found release pr reads by its title, and its passed checks read passed
+                expect(asSnapshotReadyWithAnsi(result.stdout)).toContain(
+                  '🌊 release: chore(release): v1.3.0\n   ├─ 👌 all checks passed',
+                );
                 expect(
                   asSnapshotReadyWithAnsi(result.stdout),
                 ).toMatchSnapshot();
@@ -798,6 +806,10 @@ describe('git.release.p3.scenes.on_feat.into_prod', () => {
                 });
                 expect(result.stdout).toContain('and then...');
                 expect(result.stdout).toContain('found!');
+                // the found release pr reads by its title, and its passed checks read passed
+                expect(asSnapshotReadyWithAnsi(result.stdout)).toContain(
+                  '🌊 release: chore(release): v1.3.0\n   ├─ 👌 all checks passed',
+                );
                 expect(
                   asSnapshotReadyWithAnsi(result.stdout),
                 ).toMatchSnapshot();

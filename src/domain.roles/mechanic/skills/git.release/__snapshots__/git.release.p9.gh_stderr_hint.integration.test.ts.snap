@@ -1,0 +1,352 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.release.p9.gh_stderr_hint given: [case1] feat pr has red checks, gh prints a hint beside the value when: [t0] git.release --watch runs, the hint before the value then: red reads red, and the watch exits non-zero 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 test
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        └─ run tests
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case1] feat pr has red checks, gh prints a hint beside the value when: [t1] git.release --watch runs, the hint after the value then: red reads red, and the watch exits non-zero 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 test
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        └─ run tests
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case2] feat pr has red checks, gh prints a hint first when: [t0] git.release --retry runs then: each failed run is rerun 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan --retry
+
+🌊 release: feat(ocean): add surfboards
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 test
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        ├─ run tests
+   │        └─ 👌 rerun triggered
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --watch to monitor rerun progress[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case3] feat pr is green, gh prints a hint first when: [t0] git.release runs then: green still reads green 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 👌 all checks passed
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --apply to enable automerge and watch[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case4] gh exits 0 but prints no pr status when: [t0] git.release reads the pr then: it stops loud on both streams, exit 1, and never reads green 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case4] gh exits 0 but prints no pr status when: [t0] git.release reads the pr then: it stops loud on both streams, exit 1, and never reads green: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case5] the pr is inflight, and a later poll prints no pr status when: [t0] git.release --watch polls then: the watch stops with the refusal, exit 1, never done 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ 🐢 1 check(s) in progress
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ 🥥 let's watch
+
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case5] the pr is inflight, and a later poll prints no pr status when: [t0] git.release --watch polls then: the watch stops with the refusal, exit 1, never done: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case6] red checks, and the first pr view hits a rate limit on stderr when: [t0] git.release --watch runs then: the call is retried, and red reads red 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 test
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        └─ run tests
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case7] 5 red jobs across 2 runs among green checks, gh refuses a repeat rerun when: [t0] git.release --retry runs then: each run is rerun once, and the count and the red list agree 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan --retry
+
+🌊 release: feat(svc): incident rollup
+   ├─ ⚓ 5 check(s) failed
+   │  ├─ 🔴 test-unit
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/1
+   │  │     ├─ run tests
+   │  │     └─ 👌 rerun triggered
+   │  ├─ 🔴 test-integration
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/2
+   │  │     ├─ run tests
+   │  │     └─ 👌 rerun triggered
+   │  ├─ 🔴 test-acceptance
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/3
+   │  │     ├─ run tests
+   │  │     └─ 👌 rerun triggered
+   │  ├─ 🔴 deploy-prep
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/4
+   │  │     ├─ deploy to prep
+   │  │     └─ 👌 rerun triggered
+   │  └─ 🔴 smoke-prep
+   │        ├─ https://github.com/test/repo/actions/runs/XXX/job/5
+   │        ├─ deploy to prep
+   │        └─ 👌 rerun triggered
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --watch to monitor rerun progress[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case8] 5 red jobs across 2 runs, and gh refuses every rerun of run 111 when: [t0] git.release --retry runs then: run 222 still reruns, and each check of run 111 says its rerun was refused 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan --retry
+
+🌊 release: feat(svc): incident rollup
+   ├─ ⚓ 5 check(s) failed
+   │  ├─ 🔴 test-unit
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/1
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 test-integration
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/2
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 test-acceptance
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/3
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 deploy-prep
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/4
+   │  │     ├─ deploy to prep
+   │  │     └─ 👌 rerun triggered
+   │  └─ 🔴 smoke-prep
+   │        ├─ https://github.com/test/repo/actions/runs/XXX/job/5
+   │        ├─ deploy to prep
+   │        └─ 👌 rerun triggered
+   ├─ 🌴 automerge unfound (use --apply to add)
+   └─ [dim]hint: use --watch to monitor rerun progress[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case8] 5 red jobs across 2 runs, and gh refuses every rerun of run 111 when: [t0] git.release --retry runs then: run 222 still reruns, and each check of run 111 says its rerun was refused: stderr 1`] = `
+"run 111 cannot be rerun; its workflow file is invalid
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case9] 5 red jobs across 2 runs, and gh refuses every rerun of both runs when: [t0] git.release --retry runs then: each check says refused, and the hint says no rerun landed 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan --retry
+
+🌊 release: feat(svc): incident rollup
+   ├─ ⚓ 5 check(s) failed
+   │  ├─ 🔴 test-unit
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/1
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 test-integration
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/2
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 test-acceptance
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/3
+   │  │     ├─ run tests
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  ├─ 🔴 deploy-prep
+   │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/4
+   │  │     ├─ deploy to prep
+   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  └─ 🔴 smoke-prep
+   │        ├─ https://github.com/test/repo/actions/runs/XXX/job/5
+   │        ├─ deploy to prep
+   │        └─ ✋ rerun refused by gh, its reason is on stderr
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case9] 5 red jobs across 2 runs, and gh refuses every rerun of both runs when: [t0] git.release --retry runs then: each check says refused, and the hint says no rerun landed: stderr 1`] = `
+"run 111 cannot be rerun; its workflow file is invalid
+run 222 cannot be rerun; its workflow file is invalid
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case10] the only red check is a commit status when: [t0] git.release --retry runs then: no rerun is tried, the check says why, and the hint says no rerun landed 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into main --mode plan --retry
+
+🌊 release: feat(svc): incident rollup
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 ci/legacy
+   │        ├─ https://ci.test/build/7
+   │        ├─ failure
+   │        └─ ✋ no rerun tried: not a github actions run; rerun it where it was posted
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case11] the release tag is red, and gh refuses its rerun when: [t0] git.release --retry runs on main then: the tag run says refused, and the hint says no rerun landed 1`] = `
+"🐢 heres the wave...
+
+🐚 git.release --into prod --mode plan --retry
+
+🌊 release: chore(release): v1.3.0
+   ├─ 👌 all checks passed
+   └─ 🌴 already merged
+
+🫧 and then...
+
+🌊 release: v1.3.0
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 publish.yml
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        ├─ failure
+   │        └─ ✋ rerun refused by gh, its reason is on stderr
+   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case11] the release tag is red, and gh refuses its rerun when: [t0] git.release --retry runs on main then: the tag run says refused, and the hint says no rerun landed: stderr 1`] = `
+"run 789 cannot be rerun; its workflow file is invalid
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case12] on main, the release pr view prints no status when: [t0] git.release --into prod runs then: it exits 1 as a malfunction, never as a release in flight 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #100
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case12] on main, the release pr view prints no status when: [t0] git.release --into prod runs then: it exits 1 as a malfunction, never as a release in flight: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #100
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case13] feat pr has red checks, gh prints a hint first when: [t0] git.release --apply runs then: red reads red, and automerge is never armed 1`] = `
+"🐢 cowabunga!
+
+🐚 git.release --into main --mode apply --watch
+
+🌊 release: feat(ocean): add surfboards
+   ├─ ⚓ 1 check(s) failed
+   │  └─ 🔴 test
+   │        ├─ https://github.com/test/repo/actions/runs/XXX
+   │        └─ run tests
+   ├─ 🌴 automerge unfound (use --apply to add)
+   ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
+   └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`git.release.p9.gh_stderr_hint given: [case13] feat pr has red checks, gh prints a hint first when: [t0] git.release --apply runs then: red reads red, and automerge is never armed: stderr 1`] = `""`;

@@ -1,0 +1,656 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case1] pr failed, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case1] pr failed, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case2] pr failed, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case2] pr failed, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case3] pr inflight, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=inflight 1`] = `
+"check=inflight
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=0
+failed=0
+progress=1
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case3] pr inflight, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=inflight: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case4] pr inflight, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=inflight 1`] = `
+"check=inflight
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=0
+failed=0
+progress=1
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case4] pr inflight, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=inflight: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case5] pr passed:wout-automerge, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=passed 1`] = `
+"check=passed
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=1
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case5] pr passed:wout-automerge, gh hint before the value when: [t0] get_one_transport_status is called then: returns check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case6] pr passed:wout-automerge, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=passed 1`] = `
+"check=passed
+automerge=unfound
+rebase=clean
+title=feat(oceans): add reef protection
+passed=1
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case6] pr passed:wout-automerge, gh hint after the value when: [t0] get_one_transport_status is called then: returns check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case7] gh exits 0 but its value is not a pr status when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: a pr status went here, once
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case7] gh exits 0 but its value is not a pr status when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: a pr status went here, once
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case8] gh exits 0 with whitespace only when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: whitespace only, no value
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case8] gh exits 0 with whitespace only when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: whitespace only, no value
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case9] gh exits 0 with a pr status and then a second json value when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":[],"state":"OPEN","title":"t"} {"statusCheckRollup":[]}
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case9] gh exits 0 with a pr status and then a second json value when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":[],"state":"OPEN","title":"t"} {"statusCheckRollup":[]}
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case10] gh pr view fails with a fault that is not transient when: [t0] get_one_transport_status is called then: fails loud with gh exit and gh own stderr, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 1
+      └─ gh stdout: empty; gh's reason is on stderr
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case10] gh pr view fails with a fault that is not transient when: [t0] get_one_transport_status is called then: fails loud with gh exit and gh own stderr, exit 1, never check=passed: stderr 1`] = `
+"HTTP 502: Bad Gateway (https://api.github.com/graphql)
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 1
+      └─ gh stdout: empty; gh's reason is on stderr
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case11] tag transport, gh run list fails with a fault that is not transient when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=unfound or check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 1
+      └─ gh stdout: empty; gh's reason is on stderr
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case11] tag transport, gh run list fails with a fault that is not transient when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=unfound or check=passed: stderr 1`] = `
+"HTTP 502: Bad Gateway (https://api.github.com/graphql)
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 1
+      └─ gh stdout: empty; gh's reason is on stderr
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case12] tag transport, gh run list exits 0 but its value is not a list of runs when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=unfound or check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: a run list went here, once
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case12] tag transport, gh run list exits 0 but its value is not a list of runs when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=unfound or check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: a run list went here, once
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh pr list fails while the release pr is looked up when: [t0] get_release_pr is called and the open query faults then: it exits 1 with the cause, never an empty value read as none 1`] = `
+"HTTP 502: Bad Gateway (https://api.github.com/graphql)
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not query github for open release prs
+      └─ this is not 'no release pr found'; gh's reason is on stderr
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh pr list fails while the release pr is looked up when: [t0] get_release_pr is called and the open query faults then: it exits 1 with the cause, never an empty value read as none: stdout 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not query github for open release prs
+      └─ this is not 'no release pr found'; gh's reason is on stderr
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh pr list fails while the release pr is looked up when: [t1] get_release_pr is called and the merged query faults then: it exits 1 with the cause, never an empty value read as none 1`] = `
+"HTTP 502: Bad Gateway (https://api.github.com/graphql)
+🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not query github for merged release prs
+      └─ this is not 'no release pr found'; gh's reason is on stderr
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh pr list fails while the release pr is looked up when: [t1] get_release_pr is called and the merged query faults then: it exits 1 with the cause, never an empty value read as none: stdout 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not query github for merged release prs
+      └─ this is not 'no release pr found'; gh's reason is on stderr
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case14] pr with one STARTUP_FAILURE check when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case14] pr with one STARTUP_FAILURE check when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case15] pr with one ACTION_REQUIRED check when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case15] pr with one ACTION_REQUIRED check when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case16] pr with a SUCCESS check beside a STALE check when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=1
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case16] pr with a SUCCESS check beside a STALE check when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case17] pr with a completed check with no conclusion when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case17] pr with a completed check with no conclusion when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case18] pr with SUCCESS beside NEUTRAL and SKIPPED (control) when: [t0] get_one_transport_status is called then: returns check=passed 1`] = `
+"check=passed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=1
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case18] pr with SUCCESS beside NEUTRAL and SKIPPED (control) when: [t0] get_one_transport_status is called then: returns check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case19] gh exits 0 with a pr status whose rollup is null when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":null,"state":"OPEN","title":"feat: reef","autoMergeRequest"…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case19] gh exits 0 with a pr status whose rollup is null when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":null,"state":"OPEN","title":"feat: reef","autoMergeRequest"…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case20] tag with publish timed_out beside a successful test run when: [t0] get_one_transport_status is called for the tag then: returns check=failed 1`] = `
+"check=failed
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=publish.yml
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case20] tag with publish timed_out beside a successful test run when: [t0] get_one_transport_status is called for the tag then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case21] tag with publish startup_failure alone when: [t0] get_one_transport_status is called for the tag then: returns check=failed 1`] = `
+"check=failed
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=publish.yml
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case21] tag with publish startup_failure alone when: [t0] get_one_transport_status is called for the tag then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case22] tag with publish success (control) when: [t0] get_one_transport_status is called for the tag then: returns check=passed 1`] = `
+"check=passed
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=publish.yml
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case22] tag with publish success (control) when: [t0] get_one_transport_status is called for the tag then: returns check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case23] pr with a FAILURE commit status when: [t0] get_one_transport_status is called then: returns check=failed 1`] = `
+"check=failed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=1
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case23] pr with a FAILURE commit status when: [t0] get_one_transport_status is called then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case24] pr with a PENDING commit status (control) when: [t0] get_one_transport_status is called then: returns check=inflight 1`] = `
+"check=inflight
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=0
+progress=1
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case24] pr with a PENDING commit status (control) when: [t0] get_one_transport_status is called then: returns check=inflight: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case25] pr with a SUCCESS commit status when: [t0] get_one_transport_status is called then: returns check=passed 1`] = `
+"check=passed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=1
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case25] pr with a SUCCESS commit status when: [t0] get_one_transport_status is called then: returns check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case26] tag with an inflight publish run beside a finished deploy run when: [t0] get_one_transport_status is called for the tag then: names publish.yml, the run it judges, and reads inflight 1`] = `
+"check=inflight
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=publish.yml
+failed=0
+progress=1
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case26] tag with an inflight publish run beside a finished deploy run when: [t0] get_one_transport_status is called for the tag then: names publish.yml, the run it judges, and reads inflight: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case27] tag whose runs all settle neutral or skipped when: [t0] get_one_transport_status is called for the tag then: reads check=passed, never check=unfound 1`] = `
+"check=passed
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=workflow
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case27] tag whose runs all settle neutral or skipped when: [t0] get_one_transport_status is called for the tag then: reads check=passed, never check=unfound: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case28] gh exits 0 with a rollup whose element is no object when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":["FAILURE"],"state":"OPEN","title":"feat: reef","autoMergeR…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case28] gh exits 0 with a rollup whose element is no object when: [t0] get_one_transport_status is called then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of pr #42
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: {"statusCheckRollup":["FAILURE"],"state":"OPEN","title":"feat: reef","autoMergeR…
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case29] gh exits 0 with a pr status whose rollup is empty when: [t0] get_one_transport_status is called then: returns check=passed, with zero checks counted 1`] = `
+"check=passed
+automerge=unfound
+rebase=clean
+title=feat: reef
+passed=0
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case29] gh exits 0 with a pr status whose rollup is empty when: [t0] get_one_transport_status is called then: returns check=passed, with zero checks counted: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case30] tag with no publish or deploy run, whose runs are all red when: [t0] get_one_transport_status is called for the tag then: returns check=failed 1`] = `
+"check=failed
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=workflow
+failed=2
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case30] tag with no publish or deploy run, whose runs are all red when: [t0] get_one_transport_status is called for the tag then: returns check=failed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case30] tag with no publish or deploy run, whose runs are all red when: [t1] emit_transport_watch is called for the tag then: the watch reads red on its first poll and exits 2 1`] = `
+"   └─ 🥥 let's watch
+      ├─ ⚓ 2 check(s) failed
+      │  ├─ 🔴 test
+      │  │     ├─ https://github.com/test/repo/actions/runs/XXX
+      │  │     └─ failure
+      │  └─ 🔴 lint
+      │        ├─ https://github.com/test/repo/actions/runs/XXX
+      │        └─ cancelled
+      ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
+      └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case30] tag with no publish or deploy run, whose runs are all red when: [t1] emit_transport_watch is called for the tag then: the watch reads red on its first poll and exits 2: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case31] gh exits 0 with a run list whose element is no object when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=passed 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: [{"name":"publish","status":"completed","conclusion":"success"},"failure"]
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case31] gh exits 0 with a run list whose element is no object when: [t0] get_one_transport_status is called for the tag then: fails loud as a MalfunctionError, exit 1, never check=passed: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
+      ├─ this is not a green read: no check was counted
+      ├─ gh exit: 0
+      └─ gh printed: [{"name":"publish","status":"completed","conclusion":"success"},"failure"]
+
+🥥 did you know?
+   ├─ rerun first, since a gh blip may pass
+   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
+   └─ read the checks by hand: gh run list --branch v1.2.3
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case32] parse_check_counts is handed a rollup it cannot count when: [t0] parse_check_counts is called directly then: fails loud on both streams, returns 1, prints no counts 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not count the checks of this pr
+      ├─ this is not a green read: no check was counted
+      └─ its check list did not parse as a list of checks
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case32] parse_check_counts is handed a rollup it cannot count when: [t0] parse_check_counts is called directly then: fails loud on both streams, returns 1, prints no counts: stderr 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release
+   └─ 💥 MalfunctionError: could not count the checks of this pr
+      ├─ this is not a green read: no check was counted
+      └─ its check list did not parse as a list of checks
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case33] tag whose publish run was skipped, beside a green test run when: [t0] get_one_transport_status is called for the tag then: reads check=unfound, never check=passed 1`] = `
+"check=unfound
+automerge=n/a
+rebase=clean
+title=v1.2.3
+target=publish.yml
+failed=0
+progress=0
+"
+`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case33] tag whose publish run was skipped, beside a green test run when: [t0] get_one_transport_status is called for the tag then: reads check=unfound, never check=passed: stderr 1`] = `""`;
+
+exports[`get_one_transport_status, with a gh hint on stderr given: [case34] a completed check with no conclusion when: [t0] get_failed_checks is called directly then: lists it red, with the reason "no conclusion" 1`] = `
+"[{"name":"check-1","url":"https://github.com/test/repo/actions/runs/XXX/job/1","conclusion":"no conclusion"}]
+"
+`;
