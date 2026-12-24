@@ -22,7 +22,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../git.pull.comment/git.pu
 # reimplements extant alias logic from ~/.bash_aliases
 #
 # usage: _gh_with_retry gh pr list ...
-# returns: gh command output, exits on failure after 3 retries
+# returns: gh command stdout, exits on failure after 3 retries
+# .note = stdout and stderr are read apart: a success returns stdout alone, so
+#         an advisory gh prints to stderr (e.g. its `gh event listen` hint)
+#         never lands in the json a caller parses. a failure reads both
 ######################################################################
 _gh_with_retry() {
   local max_retries=3
@@ -30,15 +33,21 @@ _gh_with_retry() {
   local attempt=1
   local output
   local exit_code
+  local stderr_file
+  stderr_file=$(mktemp)
 
   while [[ $attempt -le $max_retries ]]; do
-    # capture output and exit code; avoid set -e exit on failure
-    output=$("$@" 2>&1) && exit_code=0 || exit_code=$?
+    # capture stdout and exit code apart from stderr; avoid set -e exit on failure
+    output=$("$@" 2>"$stderr_file") && exit_code=0 || exit_code=$?
 
     if [[ $exit_code -eq 0 ]]; then
+      rm -f "$stderr_file"
       echo "$output"
       return 0
     fi
+
+    # a failure reads both streams: the cause may sit in either
+    output="${output}$(cat "$stderr_file")"
 
     # check for transient errors (rate limit, network)
     if echo "$output" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
@@ -50,6 +59,7 @@ _gh_with_retry() {
     fi
 
     # non-transient error or retries exhausted - failloud to stderr
+    rm -f "$stderr_file"
     if [[ -n "$output" ]]; then
       echo "$output" >&2
     else
@@ -58,6 +68,7 @@ _gh_with_retry() {
     return $exit_code
   done
 
+  rm -f "$stderr_file"
   echo "$output" >&2
   return 1
 }

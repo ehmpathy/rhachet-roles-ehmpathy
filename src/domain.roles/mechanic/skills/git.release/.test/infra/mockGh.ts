@@ -1259,6 +1259,7 @@ exec /usr/bin/git "\$@"
  *
  * features:
  * - command keys: "pr list", "pr view", "pr merge", "run list", etc.
+ * - _stderr key: an advisory printed to stderr on every call, success included
  * - ERROR: prefix for exit 1 with stderr; also valid as one item of a SEQUENCE:,
  *   so a later call can fail (e.g. a poll read). a sequence item that must print
  *   the literal text "ERROR:…" can no longer do so; no suite asks for that
@@ -1286,6 +1287,12 @@ STATE_DIR="${stateDir}"
 # build command key from first 2 args only (e.g., "pr list", "pr view")
 CMD_KEY="$1 $2"
 ALL_ARGS="$*"
+
+# key "_stderr": an advisory gh prints to stderr on every call, even a success
+# (as real gh prints its \`gh event listen\` hint); stdout is untouched
+if [[ "$(echo "$MOCK_RESPONSES" | jq -r 'has("_stderr")')" == "true" ]]; then
+  echo "$MOCK_RESPONSES" | jq -r '._stderr' >&2
+fi
 
 # distinguish "run view" subvariants by --json flag
 if [[ "$CMD_KEY" == "run view" ]]; then

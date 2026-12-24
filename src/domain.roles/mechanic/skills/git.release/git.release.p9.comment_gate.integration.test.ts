@@ -1482,4 +1482,35 @@ describe('git.release.p9.comment_gate', () => {
       },
     );
   });
+
+  given('[case21] gh prints an advisory to stderr on every read', () => {
+    // real gh prints a `gh event listen` hint to stderr on pr reads, even on a
+    // success. a read that folds stderr into the json it parses fails closed
+    // on every release; the read must parse stdout alone
+    const GH_HINT =
+      'hint: if you need to wait for this pull request, use gh event listen';
+
+    when('[t0] apply, one comment waits', () => {
+      then('reads every response, and refuses on the comment, exit 2', () => {
+        const result = runCase(
+          {
+            _stderr: GH_HINT,
+            'pr list': '42',
+            'pr view': PR_PASSED_WOUT_AUTOMERGE,
+            'api review comments': JSON.stringify([REVIEW_ASK]),
+            'api graphql': asThreadsPage([{ isResolved: false, ids: [801] }]),
+            'pr merge auto':
+              'ERROR:automerge must not be enabled while a comment waits',
+          },
+          ['--into', 'main', '--apply'],
+        );
+        expect(result.status).toEqual(2);
+        expect(result.stdout).toContain('release: feat(reef): add tide sensor');
+        expect(result.stdout).toContain('💬 1 comment(s) unanswered');
+        expect(result.stdout).not.toContain('could not read pr comments');
+        expect(result.stdout).not.toContain('jq: parse error');
+        expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
+      });
+    });
+  });
 });
