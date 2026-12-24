@@ -54,6 +54,8 @@ const setupScene = (input: {
   scene: Omit<Scene, 'featPr'>;
   slug: string;
   checkoutFeatureBranch: boolean;
+  // .why = a plan on a feature branch reads its feat pr, so that pr needs real checks
+  featPr?: Scene['featPr'];
 }): { tempDir: string; fakeBinDir: string; cleanup: () => void } => {
   const tempDir = genTempDir({ slug: input.slug, git: true });
   const fakeBinDir = path.join(tempDir, '.fakebin');
@@ -62,9 +64,9 @@ const setupScene = (input: {
   const stateDir = path.join(tempDir, '.mock-state');
   fs.mkdirSync(stateDir, { recursive: true });
 
-  // --from main skips feat PR, so featPr is undefined
+  // --from main skips feat PR, so featPr is undefined unless a case reads one
   writeSceneGhMock({
-    scene: { ...input.scene, featPr: undefined },
+    scene: { ...input.scene, featPr: input.featPr },
     mockBinDir: fakeBinDir,
     stateDir,
   });
@@ -306,6 +308,7 @@ describe('git.release.p7.from_main.why_guard', () => {
           scene: sceneAllDone,
           slug: 'p7-why-without-from-main',
           checkoutFeatureBranch: true,
+          featPr: 'passed:wout-automerge',
         });
         try {
           // no --from main: the guard must not apply, and --why must parse cleanly
@@ -321,6 +324,10 @@ describe('git.release.p7.from_main.why_guard', () => {
           // --why must be a recognized arg, never an unknown-argument error
           expect(result.stdout).not.toContain('unknown argument');
           expect(result.stderr).not.toContain('unknown argument');
+          // the passed feature pr reads by its title, and its checks read passed
+          expect(asSnapshotReadyWithAnsi(result.stdout)).toContain(
+            '🌊 release: feat(ocean): add surfboards\n   ├─ 👌 all checks passed',
+          );
           expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
         } finally {
           cleanup();

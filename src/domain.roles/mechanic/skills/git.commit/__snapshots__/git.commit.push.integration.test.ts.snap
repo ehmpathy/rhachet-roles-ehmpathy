@@ -973,3 +973,244 @@ exports[`git.commit.push.sh given: [case41] a published branch, rewritten by a r
 `;
 
 exports[`git.commit.push.sh given: [case41] a published branch, rewritten by a rebase, against a real bare origin when: [t0] apply mode pushes the rewritten history then: the lease-guarded force push lands the rewrite on origin, exit 0 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t0] the hint lands before the pr number then: the tree says one clean pr #55 (found), no create 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #55 (found)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t0] the hint lands before the pr number then: the tree says one clean pr #55 (found), no create 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t1] the hint lands after the pr number then: the tree says one clean pr #55 (found), no create 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #55 (found)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t1] the hint lands after the pr number then: the tree says one clean pr #55 (found), no create 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t2] the hint lands before the pr number, under --output json then: the json names pr #55 (found), with no hint in it 1`] = `
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"ok","pr_status":"pr #55 (found)","auth":"as-human","watch":"skipped (not an enrolled clone)"}
+"
+`;
+
+exports[`git.commit.push.sh given: [case42] the pr already exists, gh prints a hint beside the number when: [t3] the hint lands after the pr number, under --output json then: the json names pr #55 (found), with no hint in it 1`] = `
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"ok","pr_status":"pr #55 (found)","auth":"as-human","watch":"skipped (not an enrolled clone)"}
+"
+`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t0] the hint lands before the url then: the tree says one clean pr #77 (created) 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #77 (created)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t0] the hint lands before the url then: the tree says one clean pr #77 (created) 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t1] the hint lands after the url then: the tree says one clean pr #77 (created) 1`] = `
+"🐢 cowabunga!
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr #77 (created)
+   ├─ opened: as-human (gh cli login, fallback)
+   ├─ watch: skipped (not an enrolled clone)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+
+🌊 now let's ride the release wave and catch any wipeouts
+   └─ rhx git.release --watch || rhx show.gh.test.errors
+"
+`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t1] the hint lands after the url then: the tree says one clean pr #77 (created) 2`] = `""`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t2] the hint lands before the url, under --output json then: the json names pr #77 (created), with no hint in it 1`] = `
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"ok","pr_status":"pr #77 (created)","auth":"as-human","watch":"skipped (not an enrolled clone)"}
+"
+`;
+
+exports[`git.commit.push.sh given: [case43] no pr yet, gh prints a hint beside the created url when: [t3] the hint lands after the url, under --output json then: the json names pr #77 (created), with no hint in it 1`] = `
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"ok","pr_status":"pr #77 (created)","auth":"as-human","watch":"skipped (not an enrolled clone)"}
+"
+`;
+
+exports[`git.commit.push.sh given: [case44] gh exits 0 on pr list, but its value is not a pr number when: [t0] the push runs then: it fails loud, never passes the value on as a pr, and never creates one 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a pr number went here, once
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case44] gh exits 0 on pr list, but its value is not a pr number when: [t0] the push runs then: it fails loud, never passes the value on as a pr, and never creates one 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a pr number went here, once
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case45] gh prints a long, two-line value on pr list, a number on its last line when: [t0] the push runs then: the refusal leaf stays one line, cut at 80 chars with a mark, and the number is never read as a pr 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case45] gh prints a long, two-line value on pr list, a number on its last line when: [t0] the push runs then: the refusal leaf stays one line, cut at 80 chars with a mark, and the number is never read as a pr 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case46] gh pr list fails for a cause that is not auth (a 502) when: [t0] the push runs then: it fails loud with the cause, exit 1, and never creates a pr over one that may exist 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case46] gh pr list fails for a cause that is not auth (a 502) when: [t0] the push runs then: it fails loud with the cause, exit 1, and never creates a pr over one that may exist 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case46] gh pr list fails for a cause that is not auth (a 502) when: [t1] the push runs under --output json then: the json says pr error, and the exit is 1, never the constraint exit 2 1`] = `
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)","auth":"as-human","watch":null}
+"
+`;
+
+exports[`git.commit.push.sh given: [case47] gh pr list prints its hint, then fails for a cause that is not auth when: [t0] the push runs then: the refusal names the cause, never the hint that came first 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case47] gh pr list prints its hint, then fails for a cause that is not auth when: [t0] the push runs then: the refusal names the cause, never the hint that came first 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that is not auth, beside its hint when: [t0] the hint lands before the fault then: the pr leaf names the cause, never the hint 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that is not auth, beside its hint when: [t0] the hint lands before the fault then: the pr leaf names the cause, never the hint 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that is not auth, beside its hint when: [t1] the hint lands after the fault then: the pr leaf names the cause, never the hint 1`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;
+
+exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that is not auth, beside its hint when: [t1] the hint lands after the fault then: the pr leaf names the cause, never the hint 2`] = `
+"🐢 bummer dude, pushed but the pr didn't open
+
+🐚 git.commit.push
+   ├─ push: origin/turtle/feature ✓
+   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ opened: as-human (gh cli login, fallback)
+   └─ meter
+      └─ push: held → held (a push spends no use, revokes naught)
+"
+`;

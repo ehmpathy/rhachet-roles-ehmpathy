@@ -627,6 +627,20 @@ exports[`git.release given: [case7] argument validation when: [t4] --help flag t
 "
 `;
 
+exports[`git.release given: [case7] argument validation when: [t5] multiple release PRs (ambiguous) then: fails fast with error message 1`] = `
+"error: multiple release PRs found (2), expected at most one
+
+🥥 did you know?
+   ├─ apply would refuse: .agent/keyrack.yml not found; no release grant on this tree; see each level, and what blocks
+   └─ rhx git.release.uses get
+"
+`;
+
+exports[`git.release given: [case7] argument validation when: [t5] multiple release PRs (ambiguous) then: fails fast with error message 2`] = `
+"error: multiple release PRs found (2), expected at most one
+"
+`;
+
 exports[`git.release given: [case8] --watch flag behavior when: [t0] --watch without --mode apply then: watches CI but does not enable automerge 1`] = `
 "🐢 heres the wave...
 

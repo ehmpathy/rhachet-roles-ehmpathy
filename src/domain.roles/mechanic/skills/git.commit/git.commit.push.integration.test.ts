@@ -187,9 +187,14 @@ env.prod:
     //        driven against a peer reply the real peer only gives with a live daemon
     pushPath?: string;
   }): { stdout: string; stderr: string; exitCode: number } => {
-    // always exclude token from process.env for deterministic tests
-    const { EHMPATHY_SEATURTLE_GITHUB_TOKEN: _token, ...envWithoutToken } =
-      process.env;
+    // always exclude token and clone serial from process.env for deterministic
+    // tests: a host that is itself an enrolled clone would otherwise turn every
+    // push into an enrolled-clone push. a case that wants one passes it via args.env
+    const {
+      EHMPATHY_SEATURTLE_GITHUB_TOKEN: _token,
+      RHACHET_CLONE_SERIAL: _cloneSerial,
+      ...envWithoutToken
+    } = process.env;
 
     // always use isolated HOME so global blocker does not leak into tests
     // note: args.env?.HOME can override isolatedHome, so org state must be set up
@@ -1623,7 +1628,14 @@ exec /usr/bin/git "$@"
       watchBody: string;
       pushArgs: string[];
       prFound?: string;
+      stderrHint?: 'before' | 'after';
     }) => {
+      // gh's hint block on stderr, on every `gh pr` call, before or after its value
+      const hintOnPr =
+        input.stderrHint === undefined
+          ? ''
+          : `emit_gh_hint() { printf '%s\\n' 'hint: if you need to wait for this pull request to update, use' 'hint:   gh event listen' >&2; }
+if [[ "$1" == "pr" ]]; then ${input.stderrHint === 'before' ? 'emit_gh_hint' : 'trap emit_gh_hint EXIT'}; fi`;
       const tempDir = setupTempRepo({
         meterState: { uses: 3, push: 'allow' },
         branch: 'turtle/feature',
@@ -1662,6 +1674,7 @@ exec /usr/bin/git "$@"
       fs.writeFileSync(
         path.join(fakeBinDir, 'gh'),
         `#!/bin/bash
+${hintOnPr}
 if [[ "$1" == "api" && "$2" == "/user" ]]; then
   echo '{"login":"ehm-seaturtle"}'
   exit 0
@@ -1745,6 +1758,38 @@ echo '{"line":"set → @:mechanic (daemon v1.40.0+abcd1234 pid 4242, spawned)"}'
         expect(result.tree.watchArgv).toMatch(/--which 42 /);
         expect(result.tree.watchArgv).toContain('--mode apply');
       });
+    });
+
+    // vision case=4 and case=6: the watch handoff was the incident's push symptom
+    (['before', 'after'] as const).forEach((stderrHint, index) => {
+      when(
+        `[t${index + 5}] gh prints a hint ${stderrHint} the value, on find and on create`,
+        () => {
+          const result = useThen('the push runs', async () => ({
+            found: runPushBesideWatch({
+              watchBody: WATCH_SET_LINE,
+              pushArgs: ['--mode', 'apply'],
+              prFound: '55',
+              stderrHint,
+            }),
+            created: runPushBesideWatch({
+              watchBody: WATCH_SET_LINE,
+              pushArgs: ['--mode', 'apply'],
+              stderrHint,
+            }),
+          }));
+          then('set is handed exactly the found pr', () => {
+            expect(result.found.exitCode).toBe(0);
+            expect(result.found.stdout).toContain('pr #55 (found)');
+            expect(result.found.watchArgv).toMatch(/--which 55 /);
+          });
+          then('set is handed exactly the created pr', () => {
+            expect(result.created.exitCode).toBe(0);
+            expect(result.created.stdout).toContain('pr #42 (created)');
+            expect(result.created.watchArgv).toMatch(/--which 42 /);
+          });
+        },
+      );
     });
 
     when('[t3] the pr was opened before; this push finds it (A6)', () => {
@@ -3229,6 +3274,10 @@ exec /usr/bin/git "$@"
               expect(result.exitCode).toBe(2);
               // the generic failure path is taken, verbatim from gh
               expect(result.stdout).toContain('pr creation failed');
+              // gh's whole reason reaches the human, never cut mid-cause
+              expect(result.stdout).toContain(
+                'required status checks are expected (createPullRequest)',
+              );
               // the header no longer celebrates — the pr did not open
               expect(result.stdout).toContain("pushed but the pr didn't open");
               // stream parity: the failure tree also rides stderr, so a
@@ -3330,6 +3379,359 @@ exec /usr/bin/git "$@"
               .split('\n');
             expect(ghCalls.length).toBeGreaterThan(0);
             ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+          },
+        );
+      });
+    },
+  );
+
+  /**
+   * .what = run push against a fake gh whose pr list/create print the given
+   *         value, with gh's hint block on stderr before or after it
+   * .why = recent gh builds print a hint on stderr even on exit 0; the push
+   *        must read the value from stdout alone, in either order
+   */
+  const runPushBesideGhHint = (input: {
+    stderrHint: 'before' | 'after';
+    prListValue: string;
+    prCreateValue: string | null;
+    prListFault?: string;
+    prCreateFault?: string;
+    outputJson?: boolean;
+  }) => {
+    const tempDir = setupTempRepo({
+      meterState: { uses: 3, held: true },
+      branch: 'turtle/feature',
+      commits: ['feat: reef hint'],
+      commitAuthor: {
+        name: 'seaturtle[bot]',
+        email: 'seaturtle@ehmpath.com',
+      },
+    });
+
+    const fakeBinDir = path.join(tempDir, '.fakebin');
+    fs.mkdirSync(fakeBinDir, { recursive: true });
+
+    // .mock = fake gh: pr list / pr create print their value, beside gh's
+    // stderr hint; a create with no value declared fails loud
+    const hintEcho = `printf '%s\\n' 'hint: if you need to wait for this pull request to update, use' 'hint:   gh event listen' >&2`;
+    const createBodyOfValue =
+      input.prCreateValue === null
+        ? `echo "unexpected pr create" >&2; exit 4`
+        : `echo "${input.prCreateValue}"; exit 0`;
+    const createBody =
+      input.prCreateFault === undefined
+        ? createBodyOfValue
+        : `echo "${input.prCreateFault}" >&2; exit 1`;
+    const listBody =
+      input.prListFault === undefined
+        ? `echo "${input.prListValue}"; exit 0`
+        : `echo "${input.prListFault}" >&2; exit 1`;
+    fs.writeFileSync(
+      path.join(fakeBinDir, 'gh'),
+      `#!/bin/bash
+echo "$*" >> "${fakeBinDir}/gh.calls.log"
+emit_gh_hint() { ${hintEcho}; }
+if [[ "$1" == "pr" ]]; then
+  ${input.stderrHint === 'before' ? 'emit_gh_hint' : 'trap emit_gh_hint EXIT'}
+fi
+if [[ "$1" == "pr" && "$2" == "list" ]]; then
+  ${listBody}
+fi
+if [[ "$1" == "pr" && "$2" == "create" ]]; then
+  ${createBody}
+fi
+exit 1
+`,
+    );
+    fs.chmodSync(path.join(fakeBinDir, 'gh'), '755');
+
+    // .mock = fake git push success; pass through other git commands
+    fs.writeFileSync(
+      path.join(fakeBinDir, 'git'),
+      `#!/bin/bash
+if [[ "$1" == "push" ]]; then
+  echo "To github.com:test/repo.git"
+  exit 0
+fi
+exec /usr/bin/git "$@"
+`,
+    );
+    fs.chmodSync(path.join(fakeBinDir, 'git'), '755');
+
+    const result = runPush({
+      tempDir,
+      pushArgs: [
+        '--mode',
+        'apply',
+        '--auth',
+        'as-human',
+        ...(input.outputJson ? ['--output', 'json'] : []),
+      ],
+      env: { PATH: `${fakeBinDir}:${process.env.PATH}` },
+    });
+    const ghCalls = fs
+      .readFileSync(path.join(fakeBinDir, 'gh.calls.log'), 'utf-8')
+      .trim()
+      .split('\n');
+    return { result, ghCalls };
+  };
+
+  given(
+    '[case42] the pr already exists, gh prints a hint beside the number',
+    () => {
+      (['before', 'after'] as const).forEach((stderrHint, index) => {
+        when(`[t${index}] the hint lands ${stderrHint} the pr number`, () => {
+          then('the tree says one clean pr #55 (found), no create', () => {
+            const { result, ghCalls } = runPushBesideGhHint({
+              stderrHint,
+              prListValue: '55',
+              prCreateValue: null,
+            });
+
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('pr: pr #55 (found)');
+            expect(result.stdout).not.toContain('hint:');
+            ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
+          });
+        });
+        when(
+          `[t${index + 2}] the hint lands ${stderrHint} the pr number, under --output json`,
+          () => {
+            then('the json names pr #55 (found), with no hint in it', () => {
+              const { result } = runPushBesideGhHint({
+                stderrHint,
+                prListValue: '55',
+                prCreateValue: null,
+                outputJson: true,
+              });
+
+              expect(result.exitCode).toBe(0);
+              const json = JSON.parse(result.stdout);
+              expect(json.pr).toEqual('ok');
+              expect(json.pr_status).toEqual('pr #55 (found)');
+              expect(result.stdout).not.toContain('hint:');
+              expect(result.stdout).toMatchSnapshot();
+            });
+          },
+        );
+      });
+    },
+  );
+
+  given('[case43] no pr yet, gh prints a hint beside the created url', () => {
+    (['before', 'after'] as const).forEach((stderrHint, index) => {
+      when(`[t${index}] the hint lands ${stderrHint} the url`, () => {
+        then('the tree says one clean pr #77 (created)', () => {
+          const { result } = runPushBesideGhHint({
+            stderrHint,
+            prListValue: '',
+            prCreateValue: 'https://github.com/test/repo/pull/77',
+          });
+
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('pr: pr #77 (created)');
+          expect(result.stdout).not.toContain('hint:');
+          expect(result.stdout).toMatchSnapshot();
+          expect(result.stderr).toMatchSnapshot();
+        });
+      });
+      when(
+        `[t${index + 2}] the hint lands ${stderrHint} the url, under --output json`,
+        () => {
+          then('the json names pr #77 (created), with no hint in it', () => {
+            const { result } = runPushBesideGhHint({
+              stderrHint,
+              prListValue: '',
+              prCreateValue: 'https://github.com/test/repo/pull/77',
+              outputJson: true,
+            });
+
+            expect(result.exitCode).toBe(0);
+            const json = JSON.parse(result.stdout);
+            expect(json.pr).toEqual('ok');
+            expect(json.pr_status).toEqual('pr #77 (created)');
+            expect(result.stdout).not.toContain('hint:');
+            expect(result.stdout).toMatchSnapshot();
+          });
+        },
+      );
+    });
+  });
+
+  given(
+    '[case44] gh exits 0 on pr list, but its value is not a pr number',
+    () => {
+      when('[t0] the push runs', () => {
+        then(
+          'it fails loud, never passes the value on as a pr, and never creates one',
+          () => {
+            const { result, ghCalls } = runPushBesideGhHint({
+              stderrHint: 'after',
+              prListValue: 'a pr number went here, once',
+              prCreateValue: null,
+            });
+
+            // a MalfunctionError header exits 1, never the 2 a ConstraintError carries
+            expect(result.exitCode).toBe(1);
+            expect(result.stdout).toContain(
+              'MalfunctionError: could not read the pr number gh printed',
+            );
+            expect(result.stdout).not.toMatch(/pr #\d+/);
+            ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+            // the refusal rides both streams, as its peer failure cases pin
+            expect(result.stderr).toContain('MalfunctionError');
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case45] gh prints a long, two-line value on pr list, a number on its last line',
+    () => {
+      when('[t0] the push runs', () => {
+        then(
+          'the refusal leaf stays one line, cut at 80 chars with a mark, and the number is never read as a pr',
+          () => {
+            const { result, ghCalls } = runPushBesideGhHint({
+              stderrHint: 'before',
+              prListValue:
+                'a banner line that runs on past the eighty char cut, so the excerpt ends in a mark\n55',
+              prCreateValue: null,
+            });
+
+            expect(result.exitCode).toBe(1);
+            const leaf = result.stdout
+              .split('\n')
+              .find((line) => line.includes('MalfunctionError'));
+            expect(leaf).toBeDefined();
+            expect(leaf).toMatch(/…$/);
+            expect(result.stdout).not.toMatch(/pr #\d+/);
+            ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+            // the refusal rides both streams, as its peer failure cases pin
+            expect(result.stderr).toContain('MalfunctionError');
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case46] gh pr list fails for a cause that is not auth (a 502)',
+    () => {
+      when('[t0] the push runs', () => {
+        then(
+          'it fails loud with the cause, exit 1, and never creates a pr over one that may exist',
+          () => {
+            const { result, ghCalls } = runPushBesideGhHint({
+              stderrHint: 'after',
+              prListValue: '',
+              prCreateValue: null,
+              prListFault:
+                'HTTP 502: Bad Gateway (https://api.github.com/graphql)',
+            });
+
+            expect(result.exitCode).toBe(1);
+            expect(result.stdout).toContain(
+              'MalfunctionError: could not list the prs for this branch',
+            );
+            expect(result.stdout).toContain('HTTP 502: Bad Gateway');
+            expect(result.stdout).not.toMatch(/pr #\d+/);
+            ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+            // the refusal rides both streams, as its peer failure cases pin
+            expect(result.stderr).toContain('MalfunctionError');
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
+          },
+        );
+      });
+      when('[t1] the push runs under --output json', () => {
+        then(
+          'the json says pr error, and the exit is 1, never the constraint exit 2',
+          () => {
+            const { result, ghCalls } = runPushBesideGhHint({
+              stderrHint: 'after',
+              prListValue: '',
+              prCreateValue: null,
+              prListFault:
+                'HTTP 502: Bad Gateway (https://api.github.com/graphql)',
+              outputJson: true,
+            });
+
+            expect(result.exitCode).toBe(1);
+            const json = JSON.parse(result.stdout);
+            expect(json.pr).toEqual('error');
+            expect(json.pr_status).toContain(
+              'could not list the prs for this branch',
+            );
+            ghCalls.forEach((call) => expect(call).toMatch(/^pr list /));
+            expect(result.stdout).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case48] gh pr create fails for a cause that is not auth, beside its hint',
+    () => {
+      (['before', 'after'] as const).forEach((stderrHint, index) => {
+        when(`[t${index}] the hint lands ${stderrHint} the fault`, () => {
+          then('the pr leaf names the cause, never the hint', () => {
+            const { result } = runPushBesideGhHint({
+              stderrHint,
+              prListValue: '',
+              prCreateValue: null,
+              prCreateFault:
+                'GraphQL: Changes must be made through a pull request (createPullRequest)',
+            });
+
+            expect(result.exitCode).toBe(2);
+            const leaf = result.stdout
+              .split('\n')
+              .find((line) => line.includes('pr creation failed'));
+            expect(leaf).toContain(
+              'Changes must be made through a pull request',
+            );
+            expect(leaf).not.toContain('hint:');
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
+          });
+        });
+      });
+    },
+  );
+
+  given(
+    '[case47] gh pr list prints its hint, then fails for a cause that is not auth',
+    () => {
+      when('[t0] the push runs', () => {
+        then(
+          'the refusal names the cause, never the hint that came first',
+          () => {
+            const { result } = runPushBesideGhHint({
+              stderrHint: 'before',
+              prListValue: '',
+              prCreateValue: null,
+              prListFault:
+                'HTTP 502: Bad Gateway (https://api.github.com/graphql)',
+            });
+
+            expect(result.exitCode).toBe(1);
+            const leaf = result.stdout
+              .split('\n')
+              .find((line) => line.includes('MalfunctionError'));
+            expect(leaf).toContain('HTTP 502: Bad Gateway');
+            expect(leaf).not.toContain('hint:');
+            expect(result.stdout).toMatchSnapshot();
+            expect(result.stderr).toMatchSnapshot();
           },
         );
       });

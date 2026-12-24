@@ -30,6 +30,36 @@ escape_json_string() {
   printf '%s' "$raw"
 }
 
+# one-line excerpt of a value a tool printed, cut at 80 chars by default
+# usage: excerpt=$(as_value_excerpt "$value" [width])
+# .why = a refusal names what it could not read in one tree leaf: newlines
+#        collapse to spaces, and a cut value ends in …; one home for the
+#        release status refusal and the push pr-find refusal
+# .note = a cause gh wrote for a human (its stderr) takes a wider cut, so its
+#         reason survives whole while an html error body stays bounded
+as_value_excerpt() {
+  local value="$1"
+  local width="${2:-80}"
+  local excerpt="${value:0:$width}"
+  [[ ${#value} -gt $width ]] && excerpt="${excerpt}…"
+  printf '%s' "${excerpt//$'\n'/ }"
+}
+
+# the cause in gh's stderr, without gh's own `hint:` lines
+# usage: cause=$(as_gh_stderr_cause "$stderr")
+# .why = gh may print a hint block before its fault; an 80-char excerpt of the
+#        raw stderr then shows the hint and loses the cause. when every line is
+#        a hint, the raw stderr is kept, so the cause is never blank
+as_gh_stderr_cause() {
+  local stderr="$1"
+  local cause="" line
+  while IFS= read -r line; do
+    [[ -z "${line// /}" || "$line" == hint:* ]] && continue
+    cause+="${cause:+$'\n'}$line"
+  done <<< "$stderr"
+  printf '%s' "${cause:-$stderr}"
+}
+
 # emit a block to BOTH stdout and stderr
 # usage: emit_both "$(print_turtle_header "bummer dude"; print_tree_start "x")"
 #

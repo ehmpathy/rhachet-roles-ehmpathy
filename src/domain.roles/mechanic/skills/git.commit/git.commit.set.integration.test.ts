@@ -1014,6 +1014,10 @@ exit 1
               // attempt 2: run the LITERAL command the guide printed, in the SAME
               // repo state (commit already pushed) — git.commit.push, not set, so it
               // does not dead-end on the now-empty stage
+              // .note = the host's clone serial is stripped: an enrolled-clone host
+              //         would otherwise turn this push into an enrolled-clone push
+              const { RHACHET_CLONE_SERIAL: _cloneSerial, ...envOfHost } =
+                process.env;
               const retry = spawnSync(
                 'bash',
                 [pushScriptPath, '--mode', 'apply', '--auth', 'as-human'],
@@ -1022,7 +1026,7 @@ exit 1
                   encoding: 'utf-8' as BufferEncoding,
                   stdio: ['pipe', 'pipe', 'pipe'],
                   env: {
-                    ...process.env,
+                    ...envOfHost,
                     HOME: first.isolatedHome,
                     PATH: `${fakeBinDir}:${process.env.PATH}`,
                   },

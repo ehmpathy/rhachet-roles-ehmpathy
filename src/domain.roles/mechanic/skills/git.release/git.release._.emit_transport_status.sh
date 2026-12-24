@@ -49,7 +49,8 @@ emit_transport_status() {
 
   # get transport status (pass pre-fetched status_json if available to avoid duplicate API calls)
   local status_output
-  status_output=$(get_one_transport_status "$transport_type" "$transport_ref" "$status_json")
+  # an unread status fails loud (exit 1); it never reads as zero checks
+  status_output=$(get_one_transport_status "$transport_type" "$transport_ref" "$status_json") || { echo "$status_output"; return 1; }
 
   local check_status automerge_status rebase_status title
   check_status=$(echo "$status_output" | grep -oP '^check=\K.*')
@@ -123,7 +124,7 @@ emit_transport_status() {
         if [[ "$progress" -gt 0 ]]; then
           has_more="true"
         fi
-        show_failed_tag_runs_in_status "$transport_ref" "$flag_retry" "$has_more"
+        show_failed_tag_runs_in_status "$transport_ref" "$flag_retry" "$has_more" || return 1
         if [[ "$progress" -gt 0 ]]; then
           print_progress_in_failure "$progress"
         fi
@@ -155,7 +156,7 @@ emit_transport_status() {
 
     # check if instantly merged
     local post_status
-    post_status=$(get_pr_status "$transport_ref")
+    post_status=$(get_pr_status "$transport_ref") || { echo ""; echo "$post_status"; return 1; }
     if [[ $(is_pr_merged "$post_status") == "true" ]]; then
       # one leaf: the arm and the instant merge are one event
       echo "   └─ 🌴 automerge enabled [added] -> and merged already"
@@ -189,9 +190,15 @@ emit_transport_status() {
   # emit hints based on state
   if [[ "$check_status" == "failed" ]]; then
     if [[ "$flag_retry" == "true" ]]; then
-      # only hint about --watch when user has not already enabled watch/apply
+      # only hint when user has not already enabled watch/apply; the hint follows
+      # what landed, so a retry where gh rerun naught never says to watch reruns
       if [[ "$flag_watch" != "true" && "$flag_apply" != "true" ]]; then
-        print_hint "use --watch to monitor rerun progress"
+        if [[ "${RERUN_LANDED_COUNT:-0}" -gt 0 ]]; then
+          print_hint "use --watch to monitor rerun progress"
+        else
+          print_hint_branch "no rerun landed; each red check above says why"
+          print_errors_hint
+        fi
       fi
     else
       print_retry_hint

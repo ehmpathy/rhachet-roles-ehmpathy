@@ -22,6 +22,19 @@ process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 
 /**
+ * .what = suppress git credential prompts
+ * .why = a test that hits a remote by mistake fails fast, never waits on input
+ */
+process.env.GIT_TERMINAL_PROMPT = '0';
+
+/**
+ * .what = drop the clone identity of the session that runs the tests
+ * .why = a test that inherits it acts as that clone: a test push would watch a
+ *        pr and spawn a real pr-watch daemon; a test sets a serial on purpose
+ */
+delete process.env.RHACHET_CLONE_SERIAL;
+
+/**
  * .what = verify that we're running from a valid project directory; otherwise, fail fast
  * .why = prevent confusion and hard-to-debug errors from running tests in the wrong directory
  */

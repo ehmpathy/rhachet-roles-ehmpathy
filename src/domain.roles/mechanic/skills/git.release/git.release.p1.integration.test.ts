@@ -2473,7 +2473,11 @@ esac
 
           expect(result.stderr).toContain('multiple release PRs found');
           expect(result.stderr).toContain('expected at most one');
+          // the refusal rides both streams, so a stdout-only caller sees why
+          expect(result.stdout).toContain('multiple release PRs found');
           expect(result.status).toEqual(1);
+          expect(result.stdout).toMatchSnapshot();
+          expect(result.stderr).toMatchSnapshot();
         } finally {
           fs.rmSync(tempDir, { recursive: true, force: true });
         }

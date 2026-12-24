@@ -113,6 +113,11 @@ export interface Scene {
    * workflow status for release workflow on timeout
    */
   awaitWorkflowStatus?: 'failed' | 'in_progress' | 'passed' | 'not_found';
+  /**
+   * .what = write gh's hint block to stderr on every `gh pr` call
+   * .why = same emitter as MockGhOptions.stderrHint, so a full skill walk can clamp it too
+   */
+  stderrHint?: 'before' | 'after' | null;
 }
 
 export interface MockGhOptions {
@@ -128,7 +133,34 @@ export interface MockGhOptions {
    * .note = set to null to test the "no prior release found" edge case
    */
   priorReleaseTitle: string | null;
+  /**
+   * .what = write gh's hint block to stderr on every `gh pr` call
+   * .why = recent gh builds print a hint beside the value; a caller that
+   *        merges stderr into stdout reads a garbled value. `before` writes
+   *        the hint ahead of stdout, `after` behind it, so a test can clamp both orders
+   */
+  stderrHint?: 'before' | 'after' | null;
 }
+
+/**
+ * .what = the hint block a recent gh build prints to stderr on `gh pr` calls
+ * .why = one copy, shared by every mock and clamp that emulates it
+ */
+export const GH_STDERR_HINT_LINES = [
+  'hint: if you need to wait for this pull request to update, use',
+  'hint:   gh event listen',
+] as const;
+
+/**
+ * .what = bash lines that emit the gh hint to stderr, before or after stdout
+ * .why = the mocks share one emitter; `after` rides an EXIT trap so it lands behind every stdout write
+ */
+const genStderrHintBash = (input: { stderrHint: 'before' | 'after' | null | undefined }): string => {
+  if (!input.stderrHint) return '';
+  const emitFn = `emit_gh_hint() { printf '%s\\n' '${GH_STDERR_HINT_LINES[0]}' '${GH_STDERR_HINT_LINES[1]}' >&2; }`;
+  if (input.stderrHint === 'before') return `${emitFn}\nif [[ "\${1:-}" == "pr" ]]; then emit_gh_hint; fi`;
+  return `${emitFn}\nif [[ "\${1:-}" == "pr" ]]; then trap emit_gh_hint EXIT; fi`;
+};
 
 // ============================================================================
 // mock data generators
@@ -419,6 +451,9 @@ set -euo pipefail
 
 STATE_DIR="${stateDir}"
 
+# emulate gh's stderr hint, if asked
+${genStderrHintBash({ stderrHint: options.stderrHint })}
+
 # increment pr view call counter (separate from run list)
 get_pr_view_count() {
   local COUNTER_FILE="\$STATE_DIR/gh_pr_view_count"
@@ -564,6 +599,25 @@ exit 1
 // ============================================================================
 
 /**
+ * .what = the pr view a scene's release pr serves before any transition
+ * .why = a release pr unfound at first but found after an await still has
+ *        checks once found; an empty view would read as zero checks, the
+ *        red-as-green defect the skill refuses. no release pr → no view
+ */
+const getReleasePrViewJson = (input: {
+  scene: Scene;
+  title: string;
+  nowIso: string;
+}): string => {
+  const { scene, title, nowIso } = input;
+  if (scene.releasePr && scene.releasePr !== 'unfound')
+    return genPrViewJson({ state: scene.releasePr, title, nowIso });
+  if (scene.releasePr === 'unfound' && scene.awaitReleasePr === 'after-wait')
+    return genPrViewJson({ state: 'passed:wout-automerge', title, nowIso });
+  return '';
+};
+
+/**
  * .what = generate gh mock from Scene config
  * .why = single source of truth for all test mocks
  *
@@ -603,9 +657,7 @@ export const genSceneGhMock = (input: {
   const featPrViewPassedWithAutomerge = genPrViewJson({ state: 'passed:with-automerge', title: featPrTitle, nowIso });
   const featPrViewInflight = genPrViewJson({ state: 'inflight', title: featPrTitle, nowIso });
 
-  const releasePrView = scene.releasePr && scene.releasePr !== 'unfound'
-    ? genPrViewJson({ state: scene.releasePr, title: releasePrTitle, nowIso })
-    : '';
+  const releasePrView = getReleasePrViewJson({ scene, title: releasePrTitle, nowIso });
   const releasePrViewMerged = genPrViewJson({ state: 'merged', title: releasePrTitle, nowIso });
   const releasePrViewPassed = genPrViewJson({
     state: scene.releasePr === 'passed:with-automerge' ? 'passed:with-automerge' : 'passed:wout-automerge',
@@ -649,6 +701,8 @@ AWAIT_RELEASE_PR="${scene.awaitReleasePr ?? 'never'}"
 
 # debug: log all gh calls
 echo "GH: $*" >> "$STATE_DIR/gh-debug.log"
+
+${genStderrHintBash({ stderrHint: scene.stderrHint })}
 
 # pre-initialize merged state for scene-specified merged PRs
 ${scene.featPr === 'merged' ? `touch "$STATE_DIR/merged-${featPrNum}"` : '# feat not pre-merged'}
