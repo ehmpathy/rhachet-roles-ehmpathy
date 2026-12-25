@@ -369,11 +369,14 @@ exec REAL_CP "$@"
           );
           return { ...runVerb({ tree, args: ['--mode', 'apply'] }), tree };
         });
-        then('[i1] it reads the store linked today, so no purge is owed', () => {
-          expect(result.exitCode).toBe(0);
-          expect(result.stdout).toContain('(linked today)');
-          expect(result.stdout).not.toContain('purge');
-        });
+        then(
+          '[i1] it reads the store linked today, so no purge is owed',
+          () => {
+            expect(result.exitCode).toBe(0);
+            expect(result.stdout).toContain('(linked today)');
+            expect(result.stdout).not.toContain('purge');
+          },
+        );
         then('[i4] pnpm runs frozen on the store linked today', () => {
           expect(result.record).toContain(
             `argv: install --frozen-lockfile --ignore-scripts --store-dir ${result.tree.home}/.local/share/pnpm/store`,
