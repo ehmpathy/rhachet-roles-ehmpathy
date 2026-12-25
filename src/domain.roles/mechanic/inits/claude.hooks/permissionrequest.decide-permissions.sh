@@ -407,6 +407,11 @@ load_patterns() {
       # fail-safe), so it is stored raw.
       [[ "$key" == deny ]] && { canonicalize_rhx_command "$bare"; bare="$CANON"; }
       prefix_ref+=("$bare")
+    elif [[ "$key" == deny && "$pattern" == *"*"* ]]; then
+      # a deny with a `*` and no `:*` suffix (e.g. `--org * allow*`) is a glob, the form
+      # claude-cli requires once a `*` sits mid-pattern; an exact entry would never match
+      canonicalize_rhx_command "$pattern"
+      prefix_ref+=("$CANON")
     else
       bare="$pattern"
       [[ "$key" == deny ]] && { canonicalize_rhx_command "$bare"; bare="$CANON"; }

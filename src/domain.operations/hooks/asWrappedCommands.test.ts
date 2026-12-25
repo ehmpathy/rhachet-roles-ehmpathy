@@ -35,12 +35,12 @@ describe('asWrappedCommands', () => {
     });
   });
 
-  given('[case2] the boot carve-out', () => {
+  given('[case2] a rhachet command with no `--init`', () => {
     when('[t0] a `rhachet roles boot` command is walked', () => {
       then('it is NOT caught', () => {
-        // deliberate: a boot command runs real TS through the runner, which is
-        // what the runner exists for. it carries no `--init`, and THAT is the
-        // discriminator — never the word `roles`.
+        // the tell is the wrapper, and `--init` is its discriminator — never the
+        // word `roles`. whether a boot command may be a hook at all is
+        // `asUnaccountedCommands`' claim, not this one.
         expect(
           asWrappedCommands({
             commands: [
@@ -54,8 +54,7 @@ describe('asWrappedCommands', () => {
 
   given('[case3] each token alone, without its partner', () => {
     // both tokens are required TOGETHER. a tell that fired on either one alone
-    // would catch the boot commands this role keeps wrapped on purpose, and
-    // lever B's clamp would fail red against a correct registry.
+    // would name non-wrapper commands as the wrapper, and report the wrong defect.
     when('[t0] a command holds `rhachet run` but no `--init`', () => {
       then('it is NOT caught', () => {
         expect(

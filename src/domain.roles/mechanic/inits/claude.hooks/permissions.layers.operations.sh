@@ -81,15 +81,25 @@ set_permissions_dirs() {
 # .why  = the layout decides which files claude loads, so it decides which files the hooks read
 # .outputs = globals:
 #   PERMISSIONS_LAYOUT = split | old; call after set_permissions_dirs
-# .note = the one signal: a settings.of.repo.json in the config dir or the walk-up dir. rhachet
-#         creates it ({}) for every actor at each layout sync, before role inits run, and
-#         never overwrites it; so a migrated repo always shows it, even with no home file.
-#         the old layout keeps a real settings.json and no settings.of.repo.json anywhere.
-#         a linked <repo>/.claude is NOT a signal: rhachet 1.48 links it on the old layout too
+# .note = the rule: a dir is split when it holds either split-layout file — settings.of.repo.json,
+#         or the settings.of.grove.json entry. rhachet lays down both for every actor at each
+#         layout sync; the old layout holds neither. either one suffices, so a split dir that
+#         lost its settings.of.repo.json still reads as split, and the actor-file alarm fires
+#         rather than a silent fall back to the old layout's files.
+#         the grove entry links to an absolute home path that dangles on a ci host, so it is
+#         tested as an entry (-L), never followed.
+#         a linked <repo>/.claude is NOT a signal: rhachet 1.48 links it on the old layout too.
+#         the twin of this rule, for tests, is isSplitLayoutAtDir in
+#         src/.test/isSplitLayoutAtDir.ts; a change here changes it there
+is_split_layout_dir() {
+  local dir="$1"
+  [[ -n "$dir" ]] || return 1
+  [[ -f "$dir/settings.of.repo.json" || -e "$dir/settings.of.grove.json" || -L "$dir/settings.of.grove.json" ]]
+}
 set_permissions_layout() {
   PERMISSIONS_LAYOUT=old
-  [[ -n "$PERMISSIONS_CONFIG_DIR" && -f "$PERMISSIONS_CONFIG_DIR/settings.of.repo.json" ]] && PERMISSIONS_LAYOUT=split
-  [[ -n "$PERMISSIONS_WALKUP_DIR" && -f "$PERMISSIONS_WALKUP_DIR/settings.of.repo.json" ]] && PERMISSIONS_LAYOUT=split
+  is_split_layout_dir "$PERMISSIONS_CONFIG_DIR" && PERMISSIONS_LAYOUT=split
+  is_split_layout_dir "$PERMISSIONS_WALKUP_DIR" && PERMISSIONS_LAYOUT=split
   return 0
 }
 
@@ -253,6 +263,12 @@ get_all_permissions_layer_files() {
   printf '%s\n' "${PERMISSIONS_LAYER_FILES[@]}"
 }
 
+# .what = record one unreadable layer: its path and its jq cause, at one index
+add_permissions_layer_fault() {
+  PERMISSIONS_LAYER_FAULT_FILES+=("$1")
+  PERMISSIONS_LAYER_FAULT_CAUSES+=("$2")
+}
+
 # .what = read the Bash patterns of one permissions key across all layers
 # .why  = one loop for every reader, with a per-file state for diagnostics
 # .inputs = $1 = the permissions key ("allow" | "deny")
@@ -267,8 +283,10 @@ get_all_permissions_layer_files() {
 #   PERMISSIONS_LAYER_FAULT_CAUSES = its jq cause, at the same index, so a caller
 #                                    can name the real cause (two arrays, no delimiter
 #                                    that a legal path char could collide with)
-# .note = each call resets all four globals. a caller reads them before its next call;
+# .note = each call resets every array global. a caller reads them before its next call;
 #         decide calls once per key and consumes each result in place
+# .note = the fault pair grows only through its one append helper above, so no branch can
+#         grow one array of the pair and skip the other
 set_permissions_layers() {
   local key="$1" purpose="${2:-nudge}"
   local -a patterns=() lines=()
@@ -292,8 +310,7 @@ set_permissions_layers() {
     # invalid json: this layer yields no patterns; the rest still count
     if ! out="$(jq -r --arg key "$key" '.permissions[$key] // [] | .[] | select(type == "string" and startswith("Bash(")) | sub("^Bash\\("; "") | sub("\\)$"; "")' "$file" 2>&1)"; then
       PERMISSIONS_LAYER_STATES+=("$file: unreadable")
-      PERMISSIONS_LAYER_FAULT_FILES+=("$file")
-      PERMISSIONS_LAYER_FAULT_CAUSES+=("$out")
+      add_permissions_layer_fault "$file" "$out"
       continue
     fi
 

@@ -1,17 +1,19 @@
-# howto: register a role boot hook
+# howto: boot a role's briefs and skills at session start
 
 ## .what
 
-to boot briefs and skills at session start, a role needs three things:
+to boot briefs and skills at session start, a role needs two things:
 1. a `boot.yml` file that defines what to boot
-2. a `boot` property in `getRole.ts` that points to the boot.yml
-3. a hook registration in `getRole.ts` that triggers the boot command
+2. a `boot` property in `get<Role>Role.ts` that points to the boot.yml
+
+no hook. rhachet renders the boot itself.
 
 ## .why
 
-- `boot.yml` defines which briefs to load and how (say vs ref)
-- `boot` property tells rhachet where to find the boot.yml
-- hook registration triggers the boot command at session start
+- `boot.yml` names which briefs and skills to load, and how (say vs ref)
+- the `boot` property tells rhachet where to find the boot.yml
+- rhachet (≥ 1.49) renders every linked role's boot into the repo actor's `boot.md`, which the
+  actor's `CLAUDE.md` imports (`@boot.md`). every session — enrolled or plain — reads it at start
 
 **without boot.yml, all briefs get said** — this bloats context. boot.yml narrows to only what's needed.
 
@@ -39,7 +41,7 @@ always:
 
 use `say` for critical rules and patterns. use `ref` for supplements, examples, and detailed references.
 
-### 2. register both boot property and hook in getRole.ts
+### 2. point the role at it
 
 ```ts
 export const ROLE_EXAMPLE: Role = Role.build({
@@ -47,44 +49,34 @@ export const ROLE_EXAMPLE: Role = Role.build({
   name: 'Example',
   purpose: 'do stuff',
   readme: { uri: `${__dirname}/readme.md` },
-  boot: { uri: `${__dirname}/boot.yml` },  // points to boot.yml
+  boot: { uri: `${__dirname}/boot.yml` }, // points to boot.yml
   briefs: {
     dirs: [{ uri: __dirname + '/briefs' }],
-  },
-  hooks: {
-    onBrain: {
-      onBoot: [
-        {
-          command:
-            './node_modules/.bin/rhachet roles boot --repo ehmpathy --role example',
-          timeout: 'PT60S',
-        },
-      ],
-    },
   },
 });
 ```
 
 ### 3. verify
 
-after `npm run build` and reinit, session start should show:
+after `npm run build` and `rhx init`, the repo actor's `boot.md` holds the role's briefs:
 
 ```
-SessionStart:startup hook success: <stats>
-quant
-  ├── files = N
-  │   ├── briefs = X
-  │   └── skills = Y
+.agent/.actors/actor.via.repo=ambient/brain/.claude/boot.md
 ```
+
+look for a `<readme path=".agent/repo=<repo>/role=<role>/readme.md">` block, then the role's
+`<brief.say>` and `<brief.ref>` entries.
 
 ## .common mistakes
 
-1. create boot.yml but forget to register the hook — boot command never runs
-2. register hook but forget boot property — rhachet can't find boot.yml
+1. register an `onBoot` hook that runs `rhachet roles boot` — rhachet ≥ 1.49 refuses it at
+   `repo introspect` (the build fails, exit 2). the boot renders without a hook; delete it
+2. create boot.yml but forget the `boot` property — rhachet can't find boot.yml, so all briefs
+   get said
 3. put all briefs under `say` — bloats context; use `ref` for supplements
 
 ## .see also
 
-- `src/domain.roles/mechanic/getMechanicRole.ts` — full example with multiple hooks
 - `src/domain.roles/architect/getArchitectRole.ts` — minimal example
+- `src/domain.roles/mechanic/getMechanicRole.ts` — full example, with the role's other hooks
 - `src/domain.roles/mechanic/boot.yml` — example boot.yml with say and ref sections

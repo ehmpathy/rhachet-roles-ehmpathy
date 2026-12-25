@@ -136,26 +136,26 @@ describe('getMechanicRole', () => {
         ...(ROLE_MECHANIC.hooks?.onBrain?.onStop ?? []),
       ];
 
-      then('every command takes one of exactly two shapes', () => {
-        // an init hook runs as `bash <ported path>` — no rhachet wrapper, since
-        // the wrapper cost ~10 forks plus a bun runner boot per invocation.
-        // `rhachet roles boot` stays wrapped: it is real TS work, not a hook.
+      then('every command takes the one accounted shape', () => {
+        // a hook runs as `bash <ported path>` — no rhachet wrapper, since the
+        // wrapper cost ~10 forks plus a bun runner boot per invocation. a
+        // `rhachet roles boot` hook is no longer accounted: rhachet renders the
+        // briefs into boot.md, and `repo introspect` refuses a self-boot hook.
         //
         // .note = the claim is split in two: THIS case asks "is every command
-        //         one of the two kinds?" and the next asks "does every path of
-        //         kind one hold its shape?". one regex over both would restate
-        //         the ported-tree prefix a third time —
-        //         `asMalformedHookPaths` owns that shape and `asHookCommand`
-        //         owns the literal that generates it.
+        //         the one accounted kind?" and the next asks "does every path
+        //         sit in the ported tree?". one regex over both would restate the
+        //         ported-tree prefix a third time — `asMalformedHookPaths` owns
+        //         that shape.
         //
         // 🔴 the pair is STRICTLY STRONGER than a single regex: the full
         //    `…\/claude\.hooks\/[a-zA-Z0-9.-]+\.sh$` shape implies the prefix,
         //    so no command a combined form catches can slip past the two.
         //
-        // .note = `unaccounted` is a named leaf, never an inline map plus
-        //         compound boolean — a reader learns "neither a ported hook
-        //         invocation nor a boot command" by name rather than by eye, as
-        //         with the other two claims in this block.
+        // .note = `unaccounted` is a named leaf, never an inline transform plus
+        //         compound boolean — a reader learns "not a ported hook
+        //         invocation" by name rather than by eye, as with the other two
+        //         claims in this block.
         const unaccounted = asUnaccountedCommands({
           commands: allHooks.map((hook) => hook.command),
         });
@@ -167,8 +167,8 @@ describe('getMechanicRole', () => {
         // 🔴 the regression to catch. a re-stamp from a template, or a copy of a
         //    hook row from another role, restores the wrapper silently — the
         //    hook still works, and each tool call pays the boot again.
-        // .note = the tell, and its `rhachet roles boot` carve-out, live WITH
-        //         the predicate — see `asWrappedCommands`. restated inline, the
+        // .note = the tell lives WITH the predicate — see `asWrappedCommands`.
+        //         restated inline, the
         //         two-token tell would sit in two files and no test could
         //         observe them drift apart.
         const wrapped = asWrappedCommands({

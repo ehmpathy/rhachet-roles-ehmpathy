@@ -29,4 +29,4 @@
 | F25 | the empty-allowlist line rides every nudge render mode | clean | best-guessed at the rebase onto #917 | 80% |
 | F26 | every nudge-record fault names the config dir as the first remedy | clean | best-guessed at the rebase onto #917 | 70% |
 | F27 | main's check-permissions fixtures take a sentinel allow, not an empty one | clean | best-guessed at the rebase onto #917 | 85% |
-| F28 | the split-layout files are `settings.of.repo.json` and `settings.of.grove.json` | clean | per the wisher, 2026-10-14; not yet visible in rhachet | 85% |
+| F28 | the split-layout files are `settings.of.repo.json` and `settings.of.grove.json` | clean | settled: rhachet 1.49.2 `hooks/constants.js` names `settings.of.repo.json` + `settings.of.grove.json` | 100% |

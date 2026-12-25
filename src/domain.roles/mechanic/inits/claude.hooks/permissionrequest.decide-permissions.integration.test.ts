@@ -75,7 +75,8 @@ describe('permissionrequest.decide-permissions.sh', () => {
             'Bash(rhx git.commit.bind del:*)',
             'Bash(rhx git.commit.uses set:*)',
             'Bash(rhx git.commit.uses allow:*)',
-            'Bash(rhx git.commit.uses --org * del:*)',
+            // the glob form claude-cli requires once a `*` sits mid-pattern (no `:*` suffix)
+            'Bash(rhx git.commit.uses --org * del*)',
             'Bash(rhx git.release.uses set:*)',
             'Bash(rhx git.release.uses allow:*)',
             'Bash(bash:*)',
