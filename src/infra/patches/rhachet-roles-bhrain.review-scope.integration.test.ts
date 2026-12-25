@@ -62,7 +62,7 @@ describe('rhachet-roles-bhrain review scope: polluter verdict on a stage bind', 
     },
   );
 
-  // clamp for patches/rhachet-roles-bhrain@0.42.4.patch (getAllTargetsAskedForByName):
+  // clamp for patches/rhachet-roles-bhrain@0.45.0.patch (getAllTargetsAskedForByName):
   // a glob whose matches all lie inside the route is exempt, even when one is the yield
   given(
     '[case2] the stage bind as the template ships it (one --paths-with glob)',

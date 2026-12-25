@@ -2,7 +2,7 @@ import * as path from 'path';
 import { given, then, when } from 'test-fns';
 
 /**
- * .what = clamp for patches/rhachet-roles-bhrain@0.42.4.patch
+ * .what = clamp for patches/rhachet-roles-bhrain@0.45.0.patch
  * .why  = `route.stone.set --as promised` rendered the NEXT self review's full guide, yet
  *         only `--as passed` mints that review's ask. a driver who wrote against the guide
  *         was refused with "no ask on record". the patch points at the command that mints it.

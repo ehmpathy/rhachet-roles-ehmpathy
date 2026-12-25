@@ -275,6 +275,7 @@
     "ask": [
       "Bash(chmod:*)",
       "Bash(npm install:*)",
+      // the paved way to install a pnpm tree: rhx git.package.install --mode apply
       "Bash(pnpm install:*)",
       "Bash(pnpm add:*)"
     ],

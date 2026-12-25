@@ -108,6 +108,13 @@ export const ROLE_MECHANIC: Role = Role.build({
           timeout: 'PT10S',
           filter: { what: 'Bash', when: 'before' },
         },
+        // a raw `pnpm install` is refused on every attempt, so no retry reaches the
+        // permission modal; the refusal names git.package.install as the fix
+        {
+          command: asHookCommand('pretooluse.forbid-raw-pnpm-install'),
+          timeout: 'PT10S',
+          filter: { what: 'Bash', when: 'before' },
+        },
         // 🟡 .note = `timeout` FAILS OPEN. a PreToolUse hook that exceeds it is
         //            killed, and claude code reads a killed hook as NOT blocked
         //            — so the tool call proceeds, unrefused and undiagnosed.
