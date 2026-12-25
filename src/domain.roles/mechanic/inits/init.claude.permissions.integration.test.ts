@@ -321,6 +321,10 @@ describe('init.claude.permissions.sh', () => {
             );
           },
         );
+
+        then('the output matches snapshot', () => {
+          expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
+        });
       },
     );
 
@@ -365,6 +369,10 @@ describe('init.claude.permissions.sh', () => {
           expect(
             twinsRetired.filter((rule) => denyAfter.includes(rule)),
           ).toEqual([]);
+        });
+
+        then('the output matches snapshot', () => {
+          expect(sanitizeOutput(result.stdout)).toMatchSnapshot();
         });
       },
     );

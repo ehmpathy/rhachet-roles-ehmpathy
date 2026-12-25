@@ -57,6 +57,16 @@ describe('asUnaccountedCommands', () => {
         expect(asUnaccountedCommands({ commands: [BOOT] })).toEqual([BOOT]);
       });
     });
+
+    when('[t3] a self-boot command with a bare bin path is walked', () => {
+      then('it is unaccounted too', () => {
+        // the bare form must stay caught, so no later carve-out can re-admit it by its bin path
+        const bootBare = 'rhachet roles boot --repo ehmpathy --role mechanic';
+        expect(asUnaccountedCommands({ commands: [bootBare] })).toEqual([
+          bootBare,
+        ]);
+      });
+    });
   });
 
   given('[case3] a KIND-valid command whose path SHAPE is wrong', () => {

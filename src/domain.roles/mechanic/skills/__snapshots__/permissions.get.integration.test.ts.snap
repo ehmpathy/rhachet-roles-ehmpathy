@@ -173,7 +173,7 @@ exports[`permissions.get.sh given: [case3] edges when: [t0] the repo has no .cla
 
 exports[`permissions.get.sh given: [case3] edges when: [t1] settings.json is not valid json then: the render matches snapshot 1`] = `
 "
-💥 MalfunctionError: .claude/settings.json is not valid json (<jq error>) — the allowlist could not be read; repair the json in .claude/
+💥 MalfunctionError: .claude/settings.json is not valid json (<jq error>) — the allowlist could not be read; repair the json in that file, then rerun
 
 "
 `;
@@ -251,13 +251,43 @@ exports[`permissions.get.sh given: [case3] edges when: [t9] the repo has no .cla
 "
 `;
 
+exports[`permissions.get.sh given: [case3] edges when: [t11] the bot passes an empty --for then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: --for needs a command, e.g. --for 'ls src'
+
+🐚 permissions.get — show the pre-approved commands, on demand
+   ├─ usage
+   │  ├─ rhx permissions.get                     every pre-approved command, grouped by head
+   │  ├─ rhx permissions.get --head <head>       one head: pre-approved + paved alternatives
+   │  └─ rhx permissions.get --for '<command>'   one command: verdict + every candidate, ranked
+   └─ example
+      └─ rhx permissions.get --for 'grep -rn reef src/'
+
+"
+`;
+
+exports[`permissions.get.sh given: [case3] edges when: [t12] the bot passes both --for and --head then: the render matches snapshot 1`] = `
+"
+✋ ConstraintError: pass --for or --head, not both
+
+🐚 permissions.get — show the pre-approved commands, on demand
+   ├─ usage
+   │  ├─ rhx permissions.get                     every pre-approved command, grouped by head
+   │  ├─ rhx permissions.get --head <head>       one head: pre-approved + paved alternatives
+   │  └─ rhx permissions.get --for '<command>'   one command: verdict + every candidate, ranked
+   └─ example
+      └─ rhx permissions.get --for 'grep -rn reef src/'
+
+"
+`;
+
 exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t0] the bot runs the bare skill as the repo actor then: the render matches snapshot 1`] = `
 "🐢 heres the wave...
 
 🐚 permissions.get
    ├─ sources
    │  ├─ .claude/settings.of.repo.json (7)
-   │  └─ <repo>/.agent/.actors/actor.via.repo=ambient/brain/.claude/settings.json (1)
+   │  └─ .agent/.actors/actor.via.repo=ambient/brain/.claude/settings.json (1)
    ├─ total: 8 pre-approved (dupes removed)
    │
    ├─ cat (1)
@@ -289,13 +319,77 @@ exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t0]
 "
 `;
 
+exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t1] the bot asks for one head then: the render matches snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 permissions.get --head git
+   ├─ pre-approved for \`git\`
+   │  ├─ [p] git diff
+   │  ├─ [p] git log
+   │  └─ [p] git status
+   ├─ paved alternatives for \`git\`
+   │  └─ (none in the inventory)
+   │
+   └─ key: [e] = the whole part must match exactly · [p] = the part must start with it
+
+🥥 did you know?
+   └─ check one exact command: rhx permissions.get --for '<command>'
+
+"
+`;
+
+exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t2] the actor allowlist is not valid json then: both streams match snapshot 1`] = `
+"---stdout---
+💥 MalfunctionError: .claude/settings.of.repo.json is not valid json (<jq error>) — the allowlist could not be read; repair the json in that file, then rerun
+---stderr---
+💥 MalfunctionError: .claude/settings.of.repo.json is not valid json (<jq error>) — the allowlist could not be read; repair the json in that file, then rerun"
+`;
+
 exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t3] a plain session runs: no $CLAUDE_CONFIG_DIR, only the <repo>/.claude link then: the render matches snapshot 1`] = `
 "🐢 heres the wave...
 
 🐚 permissions.get
    ├─ sources
    │  ├─ .claude/settings.of.repo.json (7)
-   │  └─ <repo>/.home/.claude/settings.json (1)
+   │  └─ ~/.claude/settings.json (1)
+   ├─ total: 8 pre-approved (dupes removed)
+   │
+   ├─ cat (1)
+   │  └─ [p] cat
+   │
+   ├─ git (3)
+   │  ├─ [p] git diff
+   │  ├─ [p] git log
+   │  └─ [p] git status
+   │
+   ├─ jq (1)
+   │  └─ [e] jq
+   │
+   ├─ pwd (1)
+   │  └─ [e] pwd
+   │
+   ├─ rhx (1)
+   │  └─ [p] rhx
+   │
+   ├─ tree (1)
+   │  └─ [p] tree
+   │
+   └─ key: [e] = the whole part must match exactly · [p] = the part must start with it
+
+🥥 did you know?
+   ├─ narrow to one head: rhx permissions.get --head <head>
+   └─ check one exact command: rhx permissions.get --for '<command>'
+
+"
+`;
+
+exports[`permissions.get.sh given: [case4] a repo on the split layout when: [t4] the actor dir sits outside the repo, outside $HOME, and apart from <repo>/.claude then: the render matches snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 permissions.get
+   ├─ sources
+   │  ├─ <actor>/settings.of.repo.json (7)
+   │  └─ <actor>/settings.json (1)
    ├─ total: 8 pre-approved (dupes removed)
    │
    ├─ cat (1)

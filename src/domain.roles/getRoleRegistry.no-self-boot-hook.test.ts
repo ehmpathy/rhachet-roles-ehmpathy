@@ -11,12 +11,16 @@ import { getRoleRegistry } from './getRoleRegistry';
 describe('getRoleRegistry · no role boots itself', () => {
   const { roles } = getRoleRegistry();
 
-  then('the registry ships at least one role', () => {
-    expect(roles.length).toBeGreaterThan(0);
+  given('[case0] the shipped role registry', () => {
+    when('[t0] the registry is read', () => {
+      then('the registry ships at least one role', () => {
+        expect(roles.length).toBeGreaterThan(0);
+      });
+    });
   });
 
-  roles.forEach((role) =>
-    given(`[case] the ${role.slug} role`, () => {
+  roles.forEach((role, index) =>
+    given(`[case${index + 1}] the ${role.slug} role`, () => {
       when('[t0] its onBoot hooks are inspected', () => {
         then('none runs `rhachet roles boot`', () => {
           const commands = (role.hooks?.onBrain?.onBoot ?? []).map(

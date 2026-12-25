@@ -14,9 +14,9 @@
 #         the split layout, so the answer is measured, never reasoned
 #
 # usage:
-#   probe.claude.settings-link.sh --what plain-session   # link vs no-link control
-#   probe.claude.settings-link.sh --what grant           # drive one always-allow grant
-#   probe.claude.settings-link.sh --what grant-nolink    # the same grant, no link (control)
+#   rhx probe.claude.settings-link --what plain-session   # link vs no-link control
+#   rhx probe.claude.settings-link --what grant           # drive one always-allow grant
+#   rhx probe.claude.settings-link --what grant-nolink    # the same grant, no link (control)
 #
 # guarantee:
 #   - runs the bare claude binary (never the `rhx enroll` wrapper), with
@@ -26,7 +26,8 @@
 #   - writes a transcript per run beside its fixture, as evidence
 #   - a run that fails, or a step that fails, is a malfunction: it never
 #     yields a verdict
-#   - spends real model calls (one short prompt per run)
+#   - spends paid claude calls, one short prompt each: plain-session runs two
+#     (the link run and the control); grant and grant-nolink run one
 #   - exit 0 = observed, 1 = malfunction, 2 = bad input
 #
 # requires:
@@ -57,11 +58,17 @@ print_to_both() {
 }
 
 # .what = a coconut hint block: the way forward, apart from the error above it
-# .note = named args: hint= (what you can do), cmd= (the exact command); sets the global HINT_BLOCK
+# .note = named args: hint= (what you can do, in words), cmd= (an optional paved command);
+#         sets the global HINT_BLOCK. with no cmd, the hint is the one leaf
 as_coconut_hint() {
   local hint="" cmd=""
   local "$@"
-  HINT_BLOCK=$'\n'"🥥 did you know?"$'\n'"   ├─ $hint"$'\n'"   └─ $cmd"
+  HINT_BLOCK=$'\n'"🥥 did you know?"
+  if [[ -z "$cmd" ]]; then
+    HINT_BLOCK+=$'\n'"   └─ $hint"
+    return 0
+  fi
+  HINT_BLOCK+=$'\n'"   ├─ $hint"$'\n'"   └─ $cmd"
   return 0
 }
 
@@ -99,16 +106,38 @@ as_run_tail() {
   tail -n 5 "$transcript" 2>/dev/null || true
 }
 
+# .what = the drive steps a run reached, and the first it stopped at, in words
+# .note = named arg: file= (the driver's `<transcript>.steps.json`: flat `"step": bool` pairs,
+#         in drive order). an absent file says so
+as_drive_steps() {
+  local file=""
+  local "$@"
+  if [[ ! -f "$file" ]]; then
+    echo "steps: no steps file"
+    return 0
+  fi
+  local -a reached=()
+  local stopped="" pair key
+  while IFS= read -r pair; do
+    key="${pair%%:*}"
+    key="${key//\"/}"
+    [[ "$pair" == *true ]] && reached+=("$key") && continue
+    [[ -z "$stopped" ]] && stopped="$key"
+  done < <(grep -oE '"[a-z]+"[[:space:]]*:[[:space:]]*(true|false)' "$file" || true)
+  local joined
+  joined="$(printf '%s, ' "${reached[@]}")"
+  joined="${joined%, }"
+  echo "steps reached: ${joined:-none}"
+  echo "stopped at: ${stopped:-none}"
+}
+
 # .what = evidence for a drive that stopped short: the run tail, then the steps it reached
-# .note = named arg: transcript=. the driver writes `<transcript>.steps.json` beside it;
-#         its json is squashed onto one line
+# .note = named arg: transcript=. the driver writes `<transcript>.steps.json` beside it
 as_drive_evidence() {
   local transcript=""
   local "$@"
-  local steps="no steps file"
-  [[ -f "$transcript.steps.json" ]] && steps="$(tr -d '\n ' < "$transcript.steps.json")"
   as_run_tail transcript="$transcript"
-  echo "steps: $steps"
+  as_drive_steps file="$transcript.steps.json"
 }
 
 # .what = name a malfunction on both streams, then exit 1
@@ -116,7 +145,8 @@ as_drive_evidence() {
 print_malfunction() {
   local what="" hint="" cmd="" detail=""
   local "$@"
-  local text="💥 MalfunctionError: $what"
+  # a blank line opens the render, as on the peer permission surfaces
+  local text=$'\n'"💥 MalfunctionError: $what"
   if [[ -n "$detail" ]]; then
     as_evidence_block label="evidence" lines="$detail"
     text+=$'\n'"$EVIDENCE_BLOCK"
@@ -132,15 +162,35 @@ print_constraint() {
   local what="" hint="" cmd=""
   local "$@"
   as_coconut_hint hint="$hint" cmd="$cmd"
-  print_to_both text="✋ ConstraintError: $what"$'\n'"$HINT_BLOCK"
+  print_to_both text=$'\n'"✋ ConstraintError: $what"$'\n'"$HINT_BLOCK"
   exit 2
 }
 
 # any step this file does not check by hand still fails loud, never into a verdict
-trap 'print_malfunction what="a probe step failed (line $LINENO): $BASH_COMMAND" hint="read what the run left behind" cmd="tree -L 2 ${PROBE_ROOT:-.temp/probe.claude.settings-link}"' ERR
+# .note = PROBE_STEP names the step in words; each phase below sets it before it acts
+PROBE_STEP="parse the args"
+trap 'print_malfunction what="a probe step failed: $PROBE_STEP" hint="read what the run left behind, under .temp/probe.claude.settings-link/"' ERR
 
 print_usage() {
-  sed -n '2,/^######/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; /^#####/d'
+  echo "🐢 heres the wave..."
+  echo ""
+  echo "🐚 probe.claude.settings-link --help"
+  echo "   ├─ what: probe how a plain claude session treats the split-layout settings.local.json link: whether it loads, and what a grant does to it"
+  echo "   ├─ usage"
+  echo "   │  ├─ rhx probe.claude.settings-link --what plain-session"
+  echo "   │  ├─ rhx probe.claude.settings-link --what grant"
+  echo "   │  └─ rhx probe.claude.settings-link --what grant-nolink"
+  echo "   ├─ modes"
+  echo "   │  ├─ --what plain-session   a session with the link, then one without as the control"
+  echo "   │  ├─ --what grant           drive one always-allow grant through the link"
+  echo "   │  └─ --what grant-nolink    the same grant with no link, as the control"
+  echo "   ├─ cost, in paid claude calls"
+  echo "   │  ├─ plain-session = 2, the link run and the control"
+  echo "   │  └─ grant, grant-nolink = 1 each"
+  echo "   └─ exit codes"
+  echo "      ├─ 0 = observed"
+  echo "      ├─ 1 = malfunction"
+  echo "      └─ 2 = bad input"
 }
 
 # .what = refuse a flag that arrived with no value after it
@@ -184,6 +234,7 @@ if [[ "$WHAT" != "plain-session" && "$WHAT" != "grant" && "$WHAT" != "grant-noli
 fi
 
 # the fixtures live in this repo's .temp/; outside a repo they would land under /
+PROBE_STEP="name the repo root"
 GIT_OUT="$(git rev-parse --show-toplevel 2>&1)" || GIT_EXIT=$?
 if [[ "${GIT_EXIT:-0}" -ne 0 && "$GIT_OUT" == *"not a git repository"* ]]; then
   print_constraint what="not inside a git repo" \
@@ -192,8 +243,8 @@ if [[ "${GIT_EXIT:-0}" -ne 0 && "$GIT_OUT" == *"not a git repository"* ]]; then
 fi
 [[ "${GIT_EXIT:-0}" -eq 0 ]] ||
   print_malfunction what="git could not name the repo root: $GIT_OUT" \
-    hint="check that git runs here" \
-    cmd="git rev-parse --show-toplevel"
+    hint="check that git runs in this dir, then rerun" \
+    cmd="rhx probe.claude.settings-link --what $WHAT"
 REPO_ROOT="$GIT_OUT"
 
 # locate the bare binary; a shell-function wrapper never reaches a child process
@@ -212,12 +263,14 @@ as_probe_run_name() {
 }
 
 # one fresh evidence dir per run, never a dir reused; a failed create names its real cause
+PROBE_STEP="create the evidence dir"
 PROBE_ROOT="$REPO_ROOT/.temp/probe.claude.settings-link/$(as_probe_run_name what="$WHAT")"
 mkdir -p "$(dirname "$PROBE_ROOT")"
 MKDIR_CAUSE="$(mkdir "$PROBE_ROOT" 2>&1)" ||
-  print_malfunction what="could not create the evidence dir: $MKDIR_CAUSE" \
+  print_malfunction what="could not create the evidence dir at $(as_repo_rel_path path="$PROBE_ROOT")" \
     hint="check that .temp/ is writable, then rerun" \
-    cmd="rhx probe.claude.settings-link --what $WHAT"
+    cmd="rhx probe.claude.settings-link --what $WHAT" \
+    detail="$MKDIR_CAUSE"
 
 # .what = build one fixture repo in the split layout
 # .note = named args: dir=, with_link= (true|false). `.claude` links to a brain dir, as
@@ -226,6 +279,7 @@ MKDIR_CAUSE="$(mkdir "$PROBE_ROOT" 2>&1)" ||
 gen_fixture() {
   local dir="" with_link=""
   local "$@"
+  PROBE_STEP="build the $(basename "$dir") fixture"
   mkdir -p "$dir/.brain/.claude"
   git -C "$dir" init -q
   cat > "$dir/.brain/.claude/settings.of.repo.json" <<'JSON'
@@ -343,8 +397,9 @@ as_plain_session_verdict() {
   case "$link:$nolink" in
     fired:absent) echo "a plain session loads repo settings through the link" ;;
     absent:absent) echo "a plain session does not load repo settings through the link" ;;
-    *split*) echo "inconclusive (one hook fired and the other did not; see evidence)" ;;
-    *) echo "inconclusive (the control fired too; see evidence)" ;;
+    *split*) echo "inconclusive, since one hook fired and the other did not; see evidence" ;;
+    absent:fired) echo "inconclusive, since the control fired while the link run did not; see evidence" ;;
+    *) echo "inconclusive, since the control fired too; see evidence" ;;
   esac
 }
 
@@ -357,7 +412,7 @@ as_grant_verdict() {
 
   # the no-link control: claude refused the save, or saved it to a real file
   if [[ "$what" == grant-nolink && "$save_refused" == yes ]]; then
-    echo "even with no link, claude refuses the save (the linked .claude dir is the cause)"
+    echo "even with no link, claude refuses the save, so the linked .claude dir is the cause"
     return 0
   fi
   if [[ "$what" == grant-nolink && "$local_holds" == yes ]]; then
@@ -378,7 +433,7 @@ as_grant_verdict() {
     echo "claude refuses to save the grant through the link; the link stays, the grant is session-only"
     return 0
   fi
-  echo "inconclusive (no grant landed; see transcript)"
+  echo "inconclusive, since no grant landed; see transcript"
 }
 
 # .what = run claude once in a fixture, and fail loud if the run itself failed
@@ -395,8 +450,8 @@ run_plain_session() {
   ) > "$transcript" 2>&1 || run_exit=$?
   [[ "$run_exit" -eq 0 ]] && return 0
   print_malfunction what="claude exited $run_exit on the $label run; the probe observed naught" \
-    hint="read the full run transcript" \
-    cmd="cat $(as_repo_rel_path path="$transcript")" \
+    hint="read the full run transcript at $(as_repo_rel_path path="$transcript")" \
+    cmd="rhx probe.claude.settings-link --what $WHAT" \
     detail="$(as_run_tail transcript="$transcript")"
 }
 
@@ -408,6 +463,7 @@ if [[ "$WHAT" == "plain-session" ]]; then
   run_plain_session dir="$PROBE_ROOT/nolink" transcript="$PROBE_ROOT/nolink.transcript.txt" label="no-link"
 
   # read what each run left behind
+  PROBE_STEP="read what each run left behind"
   LINK_START="$(as_marker_state file="$PROBE_ROOT/link/.probe.marker.sessionstart")"
   LINK_PROMPT="$(as_marker_state file="$PROBE_ROOT/link/.probe.marker.userpromptsubmit")"
   NOLINK_START="$(as_marker_state file="$PROBE_ROOT/nolink/.probe.marker.sessionstart")"
@@ -444,20 +500,22 @@ LOCAL_BEFORE="$(as_local_state path="$DIR/.claude/settings.local.json")"
 
 # the driver exits 0 only once it picked the always-allow option; all else observed naught
 TRANSCRIPT="$PROBE_ROOT/grant.transcript.txt"
+PROBE_STEP="drive the grant session"
 DRIVE_EXIT=0
 CLAUDE_BIN="$CLAUDE_BIN" node "$SKILL_DIR/probe.claude.settings-link.grant.js" "$DIR" "$TRANSCRIPT" ||
   DRIVE_EXIT=$?
 [[ -f "$TRANSCRIPT" ]] ||
   print_malfunction what="the pty driver wrote no transcript (exit $DRIVE_EXIT)" \
-    hint="check that node loads node-pty from this repo" \
-    cmd="node -e \"require('node-pty')\""
+    hint="check that node-pty sits in this repo's deps and node can load it, then rerun" \
+    cmd="rhx probe.claude.settings-link --what $WHAT"
 [[ "$DRIVE_EXIT" -eq 0 ]] ||
   print_malfunction what="the pty driver exited $DRIVE_EXIT before it picked always-allow; the probe observed naught" \
-    hint="read the drive transcript; its .steps.json shows which step it reached" \
-    cmd="cat $(as_repo_rel_path path="$TRANSCRIPT")" \
+    hint="read the drive transcript at $(as_repo_rel_path path="$TRANSCRIPT")" \
+    cmd="rhx probe.claude.settings-link --what $WHAT" \
     detail="$(as_drive_evidence transcript="$TRANSCRIPT")"
 
 # read what the session left behind
+PROBE_STEP="read what the session left behind"
 # .note = match the permission rule itself; a bare 'touch' would also match the marker hooks
 GRANT_RULE='Bash(touch'
 LOCAL_AFTER="$(as_local_state path="$DIR/.claude/settings.local.json")"

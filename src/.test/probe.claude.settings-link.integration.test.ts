@@ -44,6 +44,12 @@ describe('probe.claude.settings-link', () => {
    * .note = the probe roots its evidence at `git rev-parse --show-toplevel`, so a temp repo
    *         keeps every fixture out of this repo. `outsideRepo` puts the cwd under the os
    *         temp dir instead, where no repo encloses it
+   * .mock = the binaries the probe shells out to: claude in every case; node or git where a
+   *         case asks, each with its own note at the declaration
+   * .why = a real claude run spends a paid call and needs a login ci lacks (F12); the node and
+   *        git fakes stage a fault the real tool cannot be made to raise
+   * .real = the real claude was observed by hand, in the route appendix
+   *         `probe.claude.settings-link.evidence.md`; `rhx probe.claude.settings-link` re-runs it
    */
   const genScene = (input: {
     claude: string | null;
@@ -102,8 +108,34 @@ describe('probe.claude.settings-link', () => {
       .replace(
         /probe\.claude\.settings-link\/\d{8}T\d{6}Z\.([a-z-]+)\.\d+/g,
         'probe.claude.settings-link/<stamp>.$1.<pid>',
-      );
+      )
+      // mkdir words its cause per locale and coreutils version, with locale-bound quotes
+      .replace(/mkdir: [^\n]*/g, '<os error>')
+      // git words its fatal causes per release and locale; each case asserts the raw cause apart
+      .replace(/fatal: [^\n]*/g, '<git error>');
 
+  /**
+   * .what = both streams of one run, masked, as one snapshot
+   * .why = the probe prints each refusal and malfunction to stdout and stderr both, so a
+   *        snapshot of stdout alone would let the stderr render drift unseen
+   */
+  const asStreamsSafe = (input: {
+    res: { stdout: string; stderr: string };
+    cwd: string;
+  }): string =>
+    [
+      '---stdout---',
+      asSnapshotSafe({ text: input.res.stdout, cwd: input.cwd }),
+      '---stderr---',
+      asSnapshotSafe({ text: input.res.stderr, cwd: input.cwd }),
+    ].join('\n');
+
+  /**
+   * .mock = claude cli
+   * .why = a real run spends a paid claude call and needs a login that ci lacks
+   * .real = the hand run of the real binary, recorded in the route appendix
+   *         `probe.claude.settings-link.evidence.md`
+   */
   const FAKE_CLAUDE_HONORS_LINK = [
     '# fires the repo hooks only when settings.local.json is reachable',
     'if [[ -e .claude/settings.local.json ]]; then',
@@ -122,6 +154,10 @@ describe('probe.claude.settings-link', () => {
    *         - replace: remove settings.local.json, then write a real file
    *         - refuse: name a refused save, as the real binary does on a linked .claude dir
    *         - none: drop the grant on the floor
+   * .mock = claude cli, interactive
+   * .why = a real drive spends a paid claude call and needs a login that ci lacks
+   * .real = the hand run of the real binary, recorded in the route appendix
+   *         `probe.claude.settings-link.evidence.md`
    */
   const asFakeClaudeGrant = (input: {
     save: 'write' | 'replace' | 'refuse' | 'none';
@@ -156,13 +192,17 @@ describe('probe.claude.settings-link', () => {
     when('[t0] --help is asked', () => {
       const res = useBeforeAll(async () => runProbe({ scene, args: ['--help'] }));
 
-      then('it prints its usage, exit 0', () => {
+      then('it prints its usage in the paved form, exit 0', () => {
         expect(res.exitCode).toBe(0);
+        expect(res.stdout).toContain('🐚 probe.claude.settings-link --help');
+        expect(res.stdout).toContain('│  ├─ rhx probe.claude.settings-link --what plain-session');
+        expect(res.stdout).toContain('│  ├─ plain-session = 2, the link run and the control');
         expect(res.stdout).toContain('--what plain-session');
+        expect(res.stdout).not.toContain('.sh');
       });
 
       then('the usage matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
 
@@ -176,7 +216,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the refusal matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
 
@@ -193,7 +233,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the refusal matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
 
@@ -208,9 +248,25 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the refusal matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
+
+    ['--skill', '--repo', '--role'].forEach((flag, index) =>
+      when(`[t${index + 4}] the rhachet flag ${flag} arrives with no value`, () => {
+        const res = useBeforeAll(async () => runProbe({ scene, args: [flag] }));
+
+        then(`it refuses with the ${flag} name, exit 2`, () => {
+          expect(res.exitCode).toBe(2);
+          expect(res.stdout).toContain(`✋ ConstraintError: ${flag} needs a value`);
+          expect(res.stderr).toContain(`✋ ConstraintError: ${flag} needs a value`);
+        });
+
+        then('the refusal matches snapshot', () => {
+          expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
+        });
+      }),
+    );
   });
 
   given('[case2] no claude binary on PATH', () => {
@@ -227,7 +283,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -249,7 +305,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the render matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -269,7 +325,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the render matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -288,12 +344,12 @@ describe('probe.claude.settings-link', () => {
       then('the control fired too, so the verdict is inconclusive, exit 0', () => {
         expect(res.exitCode).toBe(0);
         expect(res.stdout).toContain(
-          'verdict: inconclusive (the control fired too; see evidence)',
+          'verdict: inconclusive, since the control fired too; see evidence',
         );
       });
 
       then('the render matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -318,7 +374,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -348,7 +404,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -359,6 +415,9 @@ describe('probe.claude.settings-link', () => {
         genScene({
           claude: 'echo ok',
           fakes: {
+            // .mock = git rev-parse
+            // .why = a real git cannot be made to fail rev-parse for a cause other than no repo
+            // .real = every other git call passes through to the host git
             git: [
               'if [[ "$1" == "rev-parse" ]]; then echo "fatal: detected dubious ownership" >&2; exit 128; fi',
               `exec ${gitReal} "$@"`,
@@ -380,7 +439,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -406,12 +465,42 @@ describe('probe.claude.settings-link', () => {
         //        load" right under a line that said the SessionStart hook fired
         expect(res.exitCode).toBe(0);
         expect(res.stdout).toContain(
-          'verdict: inconclusive (one hook fired and the other did not; see evidence)',
+          'verdict: inconclusive, since one hook fired and the other did not; see evidence',
         );
       });
 
       then('the render matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case4d] a claude that fires the repo hooks only without the link', () => {
+    when('[t0] the plain-session probe runs', () => {
+      const scene = useBeforeAll(async () =>
+        genScene({
+          claude: [
+            'if [[ ! -e .claude/settings.local.json ]]; then',
+            '  touch .probe.marker.sessionstart .probe.marker.userpromptsubmit',
+            'fi',
+            'echo ok',
+          ].join('\n'),
+        }),
+      );
+      const res = useBeforeAll(async () =>
+        runProbe({ scene, args: ['--what', 'plain-session'] }),
+      );
+
+      then('the runs disagree, and the verdict says which fired, exit 0', () => {
+        // clamp: this pair once fell to the "control fired too" arm, which claimed both fired
+        expect(res.exitCode).toBe(0);
+        expect(res.stdout).toContain(
+          'verdict: inconclusive, since the control fired while the link run did not; see evidence',
+        );
+      });
+
+      then('the render matches snapshot', () => {
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -432,7 +521,7 @@ describe('probe.claude.settings-link', () => {
       });
 
       then('the refusal matches snapshot', () => {
-        expect(res.stdout).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -455,14 +544,14 @@ describe('probe.claude.settings-link', () => {
       then('the malfunction names the real mkdir cause, exit 1', () => {
         expect(res.exitCode).toBe(1);
         expect(res.stdout).toContain(
-          '💥 MalfunctionError: could not create the evidence dir:',
+          '💥 MalfunctionError: could not create the evidence dir at .temp/probe.claude.settings-link/',
         );
         expect(res.stdout).toContain('Permission denied');
         expect(res.stdout).not.toContain('verdict:');
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -470,6 +559,9 @@ describe('probe.claude.settings-link', () => {
   given('[case15] a pty driver that dies before it writes a transcript', () => {
     when('[t0] the grant probe runs', () => {
       const scene = useBeforeAll(async () =>
+        // .mock = node, for the pty driver
+        // .why = a real node-pty load cannot be made to die before the transcript opens
+        // .real = case6 and the grant cases run the real driver under the real node
         genScene({ claude: 'echo ok', fakes: { node: 'exit 1' } }),
       );
       const res = useBeforeAll(async () =>
@@ -481,12 +573,14 @@ describe('probe.claude.settings-link', () => {
         expect(res.stdout).toContain(
           '💥 MalfunctionError: the pty driver wrote no transcript (exit 1)',
         );
-        expect(res.stdout).toContain(`node -e "require('node-pty')"`);
+        expect(res.stdout).toContain(
+          "check that node-pty sits in this repo's deps and node can load it, then rerun",
+        );
         expect(res.stdout).not.toContain('verdict:');
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -497,7 +591,9 @@ describe('probe.claude.settings-link', () => {
         genScene({
           claude: 'echo ok',
           fakes: {
-            // refuse `git -C <dir> init`, the fixture step; pass all else to the real git
+            // .mock = git -C <dir> init, the fixture step
+            // .why = a real git init in a fresh temp dir cannot be made to fail
+            // .real = every other git call passes through to the host git
             git: [
               'if [[ "$1" == "-C" ]]; then echo "fatal: init refused" >&2; exit 1; fi',
               `exec ${gitReal} "$@"`,
@@ -511,14 +607,19 @@ describe('probe.claude.settings-link', () => {
 
       then('the trap names the failed step as a malfunction, never a verdict, exit 1', () => {
         expect(res.exitCode).toBe(1);
-        expect(res.stdout).toContain('💥 MalfunctionError: a probe step failed (line');
-        expect(res.stdout).toContain('init -q');
+        // the step reads in words: no line offset, no raw shell text
+        expect(res.stdout).toContain(
+          '💥 MalfunctionError: a probe step failed: build the link fixture',
+        );
+        expect(res.stdout).not.toMatch(/line \d+/);
+        expect(res.stdout).not.toContain('init -q');
+        expect(res.stderr).toContain('fatal: init refused');
         expect(res.stdout).not.toContain('verdict:');
         expect(res.stderr).toContain('💥 MalfunctionError: a probe step failed');
       });
 
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -538,8 +639,76 @@ describe('probe.claude.settings-link', () => {
         expect(res.stdout).not.toContain('verdict:');
       });
 
+      then('the evidence names the steps in words, never a json dump', () => {
+        expect(res.stdout).toContain('steps reached: none');
+        expect(res.stdout).toContain('stopped at: trust');
+        expect(res.stdout).not.toContain('{"');
+      });
+
       then('the malfunction matches snapshot', () => {
-        expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case18] a pty driver that gets partway, then stops', () => {
+    when('[t0] the grant probe runs', () => {
+      const scene = useBeforeAll(async () =>
+        genScene({
+          claude: 'echo ok',
+          // .mock = node, for the pty driver
+          // .why = a real drive that stops partway needs a claude that hangs mid-screen
+          // .real = case6 runs the real driver, which stops at the first step
+          fakes: {
+            node: [
+              'echo "drive stalled at the prompt" > "$3"',
+              `echo '{"trust":true,"imports":true,"prompt":false,"grant":false,"exit":false}' > "$3.steps.json"`,
+              'exit 1',
+            ].join('\n'),
+          },
+        }),
+      );
+      const res = useBeforeAll(async () =>
+        runProbe({ scene, args: ['--what', 'grant'] }),
+      );
+
+      then('the evidence lists the steps it reached, then the one it stopped at, exit 1', () => {
+        expect(res.exitCode).toBe(1);
+        expect(res.stdout).toContain('steps reached: trust, imports');
+        expect(res.stdout).toContain('stopped at: prompt');
+        expect(res.stdout).not.toContain('verdict:');
+      });
+
+      then('the malfunction matches snapshot', () => {
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case17] a pty driver that writes a transcript but no steps file', () => {
+    when('[t0] the grant probe runs', () => {
+      const scene = useBeforeAll(async () =>
+        genScene({
+          claude: 'echo ok',
+          // .mock = node, for the pty driver
+          // .why = the real driver always writes its steps file, so its absence must be staged
+          // .real = case6 runs the real driver, which writes one
+          fakes: { node: 'echo "drive died early" > "$3"\nexit 1' },
+        }),
+      );
+      const res = useBeforeAll(async () =>
+        runProbe({ scene, args: ['--what', 'grant'] }),
+      );
+
+      then('the evidence says there is no steps file, never a verdict, exit 1', () => {
+        expect(res.exitCode).toBe(1);
+        expect(res.stdout).toContain('drive died early');
+        expect(res.stdout).toContain('steps: no steps file');
+        expect(res.stdout).not.toContain('verdict:');
+      });
+
+      then('the malfunction matches snapshot', () => {
+        expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
       });
     });
   });
@@ -584,13 +753,13 @@ describe('probe.claude.settings-link', () => {
       what: 'grant-nolink',
       save: 'refuse',
       verdict:
-        'even with no link, claude refuses the save (the linked .claude dir is the cause)',
+        'even with no link, claude refuses the save, so the linked .claude dir is the cause',
     },
     {
       label: '[case12] a claude that drops the grant with no word',
       what: 'grant',
       save: 'none',
-      verdict: 'inconclusive (no grant landed; see transcript)',
+      verdict: 'inconclusive, since no grant landed; see transcript',
     },
   ];
 
@@ -610,7 +779,7 @@ describe('probe.claude.settings-link', () => {
         });
 
         then('the render matches snapshot', () => {
-          expect(asSnapshotSafe({ text: res.stdout, cwd: scene.cwd })).toMatchSnapshot();
+          expect(asStreamsSafe({ res, cwd: scene.cwd })).toMatchSnapshot();
         });
       });
     }),

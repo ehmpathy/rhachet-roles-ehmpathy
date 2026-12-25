@@ -382,3 +382,26 @@ exports[`pretooluse.check-permissions.sh layers given: [case22] split layout, th
 
 "
 `;
+
+exports[`pretooluse.check-permissions.sh layers given: [case22] split layout, the actor allowlist file is absent when: [t1b] only the actor dir grove entry marks the split, and it dangles; no settings.of.repo.json anywhere then: the absent-actor note still fires: the grove entry alone marks the split 1`] = `
+"
+✋ ConstraintError: this command is not paved
+   ├─ judged by the allowlist of config dir <tmp>/actor/brain/.claude
+   ├─ 💥 MalfunctionError: <tmp>/actor/brain/.claude/settings.of.repo.json is absent, though this repo's layout keeps its allows there, so this allowlist lacks them — fix: this clone reads its actor allowlist from <tmp>/actor/brain/.claude/settings.of.repo.json, which rhx enroll derives; re-enroll this clone (rhx enroll <brain> --roles <roles>), or ask your human to run rhx init at the repo root
+   │
+   ├─ blocked: wavetool
+   └─ no paved path fits this part
+
+🐚 pave what recurs
+   ├─ you will use it again? pave it
+   ├─ a future traveler will need it? pave it
+   ├─ a repo beyond this one will need it? pave it, and dispatch a task to teach upstream too
+   └─ where? always start in .agent/repo=.this/role=any/skills/
+
+🥥 did you know?
+   ├─ 1. see all pre-approved commands: rhx permissions.get --for 'wavetool'
+   ├─ 2. a need that recurs deserves a paved rhx skill — pave it
+   └─ 3. need this exact command once? retry it unchanged — that interrupts the human to ask
+
+"
+`;

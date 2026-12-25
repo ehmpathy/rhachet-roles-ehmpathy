@@ -11,3 +11,6 @@
 | F7 | `asWrappedCommands` and `asUnaccountedCommands` both stay | clean | best-guessed, awaits council | 88% |
 | F8 | on rebase, take main's copy wherever #1028 already fixed a part; port only what main lacks | clean | best-guessed; applied at the rebase onto main, awaits council | 85% |
 | F9 | the lookup's allow-only verdict is deferred to a dream, not fixed here | clean | best-guessed, awaits council | 80% |
+| F10 | main's 19 skips in paid-brain and live suites stay; this pr declines to lift them | clean | best-guessed, awaits council | 82% |
+| F11 | the check-permissions overrun under host load (case58, 11013ms) goes to its own pr, not this one | clean | best-guessed, awaits council; flagged urgent to the director | 75% |
+| F12 | claude's own engine runs in no ci test; the fake-claude suite and the hand run stand in | clean | best-guessed, awaits council; no claude credential in keyrack or ci | 78% |

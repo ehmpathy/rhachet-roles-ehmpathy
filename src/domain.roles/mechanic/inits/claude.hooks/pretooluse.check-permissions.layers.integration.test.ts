@@ -832,6 +832,7 @@ describe('pretooluse.check-permissions.sh layers', () => {
             expect(result.stderr).toContain(
               `💥 MalfunctionError: ${path.join(result.tempDir, 'actor/brain/.claude')}/settings.of.repo.json is absent`,
             );
+            expect(asStderrMasked(result)).toMatchSnapshot();
           },
         );
       },
