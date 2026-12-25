@@ -991,11 +991,73 @@ as_git_config_unset_lines() {
 #         + label vocab is already centralized in this file)
 ######################################################################
 AUTH_DEFAULT="as-ehmpath"
-AUTH_VALID_VALUES=(as-ehmpath as-human)
+AUTH_VALID_VALUES=(as-ehmpath as-ehmpath-via-keyrack as-ehmpath-via-ambient as-human as-ambient)
+
+# .what = whether the caller typed --auth; each --auth arm sets it true
+# .why  = the default is coalesce(as-ehmpath, as-human): with no --auth, a miss
+#         of both ehmpath spots falls to as-human. an explicit as-ehmpath never
+#         falls, so the two must be told apart after the parse
+AUTH_SUPPLIED=false
 
 ######################################################################
-# helper: map a pr-open auth mode to its human-readable label
-# .what = as-human|as-ehmpath → the label shown on the `opened:` tree line
+# helper: is this --auth value one that acts under the gh login itself?
+# .what = as-human and as-ambient read no token; gh uses its stored login
+# usage: if is_gh_login_auth "$AUTH"; then ...
+######################################################################
+is_gh_login_auth() {
+  [[ "${1:-}" == "as-human" || "${1:-}" == "as-ambient" ]]
+}
+
+######################################################################
+# helper: the box's git email, where it is an ehmpath email
+# .what = prints `git config user.email` when it is an ehmpath email, else naught
+# .why  = as-human acts under the gh login only where the box is not ehmpath,
+#         so the human label never covers a robot send; the same email bar the
+#         ambient spot reads, local, with no network call
+# usage: EHMPATH_BOX_EMAIL=$(get_ehmpath_box_email)
+######################################################################
+get_ehmpath_box_email() {
+  local email=""
+  email=$(git config user.email 2>/dev/null) || true
+  [[ -n "$email" ]] && is_ehmpath_email "$email" && printf '%s' "$email"
+  true
+}
+
+######################################################################
+# helper: the --auth value that acts under the gh login on this box
+# .what = as-human on a box whose git email is not ehmpath; as-ambient on an
+#         ehmpath box, where as-human refuses
+# .why  = a fix line must name a value that runs here, never one that refuses
+# usage: GH_LOGIN_AUTH=$(get_gh_login_auth_for_box)
+######################################################################
+get_gh_login_auth_for_box() {
+  [[ -n "$(get_ehmpath_box_email)" ]] && { echo "as-ambient"; return 0; }
+  echo "as-human"
+}
+
+######################################################################
+# helper: the refusal of as-human on an ehmpath box, or naught
+# .what = prints the refusal line where `git config user.email` is an ehmpath
+#         email; prints naught where as-human may act
+# .why  = as-human means a human's own gh login; on an ehmpath box that login
+#         is the robot's, so the label would lie. the caller renders the line in
+#         its own refusal frame, with the hint below
+# usage: REFUSAL=$(get_human_auth_refusal)
+######################################################################
+AUTH_HUMAN_REFUSAL_HINT="send as the robot: --auth as-ehmpath; or under the gh login, on purpose: --auth as-ambient"
+get_human_auth_refusal() {
+  local email
+  email=$(get_ehmpath_box_email)
+  [[ -n "$email" ]] || return 0
+  printf '%s' "--auth as-human refused: this box's git config user.email = $email, an ehmpath email"
+}
+
+######################################################################
+# helper: cast a pr-open auth mode to its human-readable label
+# .what = an --auth value, plus the token spot that paid if one did, → the
+#         label shown on the `opened:` tree line. with no spot (plan mode, which
+#         reads no token) the label names the spots the value would walk
+# usage: get_auth_who_label auth=<value> [spot=<keyrack|ambient>]
 # .why  = both git.commit.push (which owns the pr-open) and git.commit.set
 #         (which composes it and must state who opened the pr, per the vision)
 #         render this label. one source keeps the two trees consistent.
@@ -1007,11 +1069,42 @@ AUTH_VALID_VALUES=(as-ehmpath as-human)
 ######################################################################
 get_auth_who_label() {
   # early-return the fallback label; the default label is the linear happy path
-  if [[ "$1" == "as-human" ]]; then
+  local auth="" spot="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      auth=*) auth="${arg#auth=}" ;;
+      spot=*) spot="${arg#spot=}" ;;
+    esac
+  done
+  if [[ "$auth" == "as-human" ]]; then
     echo "as-human (gh cli login, fallback)"
     return
   fi
-  echo "as-ehmpath (ehmpath keyrack)"
+  if [[ "$auth" == "as-ambient" ]]; then
+    echo "as-ambient (gh cli login)"
+    return
+  fi
+
+  # the spot that paid, where one did
+  if [[ "$spot" == "ambient" ]]; then
+    echo "$auth (via ambient)"
+    return
+  fi
+  if [[ "$spot" == "keyrack" || "$auth" == "as-ehmpath-via-keyrack" ]]; then
+    echo "$auth (via keyrack)"
+    return
+  fi
+
+  # no token read yet: name the walk; the default walks on to as-human
+  if [[ "$auth" == "as-ehmpath-via-ambient" ]]; then
+    echo "$auth (via ambient)"
+    return
+  fi
+  if [[ "$AUTH_SUPPLIED" != "true" ]]; then
+    echo "$auth (via keyrack, then ambient), then as-human"
+    return
+  fi
+  echo "$auth (via keyrack, then ambient)"
 }
 
 ######################################################################

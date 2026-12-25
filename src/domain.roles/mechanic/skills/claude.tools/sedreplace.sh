@@ -81,6 +81,25 @@ while [[ $# -gt 0 ]]; do
       # args separator - ignore
       shift
       ;;
+    --help|-h)
+      echo "usage: rhx sedreplace --old <pattern> --new <replacement> [--glob <glob>] [--mode plan|apply] [--include-ignored]"
+      echo ""
+      echo "options:"
+      echo "  --old <pattern>      the literal text to find, or @stdin"
+      echo "  --new <replacement>  the literal text to put in its place, or @stdin"
+      echo "  --glob <glob>        limit to files that match (quote it)"
+      echo "  --mode plan|apply    plan shows the diff, apply writes it (default: plan)"
+      echo "  --include-ignored    also scan gitignored files"
+      echo ""
+      echo "special chars { } ( ) [ ]: pipe them via stdin"
+      echo "  echo '{ x }' | rhx sedreplace --old @stdin --new 'y' --glob 'src/**/*.ts'"
+      echo "  printf '{ old }\\0{ new }' | rhx sedreplace --old @stdin --new @stdin --glob 'src/**/*.ts'"
+      echo ""
+      echo "examples:"
+      echo "  rhx sedreplace --old 'wave' --new 'swell' --glob 'src/**/*.ts'               # plan"
+      echo "  rhx sedreplace --old 'wave' --new 'swell' --glob 'src/**/*.ts' --mode apply  # apply"
+      exit 0
+      ;;
     *)
       emit_constraint_frame --skill sedreplace --diagnosis "unknown argument: $1"
       exit 2
