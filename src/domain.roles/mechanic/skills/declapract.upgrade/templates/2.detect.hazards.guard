@@ -16,3 +16,31 @@ reviews:
 
         for each hazard listed, prove or disprove via tests or logic.
         if disprovable, strikeout from artifact.
+
+    - slug: has-proven-deferred-checks-before-merge
+      say: |
+        which hazard checks defer to cicd? does pr ci actually run each one?
+
+        for each hazard whose check defers to cicd, with or without a job named (an entry
+        that names no job fails), confirm the entry records:
+        - the workflow file and the job
+        - whether pr ci runs it, read from the workflow `on:` (does it fire for this pr's
+          head commit, after its `push` branch filter, `paths:`, `pull_request` `branches:` and
+          `types:` filters, and for a `workflow_run`, after its source's?), the job `if:`
+          and each step `if:` in the job, its `needs:`, and the job and step `if:` inside
+          any `uses:` workflow it calls
+        - if pr ci runs it: `pr ci: runs` and `run: awaited`, with the job and the check's
+          step (stone 3.3 closes it with the run that concluded; no run exists before the push)
+        - if pr ci skips it: the read-only probe, a by-hand command, and its output. a peer
+          job pr ci does run (a plan beside an apply) has no output before the push: it is a
+          `pr ci: runs` entry with `via: <peer job>`, never a probe
+        - that the probe is read-only: a write, such as an apply or a create, is a repair,
+          never a probe
+        - that the probe decides the hazard: an access hazard needs a probe of the ci
+          role's access, not an existence read as yourself
+
+        a check deferred to a job pr ci skips, with no decisive probe recorded (a by-hand
+        command with its output), is a BLOCKER: it proves naught until after merge.
+
+        a stone left `--as blocked` on a probe you cannot run, with the exact probe as the
+        ask, is a legitimate stop. never fill that gap with a probe that did not run.

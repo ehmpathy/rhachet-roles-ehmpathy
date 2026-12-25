@@ -6,7 +6,7 @@ classify each cicd defect for feedback to infrastructure.
 
 ## instructions
 
-for each defect in `3.3.repair.cicd.defects.yield.md`, classify:
+for each defect in `3.3.repair.cicd.defects.yield.md` (the defect entries, not the `## closures` section), classify:
 
 1. **repo quirk**: special to this repo
 2. **practice bug**: defective practice that should be fixed

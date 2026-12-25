@@ -23,3 +23,308 @@ exports[`declapract.upgrade given: [case1] init: repo with declapract.use.yml wh
    └─ [2mbranch $BRANCH <-> route .route/v$DATE.declapract.upgrade[0m
 "
 `;
+
+exports[`declapract.upgrade given: [case1b] init: the hazard stone and guard a new route receives when: [t0] init subcommand is invoked then: stone 3.3 closes each hazard that stone 2 left awaited 1`] = `
+"# 3.3.repair.cicd.defects
+
+## purpose
+
+push changes and fix cicd until green. document each defect with root cause.
+
+## instructions
+
+1. request commit permission:
+   \`\`\`sh
+   rhx git.commit.uses allow
+   \`\`\`
+
+2. commit changes:
+   \`\`\`sh
+   printf 'fix(practs): bump to latest best\\n\\n- upgraded declapract packages\\n- applied latest practices' | rhx git.commit.set -m @stdin --mode apply --push
+   \`\`\`
+
+3. watch cicd:
+   \`\`\`sh
+   rhx git.release --watch
+   \`\`\`
+
+4. if cicd fails:
+   - what: identify the defect
+   - how: compare against origin/main to see what changed:
+     \`\`\`sh
+     git diff origin/main -- path/to/failing/file.ts
+     \`\`\`
+   - why: determine root cause (why did the change cause this defect?)
+   - fix: fix the defect
+   - commit and push again
+   - repeat until green
+
+   note: comparing against origin/main reveals what the upgrade changed.
+   this helps distinguish between prior issues and upgrade-induced defects.
+
+5. close each hazard from \`2.detect.hazards.yield.md\` marked \`run: awaited\`. this stone owns its own yield, so
+   record each closure in \`3.3.repair.cicd.defects.yield.md\`, under its own \`## closures\` section apart from the defect entries, as a line that starts \`closed: <id>\`, keyed by the hazard id and the hazard's workflow, job and step (\`closed: h1 · release.yml / publish / deploy · ...\`). a redo of stone 2 voids these closures: an id whose workflow, job or step differ from the entry is a drift, never a close:
+   - the order is: list the hits, find the run, read the step, then close, re-run, probe or block
+   - list the entries to close, one closure per hit, less the ids with a \`closed: <id>\` line in this yield; no hit means none awaited:
+     \`\`\`sh
+     rhx grepsafe --pattern 'run: awaited' --path <route dir>/2.detect.hazards.yield.md
+     \`\`\`
+     cross-check: each id on a \`pr ci: runs\` line must also carry \`run: awaited\` or a probe on that line. an id that names a cicd check and neither is a drift; fix its entry, never read it as closed
+   - once cicd concludes, find the run on the current head sha of the top-level workflow file that fires for the pr.
+     a called \`workflow_call\` file has no run of its own, so list the caller's file:
+     \`\`\`sh
+     gh run list --workflow <file> --commit "$(git rev-parse HEAD)" --json databaseId,headSha,workflowName,conclusion
+     \`\`\`
+     the freshness rule: cite the run on the head sha. right after a push the list is empty for a few seconds, so list up to 3 times over about 2 minutes before you read an absent run as none.
+     one exception: under a \`push\` trigger, a repair commit that no \`paths:\` filter
+     admits starts no new run, so then cite the latest run whose sha the filter admitted.
+     under \`pull_request\` a \`paths:\` filter reads the whole pr diff, so every later push starts a run: an absent run is a wrong gate read, never an exception. cite no other run from an earlier push
+   - read the named step's \`conclusion\`, not the job's. \`gh\` reports a called job as \`<caller job> / <called job>\`:
+     \`\`\`sh
+     gh run view <run id> --json jobs
+     \`\`\`
+   - read once per run: one \`gh run view\` covers every hazard on the same run; cite it for each
+   - the step has \`conclusion\` \`success\` → record the run id, the workflow, the head sha and the step \`conclusion\`; a green job alone is no proof
+   - read every entry of the step, since a matrix job or a repeated step name yields several; the hazard is closed only when all of them have \`conclusion\` \`success\`
+   - the run is still in progress, or its \`conclusion\` is null → wait for it, for up to 30 minutes; it is no verdict. past that, stop with \`rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked\` and the ask \`run <id> never concluded\`
+   - the run ended \`cancelled\` or \`timed_out\` → it is no verdict; re-run it on the same sha with \`gh run rerun <run id> --failed\`, then read the attempt with \`gh run view <run id> --attempt <n> --json jobs\` and cite the attempt
+   - the run ended \`startup_failure\` → a defect of the workflow file, so fix it under step 4
+   - the run ended \`action_required\` → it waits on a human approval; stop with
+     \`rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked\`, and the ask \`approve run <id>\`
+   - the step is \`skipped\` or \`neutral\`, the job is skipped, or no run of that workflow exists for
+     the head sha → the gate read at stone 2 was wrong, unless the trigger is \`push\` and a \`paths:\` filter admits no file of
+     the commits since the run you cite. find that run, and compare the files that changed since it with the filter:
+     \`\`\`sh
+     gh run list --workflow <file> --branch <branch> --limit 1 --json databaseId,headSha,conclusion
+     git diff --name-only <run sha> HEAD
+     \`\`\`
+     when wrong, leave the passed yield of stone 2 as it is, say \`gate read wrong: <why>\` in the closure line, and probe it, read-only, by hand, with the probe contract
+     of the \`pr ci skips\` branch of stone 2 step 4; record the probe and its output. try to unlock the creds first.
+     no creds, a probe that permissions refuse, or no read-only probe decides
+     it → stop with \`rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked\`, and the exact probe as the ask.
+     a hazard closed by a probe takes the line \`closed: <id> · by probe · <command> → <output>\`, and the output must refute the hazard or come from a re-run after the repair; a line that records a confirmed hazard is a drift
+   - a check you add under step 4 that defers to cicd gets the gate read of stone 2 step 4 too
+   - a red check confirms the hazard: record its link to the defect entry below, fix it,
+     and close the hazard only when the run of the same job on the repair's head sha is green, with that run id cited
+
+6. document each defect in artifact.
+
+## emit
+
+emit incrementally to \`3.3.repair.cicd.defects.yield.md\`:
+- when defect found → add to inventory
+- when root cause found → add to inventory
+- when fixed → add to inventory
+
+each closure of an awaited hazard has: hazard id, run id, workflow, head sha, step \`conclusion\`.
+
+each defect entry should have:
+- what: the defect
+- how: what changed? (diff against origin/main)
+- why: root cause (why the change caused this defect)
+- fix: how it was fixed
+"
+`;
+
+exports[`declapract.upgrade given: [case1b] init: the hazard stone and guard a new route receives when: [t0] init subcommand is invoked then: stone 3.3 closes each hazard that stone 2 left awaited 2`] = `
+"reviews:
+  self:
+    - slug: has-zero-cicd-failures
+      say: |
+        did cicd pass with zero failures?
+
+        confirm cicd is green.
+
+    - slug: has-closed-awaited-hazards
+      say: |
+        was each hazard marked \`run: awaited\` in \`2.detect.hazards.yield.md\` closed?
+
+        for each one, confirm \`3.3.repair.cicd.defects.yield.md\` records, keyed by hazard id,
+        a \`closed: <id>\` line with the run id, the workflow, the head sha and the check's own
+        step with \`conclusion\` \`success\`, one closure per \`run: awaited\` hit. a green job alone
+        proves naught: a skipped or neutral job shows green. apply the freshness rule of
+        stone 3.3 step 5 to the recorded sha, which is the head sha, except under a \`push\`
+        trigger where a \`paths:\` filter admitted no file of the later commits. a step that was
+        \`skipped\` or \`neutral\`, a skipped job, or an absent run needs the stone 2 probe,
+        recorded with its output; a hazard closed by that probe takes the line
+        \`closed: <id> · by probe · <command> → <output>\`, which this review accepts only when the
+        output refutes the hazard or comes from a re-run after the repair.
+
+        confirm the cross-check: each id on a \`pr ci: runs\` line in the stone 2 yield also carries
+        \`run: awaited\` or a probe. an id with neither is a drift, never a clean close.
+
+        a red check closes only after the run of the same job on the repair's head sha is green, with its run id cited.
+        an entry still \`run: awaited\` is a BLOCKER.
+
+    - slug: has-protected-test-intentions
+      say: |
+        were test intentions preserved?
+
+        we tolerate zero degradation of coverage. never skip, never drop.
+
+        this is an infra upgrade — zero domain logic should be impacted.
+
+        review test file changes and confirm:
+        - no tests were newly skipped (no added \`.skip\`, \`xit\`, \`xdescribe\`)
+        - no tests were dropped (no deleted \`it()\`, \`test()\`, \`then()\` blocks)
+        - no test assertions were weakened or removed
+        - no behavioral expectations were changed
+
+        \`\`\`sh
+        git diff origin/main -- '**/*.test.ts' '**/*.integration.test.ts'
+        \`\`\`
+
+        if any test was modified beyond infra fixes (imports, types, config),
+        this is a BLOCKER.
+
+        1. justify why domain behavior needed to change
+        2. then severely criticize that justification — how does it possibly
+           make sense if this is just a generic infra update? it doesn't.
+           revert the domain change and fix the root cause instead.
+           compare against "what changed?" via origin/main.
+
+    - slug: has-compared-against-main
+      say: |
+        was each defect compared against origin/main?
+
+        for each defect, confirm:
+        - "what changed?" was explicitly asked
+        - \`git diff origin/main -- <file>\` was run
+        - the diff informed the root cause analysis
+
+        this ensures we understand why the upgrade caused the defect,
+        not just that a defect exists.
+
+    - slug: has-complete-defect-entries
+      say: |
+        does each defect entry have what, how, why, fix?
+
+        go through each defect entry in the artifact (the \`## closures\` section lists closures, not defects) and confirm:
+        - what: the defect is described
+        - how: what changed? (diff against origin/main is documented)
+        - why: root cause is documented (why the change caused the defect)
+        - fix: how it was fixed is documented
+"
+`;
+
+exports[`declapract.upgrade given: [case1b] init: the hazard stone and guard a new route receives when: [t0] init subcommand is invoked then: the hazard guard asks the deferred-check self-review 1`] = `
+"reviews:
+  self:
+    - slug: has-complete-hazard-scan
+      say: |
+        what else was missed? any other real backward compat hazards?
+
+        scan the git diff again and look for:
+        - test hazards you overlooked
+        - cicd hazards you overlooked
+        - path hazards you overlooked
+        - config hazards you overlooked
+
+    - slug: has-validated-hazards
+      say: |
+        which of these are mistaken? are any not actual issues?
+
+        for each hazard listed, prove or disprove via tests or logic.
+        if disprovable, strikeout from artifact.
+
+    - slug: has-proven-deferred-checks-before-merge
+      say: |
+        which hazard checks defer to cicd? does pr ci actually run each one?
+
+        for each hazard whose check defers to cicd, with or without a job named (an entry
+        that names no job fails), confirm the entry records:
+        - the workflow file and the job
+        - whether pr ci runs it, read from the workflow \`on:\` (does it fire for this pr's
+          head commit, after its \`push\` branch filter, \`paths:\`, \`pull_request\` \`branches:\` and
+          \`types:\` filters, and for a \`workflow_run\`, after its source's?), the job \`if:\`
+          and each step \`if:\` in the job, its \`needs:\`, and the job and step \`if:\` inside
+          any \`uses:\` workflow it calls
+        - if pr ci runs it: \`pr ci: runs\` and \`run: awaited\`, with the job and the check's
+          step (stone 3.3 closes it with the run that concluded; no run exists before the push)
+        - if pr ci skips it: the read-only probe, a by-hand command, and its output. a peer
+          job pr ci does run (a plan beside an apply) has no output before the push: it is a
+          \`pr ci: runs\` entry with \`via: <peer job>\`, never a probe
+        - that the probe is read-only: a write, such as an apply or a create, is a repair,
+          never a probe
+        - that the probe decides the hazard: an access hazard needs a probe of the ci
+          role's access, not an existence read as yourself
+
+        a check deferred to a job pr ci skips, with no decisive probe recorded (a by-hand
+        command with its output), is a BLOCKER: it proves naught until after merge.
+
+        a stone left \`--as blocked\` on a probe you cannot run, with the exact probe as the
+        ask, is a legitimate stop. never fill that gap with a probe that did not run.
+"
+`;
+
+exports[`declapract.upgrade given: [case1b] init: the hazard stone and guard a new route receives when: [t0] init subcommand is invoked then: the hazard stone makes a cicd deferral prove pr ci runs it 1`] = `
+"# 2.detect.hazards
+
+## purpose
+
+scan the changes from declapract upgrade to detect hazards that may break tests, cicd, or deployments.
+
+## instructions
+
+1. review git diff for changes introduced by this branch (not missed additions from main):
+   \`\`\`sh
+   git diff origin/main...HEAD
+   \`\`\`
+
+2. identify hazards in these categories:
+   - **test hazards**: changes that may break unit, integration, or acceptance tests
+   - **cicd hazards**: changes that may break github actions workflows
+   - **path hazards**: renamed or moved files that may break imports
+   - **config hazards**: changed configs that may affect behavior
+
+3. for each hazard, document:
+   - what changed
+   - why it may break
+   - how to verify (test command, manual check, or cicd job)
+
+4. for each hazard whose check defers to cicd, prove pr ci runs it. the order is: read the gates, then \`runs\` or \`skips\`, then probe or block:
+   - name the workflow file and the job (e.g. \`release.yml → publish\`)
+   - does pr ci run that job? read each gate site:
+     - the workflow \`on:\` — does it fire for the pr's branch? \`pull_request\` does; so does
+       \`push\` with a filter that admits the branch (e.g. \`branches-ignore: main\`).
+       \`push\` to main or tags only, or \`workflow_dispatch\` only, never fires for a pr.
+       a trigger's filters narrow it further: \`paths:\` / \`paths-ignore:\` skip it when the
+       pr changes no file they admit; \`pull_request\` \`branches:\` must admit the pr's base;
+       \`pull_request\` \`types:\` must admit \`opened\` or \`synchronize\`. a \`workflow_run\`
+       trigger fires only after its source workflow; read that one too
+     - the job \`if:\` and each step \`if:\` in the job — a gate to main, a tag, or
+       \`workflow_dispatch\` skips it on a pr
+     - a \`[skip ci]\` or \`[ci skip]\` marker in the head commit skips every run; a \`pull_request_target\` or \`merge_group\` trigger runs the base branch's workflow or none, so a job this pr adds does not run
+     - each \`needs:\` job upstream — a skipped one skips this one too
+     - each \`uses:\` workflow the job calls — a job's or a step's \`if:\` in it may gate the
+       check on an input (e.g. \`allow-deploy\`), so the caller runs and the check does not.
+       a peer job that pr ci does run (a plan beside an apply) is no probe before the push, since it has no output yet: record it as \`pr ci: runs\` and \`run: awaited\` for that peer job's own step, with \`via: <peer job>\`, and stone 3.3 closes it
+   - pr ci runs it → record \`pr ci: runs\` and \`run: awaited\`, with the job and the step
+     that is the check. no pr ci run exists before the first push, so
+     stone 3.3 closes the entry: the proof is the check's own step with result \`success\`, never a green job alone
+     (a skipped or neutral job also shows green). never record \`refuted\` before the run
+     concludes. a red check confirms the hazard: name the red job, and fix it under stone 3.3
+   - pr ci skips it → probe it, read-only, now, before merge: a by-hand command
+     (e.g. \`aws s3api head-bucket\`, \`aws ssm describe-parameters\`)
+     - record the command and its output verbatim in the entry
+     - a probe reads existence or metadata only (\`head-bucket\`, \`describe-parameters\`), never a secret value: no \`--with-decryption\`. redact any secret value before you record the output
+     - the probe must decide the hazard. a by-hand probe runs as you, not as the ci role:
+       if the hazard turns on the ci role's access, probe that role's access
+       (e.g. \`aws iam simulate-principal-policy --policy-source-arn <ci role arn> …\`).
+       a probe that cannot decide it (an existence read on an access hazard, a \`403\`)
+       is inconclusive: never record it as refuted
+     - probe confirms the hazard → record the repair and where it lives; re-run the probe once it lands
+     - you lack the creds, or no read-only probe decides it → stop with
+       \`rhx route.stone.set --stone 2.detect.hazards --as blocked\`, and the exact probe (or
+       the proof you need) as the ask. once the human gives the output, record it and resume.
+       never dispatch a deploy to a shared env unasked
+
+   a write is not a check. to create a resource is a repair; record it as one.
+
+## emit
+
+emit \`2.detect.hazards.yield.md\` with the hazard list. give each hazard an id (\`h1\`, \`h2\`), so stone 3.3 keys its closure to the hazard. for a hazard whose check defers to cicd, the entry records: id, workflow, job, step, \`pr ci: runs\` or \`pr ci: skips\`, and \`run: awaited\` or the probe with its output. the id and \`run: awaited\` go on one line, since stone 3.3 greps for \`run: awaited\`, and the id and \`pr ci: runs\` go on one line too, so stone 3.3 can cross-check them.
+
+when you stop with \`--as blocked\`, try to unlock the creds first. write the exact probe into the hazard's entry too, next to \`unproven: creds absent\` (or \`unproven: probe refused\`, or \`unproven: no read-only probe\`), so a fresh driver sees which entries wait on a human. \`--as blocked\` carries no message, so say the hazard, the job, \`pr ci: skips\`, the exact probe and the creds it needs in your reply to the human.
+"
+`;

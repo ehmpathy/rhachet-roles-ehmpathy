@@ -6,6 +6,27 @@ reviews:
 
         confirm cicd is green.
 
+    - slug: has-closed-awaited-hazards
+      say: |
+        was each hazard marked `run: awaited` in `2.detect.hazards.yield.md` closed?
+
+        for each one, confirm `3.3.repair.cicd.defects.yield.md` records, keyed by hazard id,
+        a `closed: <id>` line with the run id, the workflow, the head sha and the check's own
+        step with `conclusion` `success`, one closure per `run: awaited` hit. a green job alone
+        proves naught: a skipped or neutral job shows green. apply the freshness rule of
+        stone 3.3 step 5 to the recorded sha, which is the head sha, except under a `push`
+        trigger where a `paths:` filter admitted no file of the later commits. a step that was
+        `skipped` or `neutral`, a skipped job, or an absent run needs the stone 2 probe,
+        recorded with its output; a hazard closed by that probe takes the line
+        `closed: <id> · by probe · <command> → <output>`, which this review accepts only when the
+        output refutes the hazard or comes from a re-run after the repair.
+
+        confirm the cross-check: each id on a `pr ci: runs` line in the stone 2 yield also carries
+        `run: awaited` or a probe. an id with neither is a drift, never a clean close.
+
+        a red check closes only after the run of the same job on the repair's head sha is green, with its run id cited.
+        an entry still `run: awaited` is a BLOCKER.
+
     - slug: has-protected-test-intentions
       say: |
         were test intentions preserved?
@@ -49,7 +70,7 @@ reviews:
       say: |
         does each defect entry have what, how, why, fix?
 
-        go through each defect in the artifact and confirm:
+        go through each defect entry in the artifact (the `## closures` section lists closures, not defects) and confirm:
         - what: the defect is described
         - how: what changed? (diff against origin/main is documented)
         - why: root cause is documented (why the change caused the defect)

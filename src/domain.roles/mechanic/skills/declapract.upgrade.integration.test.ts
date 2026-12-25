@@ -2,7 +2,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { given, then, when } from 'test-fns';
+import { given, then, useBeforeAll, when } from 'test-fns';
 
 import { configureTestGitUser } from '@src/.test/configureTestGitUser';
 
@@ -127,6 +127,268 @@ describe('declapract.upgrade', () => {
       });
     });
   });
+
+  given(
+    '[case1b] init: the hazard stone and guard a new route receives',
+    () => {
+      const tempDir = createTempRepo({ hasDeclapractConfig: true });
+
+      afterAll(() => {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      });
+
+      when('[t0] init subcommand is invoked', () => {
+        // each `then` below reads this result; init runs here, once, for all of them
+        const route = useBeforeAll(async () => {
+          const result = runSkill({ cwd: tempDir, subcommand: 'init' });
+          expect(result.status).toEqual(0);
+
+          const routeDir = fs
+            .readdirSync(path.join(tempDir, '.route'))
+            .find((d) => d.includes('declapract.upgrade'));
+          expect(routeDir).toBeDefined();
+
+          const routePath = path.join(tempDir, '.route', routeDir!);
+          return {
+            stone: fs.readFileSync(
+              path.join(routePath, '2.detect.hazards.stone'),
+              'utf-8',
+            ),
+            guard: fs.readFileSync(
+              path.join(routePath, '2.detect.hazards.guard'),
+              'utf-8',
+            ),
+            stoneRepair: fs.readFileSync(
+              path.join(routePath, '3.3.repair.cicd.defects.stone'),
+              'utf-8',
+            ),
+            guardRepair: fs.readFileSync(
+              path.join(routePath, '3.3.repair.cicd.defects.guard'),
+              'utf-8',
+            ),
+          };
+        });
+
+        then('stone 3.3 closes each hazard that stone 2 left awaited', () => {
+          // no pr ci run exists before the first push, so the proof lands in 3.3
+          expect(route.stone).toContain('stone 3.3 closes the entry');
+          expect(route.stoneRepair).toContain('marked `run: awaited`');
+          expect(route.stoneRepair).toContain('a green job alone is no proof');
+          expect(route.guardRepair).toContain(
+            'slug: has-closed-awaited-hazards',
+          );
+          expect(route.guardRepair).toContain('is a BLOCKER');
+
+          // a step that ended skipped or neutral means the gate read was wrong: probe now
+          expect(route.stoneRepair).toContain(
+            'the step is `skipped` or `neutral`',
+          );
+          expect(route.stoneRepair).toContain(
+            'gh run view <run id> --json jobs',
+          );
+          expect(route.stoneRepair).toContain('keyed by the hazard id');
+          expect(route.guardRepair).toContain('keyed by hazard id');
+
+          // the closure cites the run of the check's own workflow on the current head sha
+          expect(route.stoneRepair).toContain(
+            "rhx grepsafe --pattern 'run: awaited' --path <route dir>/2.detect.hazards.yield.md",
+          );
+          expect(route.stoneRepair).toContain(
+            'gh run list --workflow <file> --commit "$(git rev-parse HEAD)" --json databaseId,headSha,workflowName,conclusion',
+          );
+          expect(route.stoneRepair).toContain(
+            'cite no other run from an earlier push',
+          );
+          expect(route.stoneRepair).toContain(
+            'no run of that workflow exists for',
+          );
+
+          // a run that ended without a verdict is re-run; a called job reads as caller / called
+          expect(route.stoneRepair).toContain(
+            'the run ended `cancelled` or `timed_out`',
+          );
+          expect(route.stoneRepair).toContain(
+            'the run ended `startup_failure`',
+          );
+          expect(route.stoneRepair).toContain(
+            'the run ended `action_required`',
+          );
+          expect(route.stoneRepair).toContain('read every entry of the step');
+
+          // a hazard closed by a probe has its own closure line, which the guard accepts
+          expect(route.stoneRepair).toContain(
+            'closed: <id> · by probe · <command> → <output>',
+          );
+          expect(route.guardRepair).toContain(
+            'closed: <id> · by probe · <command> → <output>',
+          );
+
+          // the handoff cross-checks two tokens, so a drifted token is not read as a clean close
+          expect(route.stoneRepair).toContain(
+            'each id on a `pr ci: runs` line must also carry `run: awaited` or a probe',
+          );
+          expect(route.guardRepair).toContain('an id with neither is a drift');
+
+          // the paths exception is for a push trigger only; a pull_request reads the whole diff
+          expect(route.stoneRepair).toContain(
+            'under `pull_request` a `paths:` filter reads the whole pr diff',
+          );
+          expect(route.stoneRepair).toContain(
+            'list up to 3 times over about 2 minutes before you read an absent run as none',
+          );
+          // a peer job has no output before the push, so it is an awaited entry, never a probe
+          expect(route.stone).toContain('with `via: <peer job>`');
+          expect(route.guard).toContain('never a probe');
+          // closures sit apart from defects, keyed by workflow and job, and a rerun has commands
+          expect(route.stoneRepair).toContain(
+            'under its own `## closures` section',
+          );
+          expect(route.stoneRepair).toContain('gh run rerun <run id> --failed');
+          // a probe never records a secret value
+          expect(route.stone).toContain(
+            'never a secret value: no `--with-decryption`',
+          );
+          // gates that silently skip a new job
+          expect(route.stone).toContain('a `[skip ci]` or `[ci skip]` marker');
+
+          // the paths exception has a command, and the unlock is tried first
+          expect(route.stoneRepair).toContain(
+            'git diff --name-only <run sha> HEAD',
+          );
+          expect(route.stoneRepair).toContain('try to unlock the creds first');
+          expect(route.stone).toContain('try to unlock the creds first');
+          expect(route.stoneRepair).toContain('`<caller job> / <called job>`');
+
+          // stone 3.3 blocks itself, never the passed stone 2
+          expect(route.stoneRepair).toContain(
+            'rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked',
+          );
+          expect(route.guardRepair).toContain('apply the freshness rule of');
+          expect(route.stoneRepair).toContain(
+            'the freshness rule: cite the run on the head sha',
+          );
+
+          // a called workflow has no run of its own, so list the caller's file
+          expect(route.stoneRepair).toContain(
+            'a called `workflow_call` file has no run of its own',
+          );
+
+          // each closure is a `closed: <id>` line, so the open set is two greps
+          expect(route.stoneRepair).toContain(
+            'a line that starts `closed: <id>`',
+          );
+          expect(route.guardRepair).toContain('a `closed: <id>` line');
+
+          // a probe that permissions refuse takes the blocked path, like absent creds
+          expect(route.stoneRepair).toContain(
+            'a probe that permissions refuse',
+          );
+
+          // one read of a run covers every hazard on it
+          expect(route.stoneRepair).toContain(
+            'one `gh run view` covers every hazard on the same run',
+          );
+
+          // stone 2 step 4 opens with its decision order
+          expect(route.stone).toContain(
+            'read the gates, then `runs` or `skips`, then probe or block',
+          );
+
+          // a red check closes on the run on the repair's head sha, never on a re-run of the old sha
+          expect(route.stoneRepair).toContain(
+            "the run of the same job on the repair's head sha is green",
+          );
+          expect(route.guardRepair).toContain(
+            "the run of the same job on the repair's head sha is green",
+          );
+
+          // snapshot the text a driver reads, so a pr shows its diff
+          expect(route.stoneRepair).toMatchSnapshot();
+          expect(route.guardRepair).toMatchSnapshot();
+        });
+
+        then(
+          'the hazard stone makes a cicd deferral prove pr ci runs it',
+          () => {
+            const stone = route.stone;
+
+            // the four gate sites that can skip a job in pr ci
+            expect(stone).toContain('the workflow `on:`');
+            expect(stone).toContain('the job `if:`');
+            expect(stone).toContain('each `needs:` job upstream');
+            expect(stone).toContain('each `uses:` workflow the job calls');
+
+            // the trigger filters that narrow a workflow that fires
+            expect(stone).toContain('`paths:` / `paths-ignore:`');
+            expect(stone).toContain('`pull_request` `branches:`');
+            expect(stone).toContain('`pull_request` `types:`');
+            expect(stone).toContain('`workflow_run`');
+
+            // the probe contract
+            expect(stone).toContain('read-only');
+            expect(stone).toContain('verbatim');
+            expect(stone).toContain('aws iam simulate-principal-policy');
+            expect(stone).toContain('never record it as refuted');
+            expect(stone).toContain('run: awaited');
+            expect(stone).toContain('a write is not a check');
+
+            // each step `if:` in the job, and the proof is the check's own step
+            expect(stone).toContain('each step `if:` in the job');
+            expect(stone).toContain('`pr ci: runs`');
+            expect(stone).toContain(
+              'a skipped or neutral job also shows green',
+            );
+
+            // a red check links to stone 3.3; a probe that confirms is re-run once the repair lands
+            expect(stone).toContain('fix it under stone 3.3');
+            expect(stone).toContain('re-run the probe once it lands');
+
+            // no probe or no creds: the driver stops with a runnable ask, never a deploy
+            expect(stone).toContain(
+              'rhx route.stone.set --stone 2.detect.hazards --as blocked',
+            );
+            expect(stone).toContain(
+              'never dispatch a deploy to a shared env unasked',
+            );
+
+            // a blocked ask reaches the human in the reply, with its fields and the entry marker
+            expect(stone).toContain('in your reply to the human');
+            expect(stone).toContain('the exact probe and the creds it needs');
+            expect(stone).toContain('unproven: creds absent');
+
+            // the entry fields stone 3.3 greps for
+            expect(stone).toContain('stone 3.3 greps for `run: awaited`');
+
+            // snapshot the text a driver reads, so a pr shows its diff
+            expect(stone).toMatchSnapshot();
+          },
+        );
+
+        then('the hazard guard asks the deferred-check self-review', () => {
+          const guard = route.guard;
+
+          // the deferred-check review sits beside the hazard-scan and hazard-validation reviews
+          expect(guard).toContain('slug: has-complete-hazard-scan');
+          expect(guard).toContain('slug: has-validated-hazards');
+          expect(guard).toContain(
+            'slug: has-proven-deferred-checks-before-merge',
+          );
+          expect(guard).toContain('is a BLOCKER');
+          expect(guard).toContain('is a legitimate stop');
+
+          // the guard catches an entry that names no job (the incident's own shape),
+          // and a probe that writes
+          expect(guard).toContain('that names no job fails');
+          expect(guard).toContain(
+            'a write, such as an apply or a create, is a repair',
+          );
+
+          // snapshot the review a driver answers, so a pr shows its diff
+          expect(guard).toMatchSnapshot();
+        });
+      });
+    },
+  );
 
   given('[case2] init: repo without declapract.use.yml', () => {
     const tempDir = createTempRepo({ hasDeclapractConfig: false });

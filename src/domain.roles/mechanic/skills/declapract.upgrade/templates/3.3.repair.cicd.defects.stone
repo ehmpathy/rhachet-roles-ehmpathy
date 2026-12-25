@@ -35,7 +35,52 @@ push changes and fix cicd until green. document each defect with root cause.
    note: comparing against origin/main reveals what the upgrade changed.
    this helps distinguish between prior issues and upgrade-induced defects.
 
-5. document each defect in artifact.
+5. close each hazard from `2.detect.hazards.yield.md` marked `run: awaited`. this stone owns its own yield, so
+   record each closure in `3.3.repair.cicd.defects.yield.md`, under its own `## closures` section apart from the defect entries, as a line that starts `closed: <id>`, keyed by the hazard id and the hazard's workflow, job and step (`closed: h1 · release.yml / publish / deploy · ...`). a redo of stone 2 voids these closures: an id whose workflow, job or step differ from the entry is a drift, never a close:
+   - the order is: list the hits, find the run, read the step, then close, re-run, probe or block
+   - list the entries to close, one closure per hit, less the ids with a `closed: <id>` line in this yield; no hit means none awaited:
+     ```sh
+     rhx grepsafe --pattern 'run: awaited' --path <route dir>/2.detect.hazards.yield.md
+     ```
+     cross-check: each id on a `pr ci: runs` line must also carry `run: awaited` or a probe on that line. an id that names a cicd check and neither is a drift; fix its entry, never read it as closed
+   - once cicd concludes, find the run on the current head sha of the top-level workflow file that fires for the pr.
+     a called `workflow_call` file has no run of its own, so list the caller's file:
+     ```sh
+     gh run list --workflow <file> --commit "$(git rev-parse HEAD)" --json databaseId,headSha,workflowName,conclusion
+     ```
+     the freshness rule: cite the run on the head sha. right after a push the list is empty for a few seconds, so list up to 3 times over about 2 minutes before you read an absent run as none.
+     one exception: under a `push` trigger, a repair commit that no `paths:` filter
+     admits starts no new run, so then cite the latest run whose sha the filter admitted.
+     under `pull_request` a `paths:` filter reads the whole pr diff, so every later push starts a run: an absent run is a wrong gate read, never an exception. cite no other run from an earlier push
+   - read the named step's `conclusion`, not the job's. `gh` reports a called job as `<caller job> / <called job>`:
+     ```sh
+     gh run view <run id> --json jobs
+     ```
+   - read once per run: one `gh run view` covers every hazard on the same run; cite it for each
+   - the step has `conclusion` `success` → record the run id, the workflow, the head sha and the step `conclusion`; a green job alone is no proof
+   - read every entry of the step, since a matrix job or a repeated step name yields several; the hazard is closed only when all of them have `conclusion` `success`
+   - the run is still in progress, or its `conclusion` is null → wait for it, for up to 30 minutes; it is no verdict. past that, stop with `rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked` and the ask `run <id> never concluded`
+   - the run ended `cancelled` or `timed_out` → it is no verdict; re-run it on the same sha with `gh run rerun <run id> --failed`, then read the attempt with `gh run view <run id> --attempt <n> --json jobs` and cite the attempt
+   - the run ended `startup_failure` → a defect of the workflow file, so fix it under step 4
+   - the run ended `action_required` → it waits on a human approval; stop with
+     `rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked`, and the ask `approve run <id>`
+   - the step is `skipped` or `neutral`, the job is skipped, or no run of that workflow exists for
+     the head sha → the gate read at stone 2 was wrong, unless the trigger is `push` and a `paths:` filter admits no file of
+     the commits since the run you cite. find that run, and compare the files that changed since it with the filter:
+     ```sh
+     gh run list --workflow <file> --branch <branch> --limit 1 --json databaseId,headSha,conclusion
+     git diff --name-only <run sha> HEAD
+     ```
+     when wrong, leave the passed yield of stone 2 as it is, say `gate read wrong: <why>` in the closure line, and probe it, read-only, by hand, with the probe contract
+     of the `pr ci skips` branch of stone 2 step 4; record the probe and its output. try to unlock the creds first.
+     no creds, a probe that permissions refuse, or no read-only probe decides
+     it → stop with `rhx route.stone.set --stone 3.3.repair.cicd.defects --as blocked`, and the exact probe as the ask.
+     a hazard closed by a probe takes the line `closed: <id> · by probe · <command> → <output>`, and the output must refute the hazard or come from a re-run after the repair; a line that records a confirmed hazard is a drift
+   - a check you add under step 4 that defers to cicd gets the gate read of stone 2 step 4 too
+   - a red check confirms the hazard: record its link to the defect entry below, fix it,
+     and close the hazard only when the run of the same job on the repair's head sha is green, with that run id cited
+
+6. document each defect in artifact.
 
 ## emit
 
@@ -43,6 +88,8 @@ emit incrementally to `3.3.repair.cicd.defects.yield.md`:
 - when defect found → add to inventory
 - when root cause found → add to inventory
 - when fixed → add to inventory
+
+each closure of an awaited hazard has: hazard id, run id, workflow, head sha, step `conclusion`.
 
 each defect entry should have:
 - what: the defect

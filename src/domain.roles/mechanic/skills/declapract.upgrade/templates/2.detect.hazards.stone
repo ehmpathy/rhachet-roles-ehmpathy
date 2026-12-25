@@ -20,8 +20,49 @@ scan the changes from declapract upgrade to detect hazards that may break tests,
 3. for each hazard, document:
    - what changed
    - why it may break
-   - how to verify (test command or manual check)
+   - how to verify (test command, manual check, or cicd job)
+
+4. for each hazard whose check defers to cicd, prove pr ci runs it. the order is: read the gates, then `runs` or `skips`, then probe or block:
+   - name the workflow file and the job (e.g. `release.yml → publish`)
+   - does pr ci run that job? read each gate site:
+     - the workflow `on:` — does it fire for the pr's branch? `pull_request` does; so does
+       `push` with a filter that admits the branch (e.g. `branches-ignore: main`).
+       `push` to main or tags only, or `workflow_dispatch` only, never fires for a pr.
+       a trigger's filters narrow it further: `paths:` / `paths-ignore:` skip it when the
+       pr changes no file they admit; `pull_request` `branches:` must admit the pr's base;
+       `pull_request` `types:` must admit `opened` or `synchronize`. a `workflow_run`
+       trigger fires only after its source workflow; read that one too
+     - the job `if:` and each step `if:` in the job — a gate to main, a tag, or
+       `workflow_dispatch` skips it on a pr
+     - a `[skip ci]` or `[ci skip]` marker in the head commit skips every run; a `pull_request_target` or `merge_group` trigger runs the base branch's workflow or none, so a job this pr adds does not run
+     - each `needs:` job upstream — a skipped one skips this one too
+     - each `uses:` workflow the job calls — a job's or a step's `if:` in it may gate the
+       check on an input (e.g. `allow-deploy`), so the caller runs and the check does not.
+       a peer job that pr ci does run (a plan beside an apply) is no probe before the push, since it has no output yet: record it as `pr ci: runs` and `run: awaited` for that peer job's own step, with `via: <peer job>`, and stone 3.3 closes it
+   - pr ci runs it → record `pr ci: runs` and `run: awaited`, with the job and the step
+     that is the check. no pr ci run exists before the first push, so
+     stone 3.3 closes the entry: the proof is the check's own step with result `success`, never a green job alone
+     (a skipped or neutral job also shows green). never record `refuted` before the run
+     concludes. a red check confirms the hazard: name the red job, and fix it under stone 3.3
+   - pr ci skips it → probe it, read-only, now, before merge: a by-hand command
+     (e.g. `aws s3api head-bucket`, `aws ssm describe-parameters`)
+     - record the command and its output verbatim in the entry
+     - a probe reads existence or metadata only (`head-bucket`, `describe-parameters`), never a secret value: no `--with-decryption`. redact any secret value before you record the output
+     - the probe must decide the hazard. a by-hand probe runs as you, not as the ci role:
+       if the hazard turns on the ci role's access, probe that role's access
+       (e.g. `aws iam simulate-principal-policy --policy-source-arn <ci role arn> …`).
+       a probe that cannot decide it (an existence read on an access hazard, a `403`)
+       is inconclusive: never record it as refuted
+     - probe confirms the hazard → record the repair and where it lives; re-run the probe once it lands
+     - you lack the creds, or no read-only probe decides it → stop with
+       `rhx route.stone.set --stone 2.detect.hazards --as blocked`, and the exact probe (or
+       the proof you need) as the ask. once the human gives the output, record it and resume.
+       never dispatch a deploy to a shared env unasked
+
+   a write is not a check. to create a resource is a repair; record it as one.
 
 ## emit
 
-emit `2.detect.hazards.yield.md` with the hazard list.
+emit `2.detect.hazards.yield.md` with the hazard list. give each hazard an id (`h1`, `h2`), so stone 3.3 keys its closure to the hazard. for a hazard whose check defers to cicd, the entry records: id, workflow, job, step, `pr ci: runs` or `pr ci: skips`, and `run: awaited` or the probe with its output. the id and `run: awaited` go on one line, since stone 3.3 greps for `run: awaited`, and the id and `pr ci: runs` go on one line too, so stone 3.3 can cross-check them.
+
+when you stop with `--as blocked`, try to unlock the creds first. write the exact probe into the hazard's entry too, next to `unproven: creds absent` (or `unproven: probe refused`, or `unproven: no read-only probe`), so a fresh driver sees which entries wait on a human. `--as blocked` carries no message, so say the hazard, the job, `pr ci: skips`, the exact probe and the creds it needs in your reply to the human.
