@@ -213,9 +213,17 @@ parse_args() {
 ######################################################################
 
 # read one top-level scalar key from a yaml file (.modules.yaml, pnpm-workspace.yaml)
+# .note = pnpm >= 10.3x writes .modules.yaml as json, which is yaml too; a file that opens
+#         with `{` reads via jq, any other via the line form
 get_yaml_key() {
   local file="$1"
   local key="$2"
+  if [[ "$(awk 'NF { print substr($1, 1, 1); exit }' "$file")" == "{" ]]; then
+    jq -r --arg k "$key" \
+      '.[$k] // empty | select(type != "object" and type != "array")' \
+      "$file" 2>/dev/null
+    return 0
+  fi
   awk -v k="$key" '
     index($0, k ":") == 1 {
       v = substr($0, length(k) + 2)
@@ -789,15 +797,37 @@ check_patches() {
       return 0
     fi
     realdir=$(cd "$pkgdir" && pwd -P)
-    # the ceiling keeps git out of the outer repo, so the patch reads against the package dir
-    if ! git_err=$(cd "$realdir" && GIT_CEILING_DIRECTORIES="$(dirname "$realdir")" \
-      git apply -R --check "$cwd/$patch" 2>&1); then
+    if ! git_err=$(is_patch_landed "$realdir" "$cwd/$patch"); then
       PATCH_FAIL="$patch"
       PATCH_FAIL_CHECK="git apply -R --check failed against node_modules/$name"
       PATCH_FAIL_WHY="git: $(as_last_line "$git_err")"
       return 0
     fi
   done <<<"$entries"
+}
+
+# whether a patch has landed in a package dir; on refusal, prints git's reason
+# .why = a bare `git apply -R --check` anchors a hunk with no trail context at the end of the
+#        file, so a mid-file hunk pnpm applied reads as absent. on that refusal the patch still
+#        counts as landed when its reverse fits with no anchor AND the patch itself no longer fits
+# .note = GIT_CEILING_DIRECTORIES keeps git out of the outer repo, so the patch reads against the package dir
+is_patch_landed() {
+  local dir="$1"
+  local patch="$2"
+  local bound git_err
+  bound="$(dirname "$dir")"
+  if git_err=$(cd "$dir" && GIT_CEILING_DIRECTORIES="$bound" \
+    git apply -R --check "$patch" 2>&1); then
+    return 0
+  fi
+  if (cd "$dir" && GIT_CEILING_DIRECTORIES="$bound" \
+    git apply -R --check --unidiff-zero "$patch") >/dev/null 2>&1 &&
+    ! (cd "$dir" && GIT_CEILING_DIRECTORIES="$bound" \
+      git apply --check --unidiff-zero "$patch") >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "$git_err"
+  return 1
 }
 
 ######################################################################

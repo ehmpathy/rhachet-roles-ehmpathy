@@ -1,6 +1,10 @@
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 
-import { genTestDir, invokeHook, setTestRepoSettings } from './.test/invokeHook';
+import {
+  genTestDir,
+  invokeHook,
+  setTestRepoSettings,
+} from './.test/invokeHook';
 
 /**
  * .what = acceptance for the raw `pnpm install` refusal, on the BUILT hooks of the linked role
@@ -15,7 +19,11 @@ const genBashStdin = (input: { command: string }): string =>
   JSON.stringify({ tool_name: 'Bash', tool_input: { command: input.command } });
 
 // run one built hook in the linked repo, with the runner's own claude settings kept out
-const invokeBuiltHook = (input: { repo: string; hookName: string; command: string }) =>
+const invokeBuiltHook = (input: {
+  repo: string;
+  hookName: string;
+  command: string;
+}) =>
   invokeHook({
     hookName: input.hookName,
     cwd: input.repo,
@@ -29,31 +37,39 @@ describe('pretooluse.forbid-raw-pnpm-install.sh (acceptance)', () => {
       const dir = await genTestDir({ slug: 'frpi-retry' });
       setTestRepoSettings({
         dir,
-        settings: { permissions: { allow: ['Bash(rhx:*)'], deny: [], ask: [] } },
+        settings: {
+          permissions: { allow: ['Bash(rhx:*)'], deny: [], ask: [] },
+        },
       });
       return { dir };
     });
 
-    when('[t0] check-permissions alone sees the attempt, then the retry', () => {
-      const seen = useThen('it runs twice', async () => ({
-        first: await invokeBuiltHook({
-          repo: repo.dir,
-          hookName: 'pretooluse.check-permissions.sh',
-          command: 'pnpm install',
-        }),
-        retry: await invokeBuiltHook({
-          repo: repo.dir,
-          hookName: 'pretooluse.check-permissions.sh',
-          command: 'pnpm install',
-        }),
-      }));
+    when(
+      '[t0] check-permissions alone sees the attempt, then the retry',
+      () => {
+        const seen = useThen('it runs twice', async () => ({
+          first: await invokeBuiltHook({
+            repo: repo.dir,
+            hookName: 'pretooluse.check-permissions.sh',
+            command: 'pnpm install',
+          }),
+          retry: await invokeBuiltHook({
+            repo: repo.dir,
+            hookName: 'pretooluse.check-permissions.sh',
+            command: 'pnpm install',
+          }),
+        }));
 
-      then('the first attempt is blocked, but the retry hands off to the modal: the gap', () => {
-        expect(seen.first.code).toBe(2);
-        expect(seen.retry.code).toBe(0);
-        expect(seen.retry.stdout).toContain('"permissionDecision":"ask"');
-      });
-    });
+        then(
+          'the first attempt is blocked, but the retry hands off to the modal: the gap',
+          () => {
+            expect(seen.first.code).toBe(2);
+            expect(seen.retry.code).toBe(0);
+            expect(seen.retry.stdout).toContain('"permissionDecision":"ask"');
+          },
+        );
+      },
+    );
 
     when('[t1] the refusal hook sees the attempt, then the retry', () => {
       const seen = useThen('it runs twice', async () => ({
@@ -69,17 +85,22 @@ describe('pretooluse.forbid-raw-pnpm-install.sh (acceptance)', () => {
         }),
       }));
 
-      then('both are refused, exit 2, so deny outranks the ask and no modal shows', () => {
-        expect(seen.first.code).toBe(2);
-        expect(seen.retry.code).toBe(2);
-        expect(seen.retry.stdout).not.toContain('permissionDecision');
-      });
+      then(
+        'both are refused, exit 2, so deny outranks the ask and no modal shows',
+        () => {
+          expect(seen.first.code).toBe(2);
+          expect(seen.retry.code).toBe(2);
+          expect(seen.retry.stdout).not.toContain('permissionDecision');
+        },
+      );
 
       then('the refusal names git.package.install as the fix', () => {
         expect(seen.retry.stderr).toContain(
           '✋ ConstraintError: a raw pnpm install is forbidden; run git.package.install',
         );
-        expect(seen.retry.stderr).toContain('rhx git.package.install --mode apply');
+        expect(seen.retry.stderr).toContain(
+          'rhx git.package.install --mode apply',
+        );
       });
 
       then('the refusal matches its snapshot', () => {

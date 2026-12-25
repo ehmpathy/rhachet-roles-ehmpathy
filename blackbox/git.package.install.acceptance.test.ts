@@ -1,9 +1,9 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
-import * as path from 'path';
-
 import { ConstraintError } from 'helpful-errors';
+import * as path from 'path';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { parse as parseYaml } from 'yaml';
 
 /**
  * .what = acceptance journey for `rhx git.package.install`, via the BUILT skill and real pnpm
@@ -31,7 +31,9 @@ const PACKAGE_MANAGER: string = JSON.parse(
  * .what = a fresh git tree with two local packages, one declared, and no lock
  * .why = a fresh worktree beside a live peer is the tree the verb exists for (vision case=9)
  */
-const genJourneyTree = (input: { slug: string }): { root: string; home: string } => {
+const genJourneyTree = (input: {
+  slug: string;
+}): { root: string; home: string } => {
   const root = fs.realpathSync(genTempDir({ slug: input.slug, git: true }));
   const home = path.join(root, '.temp', 'home');
   fs.mkdirSync(home, { recursive: true });
@@ -134,15 +136,23 @@ const asSnap = (input: { text: string; root: string }): string =>
 const countHookMarks = (input: { root: string }): number => {
   const log = path.join(input.root, 'hooks.log');
   if (!fs.existsSync(log)) return 0;
-  return fs.readFileSync(log, 'utf-8').split('\n').filter((line) => line === 'ran').length;
+  return fs
+    .readFileSync(log, 'utf-8')
+    .split('\n')
+    .filter((line) => line === 'ran').length;
 };
 
-// one top-level line a real pnpm wrote into the tree's .modules.yaml
+// one top-level value a real pnpm wrote into the tree's .modules.yaml
+// .note = pnpm writes it as yaml or, from 10.3x, as json; the yaml parse reads both
 const readModulesLine = (input: { root: string; key: string }): string =>
-  fs
-    .readFileSync(path.join(input.root, 'node_modules', '.modules.yaml'), 'utf-8')
-    .split('\n')
-    .find((line) => line.startsWith(`${input.key}:`)) ?? '';
+  String(
+    parseYaml(
+      fs.readFileSync(
+        path.join(input.root, 'node_modules', '.modules.yaml'),
+        'utf-8',
+      ),
+    )?.[input.key] ?? '',
+  );
 
 // the storeDir a real pnpm wrote into the tree's .modules.yaml
 const readStoreDir = (input: { root: string }): string =>
@@ -150,7 +160,10 @@ const readStoreDir = (input: { root: string }): string =>
 
 // the whole .modules.yaml a real pnpm wrote, so a peer's record compares byte for byte
 const readModulesFile = (input: { root: string }): string =>
-  fs.readFileSync(path.join(input.root, 'node_modules', '.modules.yaml'), 'utf-8');
+  fs.readFileSync(
+    path.join(input.root, 'node_modules', '.modules.yaml'),
+    'utf-8',
+  );
 
 // every path under a dir, dirs included, sorted; a write into the dir changes the list
 const listFiles = (input: { dir: string }): string[] => {
@@ -174,7 +187,9 @@ const listFiles = (input: { dir: string }): string[] => {
  */
 const genLinkLimitCp = (input: { root: string }): string => {
   const realCp =
-    spawnSync('bash', ['-c', 'command -v cp'], { encoding: 'utf-8' }).stdout.trim() || '/bin/cp';
+    spawnSync('bash', ['-c', 'command -v cp'], {
+      encoding: 'utf-8',
+    }).stdout.trim() || '/bin/cp';
   const bin = path.join(input.root, '.temp', 'bin');
   fs.mkdirSync(bin, { recursive: true });
   fs.writeFileSync(
@@ -221,7 +236,10 @@ describe('git.package.install (acceptance)', () => {
       const tree = genJourneyTree({ slug: 'gpi-acceptance-day-one' });
       const help = runVerb({ tree, args: ['--help'] });
       const planFresh = runVerb({ tree, args: [] });
-      const planRefresh = runVerb({ tree, args: ['--mode', 'plan', '--lock', 'refresh'] });
+      const planRefresh = runVerb({
+        tree,
+        args: ['--mode', 'plan', '--lock', 'refresh'],
+      });
       // the plans' footprint, read before any later step writes the tree
       const afterPlans = {
         modules: fs.existsSync(path.join(tree.root, 'node_modules')),
@@ -229,7 +247,15 @@ describe('git.package.install (acceptance)', () => {
       };
       const birth = runVerb({
         tree,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree', '--birth'],
+        args: [
+          '--mode',
+          'apply',
+          '--lock',
+          'refresh',
+          '--store',
+          'tree',
+          '--birth',
+        ],
       });
       const storeAfterBirth = readStoreDir({ root: tree.root });
       const hooksAfterBirth = countHookMarks({ root: tree.root });
@@ -240,9 +266,17 @@ describe('git.package.install (acceptance)', () => {
       setDependencies({ root: tree.root, names: ['wave-board', 'tide-pool'] });
       const stale = runVerb({ tree, args: ['--mode', 'apply'] });
       // the fix the stale-lock refusal prints, run as printed
-      const recover = runVerb({ tree, args: ['--mode', 'apply', '--lock', 'refresh'] });
-      const recoverLinked = fs.existsSync(path.join(tree.root, 'node_modules', 'tide-pool'));
-      const recoverLock = fs.readFileSync(path.join(tree.root, 'pnpm-lock.yaml'), 'utf-8');
+      const recover = runVerb({
+        tree,
+        args: ['--mode', 'apply', '--lock', 'refresh'],
+      });
+      const recoverLinked = fs.existsSync(
+        path.join(tree.root, 'node_modules', 'tide-pool'),
+      );
+      const recoverLock = fs.readFileSync(
+        path.join(tree.root, 'pnpm-lock.yaml'),
+        'utf-8',
+      );
       return {
         tree,
         help,
@@ -288,18 +322,23 @@ describe('git.package.install (acceptance)', () => {
         expect(journey.afterPlans.modules).toBe(false);
       });
       then('the refusal matches its snapshot', () => {
-        expect(asSnap({ text: journey.planFresh.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.planFresh.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
     when('[t1.1] the named refresh plan runs', () => {
-      then('it plans, runs naught, and offers the birth on the tree store', () => {
-        expect(journey.planRefresh.code).toBe(0);
-        expect(journey.planRefresh.stdout).toContain('mode: plan');
-        expect(journey.planRefresh.stdout).toContain('--store tree --birth');
-        expect(journey.afterPlans.lock).toBe(false);
-        expect(journey.afterPlans.modules).toBe(false);
-      });
+      then(
+        'it plans, runs naught, and offers the birth on the tree store',
+        () => {
+          expect(journey.planRefresh.code).toBe(0);
+          expect(journey.planRefresh.stdout).toContain('mode: plan');
+          expect(journey.planRefresh.stdout).toContain('--store tree --birth');
+          expect(journey.afterPlans.lock).toBe(false);
+          expect(journey.afterPlans.modules).toBe(false);
+        },
+      );
       then('the plan matches its snapshot', () => {
         expect(
           asSnap({ text: journey.planRefresh.stdout, root: journey.tree.root }),
@@ -310,15 +349,21 @@ describe('git.package.install (acceptance)', () => {
     when('[t2] the birth runs: a fresh lock, the tree store, hooks on', () => {
       then('it writes the lock and links the tree store', () => {
         expect(journey.birth.code).toBe(0);
-        expect(fs.existsSync(path.join(journey.tree.root, 'pnpm-lock.yaml'))).toBe(true);
-        expect(journey.storeAfterBirth).toContain(`${journey.tree.root}/.temp/pnpm.store`);
+        expect(
+          fs.existsSync(path.join(journey.tree.root, 'pnpm-lock.yaml')),
+        ).toBe(true);
+        expect(journey.storeAfterBirth).toContain(
+          `${journey.tree.root}/.temp/pnpm.store`,
+        );
         expect(journey.birth.stdout).toContain('scripts: on (birth)');
       });
       then('the tree hooks ran once, on real pnpm', () => {
         expect(journey.hooksAfterBirth).toBe(1);
       });
       then('the birth matches its snapshot', () => {
-        expect(asSnap({ text: journey.birth.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.birth.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -330,7 +375,9 @@ describe('git.package.install (acceptance)', () => {
         expect(journey.planLive.stdout).not.toContain('needs consent');
       });
       then('the plan matches its snapshot', () => {
-        expect(asSnap({ text: journey.planLive.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.planLive.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -339,14 +386,19 @@ describe('git.package.install (acceptance)', () => {
         expect(journey.rehearse.code).toBe(0);
         expect(journey.rehearse.stdout).toContain('real tree: untouched ✔');
       });
-      then('the store leaf reads as in the plan, and the cold fetch has its own leaf', () => {
-        expect(journey.rehearse.stdout).toContain('├─ store: kept → ');
-        expect(journey.rehearse.stdout).toContain(
-          "├─ copy fetch: cold, into the copy's own dir (a full relink)",
-        );
-      });
+      then(
+        'the store leaf reads as in the plan, and the cold fetch has its own leaf',
+        () => {
+          expect(journey.rehearse.stdout).toContain('├─ store: kept → ');
+          expect(journey.rehearse.stdout).toContain(
+            "├─ copy fetch: cold, into the copy's own dir (a full relink)",
+          );
+        },
+      );
       then('the rehearse matches its snapshot', () => {
-        expect(asSnap({ text: journey.rehearse.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.rehearse.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -355,308 +407,485 @@ describe('git.package.install (acceptance)', () => {
         expect(journey.apply.code).toBe(0);
         expect(journey.apply.stdout).not.toContain('purge: allowed');
       });
-      then('the tree hooks never ran again: the plan, rehearse, and apply ran none', () => {
-        expect(journey.hooksAfterApply).toBe(1);
-      });
+      then(
+        'the tree hooks never ran again: the plan, rehearse, and apply ran none',
+        () => {
+          expect(journey.hooksAfterApply).toBe(1);
+        },
+      );
       then('the apply matches its snapshot', () => {
-        expect(asSnap({ text: journey.apply.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.apply.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
 
-    when('[t6] a dependency is added, and the bare apply runs on the old lock', () => {
-      then('pnpm refuses the stale lock, and the verb names the refresh', () => {
-        expect(journey.stale.code).toBe(2);
-        expect(journey.stale.stdout).toContain('ERR_PNPM_OUTDATED_LOCKFILE');
-        expect(journey.stale.stderr).toContain(
-          'rhx git.package.install --mode apply --lock refresh',
+    when(
+      '[t6] a dependency is added, and the bare apply runs on the old lock',
+      () => {
+        then(
+          'pnpm refuses the stale lock, and the verb names the refresh',
+          () => {
+            expect(journey.stale.code).toBe(2);
+            expect(journey.stale.stdout).toContain(
+              'ERR_PNPM_OUTDATED_LOCKFILE',
+            );
+            expect(journey.stale.stderr).toContain(
+              'rhx git.package.install --mode apply --lock refresh',
+            );
+          },
         );
-      });
-      then('the refusal matches its snapshot', () => {
-        expect(asSnap({ text: journey.stale.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-      then('the refusal reaches stderr whole, as on stdout', () => {
-        expect(journey.stale.stderr).toEqual(journey.stale.stdout);
-      });
-    });
+        then('the refusal matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.stale.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
+        then('the refusal reaches stderr whole, as on stdout', () => {
+          expect(journey.stale.stderr).toEqual(journey.stale.stdout);
+        });
+      },
+    );
 
     when('[t7] the refresh the refusal named runs, as printed', () => {
-      then('it converges: the lock is refreshed and the added dependency is linked', () => {
-        expect(journey.recover.code).toBe(0);
-        expect(journey.recoverLinked).toBe(true);
-        expect(journey.recoverLock).toContain('tide-pool');
-      });
+      then(
+        'it converges: the lock is refreshed and the added dependency is linked',
+        () => {
+          expect(journey.recover.code).toBe(0);
+          expect(journey.recoverLinked).toBe(true);
+          expect(journey.recoverLock).toContain('tide-pool');
+        },
+      );
       then('the recovery matches its snapshot', () => {
-        expect(asSnap({ text: journey.recover.stdout, root: journey.tree.root })).toMatchSnapshot();
+        expect(
+          asSnap({ text: journey.recover.stdout, root: journey.tree.root }),
+        ).toMatchSnapshot();
       });
     });
   });
 
   // .note = vision case=3 (the move refused with no consent) and case=4 (the move under consent)
 
-  given('[case2] a live tree on the pnpm default store moves to its own, on real pnpm', () => {
-    // the tree's HOME is its own, so pnpm's default store lands inside the tree, never the human's
-    const journey = useBeforeAll(async () => {
-      const tree = genJourneyTree({ slug: 'gpi-acceptance-store-move' });
-      const birth = runVerb({ tree, args: ['--mode', 'apply', '--lock', 'refresh'] });
-      const storeAfterBirth = readStoreDir({ root: tree.root });
-      const planned = runVerb({ tree, args: ['--store', 'tree'] });
-      const refused = runVerb({ tree, args: ['--mode', 'apply', '--store', 'tree'] });
-      const storeAfterRefusal = readStoreDir({ root: tree.root });
-      const moved = runVerb({
-        tree,
-        args: ['--mode', 'apply', '--store', 'tree', '--purge', 'allow'],
+  given(
+    '[case2] a live tree on the pnpm default store moves to its own, on real pnpm',
+    () => {
+      // the tree's HOME is its own, so pnpm's default store lands inside the tree, never the human's
+      const journey = useBeforeAll(async () => {
+        const tree = genJourneyTree({ slug: 'gpi-acceptance-store-move' });
+        const birth = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh'],
+        });
+        const storeAfterBirth = readStoreDir({ root: tree.root });
+        const planned = runVerb({ tree, args: ['--store', 'tree'] });
+        const refused = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--store', 'tree'],
+        });
+        const storeAfterRefusal = readStoreDir({ root: tree.root });
+        const moved = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--store', 'tree', '--purge', 'allow'],
+        });
+        const storeAfterMove = readStoreDir({ root: tree.root });
+        return {
+          tree,
+          birth,
+          storeAfterBirth,
+          planned,
+          refused,
+          storeAfterRefusal,
+          moved,
+          storeAfterMove,
+        };
       });
-      const storeAfterMove = readStoreDir({ root: tree.root });
-      return {
-        tree,
-        birth,
-        storeAfterBirth,
-        planned,
-        refused,
-        storeAfterRefusal,
-        moved,
-        storeAfterMove,
-      };
-    });
 
-    when('[t0] the kept birth runs on a fresh tree', () => {
-      then('it links the pnpm default store, under the tree HOME', () => {
-        expect(journey.birth.code).toBe(0);
-        expect(journey.storeAfterBirth).toContain(journey.tree.home);
+      when('[t0] the kept birth runs on a fresh tree', () => {
+        then('it links the pnpm default store, under the tree HOME', () => {
+          expect(journey.birth.code).toBe(0);
+          expect(journey.storeAfterBirth).toContain(journey.tree.home);
+        });
+        then('the birth matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.birth.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
       });
-      then('the birth matches its snapshot', () => {
-        expect(asSnap({ text: journey.birth.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
 
-    when('[t0.1] the plan for --store tree runs', () => {
-      then('[i1] it predicts the purge and says consent is owed', () => {
-        // the positive twin of the live plan's `not.toContain('needs consent')` in [case1] t3
-        expect(journey.planned.code).toBe(0);
-        expect(journey.planned.stdout).toContain('purge: needs consent');
+      when('[t0.1] the plan for --store tree runs', () => {
+        then('[i1] it predicts the purge and says consent is owed', () => {
+          // the positive twin of the live plan's `not.toContain('needs consent')` in [case1] t3
+          expect(journey.planned.code).toBe(0);
+          expect(journey.planned.stdout).toContain('purge: needs consent');
+        });
+        then('the plan matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.planned.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
       });
-      then('the plan matches its snapshot', () => {
-        expect(asSnap({ text: journey.planned.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
 
-    when('[t1] --store tree runs with no consent (vision case=3)', () => {
-      then('[i1] it refuses before pnpm runs, and names --purge allow', () => {
-        expect(journey.refused.code).toBe(2);
-        expect(journey.refused.stderr).toContain('--purge allow');
-        expect(journey.storeAfterRefusal).toEqual(journey.storeAfterBirth);
+      when('[t1] --store tree runs with no consent (vision case=3)', () => {
+        then(
+          '[i1] it refuses before pnpm runs, and names --purge allow',
+          () => {
+            expect(journey.refused.code).toBe(2);
+            expect(journey.refused.stderr).toContain('--purge allow');
+            expect(journey.storeAfterRefusal).toEqual(journey.storeAfterBirth);
+          },
+        );
+        then('the refusal matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.refused.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
       });
-      then('the refusal matches its snapshot', () => {
-        expect(asSnap({ text: journey.refused.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
 
-    when('[t2] --store tree --purge allow runs, with no tty (vision case=4)', () => {
-      then('[i4] the purge runs headless and the tree links its own store', () => {
-        expect(journey.moved.code).toBe(0);
-        // the positive twin of the bare apply's `not.toContain('purge: allowed')` in [case1] t5
-        expect(journey.moved.stdout).toContain('purge: allowed');
-        expect(journey.storeAfterMove).toContain(`${journey.tree.root}/.temp/pnpm.store`);
-      });
-      then('the move matches its snapshot', () => {
-        expect(asSnap({ text: journey.moved.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case3] a live tree whose node-linker moves, on real pnpm (vision case=21)', () => {
-    const journey = useBeforeAll(async () => {
-      const tree = genJourneyTree({ slug: 'gpi-acceptance-linker-move' });
-      const birth = runVerb({
-        tree,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree'],
-      });
-      fs.writeFileSync(path.join(tree.root, '.npmrc'), 'node-linker=hoisted\n');
-      const refused = runVerb({ tree, args: ['--mode', 'apply'] });
-      const linkerAfterRefusal = readModulesLine({ root: tree.root, key: 'nodeLinker' });
-      const moved = runVerb({ tree, args: ['--mode', 'apply', '--purge', 'allow'] });
-      const linkerAfterMove = readModulesLine({ root: tree.root, key: 'nodeLinker' });
-      return { tree, birth, refused, linkerAfterRefusal, moved, linkerAfterMove };
-    });
-
-    when('[t0] the bare apply runs with no consent', () => {
-      then('[i1] it refuses before pnpm runs, and names --purge allow', () => {
-        expect(journey.birth.code).toBe(0);
-        expect(journey.refused.code).toBe(2);
-        expect(journey.refused.stdout).toContain('node-linker');
-        expect(journey.refused.stderr).toContain('--purge allow');
-        expect(journey.linkerAfterRefusal).toContain('isolated');
-      });
-      then('the refusal matches its snapshot', () => {
-        expect(asSnap({ text: journey.refused.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
-
-    when('[t1] the apply runs with --purge allow', () => {
-      then('[i4] the relink runs headless onto the hoisted layout', () => {
-        expect(journey.moved.code).toBe(0);
-        expect(journey.linkerAfterMove).toContain('hoisted');
-        expect(journey.moved.stdout).toContain('purge: allowed');
-      });
-      then('the relink matches its snapshot', () => {
-        expect(asSnap({ text: journey.moved.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case4] two trees on one machine: a live peer, a fresh tree beside it (vision case=9)', () => {
-    // both trees share one HOME, so pnpm's default store is the machine's shared one
-    const journey = useBeforeAll(async () => {
-      const peer = genJourneyTree({ slug: 'gpi-acceptance-peer' });
-      const fresh = {
-        root: genJourneyTree({ slug: 'gpi-acceptance-fresh' }).root,
-        home: peer.home,
-      };
-      const peerBirth = runVerb({ tree: peer, args: ['--mode', 'apply', '--lock', 'refresh'] });
-      const peerBefore = {
-        modules: readModulesFile({ root: peer.root }),
-        shared: listFiles({ dir: path.join(peer.home, '.local', 'share', 'pnpm') }),
-      };
-      const rehearse = runVerb({ tree: fresh, args: ['--mode', 'rehearse', '--lock', 'refresh'] });
-      const birth = runVerb({
-        tree: fresh,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree', '--birth'],
-      });
-      const later = runVerb({ tree: fresh, args: ['--mode', 'apply'] });
-      const peerAfter = {
-        modules: readModulesFile({ root: peer.root }),
-        shared: listFiles({ dir: path.join(peer.home, '.local', 'share', 'pnpm') }),
-      };
-      const freshStore = readStoreDir({ root: fresh.root });
-      return { peer, fresh, peerBirth, peerBefore, rehearse, birth, later, peerAfter, freshStore };
-    });
-
-    when('[t0] the fresh tree rehearses, is born on its own store, then applies bare', () => {
-      then('each run succeeds, and the fresh tree links its own store', () => {
-        expect(journey.peerBirth.code).toBe(0);
-        expect(journey.rehearse.code).toBe(0);
-        expect(journey.birth.code).toBe(0);
-        expect(journey.later.code).toBe(0);
-        expect(journey.freshStore).toContain(`${journey.fresh.root}/.temp/pnpm.store`);
-        expect(journey.later.stdout).not.toContain('purge');
-      });
-      then('the peer tree and the shared store never see a write', () => {
-        expect(journey.peerAfter.modules).toEqual(journey.peerBefore.modules);
-        expect(journey.peerAfter.shared).toEqual(journey.peerBefore.shared);
-        expect(journey.peerBefore.shared.length).toBeGreaterThan(0);
-      });
-      then('the rehearse, the birth, and the later apply match their snapshots', () => {
-        expect(asSnap({ text: journey.rehearse.stdout, root: journey.fresh.root })).toMatchSnapshot();
-        expect(asSnap({ text: journey.birth.stdout, root: journey.fresh.root })).toMatchSnapshot();
-        expect(asSnap({ text: journey.later.stdout, root: journey.fresh.root })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case5] a live tree whose file sits at the filesystem link limit (vision case=32)', () => {
-    // ext4 caps a file at 65000 links, which no hermetic tree reaches; the cp wrapper returns
-    // the exact EMLINK fault a capped filesystem returns, for one file, and runs the real cp else
-    const journey = useBeforeAll(async () => {
-      const tree = genJourneyTree({ slug: 'gpi-acceptance-link-limit' });
-      const birth = runVerb({
-        tree,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree'],
-      });
-      const bin = genLinkLimitCp({ root: tree.root });
-      const cpLog = path.join(bin, 'cp.log');
-      const rehearse = runVerb({
-        tree,
-        args: ['--mode', 'rehearse'],
-        env: {
-          PATH: `${bin}:${process.env.PATH ?? ''}`,
-          STUB_CP_LIMIT: 'wave-board/index.js',
-          STUB_CP_LOG: cpLog,
+      when(
+        '[t2] --store tree --purge allow runs, with no tty (vision case=4)',
+        () => {
+          then(
+            '[i4] the purge runs headless and the tree links its own store',
+            () => {
+              expect(journey.moved.code).toBe(0);
+              // the positive twin of the bare apply's `not.toContain('purge: allowed')` in [case1] t5
+              expect(journey.moved.stdout).toContain('purge: allowed');
+              expect(journey.storeAfterMove).toContain(
+                `${journey.tree.root}/.temp/pnpm.store`,
+              );
+            },
+          );
+          then('the move matches its snapshot', () => {
+            expect(
+              asSnap({ text: journey.moved.stdout, root: journey.tree.root }),
+            ).toMatchSnapshot();
+          });
         },
-      });
-      const cpCalls = fs.existsSync(cpLog) ? fs.readFileSync(cpLog, 'utf-8') : '';
-      return { tree, birth, rehearse, cpCalls };
-    });
+      );
+    },
+  );
 
-    when('[t0] the rehearse runs and cp cannot hardlink one file', () => {
-      then('the wrapper met the link limit on the vendored file', () => {
-        // without this, a wrapper that never fired would let the rest pass vacuously
-        expect(journey.cpCalls).toMatch(/limit: .*\/vendor\/wave-board\/index\.js/);
+  given(
+    '[case3] a live tree whose node-linker moves, on real pnpm (vision case=21)',
+    () => {
+      const journey = useBeforeAll(async () => {
+        const tree = genJourneyTree({ slug: 'gpi-acceptance-linker-move' });
+        const birth = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree'],
+        });
+        fs.writeFileSync(
+          path.join(tree.root, '.npmrc'),
+          'node-linker=hoisted\n',
+        );
+        const refused = runVerb({ tree, args: ['--mode', 'apply'] });
+        const linkerAfterRefusal = readModulesLine({
+          root: tree.root,
+          key: 'nodeLinker',
+        });
+        const moved = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--purge', 'allow'],
+        });
+        const linkerAfterMove = readModulesLine({
+          root: tree.root,
+          key: 'nodeLinker',
+        });
+        return {
+          tree,
+          birth,
+          refused,
+          linkerAfterRefusal,
+          moved,
+          linkerAfterMove,
+        };
       });
-      then('the file gets a real copy, and the rehearse proves the real tree untouched', () => {
-        expect(journey.birth.code).toBe(0);
-        expect(journey.rehearse.code).toBe(0);
-        expect(journey.rehearse.stdout).toContain('real tree: untouched ✔');
+
+      when('[t0] the bare apply runs with no consent', () => {
+        then(
+          '[i1] it refuses before pnpm runs, and names --purge allow',
+          () => {
+            expect(journey.birth.code).toBe(0);
+            expect(journey.refused.code).toBe(2);
+            expect(journey.refused.stdout).toContain('node-linker');
+            expect(journey.refused.stderr).toContain('--purge allow');
+            expect(journey.linkerAfterRefusal).toContain('isolated');
+          },
+        );
+        then('the refusal matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.refused.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
       });
-      then('the vendored file in the real tree keeps its content', () => {
-        expect(
-          fs.readFileSync(path.join(journey.tree.root, 'vendor', 'wave-board', 'index.js'), 'utf-8'),
-        ).toEqual("module.exports = 'tube';\n");
+
+      when('[t1] the apply runs with --purge allow', () => {
+        then('[i4] the relink runs headless onto the hoisted layout', () => {
+          expect(journey.moved.code).toBe(0);
+          expect(journey.linkerAfterMove).toContain('hoisted');
+          expect(journey.moved.stdout).toContain('purge: allowed');
+        });
+        then('the relink matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.moved.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
       });
-      then('the rehearse matches its snapshot', () => {
-        expect(asSnap({ text: journey.rehearse.stdout, root: journey.tree.root })).toMatchSnapshot();
+    },
+  );
+
+  given(
+    '[case4] two trees on one machine: a live peer, a fresh tree beside it (vision case=9)',
+    () => {
+      // both trees share one HOME, so pnpm's default store is the machine's shared one
+      const journey = useBeforeAll(async () => {
+        const peer = genJourneyTree({ slug: 'gpi-acceptance-peer' });
+        const fresh = {
+          root: genJourneyTree({ slug: 'gpi-acceptance-fresh' }).root,
+          home: peer.home,
+        };
+        const peerBirth = runVerb({
+          tree: peer,
+          args: ['--mode', 'apply', '--lock', 'refresh'],
+        });
+        const peerBefore = {
+          modules: readModulesFile({ root: peer.root }),
+          shared: listFiles({
+            dir: path.join(peer.home, '.local', 'share', 'pnpm'),
+          }),
+        };
+        const rehearse = runVerb({
+          tree: fresh,
+          args: ['--mode', 'rehearse', '--lock', 'refresh'],
+        });
+        const birth = runVerb({
+          tree: fresh,
+          args: [
+            '--mode',
+            'apply',
+            '--lock',
+            'refresh',
+            '--store',
+            'tree',
+            '--birth',
+          ],
+        });
+        const later = runVerb({ tree: fresh, args: ['--mode', 'apply'] });
+        const peerAfter = {
+          modules: readModulesFile({ root: peer.root }),
+          shared: listFiles({
+            dir: path.join(peer.home, '.local', 'share', 'pnpm'),
+          }),
+        };
+        const freshStore = readStoreDir({ root: fresh.root });
+        return {
+          peer,
+          fresh,
+          peerBirth,
+          peerBefore,
+          rehearse,
+          birth,
+          later,
+          peerAfter,
+          freshStore,
+        };
       });
-    });
-  });
+
+      when(
+        '[t0] the fresh tree rehearses, is born on its own store, then applies bare',
+        () => {
+          then(
+            'each run succeeds, and the fresh tree links its own store',
+            () => {
+              expect(journey.peerBirth.code).toBe(0);
+              expect(journey.rehearse.code).toBe(0);
+              expect(journey.birth.code).toBe(0);
+              expect(journey.later.code).toBe(0);
+              expect(journey.freshStore).toContain(
+                `${journey.fresh.root}/.temp/pnpm.store`,
+              );
+              expect(journey.later.stdout).not.toContain('purge');
+            },
+          );
+          then('the peer tree and the shared store never see a write', () => {
+            expect(journey.peerAfter.modules).toEqual(
+              journey.peerBefore.modules,
+            );
+            expect(journey.peerAfter.shared).toEqual(journey.peerBefore.shared);
+            expect(journey.peerBefore.shared.length).toBeGreaterThan(0);
+          });
+          then(
+            'the rehearse, the birth, and the later apply match their snapshots',
+            () => {
+              expect(
+                asSnap({
+                  text: journey.rehearse.stdout,
+                  root: journey.fresh.root,
+                }),
+              ).toMatchSnapshot();
+              expect(
+                asSnap({
+                  text: journey.birth.stdout,
+                  root: journey.fresh.root,
+                }),
+              ).toMatchSnapshot();
+              expect(
+                asSnap({
+                  text: journey.later.stdout,
+                  root: journey.fresh.root,
+                }),
+              ).toMatchSnapshot();
+            },
+          );
+        },
+      );
+    },
+  );
+
+  given(
+    '[case5] a live tree whose file sits at the filesystem link limit (vision case=32)',
+    () => {
+      // ext4 caps a file at 65000 links, which no hermetic tree reaches; the cp wrapper returns
+      // the exact EMLINK fault a capped filesystem returns, for one file, and runs the real cp else
+      const journey = useBeforeAll(async () => {
+        const tree = genJourneyTree({ slug: 'gpi-acceptance-link-limit' });
+        const birth = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh', '--store', 'tree'],
+        });
+        const bin = genLinkLimitCp({ root: tree.root });
+        const cpLog = path.join(bin, 'cp.log');
+        const rehearse = runVerb({
+          tree,
+          args: ['--mode', 'rehearse'],
+          env: {
+            PATH: `${bin}:${process.env.PATH ?? ''}`,
+            STUB_CP_LIMIT: 'wave-board/index.js',
+            STUB_CP_LOG: cpLog,
+          },
+        });
+        const cpCalls = fs.existsSync(cpLog)
+          ? fs.readFileSync(cpLog, 'utf-8')
+          : '';
+        return { tree, birth, rehearse, cpCalls };
+      });
+
+      when('[t0] the rehearse runs and cp cannot hardlink one file', () => {
+        then('the wrapper met the link limit on the vendored file', () => {
+          // without this, a wrapper that never fired would let the rest pass vacuously
+          expect(journey.cpCalls).toMatch(
+            /limit: .*\/vendor\/wave-board\/index\.js/,
+          );
+        });
+        then(
+          'the file gets a real copy, and the rehearse proves the real tree untouched',
+          () => {
+            expect(journey.birth.code).toBe(0);
+            expect(journey.rehearse.code).toBe(0);
+            expect(journey.rehearse.stdout).toContain('real tree: untouched ✔');
+          },
+        );
+        then('the vendored file in the real tree keeps its content', () => {
+          expect(
+            fs.readFileSync(
+              path.join(journey.tree.root, 'vendor', 'wave-board', 'index.js'),
+              'utf-8',
+            ),
+          ).toEqual("module.exports = 'tube';\n");
+        });
+        then('the rehearse matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.rehearse.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
+      });
+    },
+  );
 
   // .note = vision case=11 (a pnpm fault mid-apply): the 💥 render against real pnpm
-  given('[case6] a fresh tree whose declared local package is absent, on real pnpm', () => {
-    // a fault the caller did not cause in the verb: real pnpm exits 1 on a file: dep with no dir,
-    // with no network, so the built verb's 💥 render is proven against pnpm itself
-    const journey = useBeforeAll(async () => {
-      const tree = genJourneyTree({ slug: 'gpi-acceptance-pnpm-fault' });
-      setDependencies({ root: tree.root, names: ['wave-board', 'ghost-board'] });
-      const apply = runVerb({
-        tree,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--birth'],
+  given(
+    '[case6] a fresh tree whose declared local package is absent, on real pnpm',
+    () => {
+      // a fault the caller did not cause in the verb: real pnpm exits 1 on a file: dep with no dir,
+      // with no network, so the built verb's 💥 render is proven against pnpm itself
+      const journey = useBeforeAll(async () => {
+        const tree = genJourneyTree({ slug: 'gpi-acceptance-pnpm-fault' });
+        setDependencies({
+          root: tree.root,
+          names: ['wave-board', 'ghost-board'],
+        });
+        const apply = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh', '--birth'],
+        });
+        // read before the re-run writes the tree
+        const ghostLinkedAfterFault = fs.existsSync(
+          path.join(tree.root, 'node_modules', 'ghost-board'),
+        );
+        // the caller clears the cause pnpm named, then runs the command the fault printed
+        const dir = path.join(tree.root, 'vendor', 'ghost-board');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(
+          path.join(dir, 'package.json'),
+          JSON.stringify({ name: 'ghost-board', version: '1.0.0' }, null, 2),
+        );
+        fs.writeFileSync(
+          path.join(dir, 'index.js'),
+          "module.exports = 'tube';\n",
+        );
+        const rerun = runVerb({
+          tree,
+          args: ['--mode', 'apply', '--lock', 'refresh', '--birth'],
+        });
+        return { tree, apply, ghostLinkedAfterFault, rerun };
       });
-      // read before the re-run writes the tree
-      const ghostLinkedAfterFault = fs.existsSync(
-        path.join(tree.root, 'node_modules', 'ghost-board'),
-      );
-      // the caller clears the cause pnpm named, then runs the command the fault printed
-      const dir = path.join(tree.root, 'vendor', 'ghost-board');
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(
-        path.join(dir, 'package.json'),
-        JSON.stringify({ name: 'ghost-board', version: '1.0.0' }, null, 2),
-      );
-      fs.writeFileSync(path.join(dir, 'index.js'), "module.exports = 'tube';\n");
-      const rerun = runVerb({
-        tree,
-        args: ['--mode', 'apply', '--lock', 'refresh', '--birth'],
-      });
-      return { tree, apply, ghostLinkedAfterFault, rerun };
-    });
 
-    when('[t0] the apply runs and pnpm faults', () => {
-      then('it exits 1 with the qualified malfunction header, on both streams', () => {
-        expect(journey.apply.code).toBe(1);
-        expect(journey.apply.stdout).toContain('💥 MalfunctionError:');
-        expect(journey.apply.stderr).toContain('💥 MalfunctionError:');
+      when('[t0] the apply runs and pnpm faults', () => {
+        then(
+          'it exits 1 with the qualified malfunction header, on both streams',
+          () => {
+            expect(journey.apply.code).toBe(1);
+            expect(journey.apply.stdout).toContain('💥 MalfunctionError:');
+            expect(journey.apply.stderr).toContain('💥 MalfunctionError:');
+          },
+        );
+        then('the fault names the pnpm line and the log to read', () => {
+          expect(journey.apply.stdout).toContain('pnpm: ');
+          expect(journey.apply.stdout).toContain('log: ');
+        });
+        then('the absent package is never linked', () => {
+          expect(journey.ghostLinkedAfterFault).toBe(false);
+        });
+        then('the fault matches its snapshot', () => {
+          expect(
+            asSnap({ text: journey.apply.stdout, root: journey.tree.root }),
+          ).toMatchSnapshot();
+        });
+        then('the fault reaches stderr whole, as on stdout', () => {
+          expect(journey.apply.stderr).toEqual(journey.apply.stdout);
+        });
       });
-      then('the fault names the pnpm line and the log to read', () => {
-        expect(journey.apply.stdout).toContain('pnpm: ');
-        expect(journey.apply.stdout).toContain('log: ');
-      });
-      then('the absent package is never linked', () => {
-        expect(journey.ghostLinkedAfterFault).toBe(false);
-      });
-      then('the fault matches its snapshot', () => {
-        expect(asSnap({ text: journey.apply.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-      then('the fault reaches stderr whole, as on stdout', () => {
-        expect(journey.apply.stderr).toEqual(journey.apply.stdout);
-      });
-    });
 
-    when('[t1] the cause is cleared, and the command the fault printed runs again', () => {
-      then('it converges: the birth lands and the package is linked', () => {
-        expect(journey.rerun.code).toBe(0);
-        expect(fs.existsSync(path.join(journey.tree.root, 'node_modules', 'ghost-board'))).toBe(true);
-      });
-      then('the re-run matches its snapshot', () => {
-        expect(asSnap({ text: journey.rerun.stdout, root: journey.tree.root })).toMatchSnapshot();
-      });
-    });
-  });
+      when(
+        '[t1] the cause is cleared, and the command the fault printed runs again',
+        () => {
+          then(
+            'it converges: the birth lands and the package is linked',
+            () => {
+              expect(journey.rerun.code).toBe(0);
+              expect(
+                fs.existsSync(
+                  path.join(journey.tree.root, 'node_modules', 'ghost-board'),
+                ),
+              ).toBe(true);
+            },
+          );
+          then('the re-run matches its snapshot', () => {
+            expect(
+              asSnap({ text: journey.rerun.stdout, root: journey.tree.root }),
+            ).toMatchSnapshot();
+          });
+        },
+      );
+    },
+  );
 });

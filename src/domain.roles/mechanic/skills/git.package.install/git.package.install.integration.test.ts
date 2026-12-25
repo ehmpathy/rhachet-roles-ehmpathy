@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
+import { parse as parseYaml } from 'yaml';
 
 /**
  * .what = integration tests for git.package.install.sh
@@ -337,6 +338,49 @@ exec REAL_CP "$@"
         ).toMatchSnapshot();
       });
     });
+
+    when(
+      '[t1] the tree was linked by a pnpm that writes .modules.yaml as json',
+      () => {
+        const result = useThen('it installs', () => {
+          const tree = genTree({ slug: 'gpi-apply-json', linked: 'shared' });
+          // pnpm >= 10.3x writes the same keys as json, which is yaml too
+          const storeDir = path.join(
+            tree.home,
+            '.local',
+            'share',
+            'pnpm',
+            'store',
+            'v10',
+          );
+          fs.writeFileSync(
+            path.join(tree.root, 'node_modules', '.modules.yaml'),
+            JSON.stringify(
+              {
+                layoutVersion: 5,
+                nodeLinker: 'isolated',
+                packageManager: 'pnpm@10.24.0',
+                storeDir,
+                virtualStoreDir: '.pnpm',
+              },
+              null,
+              2,
+            ),
+          );
+          return { ...runVerb({ tree, args: ['--mode', 'apply'] }), tree };
+        });
+        then('[i1] it reads the store linked today, so no purge is owed', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('(linked today)');
+          expect(result.stdout).not.toContain('purge');
+        });
+        then('[i4] pnpm runs frozen on the store linked today', () => {
+          expect(result.record).toContain(
+            `argv: install --frozen-lockfile --ignore-scripts --store-dir ${result.tree.home}/.local/share/pnpm/store`,
+          );
+        });
+      },
+    );
   });
 
   given(
@@ -1607,6 +1651,73 @@ exec REAL_CP "$@"
         expect(asSnap({ run: result })).toMatchSnapshot();
       });
     });
+
+    /**
+     * .what = a hunk that drops a line mid-file, with lead context and no trail context
+     * .why  = pnpm applies such a hunk, yet a bare `git apply -R --check` anchors it at the end
+     *         of the file and refuses it, so a patch that landed read as one that did not
+     */
+    const asTrailFreeTree = (input: { slug: string; installed: string }) => {
+      const tree = genTree({
+        slug: input.slug,
+        linked: 'shared',
+        patch: { installed: input.installed },
+      });
+      fs.writeFileSync(
+        path.join(tree.root, 'patches', 'wave-board@1.0.0.patch'),
+        [
+          'diff --git a/index.js b/index.js',
+          '--- a/index.js',
+          '+++ b/index.js',
+          '@@ -1,4 +1,3 @@',
+          ' const crest = 1;',
+          ' const peak = 2;',
+          ' const swell = 3;',
+          '-const barrel = 4;',
+          '',
+        ].join('\n'),
+      );
+      return tree;
+    };
+
+    when(
+      '[t8] a hunk with no trail context landed mid-file, as pnpm applies it',
+      () => {
+        const result = useThen('it applies', () => {
+          const tree = asTrailFreeTree({
+            slug: 'gpi-patch-trailfree',
+            installed:
+              'const crest = 1;\nconst peak = 2;\nconst swell = 3;\nconst glass = 5;\n',
+          });
+          return runVerb({ tree, args: ['--mode', 'apply'] });
+        });
+        then('[i5] the patch reads back', () => {
+          expect(result.exitCode).toBe(0);
+          expect(result.stdout).toContain('patches: 1 declared, 1 read back ✔');
+        });
+      },
+    );
+
+    when(
+      '[t9] the same trail-free hunk, and the package lacks the patch',
+      () => {
+        const result = useThen('it refuses', () => {
+          const tree = asTrailFreeTree({
+            slug: 'gpi-patch-trailfree-bad',
+            installed:
+              'const crest = 1;\nconst peak = 2;\nconst swell = 3;\nconst barrel = 4;\nconst glass = 5;\n',
+          });
+          return runVerb({ tree, args: ['--mode', 'apply'] });
+        });
+        then('[i5] it still fails loud as a malfunction', () => {
+          expect(result.exitCode).toBe(1);
+          expect(result.stdout).toContain(
+            '💥 MalfunctionError: a declared patch did not read back',
+          );
+          expect(result.stdout).toContain('git apply -R --check failed');
+        });
+      },
+    );
   });
 
   given('[case21] a live tree linked by pnpm 10, now run by pnpm 11', () => {
@@ -2829,19 +2940,25 @@ exec REAL "$@"`,
         process.env.COREPACK_HOME ??
         path.join(process.env.HOME ?? '', '.cache', 'node', 'corepack'),
     };
-    // the snapshot form of a real pnpm run: its time in the summary line is masked
+    // the snapshot form of a real pnpm run: its time and its version in the summary line are masked
+    // .note = the version is the pin package.json declares, so a pin bump never drifts this render
     const asRealSnap = (input: {
       run: { stdout: string; root: string };
-    }): string => asSnap(input).replace(/\b\d+(\.\d+)?m?s\b/g, '<time>');
+    }): string =>
+      asSnap(input)
+        .replace(/\b\d+(\.\d+)?m?s\b/g, '<time>')
+        .replace(/pnpm v\d+\.\d+\.\d+/g, 'pnpm v<version>');
 
+    // .note = pnpm writes .modules.yaml as yaml or, from 10.3x, as json; the yaml parse reads both
     const readStoreDir = (input: { root: string }): string =>
-      fs
-        .readFileSync(
-          path.join(input.root, 'node_modules', '.modules.yaml'),
-          'utf-8',
-        )
-        .split('\n')
-        .find((line) => line.startsWith('storeDir:')) ?? '';
+      String(
+        parseYaml(
+          fs.readFileSync(
+            path.join(input.root, 'node_modules', '.modules.yaml'),
+            'utf-8',
+          ),
+        )?.storeDir ?? '',
+      );
 
     when('[t0] a lock refresh, a frozen apply, then a stale lock', () => {
       const result = useThen('it runs three times', () => {

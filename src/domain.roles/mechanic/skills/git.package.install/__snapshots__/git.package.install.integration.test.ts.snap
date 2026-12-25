@@ -941,7 +941,7 @@ exports[`git.package.install.sh given: [case34] real pnpm, a tree whose dependen
    ├─ scripts: off
    ├─ ran
    │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
-   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ pnpm: Done in <time> using pnpm v<version>
    ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
    └─ patches: none declared
 ",
@@ -955,7 +955,7 @@ exports[`git.package.install.sh given: [case34] real pnpm, a tree whose dependen
    ├─ scripts: off — the birth ran with hooks off; to run them, clear node_modules, then --birth
    ├─ ran
    │  └─ pnpm install --no-frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=true (stdin /dev/null)
-   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ pnpm: Done in <time> using pnpm v<version>
    ├─ pnpm-lock.yaml: changed — stage it with the package.json edit
    ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
    └─ patches: none declared
@@ -988,7 +988,7 @@ exports[`git.package.install.sh given: [case34] real pnpm, a tree whose dependen
    ├─ purge: allowed — a store move would purge node_modules
    ├─ ran
    │  └─ pnpm install --frozen-lockfile --ignore-scripts --store-dir <tree>/.temp/pnpm.store --config.confirmModulesPurge=false (stdin /dev/null, purge confirm off)
-   ├─ pnpm: Done in <time> using pnpm v10.24.0
+   ├─ pnpm: Done in <time> using pnpm v<version>
    ├─ log: <tree>/.log/role=mechanic/skill=git.package.install/<stamp>.log
    └─ patches: none declared
 ",
