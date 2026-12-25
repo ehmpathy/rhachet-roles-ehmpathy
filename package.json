@@ -139,7 +139,8 @@
     },
     "patchedDependencies": {
       "bottleneck@2.19.5": "patches/bottleneck@2.19.5.patch",
-      "rhachet-roles-bhrain@0.45.0": "patches/rhachet-roles-bhrain@0.45.0.patch"
+      "rhachet-roles-bhrain@0.45.0": "patches/rhachet-roles-bhrain@0.45.0.patch",
+      "rhachet-roles-bhrowser@0.1.0": "patches/rhachet-roles-bhrowser@0.1.0.patch"
     }
   }
 }
