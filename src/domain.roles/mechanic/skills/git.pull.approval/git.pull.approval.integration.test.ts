@@ -334,6 +334,17 @@ exit 2
         );
         expect(result.stderr).toContain('status: 403');
       });
+      then(
+        'its cure is a human on the pull page, never a rerun as-human',
+        () => {
+          // a human login is refused on a pull a robot opened, so that rerun leads nowhere
+          expect(result.stdout).toContain(
+            "a human with write dismisses it, on the pull's own page",
+          );
+          expect(result.stdout).toContain('/pull/7#pullrequestreview-9001');
+          expect(result.stdout).not.toContain('--auth as-human');
+        },
+      );
       then('it never reports the approval as dropped', () => {
         expect(result.stdout).not.toContain('read back DISMISSED');
         expect(result.scene.getLedger().reviews[0]!.state).toBe('APPROVED');
@@ -391,6 +402,16 @@ exit 2
         expect(result.stdout).toContain(`login: ${LOGIN_SELF}`);
         expect(result.stdout).toContain('status: 422');
       });
+      then(
+        'its cure is a human on the pull page, never a rerun as-human',
+        () => {
+          expect(result.stdout).toContain(
+            "a human with write asks @reef-keeper to review, on the pull's own page",
+          );
+          expect(result.stdout).toContain('/pull/7');
+          expect(result.stdout).not.toContain('--auth as-human');
+        },
+      );
       then('the approval stays whole, so a rerun starts clean', () => {
         expect(result.scene.getLedger().reviews[0]!.state).toBe('APPROVED');
       });

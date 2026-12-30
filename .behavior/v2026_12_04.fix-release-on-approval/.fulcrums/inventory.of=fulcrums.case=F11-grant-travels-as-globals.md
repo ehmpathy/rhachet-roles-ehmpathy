@@ -25,4 +25,4 @@ dirty: six sites branch on the sentinel and the record changes every one of them
 
 ## .verdict
 
-best guess, caught as a dream: `.dream/v2026_12_04.refactor.release-grant-as-one-record.md`.
+verdict: ruled, stands as built, by the shepherd of #16, 2026-12-30; the cleaner shape stays the caught dream: `.dream/v2026_12_04.refactor.release-grant-as-one-record.md`.

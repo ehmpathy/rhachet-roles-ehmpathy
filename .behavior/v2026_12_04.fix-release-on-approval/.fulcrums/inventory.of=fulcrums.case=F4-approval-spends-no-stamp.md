@@ -5,4 +5,4 @@
 - rework: clean
 - confidence: 90%
 - where: `git.release._.guard_release_meter.sh`, spend mode
-- verdict: open
+- verdict: ruled, best guess stands (director, 2026-12-04)

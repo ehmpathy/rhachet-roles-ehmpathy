@@ -5,4 +5,4 @@
 - rework: clean — one more call site
 - confidence: 85%
 - where: `git.release.sh`, the meter check
-- verdict: open
+- verdict: ruled, best guess stands (director, 2026-12-04)

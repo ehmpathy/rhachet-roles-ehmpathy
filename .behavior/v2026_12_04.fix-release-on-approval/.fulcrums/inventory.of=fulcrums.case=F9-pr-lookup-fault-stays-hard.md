@@ -25,4 +25,4 @@ clean: one guard on one assignment.
 
 ## .verdict
 
-best guess, open for the director.
+verdict: ruled, stands as built, by the shepherd of #16, 2026-12-30.

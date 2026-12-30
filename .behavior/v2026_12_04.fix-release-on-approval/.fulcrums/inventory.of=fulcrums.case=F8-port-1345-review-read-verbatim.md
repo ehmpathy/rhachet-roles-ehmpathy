@@ -35,4 +35,4 @@ clean: if #1345 renames a function, this tree follows at the rebase.
 
 ## .verdict
 
-best guess, open for the director.
+verdict: ruled, stands as built, by the shepherd of #16, 2026-12-30.

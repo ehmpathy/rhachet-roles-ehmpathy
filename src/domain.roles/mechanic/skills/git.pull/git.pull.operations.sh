@@ -292,9 +292,11 @@ as_gh_status_from_detail() {
 # .what = fail loud on a review write github refused: the login, the status, github's words
 # .why  = a refusal names exactly who github turned away and why, so the first real
 #         refusal reads as a diagnosis. a 5xx or a rate limit is transient, so exit 1
-# .note = args: what was attempted, then the gh detail
+# .note = args: what was attempted, the gh detail, then the cure a human can act on.
+#         no rerun under another --auth is named: a human login is refused on a pull a
+#         robot opened, so that cure would lead nowhere
 fail_review_write() {
-  local what="$1" detail="$2" status first joined
+  local what="$1" detail="$2" cure="$3" status first joined
   status="$(as_gh_status_from_detail "$detail")"
   first="${detail%%$'\n'*}"
   local details=("login: $COMMENT_LOGIN ($COMMENT_AUTH)" "status: ${status:-none named}" "github: $first")
@@ -304,7 +306,7 @@ fail_review_write() {
       "rerun the same command after a pause: an approval already dropped reads as dropped, and is not dropped twice"
   fi
   fail_comment_constraint "github refused $what for $COMMENT_LOGIN" "${details[@]}" \
-    "check that $COMMENT_LOGIN has write on $COMMENT_REPO, and that no branch protection limits who may dismiss"$'\n'"rerun with --auth $(as_auth_other auth="$COMMENT_AUTH")"
+    "check that $COMMENT_LOGIN has write on $COMMENT_REPO, and that no branch protection limits who may dismiss"$'\n'"$cure"
 }
 
 # .what = ask one login to review pull N again
@@ -318,7 +320,8 @@ set_one_review_requested() {
   detail="$(cat "$err")"
   rm -f "$err"
   [[ "$rc" == "0" ]] && return 0
-  fail_review_write "the review request of @$login on $COMMENT_REPO#$pr" "$detail"
+  fail_review_write "the review request of @$login on $COMMENT_REPO#$pr" "$detail" \
+    "or a human with write asks @$login to review, on the pull's own page: https://github.com/$COMMENT_REPO/pull/$pr"
 }
 
 # .what = dismiss one review on pull N, with a message github shows on it
@@ -331,7 +334,8 @@ set_one_review_dismissed() {
   detail="$(cat "$err")"
   rm -f "$err"
   [[ "$rc" == "0" ]] && return 0
-  fail_review_write "the dismissal of review $id on $COMMENT_REPO#$pr" "$detail"
+  fail_review_write "the dismissal of review $id on $COMMENT_REPO#$pr" "$detail" \
+    "or a human with write dismisses it, on the pull's own page: https://github.com/$COMMENT_REPO/pull/$pr#pullrequestreview-$id"
 }
 
 # .what = the status of one review on pull N, as github reads it back

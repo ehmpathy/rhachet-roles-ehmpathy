@@ -25,4 +25,4 @@ dirty: a distinct deny changes the meter file format, `block`, `del`, and `get`,
 
 ## .verdict
 
-best guess, open for the director, last.
+verdict: ruled, stands as built, by the shepherd of #16, 2026-12-30.
