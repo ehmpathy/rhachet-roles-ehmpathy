@@ -170,7 +170,8 @@ else notFound();
 // check-runs pages its object's check_runs list, as github does
 const pagedRuns = !Array.isArray(body) && Array.isArray(body.check_runs) && body.check_runs.length > 100;
 const paged = (Array.isArray(body) && body.length > 100) || pagedRuns;
-if (paged && rest.includes('--paginate')) { log('paginate'); process.stdout.write(JSON.stringify(body)); process.exit(0); }
+// exit from the write callback: a reply over the pipe buffer drains async, and an exit right after the write cuts its tail
+if (paged && rest.includes('--paginate')) { log('paginate'); process.stdout.write(JSON.stringify(body), () => process.exit(0)); return; }
 const linkNext = paged ? 'Link: <https://api.github.com/' + route + '?per_page=100&page=2>; rel="next"\n' : '';
 if (paged) body = pagedRuns ? { ...body, check_runs: body.check_runs.slice(0, 100) } : body.slice(0, 100);
 const text = JSON.stringify(body);
@@ -183,8 +184,7 @@ if (ifNone && ifNone === etag) {
 }
 log(200);
 if (withHeaders) process.stdout.write('HTTP/2.0 200 OK\nContent-Type: application/json\nEtag: ' + etag + '\n' + linkNext + '\n');
-process.stdout.write(text);
-process.exit(0);
+process.stdout.write(text, () => process.exit(0));
 `;
 
 /**

@@ -9,6 +9,7 @@
 #
 # usage:
 #   rebase.file.final.sh --tip <sha> --file <path> [--file <path> ...]
+#   rebase.file.final.sh --tip <sha> --file-list <file>   # one path per line
 #
 # guarantee:
 #   - writes the tip's exact bytes (final newline kept)
@@ -25,6 +26,13 @@ while [[ $# -gt 0 ]]; do
     --skill|--repo|--role) shift 2 ;;
     --tip) TIP="${2:-}"; shift 2 ;;
     --file) FILES+=("${2:-}"); shift 2 ;;
+    --file-list)
+      # one path per line; blank lines skipped
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ -n "$line" ]] && FILES+=("$line")
+      done < "${2:-}"
+      shift 2
+      ;;
     *)
       echo "✋ ConstraintError: unknown argument: $1" | tee /dev/stderr
       echo "   usage: rebase.file.final.sh --tip <sha> --file <path>"

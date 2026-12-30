@@ -1,0 +1,15 @@
+slug: 'drive-route-auth-as-ehmpath-both-spots'
+source: 'peer:human'
+status:
+  choice: 'blocked'
+  reason: '1.vision passed self and peer review; awaits human approval: rhx route.stone.set --stone 1.vision --as approved'
+updatedAt: '2026-12-04'
+why:
+  ask: 'hi, please drive'
+  purpose: 'deliver the wish: --auth as-ehmpath checks keyrack then ambient, plus explicit via-keyrack and via-ambient forms'
+  benefit: 'a clone with no keyrack token but an ehmpath gh login can still act as ehmpath; humans keep as-human'
+what:
+  outcome: 'every --auth skill of this role accepts as-human, as-ehmpath, as-ehmpath-via-keyrack, as-ehmpath-via-ambient; tested; pr open with ci green'
+how:
+  task: 'drive the route: 1.vision, 5.1 execution, 5.3 verification'
+  gate: 'route passes all stones; pr ci green'

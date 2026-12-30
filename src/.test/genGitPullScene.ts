@@ -29,7 +29,7 @@ const statePath = process.env.FAKE_GH_STATE;
 const logPath = process.env.FAKE_GH_LOG;
 const argv = process.argv.slice(2);
 const stdin = argv.includes('--input') ? fs.readFileSync(0, 'utf-8') : null;
-fs.appendFileSync(logPath, JSON.stringify({ argv, stdin, hasGhToken: process.env.GH_TOKEN !== undefined }) + '\n');
+fs.appendFileSync(logPath, JSON.stringify({ argv, stdin, hasGhToken: process.env.GH_TOKEN !== undefined, ghToken: process.env.GH_TOKEN ?? null }) + '\n');
 const state = JSON.parse(fs.readFileSync(statePath, 'utf-8'));
 const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
 // write whole before exit: process.exit drops a pipe write past 64KiB, as real gh never does.
@@ -47,9 +47,21 @@ const writeAll = (fd, text) => {
 const out = (v) => { writeAll(1, JSON.stringify(v)); process.exit(0); };
 const fail = (msg) => { writeAll(2, msg + '\n'); process.exit(1); };
 const asHuman = process.env.GH_TOKEN === undefined;
+// the ambient gh login: a stored token that reads as its own login, apart from the keyrack robot
+const isAmbient = Boolean(state.ambientToken) && process.env.GH_TOKEN === state.ambientToken;
+if (argv[0] === 'auth' && argv[1] === 'token') {
+  if (!state.ambientToken) fail('no oauth token found for github.com');
+  writeAll(1, state.ambientToken + '\n');
+  process.exit(0);
+}
 if (asHuman && state.humanLoggedOut) fail('To get started with GitHub CLI, please run:  gh auth login');
 if (argv[0] !== 'api') fail('stub gh: only api');
-if (argv[1] === 'graphql') out({ data: { viewer: { login: asHuman ? state.loginHuman : state.loginSelf } } });
+if (argv[1] === 'graphql') {
+  const viewerLogin = asHuman ? state.loginHuman : isAmbient ? state.ambientLogin : state.loginSelf;
+  // real gh applies --jq to the answer, so a caller that passes it reads the bare login
+  if (argv.includes('--jq')) { writeAll(1, viewerLogin + '\n'); process.exit(0); }
+  out({ data: { viewer: { login: viewerLogin } } });
+}
 const methodAt = argv.indexOf('--method');
 const method = methodAt >= 0 ? argv[methodAt + 1] : 'GET';
 if (state.fail && (!state.failMethod || state.failMethod === method)) fail(state.fail);
@@ -69,7 +81,7 @@ if (parts[0] === 'pulls' && parts.length === 2) {
   const pr = state.prs[parts[1]];
   if (!pr) fail('gh: Not Found (HTTP 404)');
   // a merged pull reads as github sends it: state closed, merged_at set
-  const pull = () => ({ number: Number(parts[1]), state: pr.merged ? 'closed' : (pr.state || 'open'), merged_at: pr.merged ? '2026-10-24T00:00:00Z' : null, title: pr.title, body: pr.body, user: { login: pr.author || state.loginSelf }, html_url: 'https://github.com/' + state.repo + '/pull/' + parts[1] });
+  const pull = () => ({ number: Number(parts[1]), state: pr.merged ? 'closed' : (pr.state || 'open'), merged_at: pr.merged ? new Date(0).toISOString() : null, title: pr.title, body: pr.body, user: { login: pr.author || state.loginSelf }, html_url: 'https://github.com/' + state.repo + '/pull/' + parts[1] });
   if (method === 'GET') out(pull());
   if (method === 'PATCH') {
     const patch = JSON.parse(stdin);
@@ -99,6 +111,9 @@ export type PullSceneStore = {
   loginHuman: string;
   rewrite: boolean;
   humanLoggedOut: boolean;
+  // the ambient gh login: the token `gh auth token` hands back, and the login it reads as
+  ambientToken: string | null;
+  ambientLogin: string | null;
   fail: string | null;
   failMethod: 'GET' | 'PATCH' | null;
   prs: Record<
@@ -119,6 +134,7 @@ export type PullSceneCall = {
   argv: string[];
   stdin: string | null;
   hasGhToken: boolean;
+  ghToken: string | null;
 };
 
 /**
@@ -182,6 +198,8 @@ export const setGitPullStubInto = (input: {
     loginHuman: PULL_SCENE_LOGIN_HUMAN,
     rewrite: false,
     humanLoggedOut: false,
+    ambientToken: null,
+    ambientLogin: null,
     fail: null,
     failMethod: null,
     prs: {
@@ -254,7 +272,7 @@ export const genGitPullScene = (input: typeof PULL_SCENE_BARE) => {
   const run = (
     skillPath: string,
     args: string[],
-    opts?: { stdin?: string },
+    opts?: { stdin?: string; env?: Record<string, string> },
   ) => {
     const result = spawnSync('bash', [skillPath, ...args], {
       cwd: tempDir,
@@ -263,6 +281,7 @@ export const genGitPullScene = (input: typeof PULL_SCENE_BARE) => {
       env: {
         ...stub.env,
         ...(input.token ? { FAKE_KEYRACK_TOKEN: input.token } : {}),
+        ...(opts?.env ?? {}),
       },
     });
     return {

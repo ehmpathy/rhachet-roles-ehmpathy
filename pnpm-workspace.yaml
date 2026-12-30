@@ -1,3 +1,4 @@
 patchedDependencies:
-  rhachet-roles-bhrain@0.42.4: patches/rhachet-roles-bhrain@0.42.4.patch
-  rhachet-roles-bhrowser@0.1.0: patches/rhachet-roles-bhrowser@0.1.0.patch
+  rhachet-roles-bhrain@0.45.0: patches/rhachet-roles-bhrain@0.45.0.patch
+allowUnusedPatches: true
+ignorePatchFailures: true

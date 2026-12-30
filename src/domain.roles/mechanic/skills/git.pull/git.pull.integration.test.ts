@@ -386,12 +386,14 @@ describe('git.pull', () => {
     when('[t0] the keyrack holds no token', () => {
       const scene = genGitPullScene({ ...PULL_SCENE_BARE, token: null });
       const result = useThen('they run', async () => ({
-        verbs: runFourVerbs(scene, []),
+        // an explicit as-ehmpath never falls back; the default now falls to
+        // as-human on a human box, so it no longer refuses here
+        verbs: runFourVerbs(scene, ['--auth', 'as-ehmpath']),
       }));
       then('each exits 2, names the keyrack fix, and calls no gh', () => {
         Object.values(result.verbs).forEach((run) => {
           expect(run.exitCode).toBe(2);
-          expect(run.stdout).toContain('ehmpath keyrack token not available');
+          expect(run.stdout).toContain('found no ehmpath token');
         });
         expect(scene.getCalls()).toHaveLength(0);
         expect(result.verbs.titleGet.stdout).toMatchSnapshot();
@@ -400,16 +402,19 @@ describe('git.pull', () => {
     when('[t0b] the keyrack holds no token, under --output json', () => {
       const scene = genGitPullScene({ ...PULL_SCENE_BARE, token: null });
       const result = useThen('they run', async () => ({
-        verbs: runFourVerbs(scene, ['--output', 'json']),
+        verbs: runFourVerbs(scene, [
+          '--output',
+          'json',
+          '--auth',
+          'as-ehmpath',
+        ]),
       }));
       then('each prints one json refusal, exit 2, and calls no gh', () => {
         Object.values(result.verbs).forEach((run) => {
           expect(run.exitCode).toBe(2);
           const out = JSON.parse(run.stdout);
           expect(out.error.class).toBe('ConstraintError');
-          expect(out.error.message).toContain(
-            'ehmpath keyrack token not available',
-          );
+          expect(out.error.message).toContain('found no ehmpath token');
         });
         expect(scene.getCalls()).toHaveLength(0);
         expect({

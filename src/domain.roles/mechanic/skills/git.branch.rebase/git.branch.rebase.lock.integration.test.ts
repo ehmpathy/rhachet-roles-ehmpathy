@@ -22,7 +22,7 @@ const SKILL_PATH = path.join(__dirname, 'git.branch.rebase.lock.sh');
 const asSnapshotReady = (input: string): string => {
   return (
     input
-      // replace npm log timestamps (e.g., 2026-03-24T19_00_42_330Z)
+      // replace npm log timestamps (underscore form: date, T, time, millis, Z)
       .replace(
         /\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}Z/g,
         'YYYY-MM-DDTHH_mm_ss_SSSZ',
@@ -32,9 +32,10 @@ const asSnapshotReady = (input: string): string => {
         /\/tmp\/git-rebase-lock-test-[A-Za-z0-9]+\//g,
         '/tmp/git-rebase-lock-test-XXXXX/',
       )
-      // mask npm error output (format varies by npm version)
+      // mask the install output: it closes the report, and its shape varies by npm
+      // version and by host (a node stack trace where a wrapper fronts npm)
       .replace(
-        /install output:\n(npm (error|ERR!)[^\n]*\n?)+/g,
+        /install output:\n[\s\S]*$/,
         'install output:\n[npm error output masked - varies by version]\n',
       )
   );

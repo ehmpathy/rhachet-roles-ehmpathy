@@ -1,0 +1,15 @@
+slug: 'ambient-only-on-ehmpath-email'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'F8 overruled by the wisher; vision amended, awaits approval'
+updatedAt: '2026-12-04'
+why:
+  ask: 'the ambient token counts as ehmpath only where as-ambient lists an ehmpath email; both roles take the same --auth forms; keep as-human'
+  purpose: 'a human''s box must never pay as the ehmpath robot; parity with the bhuild twin'
+  benefit: 'one --auth contract across rhachet-roles-ehmpathy and rhachet-roles-bhuild; no human login misused as the robot'
+what:
+  outcome: 'the ambient spot pays only where git config user.email is an ehmpath email AND the gh login itself passes the seaturtle bot check (seed S2); vision amended'
+how:
+  task: 'conform the ambient spot to the twin''s isEhmpathEmail gate and gh auth token source'
+  gate: 'tests: ehmpath email pays, human email misses, no email misses'
