@@ -124,18 +124,28 @@ const APPROVER_CASES: {
   expectLogin: string;
 }[] = [
   {
-    description: 'one fresh human approval names its login',
+    description: 'one human approval names its login',
     reviews: REVIEWS_APPROVED_BY_HUMAN,
     expectLogin: 'reef-keeper',
   },
   {
-    description: 'of two fresh approvals, the latest names the grant',
+    description: 'an approval on an older commit still names its login',
+    reviews: [
+      {
+        ...REVIEWS_APPROVED_BY_HUMAN[0]!,
+        commit_id: 'a1b2c3da1b2c3da1b2c3da1b2c3da1b2c3da1b2c',
+      },
+    ],
+    expectLogin: 'reef-keeper',
+  },
+  {
+    description: 'of two approvals, the latest names the grant',
     reviews: [
       ...REVIEWS_APPROVED_BY_HUMAN,
       {
         ...REVIEWS_APPROVED_BY_HUMAN[0]!,
         login: 'tide-warden',
-        submitted_at: '2026-01-02T00:00:00Z',
+        submitted_at: '[time:2]',
       },
     ],
     expectLogin: 'tide-warden',
@@ -148,7 +158,7 @@ const APPROVER_CASES: {
         ...REVIEWS_APPROVED_BY_HUMAN[0]!,
         login: 'reef-review[bot]',
         type: 'Bot',
-        submitted_at: '2026-01-02T00:00:00Z',
+        submitted_at: '[time:2]',
       },
     ],
     expectLogin: 'reef-keeper',

@@ -15,7 +15,7 @@ exports[`git.release.p10.release_on_approval given: [case1] an approved, green p
 [dim]   └─ the same approval grants it; no release use spent[/dim]
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
 "
 `;
@@ -35,7 +35,7 @@ exports[`git.release.p10.release_on_approval given: [case1b] an approved, green 
 [dim]   └─ the same approval grants it; no release use spent[/dim]
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
 "
 `;
@@ -68,7 +68,7 @@ exports[`git.release.p10.release_on_approval given: [case1c] an approved, green 
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
 "
 `;
@@ -101,7 +101,7 @@ exports[`git.release.p10.release_on_approval given: [case1d] an approved, green 
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
 "
 `;
@@ -132,7 +132,7 @@ exports[`git.release.p10.release_on_approval given: [case1e] a rerun into prod a
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
 "
 `;
@@ -301,19 +301,7 @@ exports[`git.release.p10.release_on_approval given: [case5d] a plan on an unappr
 "
 `;
 
-exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit than the pr head when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
-"🐢 bummer dude...
-
-🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
-
-🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @reef-keeper is on an older commit (approved a1b2c3d, head feedc0d); the head needs a fresh review; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
-"
-`;
-
-exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit than the pr head when: [t1] the human re-approves the current head, then apply again then: the output matches the snapshot 1`] = `
+exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit, then a push when: [t0] apply into main with no stamp then: the output matches the snapshot 1`] = `
 "🐢 cowabunga!
 
 🐚 git.release --into main --mode apply --watch
@@ -328,8 +316,32 @@ exports[`git.release.p10.release_on_approval given: [case6] an approval on an ol
 [dim]   └─ the same approval grants it; no release use spent[/dim]
 
 🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42 at feedc0d
+   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
    └─ no release stamp spent
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit, then a push when: [t1] the same approver asks for changes since then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: changes requested by @reef-keeper; address them, then ask for a fresh review; an approval of the pr grants the release too
+   └─ git.release.uses set --quant 1
+"
+`;
+
+exports[`git.release.p10.release_on_approval given: [case6] an approval on an older commit, then a push when: [t2] github marks the approval dismissed then: the output matches the snapshot 1`] = `
+"🐢 bummer dude...
+
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: no release grant on this tree
+
+🥥 did you know?
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the review by @reef-keeper was dismissed; an approval of the pr grants the release too
+   └─ git.release.uses set --quant 1
 "
 `;
 

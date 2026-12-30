@@ -2,32 +2,24 @@
 ######################################################################
 # .what = release to main or prod with plan/apply pattern
 #
-# .why  = automates the release workflow:
-#         - merge feature branch pr to main
-#         - full release cycle: merge → watch CI → tag → deploy
-#         - wraps extant git release alias with turtle vibes
+# .why  = one call runs the cycle: merge → watch CI → tag → deploy
 #
 # usage (the normal, safe way — prefer these):
-#   git.release                                       # plan: show pr status (infers --into based on branch)
-#   git.release --watch                               # watch CI without automerge
-#   git.release --apply                               # enable automerge and watch
-#   git.release --into prod                           # plan: release your work to prod (THE default way to ship)
-#   git.release --into prod --watch                   # watch release CI without automerge
-#   git.release --into prod --apply                   # apply: full release cycle (feat -> main -> prod)
-#   git.release --retry                               # retry failed workflows
+#   git.release                    # plan: pr status (--into inferred)
+#   git.release --watch            # watch CI, no automerge
+#   git.release --apply            # enable automerge and watch
+#   git.release --into prod        # plan: THE default way to ship
+#   git.release --into prod --apply  # full cycle: feat -> main -> prod
+#   git.release --retry            # retry failed workflows
 #
 # special circumstances ONLY (footgun — prefer --into prod):
-#   git.release --from main --into prod          # skip feature branch, release from main
-#   git.release --from main --into prod --apply  # apply main release to prod
+#   git.release --from main --into prod [--apply]  # skip the feature branch
 #
-# inference:
-#   - on feature branch, no flags: --into main
-#   - on main branch, no flags: --into prod
-#   - --from main, no --into: --into prod
+# inference: feature branch → --into main; main, or --from main → --into prod
 #
 # guarantee:
 #   - apply needs a git.release.uses stamp (global ∧ org ∧ local), one use
-#     per apply, or an approval of the pr head (no use spent)
+#     per apply, or an approval of the pr (no use spent)
 #   - watches CI until done or timeout (15 min); errors carry retry hints
 #
 # note:
@@ -127,8 +119,8 @@ while [[ $# -gt 0 ]]; do
       echo "  apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends"
       echo "  one use at the arm of the merge; --into prod arms both prs on that one use."
       echo "  a commit grant never ships. see the stamp: rhx git.release.uses get"
-      echo "  an approval that counts, of the pr on its current head, grants the release"
-      echo "  too: no stamp is spent. a global or org block still binds."
+      echo "  an approval of the pr that counts grants the release too, until it is"
+      echo "  dismissed: no stamp is spent. a global or org block still binds."
       exit 0
       ;;
     *)
@@ -590,7 +582,7 @@ elif [[ -n "$FROM" && "$FROM" != "feat" ]]; then
 fi
 
 # the release grant from an approval: on the feature-pr path, an approval
-# that counts on the pr head grants the local level of the meter, as a stamp
+# that counts on the pr grants the local level of the meter, as a stamp
 # would, and spends no use (F4). read once, for the gate and the plan preview
 APPROVAL_PR_NUMBER=""
 APPROVAL_GATE_ARGS=()
@@ -682,7 +674,7 @@ print_release_grant_footer() {
   fi
   echo ""
   echo "🐚 release grant"
-  echo "   ├─ granted by @$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER at $(as_short_sha sha="$RELEASE_APPROVED_HEAD")"
+  echo "   ├─ granted by @$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER; merge pinned to $(as_short_sha sha="$RELEASE_APPROVED_HEAD")"
   echo "   └─ no release stamp spent"
 }
 

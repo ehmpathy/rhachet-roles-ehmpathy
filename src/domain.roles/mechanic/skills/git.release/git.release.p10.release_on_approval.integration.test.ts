@@ -43,8 +43,8 @@ const USES_PATH = path.join(SKILL_DIR, 'git.release.uses.sh');
 /** the local stamp a scene starts with; 'unset' = no stamp file */
 type StampLevel = 'unset' | 0 | 1 | 'infinite';
 
-/** an approval review submitted on an older commit than the pr head */
-const REVIEWS_APPROVED_ON_STALE_HEAD: ReviewFixture[] = [
+/** an approval review submitted on an older commit, before a later push */
+const REVIEWS_APPROVED_ON_OLDER_COMMIT: ReviewFixture[] = [
   {
     ...REVIEWS_APPROVED_BY_HUMAN[0]!,
     commit_id: 'a1b2c3da1b2c3da1b2c3da1b2c3da1b2c3da1b2c',
@@ -58,7 +58,7 @@ const REVIEWS_APPROVED_BY_BOT: ReviewFixture[] = [
     type: 'Bot',
     association: 'NONE',
     state: 'APPROVED',
-    submitted_at: '2026-01-01T00:00:00Z',
+    submitted_at: '[time:1]',
     commit_id: MOCK_FEAT_HEAD_SHA,
   },
 ];
@@ -70,7 +70,7 @@ const REVIEWS_APPROVED_BY_ROSTER: ReviewFixture[] = [
     type: 'User',
     association: 'MEMBER',
     state: 'APPROVED',
-    submitted_at: '2026-01-01T00:00:00Z',
+    submitted_at: '[time:1]',
     commit_id: MOCK_FEAT_HEAD_SHA,
   },
 ];
@@ -82,7 +82,7 @@ const REVIEWS_APPROVED_BY_CONTRIBUTOR: ReviewFixture[] = [
     type: 'User',
     association: 'CONTRIBUTOR',
     state: 'APPROVED',
-    submitted_at: '2026-01-01T00:00:00Z',
+    submitted_at: '[time:1]',
     commit_id: MOCK_FEAT_HEAD_SHA,
   },
 ];
@@ -94,7 +94,7 @@ const REVIEWS_APPROVED_BY_DELETED: ReviewFixture[] = [
     type: null,
     association: 'MEMBER',
     state: 'APPROVED',
-    submitted_at: '2026-01-01T00:00:00Z',
+    submitted_at: '[time:1]',
     commit_id: MOCK_FEAT_HEAD_SHA,
   },
 ];
@@ -107,7 +107,7 @@ const REVIEWS_APPROVED_AND_CHANGES_REQUESTED: ReviewFixture[] = [
     type: 'User',
     association: 'MEMBER',
     state: 'CHANGES_REQUESTED',
-    submitted_at: '2026-01-02T00:00:00Z',
+    submitted_at: '[time:2]',
     commit_id: MOCK_FEAT_HEAD_SHA,
   },
 ];
@@ -133,7 +133,7 @@ const setupScene = (input: {
 
   /**
    * .mock = gh (a scene of prs and reviews) and rhachet keyrack
-   * .why  = a real github pr, a human approver, and a stale head cannot be made at will; ci would need a live repo
+   * .why  = a real github pr, a human approver, and a push after review cannot be made at will; ci would need a live repo
    * .real = git.release.operations.reviews.external.integration.test.ts and git.release.p8.creds_absent.real_boundary.integration.test.ts run the real gh
    */
   writeSceneGhMock({ scene: input.scene, mockBinDir: fakeBinDir, stateDir });
@@ -319,7 +319,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the footer names whose approval granted it', () => {
         expect(res.stdout).toContain('🐚 release grant');
         expect(res.stdout).toContain(
-          "granted by @reef-keeper's approval of pr #42 at feedc0d",
+          "granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d",
         );
         expect(res.stdout).toContain('no release stamp spent');
       });
@@ -419,7 +419,7 @@ describe('git.release.p10.release_on_approval', () => {
           'the footer names the approval, and no stamp is spent or written',
           () => {
             expect(res.stdout).toContain(
-              "granted by @reef-keeper's approval of pr #42 at feedc0d",
+              "granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d",
             );
             expect(res.stdout).not.toContain('release stamp spent:');
             expect(res.stampAfter).toBeNull();
@@ -699,23 +699,31 @@ describe('git.release.p10.release_on_approval', () => {
     });
   });
 
-  given('[case6] an approval on an older commit than the pr head', () => {
+  given('[case6] an approval on an older commit, then a push', () => {
     when('[t0] apply into main with no stamp', () => {
       const res = useScene({
         scene: {
           ...SCENE_APPROVED,
-          featPrReviews: REVIEWS_APPROVED_ON_STALE_HEAD,
+          featPrReviews: REVIEWS_APPROVED_ON_OLDER_COMMIT,
         },
-        slug: 'stale-approval',
+        slug: 'approval-before-push',
         stamp: 'unset',
         args: ['--mode', 'apply'],
       });
 
-      then('the stale approval does not count: it refuses, exit 2', () => {
-        expect(res.status).toEqual(2);
-        expect(res.stdout).toContain(
-          'the approval by @reef-keeper is on an older commit (approved a1b2c3d, head feedc0d); the head needs a fresh review',
-        );
+      then(
+        'the approval stands across the push: it ships, no stamp spent',
+        () => {
+          expect(res.status).toEqual(0);
+          expect(res.stdout).toContain('automerge enabled');
+          expect(res.stdout).not.toContain('older commit');
+          expect(res.stampAfter).toBeNull();
+        },
+      );
+
+      then('the merge pins the head that was read', () => {
+        // the mock gh refuses any pin that is not the pr head; exit 0 proves it
+        expect(res.stdout).toContain(MOCK_FEAT_HEAD_SHA.slice(0, 7));
       });
 
       then('the output matches the snapshot', () => {
@@ -723,37 +731,58 @@ describe('git.release.p10.release_on_approval', () => {
       });
     });
 
-    when(
-      '[t1] the human re-approves the current head, then apply again',
-      () => {
-        const res = useScene({
-          scene: {
-            ...SCENE_APPROVED,
-            featPrReviews: [
-              ...REVIEWS_APPROVED_ON_STALE_HEAD,
-              {
-                ...REVIEWS_APPROVED_BY_HUMAN[0]!,
-                submitted_at: '2026-01-02T00:00:00Z',
-              },
-            ],
-          },
-          slug: 'stale-then-fresh-approval',
-          stamp: 'unset',
-          args: ['--mode', 'apply'],
-        });
+    when('[t1] the same approver asks for changes since', () => {
+      const res = useScene({
+        scene: {
+          ...SCENE_APPROVED,
+          featPrReviews: [
+            ...REVIEWS_APPROVED_ON_OLDER_COMMIT,
+            {
+              ...REVIEWS_APPROVED_BY_HUMAN[0]!,
+              state: 'CHANGES_REQUESTED',
+              submitted_at: '[time:2]',
+            },
+          ],
+        },
+        slug: 'approval-then-own-change-request',
+        stamp: 'unset',
+        args: ['--mode', 'apply'],
+      });
 
-        then('the fresh approval on the head ships it, no stamp spent', () => {
-          expect(res.status).toEqual(0);
-          expect(res.stdout).toContain('automerge enabled');
-          expect(res.stdout).not.toContain('older commit');
-          expect(res.stampAfter).toBeNull();
-        });
+      then('the approval no longer stands: it refuses, exit 2', () => {
+        expect(res.status).toEqual(2);
+        expect(res.stdout).toContain('changes requested by @reef-keeper');
+      });
 
-        then('the output matches the snapshot', () => {
-          expect(asSnapshotReadyWithAnsi(res.stdout)).toMatchSnapshot();
-        });
-      },
-    );
+      then('the output matches the snapshot', () => {
+        expect(asSnapshotReadyWithAnsi(res.stdout)).toMatchSnapshot();
+      });
+    });
+
+    when('[t2] github marks the approval dismissed', () => {
+      const res = useScene({
+        scene: {
+          ...SCENE_APPROVED,
+          featPrReviews: [
+            { ...REVIEWS_APPROVED_ON_OLDER_COMMIT[0]!, state: 'DISMISSED' },
+          ],
+        },
+        slug: 'approval-dismissed',
+        stamp: 'unset',
+        args: ['--mode', 'apply'],
+      });
+
+      then('the approval no longer stands: it refuses, exit 2', () => {
+        expect(res.status).toEqual(2);
+        expect(res.stdout).toContain(
+          'the review by @reef-keeper was dismissed',
+        );
+      });
+
+      then('the output matches the snapshot', () => {
+        expect(asSnapshotReadyWithAnsi(res.stdout)).toMatchSnapshot();
+      });
+    });
   });
 
   given('[case9] the reviews cannot be read', () => {

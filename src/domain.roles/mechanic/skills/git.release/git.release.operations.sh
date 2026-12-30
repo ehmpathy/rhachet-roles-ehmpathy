@@ -648,8 +648,8 @@ get_pr_reviews() {
 # get_pr_head_sha
 # read the head commit of a PR
 #
-# .why  = an approval counts only on the commit that would merge; a push
-#         after the approval ships code no approver reviewed
+# .why  = the merge pins the head whose checks were read, so a push after
+#         the read is refused by gh rather than shipped unchecked
 #
 # usage: get_pr_head_sha pr_number="42"
 # returns: the 40-char head sha; non-zero if unread or empty (failloud to stderr)
@@ -690,8 +690,9 @@ get_pr_head_sha() {
 #             author_association OWNER, MEMBER, or COLLABORATOR. the pr author
 #             never counts: github refuses a review of one's own pr
 # decisive  = APPROVED, CHANGES_REQUESTED, DISMISSED (COMMENTED is not)
-# fresh     = an APPROVED review counts only if its commit_id is the pr head;
-#             an older one reads as APPROVED_STALE
+# stands    = an approval stands across later pushes, until github marks it
+#             DISMISSED or the same approver asks for changes since; the
+#             merge pin, not the review, binds what ships to the head read
 # latest    = by submitted_at, per login
 ######################################################################
 _jq_review_gate_rules() {
@@ -701,9 +702,8 @@ _jq_review_gate_rules() {
       and (.login as $l | ($robots | index($l)) == null)
       and (.association == "OWNER" or .association == "MEMBER" or .association == "COLLABORATOR");
     def is_decisive: .state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED";
-    def as_fresh($head): if .state == "APPROVED" and .commit_id != $head then .state = "APPROVED_STALE" else . end;
-    def latest_decisive($robots; $head):
-      [ .[] | select(counts_as_approver($robots) and is_decisive) | as_fresh($head) ]
+    def latest_decisive($robots):
+      [ .[] | select(counts_as_approver($robots) and is_decisive) ]
       | group_by(.login) | map(sort_by(.submitted_at) | last);
     def who: if .login == null then "a deleted account" else "@" + .login end;
     def why_discounted($robots):
@@ -721,10 +721,11 @@ _jq_review_gate_rules() {
 #
 # .what = approved iff, among reviews by approvers who count (the rule:
 #         counts_as_approver, in _jq_review_gate_rules), some login's latest
-#         decisive review is a fresh APPROVED and none's is CHANGES_REQUESTED
+#         decisive review is APPROVED and none's is CHANGES_REQUESTED
 # .why  = a commit quota grants commits and pushes, never a merge; only one
-#         who can answer for the change may approve it, and only the change
-#         that would merge
+#         who can answer for the change may approve it. a push since the
+#         approval drops naught; github's dismissal or the approver's own
+#         change request does
 #
 # usage: is_pr_approved reviews_json="$reviews_json" head_sha="$head_sha"
 # returns: "true" or "false"; non-zero if the reviews json cannot be decided
@@ -738,16 +739,16 @@ is_pr_approved() {
     esac
   done
 
-  # no head, no fresh approval to find; undecidable
+  # no head, no merge to pin; undecidable
   if [[ -z "$head_sha" ]]; then return 1; fi
 
   # robot roster, owned by keyrack.operations.sh: accounts no attribute can mark
   local robot_logins
   robot_logins=$(get_all_seaturtle_identity_logins)
 
-  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" "
     $(_jq_review_gate_rules)
-    latest_decisive(\$robots; \$head) | map(.state)
+    latest_decisive(\$robots) | map(.state)
     | (any(. == \"APPROVED\") and all(. != \"CHANGES_REQUESTED\"))
   "
 }
@@ -757,7 +758,7 @@ is_pr_approved() {
 # name, in one line, why a PR holds no approval the gate counts
 #
 # .why  = "ask for a review" is the wrong next move when a review asked for
-#         changes, or an approval went stale, or a robot approved; the cause
+#         changes, or a review was dismissed, or a robot approved; the cause
 #         tells the caller which
 #
 # usage: get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha"
@@ -775,17 +776,13 @@ get_review_gate_cause() {
   local robot_logins
   robot_logins=$(get_all_seaturtle_identity_logins)
 
-  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" "
     $(_jq_review_gate_rules)
-    latest_decisive(\$robots; \$head) as \$latest
+    latest_decisive(\$robots) as \$latest
     | [ .[] | select(.state == \"APPROVED\") | select(counts_as_approver(\$robots) | not) ] as \$discounted
     | def names(\$state): \$latest | map(select(.state == \$state) | who) | join(\", \");
       if names(\"CHANGES_REQUESTED\") != \"\" then
         \"changes requested by \" + names(\"CHANGES_REQUESTED\") + \"; address them, then ask for a fresh review\"
-      elif names(\"APPROVED_STALE\") != \"\" then
-        \"the approval by \" + names(\"APPROVED_STALE\") + \" is on an older commit (approved \"
-          + ((\$latest | map(select(.state == \"APPROVED_STALE\")) | .[0].commit_id // \"unknown\")[0:7])
-          + \", head \" + \$head[0:7] + \"); the head needs a fresh review\"
       elif names(\"DISMISSED\") != \"\" then
         \"the review by \" + names(\"DISMISSED\") + \" was dismissed\"
       elif (\$discounted | length) > 0 then
@@ -1186,7 +1183,7 @@ as_one_line_cause() {
 
 ######################################################################
 # get_review_gate_approver
-# .what = the login whose fresh approval the gate counts, for the footer
+# .what = the login whose approval the gate counts, for the footer
 # .why  = the crew and the sponsor see whose review granted the release
 # .note = decides by _jq_review_gate_rules, the same rules as
 #         is_pr_approved; call it only once that read says "true"
@@ -1206,9 +1203,9 @@ get_review_gate_approver() {
   local robot_logins
   robot_logins=$(get_all_seaturtle_identity_logins)
 
-  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
+  echo "$reviews_json" | jq -r --argjson robots "$robot_logins" "
     $(_jq_review_gate_rules)
-    latest_decisive(\$robots; \$head) | sort_by(.submitted_at)
+    latest_decisive(\$robots) | sort_by(.submitted_at)
     | [ .[] | select(.state == \"APPROVED\") ] | last | .login // empty
   "
 }
@@ -1216,13 +1213,13 @@ get_review_gate_approver() {
 ######################################################################
 # set_release_approval_from_pr
 # .what = read a feature pr's reviews and head, and record whether an
-#         approval that counts covers the head, as the release grant
-# .why  = an approval of the exact head that ships grants the local
-#         level of the release meter, as a stamp would, and spends no use (F4).
-#         the read is #1345's (F8), so the two land as one read
+#         approval that counts stands on the pr, as the release grant
+# .why  = an approval that stands grants the local level of the release
+#         meter, as a stamp would, and spends no use (F4). the head read here
+#         is what the merge pins. the read is #1345's (F8)
 # .note = sets globals, so call it bare, never in $( ):
 #         RELEASE_APPROVED_BY   the approver's login, or empty
-#         RELEASE_APPROVED_HEAD the head sha the approval covers
+#         RELEASE_APPROVED_HEAD the head sha read, which the merge pins
 #         RELEASE_APPROVAL_CAUSE why no approval counts, or empty
 #         RELEASE_APPROVAL_READ_FAULT the gh text, when a read failed
 #
