@@ -8,7 +8,6 @@ import {
   SKILL_SPAWN_TIMEOUT_MS,
 } from './.test/infra/asSkillExitStatus';
 import {
-  MOCK_FEAT_HEAD_SHA,
   REVIEWS_APPROVED_BY_HUMAN,
   type ReviewFixture,
 } from './.test/infra/mockGh';
@@ -201,7 +200,7 @@ describe('git.release.operations: release grant from an approval', () => {
         then(`it names @${thisCase.expectLogin}`, () => {
           const reviewsJson = JSON.stringify(thisCase.reviews);
           const res = callOperation({
-            call: `get_review_gate_approver reviews_json=${asBashQuoted(reviewsJson)} head_sha=${MOCK_FEAT_HEAD_SHA}`,
+            call: `get_review_gate_approver reviews_json=${asBashQuoted(reviewsJson)}`,
           });
           expect(res.status).toEqual(0);
           expect(res.stdout).toEqual(thisCase.expectLogin);

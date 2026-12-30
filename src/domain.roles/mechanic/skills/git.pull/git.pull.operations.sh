@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = shared operations for git.pull.title and git.pull.description
+# .what = shared operations for git.pull.title, git.pull.description, and
+#         git.pull.approval
 #
 # .why  = the title and description verbs read and write one field of one
-#         pull. the repo fence, the auth split, the pull lookup, the
-#         refusals, and the hash already live in git.pull.comment's ops;
-#         this file sources them and adds only the pull-field read + write
+#         pull; the approval verb drops a review on one pull. the repo fence,
+#         the auth split, the pull lookup, the refusals, and the hash already
+#         live in git.pull.comment's ops; this file sources them and adds only
+#         the pull-field read + write and the review reads + writes
 #
 # usage:
 #   source "$SKILL_DIR/../git.pull/git.pull.operations.sh"
@@ -245,4 +247,87 @@ set_one_gh_pull_field() {
     fail_comment_constraint "github refused the $field of $COMMENT_REPO#$pr" "${detail_lines[@]/#/detail: }" "$fix_422"
   fi
   fail_gh_call "PATCH $endpoint ($field)" "$detail"
+}
+
+######################################################################
+# reviews: the reads and writes of git.pull.approval
+######################################################################
+
+# .what = the approvals that stand on a pull, one compact json per line:
+#         { id, login, commit_id, requestable }
+# .why  = an approval stands while its login's latest decisive review
+#         (APPROVED, CHANGES_REQUESTED, DISMISSED) is APPROVED; a comment never
+#         moves it. git.release reads a stand the same way
+# .note = args: the reviews json array, then a login to narrow to, or empty
+as_standing_approvals_from_reviews() {
+  local reviews="$1" who="$2"
+  printf '%s' "$reviews" | jq -c --arg who "$who" '
+    [ .[] | select(.user.login != null)
+      | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED") ]
+    | group_by(.user.login) | [ .[] | sort_by(.submitted_at) | last ]
+    | [ .[] | select(.state == "APPROVED") | select($who == "" or .user.login == $who) ]
+    | sort_by(.submitted_at) | .[]
+    | { id, login: .user.login, commit_id: (.commit_id // ""),
+        requestable: ((.user.type // "") != "Bot" and ((.user.login | contains("[bot]")) | not)) }'
+}
+
+# .what = the http status a gh failure names, e.g. 403; empty when it names none
+# .why  = a refused review write reports the status github sent, never a guess
+as_gh_status_from_detail() {
+  [[ "$1" =~ \(HTTP\ ([0-9]{3})\) ]] && echo "${BASH_REMATCH[1]}"
+  return 0
+}
+
+# .what = fail loud on a review write github refused: the login, the status, github's words
+# .why  = a refusal names exactly who github turned away and why, so the first real
+#         refusal reads as a diagnosis. a 5xx or a rate limit is transient, so exit 1
+# .note = args: what was attempted, then the gh detail
+fail_review_write() {
+  local what="$1" detail="$2" status first joined
+  status="$(as_gh_status_from_detail "$detail")"
+  first="${detail%%$'\n'*}"
+  local details=("login: $COMMENT_LOGIN ($COMMENT_AUTH)" "status: ${status:-none named}" "github: $first")
+  if [[ "$status" == 5* || "${detail,,}" == *"rate limit"* ]]; then
+    joined="$(printf '%s\n' "${details[@]}")"
+    fail_comment_malfunction "github failed $what" "$joined" \
+      "rerun the same command after a pause: an approval already dropped reads as dropped, and is not dropped twice"
+  fi
+  fail_comment_constraint "github refused $what for $COMMENT_LOGIN" "${details[@]}" \
+    "check that $COMMENT_LOGIN has write on $COMMENT_REPO, and that no branch protection limits who may dismiss"$'\n'"rerun with --auth $(as_auth_other auth="$COMMENT_AUTH")"
+}
+
+# .what = ask one login to review pull N again
+# .why  = a dropped approval asks its approver to look again; a re-ask of a login
+#         already asked changes naught, so a rerun is safe
+set_one_review_requested() {
+  local pr="$1" login="$2" endpoint err rc=0 detail
+  endpoint="repos/$COMMENT_REPO/pulls/$pr/requested_reviewers"
+  err="$(mktemp)"
+  run_gh_as_auth api --method POST "$endpoint" -f "reviewers[]=$login" >/dev/null 2>"$err" || rc=$?
+  detail="$(cat "$err")"
+  rm -f "$err"
+  [[ "$rc" == "0" ]] && return 0
+  fail_review_write "the review request of @$login on $COMMENT_REPO#$pr" "$detail"
+}
+
+# .what = dismiss one review on pull N, with a message github shows on it
+# .why  = the write and its refusal live beside the reads; the verb never calls gh
+set_one_review_dismissed() {
+  local pr="$1" id="$2" message="$3" endpoint err rc=0 detail
+  endpoint="repos/$COMMENT_REPO/pulls/$pr/reviews/$id/dismissals"
+  err="$(mktemp)"
+  run_gh_as_auth api --method PUT "$endpoint" -f "message=$message" -f event=DISMISS >/dev/null 2>"$err" || rc=$?
+  detail="$(cat "$err")"
+  rm -f "$err"
+  [[ "$rc" == "0" ]] && return 0
+  fail_review_write "the dismissal of review $id on $COMMENT_REPO#$pr" "$detail"
+}
+
+# .what = the status of one review on pull N, as github reads it back
+# .why  = an approval counts as dropped only once it reads back DISMISSED
+get_one_review_status() {
+  local pr="$1" id="$2" out rc=0
+  out="$(get_one_gh_resource "repos/$COMMENT_REPO/pulls/$pr/reviews/$id")" || rc=$?
+  [[ "$rc" == "0" ]] || return "$rc"
+  printf '%s' "$out" | jq -r '.state // ""'
 }

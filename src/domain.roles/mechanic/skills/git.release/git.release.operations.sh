@@ -761,15 +761,14 @@ is_pr_approved() {
 #         changes, or a review was dismissed, or a robot approved; the cause
 #         tells the caller which
 #
-# usage: get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha"
+# usage: get_review_gate_cause reviews_json="$reviews_json"
 # returns: one line, e.g. "no reviews yet"; non-zero if undecidable
 ######################################################################
 get_review_gate_cause() {
-  local reviews_json="" head_sha="" arg
+  local reviews_json="" arg
   for arg in "$@"; do
     case "$arg" in
       reviews_json=*) reviews_json="${arg#reviews_json=}" ;;
-      head_sha=*) head_sha="${arg#head_sha=}" ;;
     esac
   done
 
@@ -1147,7 +1146,6 @@ is_release_refusal_of_local_level() {
 # as_short_sha
 # .what = abbreviate a commit sha to its first 7 chars, for a render
 # .why  = one named transformer for the abbreviation, so a render never slices inline
-# .note = the jq cause in get_review_gate_cause cuts the same 7 inside jq
 #
 # usage: as_short_sha sha=
 ######################################################################
@@ -1188,15 +1186,14 @@ as_one_line_cause() {
 # .note = decides by _jq_review_gate_rules, the same rules as
 #         is_pr_approved; call it only once that read says "true"
 #
-# usage: get_review_gate_approver reviews_json= head_sha=
+# usage: get_review_gate_approver reviews_json=
 # returns: one login; non-zero if undecidable
 ######################################################################
 get_review_gate_approver() {
-  local reviews_json="" head_sha="" arg
+  local reviews_json="" arg
   for arg in "$@"; do
     case "$arg" in
       reviews_json=*) reviews_json="${arg#reviews_json=}" ;;
-      head_sha=*) head_sha="${arg#head_sha=}" ;;
     esac
   done
 
@@ -1260,12 +1257,12 @@ set_release_approval_from_pr() {
 
   # not approved: name why, for the refusal and the plan preview
   if [[ "$verdict" != "true" ]]; then
-    RELEASE_APPROVAL_CAUSE="pr #$pr_number has no approval that counts: $(get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha")"
+    RELEASE_APPROVAL_CAUSE="pr #$pr_number has no approval that counts: $(get_review_gate_cause reviews_json="$reviews_json")"
     return 0
   fi
 
   # approved: record who, and on which head
-  RELEASE_APPROVED_BY=$(get_review_gate_approver reviews_json="$reviews_json" head_sha="$head_sha")
+  RELEASE_APPROVED_BY=$(get_review_gate_approver reviews_json="$reviews_json")
   RELEASE_APPROVED_HEAD="$head_sha"
 }
 
