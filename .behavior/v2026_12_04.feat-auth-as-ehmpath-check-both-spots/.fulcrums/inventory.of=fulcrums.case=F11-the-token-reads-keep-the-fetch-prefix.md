@@ -7,4 +7,4 @@
 - **rework**: clean — a rename, no ripple of contract. the cost is the number of call sites, not the risk
 - **confidence**: 65% — the rule text names `fetch` among its banned synonyms, and a reader may rule that bash skills are in its scope
 - **where**: `skills/git.commit/keyrack.operations.sh` (`fetch_github_token_ambient`, `fetch_github_token_by_auth`)
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

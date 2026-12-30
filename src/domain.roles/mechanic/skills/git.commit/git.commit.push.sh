@@ -145,6 +145,9 @@ AUTH_WHO=$(get_auth_who_label auth="$AUTH")
 # the --auth value that acts under the gh login here: a fix line names it, so it
 # never names as-human on an ehmpath box, where as-human refuses
 GH_LOGIN_AUTH=$(get_gh_login_auth_for_box)
+
+# each spot's miss, set only where the default walk missed and fell to as-human
+AUTH_FALL_MISSES=""
 GH_LOGIN_LABEL="open the pr with the human's github login"
 [[ "$GH_LOGIN_AUTH" == "as-ambient" ]] && GH_LOGIN_LABEL="open the pr with this box's gh login, on purpose"
 
@@ -723,8 +726,10 @@ if ! is_gh_login_auth "$AUTH"; then
   # no spot paid, under the default → fall to as-human, where the box is not
   # ehmpath. on an ehmpath box as-human would refuse, so the guide below names
   # each spot and the fixes, as-ambient among them
+  # the fall keeps each spot's miss, so the output names why the robot did not open it
   if [[ -z "$GH_PR_TOKEN" && "$AUTH_SUPPLIED" != "true" && "$GH_LOGIN_AUTH" == "as-human" ]]; then
     AUTH="as-human"
+    AUTH_FALL_MISSES="$GH_PR_TOKEN_MISS"
   fi
 
   # no spot paid → the commit is already pushed; only the pr-open is
@@ -979,8 +984,10 @@ if [[ "$OUTPUT" == "json" ]]; then
   # watch is null when no pr was opened, so no watch was attempted
   WATCH_JSON="null"
   [[ -n "$WATCH_STATUS" ]] && WATCH_JSON="\"$(escape_json_string "$WATCH_STATUS")\""
-  PR_JSON=$(printf '{"status":"pushed","push_target":"%s","pr":"%s","pr_status":"%s","auth":"%s","auth_spot":"%s","watch":%s}' \
-    "$PUSH_TARGET" "$PR_RESULT" "$PR_STATUS_ESCAPED" "$AUTH" "$GH_PR_TOKEN_SPOT" "$WATCH_JSON")
+  # each spot's miss of a fall to as-human, newline-joined; empty where none fell
+  PR_JSON=$(printf '{"status":"pushed","push_target":"%s","pr":"%s","pr_status":"%s","auth":"%s","auth_spot":"%s","auth_fall_misses":"%s","watch":%s}' \
+    "$PUSH_TARGET" "$PR_RESULT" "$PR_STATUS_ESCAPED" "$AUTH" "$GH_PR_TOKEN_SPOT" \
+    "$(escape_json_string "$AUTH_FALL_MISSES")" "$WATCH_JSON")
   echo "$PR_JSON"
   # on a failed pr-open, duplicate the error line to stderr so a stderr-only
   # consumer (ci log scan, hook) sees the failure signal too — the tree path
@@ -1008,6 +1015,8 @@ TREE_OUTPUT=$(
   if [[ -n "$PR_STATUS" ]]; then
     echo "   ├─ pr: $PR_STATUS"
     echo "   ├─ opened: $AUTH_WHO"
+    # a fall to as-human names each spot's miss, one line each
+    [[ -n "$AUTH_FALL_MISSES" ]] && print_auth_fall_misses "$AUTH_FALL_MISSES"
   fi
   [[ -n "$WATCH_STATUS" ]] && echo "   ├─ watch: $WATCH_STATUS"
   echo "   └─ meter"

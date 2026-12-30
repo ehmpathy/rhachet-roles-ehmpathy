@@ -12,4 +12,4 @@
 - **also answered here**
   - the pull family's env token (`EHMPATHY_SEATURTLE_GITHUB_TOKEN`) skips the walk's login bars: kept, as F4 says. it is the ci grant, a robot token a human put there on purpose, never a stored person's login
   - `EHMPATH_ROBOT_USER_LOGINS` is a hand-kept roster: F9 says so, and names the cost. an itemized constraint in an inventory is a follow-up for the repo's owner, since this repo keeps no inventory of constraints yet
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

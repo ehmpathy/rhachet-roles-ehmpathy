@@ -302,6 +302,6 @@ fi
 print_turtle_header "heres the wave..."
 print_tree_start "git.pull.comment.get"
 echo "   ├─ target: $LABEL"
-echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+print_comment_auth_line
 echo "   ├─ counts: $(as_counts_line "$ROWS")"
 print_rows_tree "$ROWS"

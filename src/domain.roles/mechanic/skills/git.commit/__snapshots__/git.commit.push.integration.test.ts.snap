@@ -379,6 +379,7 @@ exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch re
 exports[`git.commit.push.sh given: [case18c] an enrolled clone whose pr watch replies when: [t3] the pr was opened before; this push finds it (A6) then: the json carries the watch line for the found pr 1`] = `
 {
   "auth": "as-ehmpath",
+  "auth_fall_misses": "",
   "auth_spot": "keyrack",
   "pr": "ok",
   "pr_status": "pr #55 (found)",
@@ -823,12 +824,12 @@ exports[`git.commit.push.sh given: [case35] identity-sync guard fires when the t
 `;
 
 exports[`git.commit.push.sh given: [case36] a non-auth pr-open failure in json mode duplicates the error to stderr when: [t0] pr create fails for a non-auth reason under --output json then: stdout carries the json error AND stderr carries the same line 1`] = `
-"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","watch":null}
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","auth_fall_misses":"","watch":null}
 "
 `;
 
 exports[`git.commit.push.sh given: [case36] a non-auth pr-open failure in json mode duplicates the error to stderr when: [t0] pr create fails for a non-auth reason under --output json then: stdout carries the json error AND stderr carries the same line 2`] = `
-"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","watch":null}
+"{"status":"pushed","push_target":"origin/turtle/feature","pr":"error","pr_status":"pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)","auth":"as-human","auth_spot":"","auth_fall_misses":"","watch":null}
 "
 `;
 
@@ -1101,6 +1102,8 @@ exports[`git.commit.push.sh given: [case51] --auth as-ehmpath refuses a person a
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
    ├─ opened: as-human (gh cli login, fallback)
+   │  ├─ keyrack: not granted (locked)
+   │  └─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1259,6 +1262,8 @@ exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a 
    ├─ push: origin/turtle/feature ✓
    ├─ pr: pr #91 (created)
    ├─ opened: as-human (gh cli login, fallback)
+   │  ├─ keyrack: granted, but github refused the token: HTTP 401: Bad credentials
+   │  └─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email
    ├─ watch: skipped (not an enrolled clone)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)

@@ -637,9 +637,14 @@ fetch_github_token_ambient() {
 # .note = under NODE_ENV=test the read runs only where the test declares a stub
 #         gh (EHMPATH_GH_STUB=1), as for the ambient spot; else the token stands
 #
+# .note = only an HTTP 401 is a refusal, the one reply that asks a human for a
+#         new token. any other failed read (a timeout, a 5xx, no network) says
+#         github could not be asked; each is a miss, so the walk goes on
+#
 # usage: refusal=$(get_github_token_refusal "$token")
 # returns: empty stdout when github accepts the token (or the read is skipped);
-#          else one line that names github's refusal
+#          else one line: `github refused the token: …` on a 401, or
+#          `github could not be asked: …` on any other failure
 ######################################################################
 get_github_token_refusal() {
   local token="${1:-}"
@@ -651,10 +656,41 @@ get_github_token_refusal() {
   err_file=$(mktemp) || return 0
   login=$(GH_TOKEN="$token" timeout "$EXTERNAL_CALL_TIMEOUT" gh api graphql \
     -f query='query { viewer { login } }' --jq '.data.viewer.login' 2>"$err_file") || read_exit=$?
-  if [[ $read_exit -ne 0 || -z "$login" ]]; then
-    printf '%s\n' "github refused the token: $(as_first_stderr_line "$err_file")"
+
+  # github accepts the token
+  if [[ $read_exit -eq 0 && -n "$login" ]]; then
+    rm -f "$err_file"
+    return 0
   fi
+
+  # a 401 is github's refusal of the token itself
+  if is_github_unauthorized_reply "$(cat "$err_file")"; then
+    printf '%s\n' "github refused the token: $(as_first_stderr_line "$err_file")"
+    rm -f "$err_file"
+    return 0
+  fi
+
+  # any other failure: whether github accepts the token is unknown
+  local detail
+  detail=$(as_first_stderr_line "$err_file")
+  [[ $read_exit -eq 124 ]] && detail="timed out after ${EXTERNAL_CALL_TIMEOUT}s"
+  [[ -z "$detail" ]] && detail="gh exit $read_exit, no reply"
+  printf '%s\n' "github could not be asked: $detail"
   rm -f "$err_file"
+}
+
+######################################################################
+# is_github_unauthorized_reply
+#
+# .what = does gh's stderr carry github's HTTP 401?
+# .why  = a 401 is the one reply that proves a token stale; one named home for
+#         the match, so the refusal check reads as narrative
+#
+# usage: is_github_unauthorized_reply "$stderr_text"
+######################################################################
+is_github_unauthorized_reply() {
+  local text="${1:-}"
+  [[ "$text" == *"HTTP 401"* ]]
 }
 
 ######################################################################

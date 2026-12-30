@@ -10,4 +10,4 @@
 - **rework**: clean; an acceptance test can be added later without a change to the code
 - **confidence**: 70%, since the reviewers grade a live run higher than a stub
 - **where**: `keyrack.operations.walk.real.integration.test.ts`, `git.commit.push.integration.test.ts`
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

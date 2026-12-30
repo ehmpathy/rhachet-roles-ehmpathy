@@ -113,6 +113,10 @@ fi
 if [[ "$1 $2" == "api graphql" ]]; then
   if [[ "\${STUB_GH_GRAPHQL_FAIL:-}" == "1" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
   if [[ -n "\${STUB_GH_REFUSE_TOKEN:-}" && "\${GH_TOKEN:-}" == "$STUB_GH_REFUSE_TOKEN" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi
+  if [[ -n "\${STUB_GH_FAULT_TOKEN:-}" && "\${GH_TOKEN:-}" == "$STUB_GH_FAULT_TOKEN" ]]; then
+    [[ -n "\${STUB_GH_FAULT_REPLY:-}" ]] && echo "$STUB_GH_FAULT_REPLY" >&2
+    exit "\${STUB_GH_FAULT_EXIT:-1}"
+  fi
   echo "$STUB_GH_LOGIN"
   exit 0
 fi
@@ -433,6 +437,93 @@ PATH="$STUB_REAL_PATH" exec mktemp "$@"
           );
           expect(result.ghCalls).not.toContain('auth token');
         });
+      },
+    );
+    when(
+      '[t12] as-ehmpath, github answers the keyrack check with a 5xx, a robot gh login',
+      () => {
+        then('the keyrack miss is no refusal, and ambient pays', () => {
+          const result = runWalk({
+            call: byAuth('as-ehmpath'),
+            rhachet: RHACHET_GRANTED,
+            email: 'seaturtle@ehmpath.com',
+            gh: {
+              ...ROBOT_GH,
+              STUB_GH_FAULT_TOKEN: 'ghs_keyrackfake',
+              STUB_GH_FAULT_REPLY: 'HTTP 502: Bad Gateway',
+            },
+          });
+          expect(result.exitCode).toBe(0);
+          expect(result.token).toBe('gho_ambientfake');
+          expect(result.spot).toBe('ambient');
+        });
+      },
+    );
+    when(
+      '[t13] as-ehmpath-via-keyrack, github answers the keyrack check with a 5xx',
+      () => {
+        then('the miss says github could not be asked, never refused', () => {
+          const result = runWalk({
+            call: byAuth('as-ehmpath-via-keyrack'),
+            rhachet: RHACHET_GRANTED,
+            email: 'seaturtle@ehmpath.com',
+            gh: {
+              ...ROBOT_GH,
+              STUB_GH_FAULT_TOKEN: 'ghs_keyrackfake',
+              STUB_GH_FAULT_REPLY: 'HTTP 502: Bad Gateway',
+            },
+          });
+          expect(result.token).toBe('');
+          expect(result.miss).toBe(
+            'keyrack: granted, but github could not be asked: HTTP 502: Bad Gateway',
+          );
+          expect(result.miss).not.toContain('refused');
+        });
+      },
+    );
+    when('[t14] as-ehmpath-via-keyrack, the keyrack check times out', () => {
+      then('the miss names the timeout, never a refusal', () => {
+        // .note = timeout(1) exits 124 on its bound; the stub exits 124 to stand for it
+        const result = runWalk({
+          call: byAuth('as-ehmpath-via-keyrack'),
+          rhachet: RHACHET_GRANTED,
+          email: 'seaturtle@ehmpath.com',
+          gh: {
+            ...ROBOT_GH,
+            STUB_GH_FAULT_TOKEN: 'ghs_keyrackfake',
+            STUB_GH_FAULT_EXIT: '124',
+          },
+        });
+        expect(result.token).toBe('');
+        expect(result.miss).toMatch(
+          /^keyrack: granted, but github could not be asked: timed out after \d+s$/,
+        );
+      });
+    });
+    when(
+      '[t15] as-ehmpath, the keyrack check fails with no reply, a person email',
+      () => {
+        then(
+          'both lines stand, and the keyrack line asks no human for a new key',
+          () => {
+            const result = runWalk({
+              call: byAuth('as-ehmpath'),
+              rhachet: RHACHET_GRANTED,
+              email: 'bert@example.com',
+              gh: {
+                ...ROBOT_GH,
+                STUB_GH_FAULT_TOKEN: 'ghs_keyrackfake',
+                STUB_GH_FAULT_EXIT: '1',
+              },
+            });
+            expect(result.exitCode).toBe(0);
+            expect(result.token).toBe('');
+            expect(result.miss.split('\n')).toEqual([
+              'keyrack: granted, but github could not be asked: gh exit 1, no reply',
+              'ambient: git config user.email = bert@example.com, not an ehmpath email',
+            ]);
+          },
+        );
       },
     );
     when('[t1] as-ehmpath with keyrack locked and a robot gh login', () => {

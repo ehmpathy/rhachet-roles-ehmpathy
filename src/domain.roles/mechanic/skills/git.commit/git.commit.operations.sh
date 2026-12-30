@@ -1053,6 +1053,28 @@ get_human_auth_refusal() {
 }
 
 ######################################################################
+# helper: the spot misses of a fall to as-human, as children of `opened:`
+# .what = one branch per miss line; the last one closes the branch
+# .why  = a fall to as-human is no silent swap: the tree says why the robot
+#         did not open the pr, one line per spot. git.commit.push and the
+#         composed git.commit.set both render it, so one home keeps them alike
+# usage: print_auth_fall_misses "$misses"
+######################################################################
+print_auth_fall_misses() {
+  local lines=() line i
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && lines+=("$line")
+  done <<< "${1:-}"
+  for i in "${!lines[@]}"; do
+    if [[ $i -eq $((${#lines[@]} - 1)) ]]; then
+      echo "   │  └─ ${lines[$i]}"
+      continue
+    fi
+    echo "   │  ├─ ${lines[$i]}"
+  done
+}
+
+######################################################################
 # helper: cast a pr-open auth mode to its human-readable label
 # .what = an --auth value, plus the token spot that paid if one did, → the
 #         label shown on the `opened:` tree line. with no spot (plan mode, which

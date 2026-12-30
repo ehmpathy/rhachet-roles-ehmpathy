@@ -9,4 +9,4 @@
 - **rework**: clean; a new arm in `fetch_github_token_by_auth` and in the identity lookup, if the commander rules for (a)
 - **confidence**: 70%
 - **where**: `AUTH_VALID_VALUES` in `git.commit.operations.sh`
-- **verdict**: open, to the commander
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

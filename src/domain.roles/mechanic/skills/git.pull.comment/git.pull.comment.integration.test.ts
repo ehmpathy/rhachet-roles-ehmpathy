@@ -2857,6 +2857,12 @@ exit 2
         scene.getCalls().forEach((call) => expect(call.ghToken).toBeFalsy());
         expect(result.stdout).toMatchSnapshot();
       });
+      then('the fall names both spot misses, one line each', () => {
+        const lines = result.stdout.split('\n');
+        const at = lines.findIndex((line) => line.includes('auth: as-human'));
+        expect(lines[at + 1]).toMatch(/^ {3}│ {2}├─ keyrack: /);
+        expect(lines[at + 2]).toMatch(/^ {3}│ {2}└─ ambient: /);
+      });
     });
     when('[t1] as-ehmpath with the token', () => {
       const scene = genScene(SCENE_BARE);

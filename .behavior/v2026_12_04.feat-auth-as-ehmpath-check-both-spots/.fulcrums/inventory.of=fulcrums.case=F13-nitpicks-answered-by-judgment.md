@@ -18,4 +18,4 @@
 - **rework**: clean for each; none ripples
 - **confidence**: 70% for the `.husky` answer, 75% for the rest
 - **where**: `.husky/*`, `git.commit.push.sh`, `keyrack.operations.sh`
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

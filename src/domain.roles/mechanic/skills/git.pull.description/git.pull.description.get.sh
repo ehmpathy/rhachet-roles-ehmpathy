@@ -118,7 +118,7 @@ fi
 print_turtle_header "heres the wave..."
 print_tree_start "git.pull.description.get"
 echo "   ├─ target: $COMMENT_REPO#$PR, description"
-echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+print_comment_auth_line
 echo "   ├─ author: $AUTHOR"
 echo "   ├─ state: $STATE"
 echo "   ├─ url: $URL"

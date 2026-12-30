@@ -10,4 +10,4 @@
 - **rework**: clean, but it ripples through the push snapshots; caught as the dream `.dream/v2026_12_04.refactor.push-guide-status-into-the-render.md`
 - **confidence**: 65%
 - **where**: `git.commit.push.sh` (`emit_pr_open_guide`)
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

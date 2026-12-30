@@ -1352,6 +1352,7 @@ rm -f "$COMMIT_STDERR_FILE"
 PUSH_STATUS="skipped"
 PR_STATUS=""
 PR_AUTH_WHO=""
+PR_AUTH_FALL_MISSES=""
 PUSH_STDERR_FILE=""
 PUSH_RESULT_STATUS=""
 PUSH_EXIT=0
@@ -1398,6 +1399,7 @@ if [[ "$DO_PUSH" == true ]]; then
     PR_AUTH=$(echo "$PUSH_RESULT_JSON" | jq -r '.auth')
     PR_AUTH_SPOT=$(echo "$PUSH_RESULT_JSON" | jq -r '.auth_spot // empty')
     PR_AUTH_WHO=$(get_auth_who_label auth="$PR_AUTH" spot="$PR_AUTH_SPOT")
+    PR_AUTH_FALL_MISSES=$(echo "$PUSH_RESULT_JSON" | jq -r '.auth_fall_misses // empty')
     rm -f "$PUSH_STDERR_FILE"
   fi
 
@@ -1488,6 +1490,8 @@ SET_OUTPUT=$(
   # state who opened the pr (per the vision), when the pr-open actually happened
   if [[ -n "$PR_AUTH_WHO" ]]; then
     echo "   ├─ opened: $PR_AUTH_WHO"
+    # a fall to as-human names each spot's miss, one line each
+    [[ -n "$PR_AUTH_FALL_MISSES" ]] && print_auth_fall_misses "$PR_AUTH_FALL_MISSES"
   fi
   echo "   └─ meter"
   if [[ "$NEW_USES" == "infinite" ]]; then

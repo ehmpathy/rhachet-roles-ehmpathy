@@ -10,4 +10,4 @@
 - **rework**: clean
 - **confidence**: 70%
 - **where**: `keyrack.operations.sh`, `git.commit.push.sh`, `.husky/*`
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

@@ -429,6 +429,8 @@ COMMENT_TOKEN=""
 COMMENT_TOKEN_SOURCE="keyrack"
 COMMENT_AUTH=""
 COMMENT_LOGIN=""
+# each spot's miss, set only where the default walk missed and fell to as-human
+COMMENT_AUTH_FALL_MISSES=""
 
 # .what = the ordered fix lines of a token miss, one per output line
 # .why  = the lines are a function of the --auth value, the keyrack status, and
@@ -522,6 +524,7 @@ set_comment_auth() {
   # refuse, so the miss below names each spot and the fixes
   if [[ "$AUTH_SUPPLIED" != "true" && "$(get_gh_login_auth_for_box)" == "as-human" ]]; then
     COMMENT_AUTH="as-human"
+    COMMENT_AUTH_FALL_MISSES="$misses"
     return 0
   fi
 
@@ -562,6 +565,16 @@ get_comment_auth_label() {
     return 0
   fi
   get_auth_who_label auth="$COMMENT_AUTH" spot="$COMMENT_TOKEN_SOURCE"
+}
+
+# .what = the `auth:` tree line, then each spot's miss where the default fell
+#         to as-human, one line each
+# .why  = a fall to as-human is no silent swap: every comment-family tree says
+#         why the robot did not act, in one shared line
+print_comment_auth_line() {
+  echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+  [[ -n "$COMMENT_AUTH_FALL_MISSES" ]] && print_auth_fall_misses "$COMMENT_AUTH_FALL_MISSES"
+  return 0
 }
 
 # .what = is this gh failure a 404?

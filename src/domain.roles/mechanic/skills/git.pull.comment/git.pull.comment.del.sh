@@ -123,7 +123,7 @@ emit() {
   print_turtle_header "heres the wave..."
   print_tree_start "git.pull.comment.del --mode $MODE"
   echo "   ├─ target: $LABEL"
-  echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+  print_comment_auth_line
   [[ -z "$ENDPOINT" ]] || echo "   ├─ endpoint: DELETE $ENDPOINT"
   if [[ -n "$CURRENT" ]]; then
     echo "   ├─ current"

@@ -8,4 +8,4 @@
 - **confidence**: 70% — an absent `gh` binary can read as a machine fault, and the fault line says so
 - **where**: `skills/git.commit/keyrack.operations.sh` (`fetch_github_token_ambient`, `fetch_github_token_by_auth`), refusals in `git.pull.comment.operations.sh` and `git.commit.push.sh`
 - **proof**: `keyrack.operations.walk.integration.test.ts` [case4] [t7] and [t8] fail the third and the first `mktemp` and assert exit 3; red when the `|| return 3` is removed
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

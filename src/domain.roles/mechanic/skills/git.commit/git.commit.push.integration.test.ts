@@ -4366,6 +4366,16 @@ exec /usr/bin/git "$@"
         expect(result.ghCalls).toContain('GH_TOKEN= pr create');
         expect(result.stdout).toMatchSnapshot();
       });
+      then('the fall names both spot misses, one line each', () => {
+        const lines = result.stdout.split('\n');
+        const at = lines.findIndex((line) =>
+          line.includes('opened: as-human (gh cli login, fallback)'),
+        );
+        expect(lines[at + 1]).toMatch(/^ {3}│ {2}├─ keyrack: not granted/);
+        expect(lines[at + 2]).toBe(
+          '   │  └─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email',
+        );
+      });
     });
   });
 
@@ -4420,6 +4430,17 @@ exec /usr/bin/git "$@"
           expect(result.ghCalls).toContain('GH_TOKEN= pr create');
           expect(result.stdout).toMatchSnapshot();
         });
+        then(
+          'the fall names the refusal and the email miss, one line each',
+          () => {
+            expect(result.stdout).toContain(
+              '   │  ├─ keyrack: granted, but github refused the token: HTTP 401: Bad credentials',
+            );
+            expect(result.stdout).toContain(
+              '   │  └─ ambient: git config user.email = bert@surfschool.example, not an ehmpath email',
+            );
+          },
+        );
       });
       when('[t2] --auth as-ehmpath-via-keyrack, an ehmpath email', () => {
         const result = useThen('the push runs', async () =>

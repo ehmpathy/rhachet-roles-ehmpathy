@@ -287,7 +287,7 @@ emit() {
   print_turtle_header "heres the wave..."
   print_tree_start "git.pull.comment.set --mode $MODE"
   echo "   ├─ target: $LABEL"
-  echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+  print_comment_auth_line
   # a no-op writes naught, so its endpoint line must not read as a write
   local endpoint_line="$METHOD $ENDPOINT"
   [[ "$VERDICT" == "no-op" ]] && endpoint_line="none (no-op; an edit would $METHOD $ENDPOINT)"

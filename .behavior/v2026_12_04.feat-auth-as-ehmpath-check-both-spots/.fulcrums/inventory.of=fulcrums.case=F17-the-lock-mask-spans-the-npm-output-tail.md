@@ -10,4 +10,4 @@
 - **rework**: clean
 - **confidence**: 70%
 - **where**: `git.branch.rebase.lock.integration.test.ts`
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16

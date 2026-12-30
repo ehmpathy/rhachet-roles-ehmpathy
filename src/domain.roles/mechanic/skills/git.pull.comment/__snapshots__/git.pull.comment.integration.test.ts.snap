@@ -1424,6 +1424,8 @@ exports[`git.pull.comment given: [case15] auth: as-ehmpath needs a token; as-hum
 🐚 git.pull.comment.get
    ├─ target: ehmpathy/surf-demo#7, every comment
    ├─ auth: as-human (gh cli login, fallback) as surfer-kai
+   │  ├─ keyrack: not granted
+   │  └─ ambient: git config user.email = test-fns@test.local, not an ehmpath email
    ├─ counts: 1 pr description, 0 issue comments, 0 review comments
    └─ pr description by surfer-kai at 2026-10-24T<time>
       ├─ url: https://github.com/ehmpathy/surf-demo/pull/7

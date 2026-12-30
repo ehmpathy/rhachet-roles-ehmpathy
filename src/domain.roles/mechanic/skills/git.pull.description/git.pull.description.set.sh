@@ -166,7 +166,7 @@ emit() {
   print_turtle_header "heres the wave..."
   print_tree_start "$SKILL --mode $MODE"
   echo "   ├─ target: $LABEL"
-  echo "   ├─ auth: $(get_comment_auth_label) as $COMMENT_LOGIN"
+  print_comment_auth_line
   echo "   ├─ author: $AUTHOR"
   echo "   ├─ state: $STATE"
   # a merged pull's squash commit is already written; say so, so a set here is not read as a release-note fix

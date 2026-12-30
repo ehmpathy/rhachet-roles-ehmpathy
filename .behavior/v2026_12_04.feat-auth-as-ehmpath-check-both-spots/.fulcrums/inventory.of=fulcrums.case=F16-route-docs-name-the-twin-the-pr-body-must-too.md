@@ -10,4 +10,4 @@
 - **rework**: clean
 - **confidence**: 80%
 - **where**: `.behavior/v2026_12_04.feat-auth-as-ehmpath-check-both-spots/`
-- **verdict**: open
+- **verdict**: **stands**, ruled by the shepherd of briefs #16
