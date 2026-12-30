@@ -339,7 +339,7 @@ exports[`git.pull.title given: [case13] a title passed with blanks at its ends w
 
 exports[`git.pull.title given: [case17] a pull its credential did not open when: [t0] set runs on a pull another login opened then: each exits 2, names the author, and writes naught 1`] = `
 "✋ ConstraintError: ehmpathy/surf-demo#8 was opened by reef-ranger, not by ehm-seaturtle (as-ehmpath)
-   └─ a set writes only a pull its own credential opened
+   └─ a write lands only on a pull this login opened, or one a robot of the roster opened when a robot acts
 
 🥥 did you know?
    └─ to fix it, pick one
@@ -350,7 +350,7 @@ exports[`git.pull.title given: [case17] a pull its credential did not open when:
 
 exports[`git.pull.title given: [case17] a pull its credential did not open when: [t1] set runs as-ehmpath on the human own pull then: it exits 2 and names the --auth as-human command 1`] = `
 "✋ ConstraintError: ehmpathy/surf-demo#7 was opened by surfer-kai, not by ehm-seaturtle (as-ehmpath)
-   └─ a set writes only a pull its own credential opened
+   └─ a write lands only on a pull this login opened, or one a robot of the roster opened when a robot acts
 
 🥥 did you know?
    └─ to fix it, pick one

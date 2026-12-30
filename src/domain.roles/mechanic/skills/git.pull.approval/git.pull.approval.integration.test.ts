@@ -52,6 +52,8 @@ const rest = endpoint.slice(base.length).split('/');
 if (rest[0] !== 'pulls' || String(ledger.pr.number) !== rest[1]) notFound();
 const view = (r) => ({ id: r.id, user: { login: r.login, type: r.type }, state: r.state, submitted_at: r.submitted_at, commit_id: r.commit_id });
 if (rest.length === 2 && method === 'GET') out({ number: ledger.pr.number, user: { login: ledger.pr.author }, state: 'open', title: 'feat(lessons): book a surf lesson' });
+// a reviews list of a shape no parse expects: brokenReviews
+if (rest[2] === 'reviews' && rest.length === 3 && method === 'GET' && ledger.brokenReviews) out([{ id: 1, user: 'not-an-object', state: 'APPROVED' }]);
 if (rest[2] === 'reviews' && rest.length === 3 && method === 'GET') out(ledger.reviews.map(view));
 if (rest[2] === 'reviews' && rest.length === 4 && method === 'GET') {
   const r = ledger.reviews.find((x) => String(x.id) === rest[3]);
@@ -108,6 +110,7 @@ exit 2
     refuseDismiss: string | null;
     refuseRequest: string | null;
     dropDismiss: boolean;
+    brokenReviews: boolean;
   };
 
   const REVIEW_APPROVED: Review = {
@@ -177,6 +180,7 @@ exit 2
       refuseDismiss: null,
       refuseRequest: null,
       dropDismiss: false,
+      brokenReviews: false,
       ...input.ledger,
     };
     fs.writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2));
@@ -497,6 +501,88 @@ exit 2
           `${REPO}#7 was opened by ${LOGIN_HUMAN}, not by ${LOGIN_SELF}`,
         );
         expect(result.scene.getWrites()).toEqual([]);
+      });
+    });
+  });
+
+  given('[case6b] a pull the app bot opened, while the robot user acts', () => {
+    when('[t0] del runs with --mode apply', () => {
+      const result = useThen('it drops the approval', () => {
+        const scene = genScene({
+          ...SCENE_BARE,
+          author: 'ehm-a-seaturtle[bot]',
+        });
+        return {
+          ...scene.run(['--which', '7', '--why', WHY, '--mode', 'apply']),
+          scene,
+        };
+      });
+      then('the pull reads as the robot own, and the approval drops', () => {
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain(
+          'dropped 1 approval, read back DISMISSED',
+        );
+        expect(result.scene.getLedger().reviews[0]!.state).toBe('DISMISSED');
+      });
+    });
+  });
+
+  given('[case8] the reviews read returns a shape no parse expects', () => {
+    when('[t0] del runs with --mode apply', () => {
+      const result = useThen('it halts', () => {
+        const scene = genScene({
+          ...SCENE_BARE,
+          ledger: { brokenReviews: true },
+        });
+        return {
+          ...scene.run(['--which', '7', '--why', WHY, '--mode', 'apply']),
+          scene,
+        };
+      });
+      then('it exits 1 as a malfunction, never as a no-op', () => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain(
+          `MalfunctionError: the reviews of ${REPO}#7 could not be read as approvals`,
+        );
+        expect(result.stdout).not.toContain('no approval stands');
+        expect(result.scene.getWrites()).toEqual([]);
+      });
+    });
+  });
+
+  given('[case9] --output json', () => {
+    when('[t0] del runs with --mode apply --output json', () => {
+      const result = useThen('it prints one json object', () => {
+        const scene = genScene(SCENE_BARE);
+        return scene.run([
+          '--which',
+          '7',
+          '--why',
+          WHY,
+          '--mode',
+          'apply',
+          '--output',
+          'json',
+        ]);
+      });
+      then('the object carries the declared shape', () => {
+        expect(result.exitCode).toBe(0);
+        expect(JSON.parse(result.stdout)).toEqual({
+          mode: 'apply',
+          verdict: 'dropped 1 approval, read back DISMISSED',
+          target: `${REPO}#7`,
+          why: `🐢 ${WHY}`,
+          approvals: [
+            {
+              id: 9001,
+              login: LOGIN_HUMAN,
+              commit_id: SHA_OLD,
+              requestable: true,
+              rerequested: true,
+              verdict: 'dismissed, read back DISMISSED',
+            },
+          ],
+        });
       });
     });
   });

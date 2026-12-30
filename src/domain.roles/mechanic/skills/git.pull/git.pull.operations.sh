@@ -187,10 +187,21 @@ as_pull_cmd_under_auth() {
   echo "$(as_comment_cmd_in_mode "$skill" plan "${args[@]}") --auth $auth"
 }
 
-# .what = refuse a set on a pull its credential did not open
-# .why  = a driver sets its own pull (the wish); a pull a human or another login
-#         opened is theirs to word. the comment verbs refuse a foreign comment the
-#         same way (is_author_self), so the family holds one ownership rule
+# .what = is this pull author ours: this login, or, when a roster robot acts, any
+#         roster robot?
+# .why  = one box opens a pull as the app bot, then acts as the robot user once the
+#         app token is refused; both logins are one crew, so the pull stays its own.
+#         a human's pull is never ours
+is_pull_author_ours() {
+  local author="$1"
+  is_author_self "$author" && return 0
+  is_ehmpath_robot_login "$COMMENT_LOGIN" && is_ehmpath_robot_login "$author"
+}
+
+# .what = refuse a write on a pull that is not ours (is_pull_author_ours)
+# .why  = a driver writes to its own pull (the wish); a pull a human opened is
+#         theirs to word and to review. the comment verbs refuse a foreign comment
+#         the same way (is_author_self), so the family keeps one ownership rule
 # .note = args: the pull json, the skill, a prefix for the hint command (a stdin
 #         pipe, or empty), then the argv the verb received. runs before the
 #         verdict, so a plan never shows green for an apply it refuses. on a pass it
@@ -200,12 +211,12 @@ check_pull_by_self() {
   local pull="$1" skill="$2" prefix="$3" author who note=""
   shift 3
   author="$(printf '%s' "$pull" | as_pull_author_from_json)"
-  is_author_self "$author" && { PULL_WRITE_PR="$COMMENT_PR"; return 0; }
+  is_pull_author_ours "$author" && { PULL_WRITE_PR="$COMMENT_PR"; return 0; }
   who="${author:-its author}"
   # a stdin pipe prefix names the paved round-trip file; say so, since the caller may have piped another
   [[ -n "$prefix" ]] && note="; pipe the same $([[ "$skill" == *title* ]] && echo title || echo body) in again"
   fail_comment_constraint "$COMMENT_REPO#$COMMENT_PR was opened by ${author:-an unknown login}, not by $COMMENT_LOGIN ($COMMENT_AUTH)" \
-    "a set writes only a pull its own credential opened" \
+    "a write lands only on a pull this login opened, or one a robot of the roster opened when a robot acts" \
     "${prefix}$(as_pull_cmd_under_auth "$skill" "$(as_auth_other auth="$COMMENT_AUTH" author="$author")" "$@")   # if $who is that login: plan, then add --mode apply${note}"$'\n'"ask $who to set it; this credential may not"
 }
 

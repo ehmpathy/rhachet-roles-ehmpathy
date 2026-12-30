@@ -3,7 +3,7 @@
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
 | F1-bot-via-rest-user-type | bots excluded via the peer's `is_human` rule | clean | settled by the wish: conform to the peer | 95% |
-| F2-approval-must-be-on-head | an approval counts only on the head that ships | clean | settled by the wish: conform to the peer | 95% |
+| F2-approval-must-be-on-head | an approval counts only on the head that ships | clean | overruled by the commander: an approval stands across pushes until dismissed or the approver asks for changes (62638888) | 95% |
 | F3-from-main-reads-no-approval | `--from main --into prod` reads no approval | clean | ruled: best guess stands (director, 2026-12-04) | 85% |
 | F4-approval-spends-no-stamp | an approval grants like `allow`: no stamp spent | clean | ruled: best guess stands (director, 2026-12-04) | 90% |
 | F5-build-on-peer-pr-1345 | this tree rebases onto #1345 and lands after it | clean | reversed: build on main, in this tree; rebase if #1345 lands first (director, 2026-12-04) | 95% |

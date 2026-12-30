@@ -16,8 +16,10 @@
 # guarantee:
 #   - plan by default; apply asks the approver again, dismisses, and reads
 #     the review back as DISMISSED before it says so
-#   - acts only on a pull its own credential opened
-#   - a pull with no approval that stands is a no-op, so a rerun changes naught
+#   - acts only on a pull this login opened, or one a roster robot opened when
+#     a robot acts; a human's pull is refused
+#   - a pull with no approval that stands is a no-op, so a rerun changes naught;
+#     a reviews read that breaks halts, and never reads as a no-op
 #   - a refusal by github names the login, the status, and github's words
 ######################################################################
 set -euo pipefail
@@ -107,20 +109,24 @@ PR="$COMMENT_PR"
 MESSAGE="$WHY"
 [[ "$MESSAGE" == "🐢"* ]] || MESSAGE="🐢 $MESSAGE"
 
-# refuse a pull another login opened: its approvals are its author's to drop
+# refuse a pull that is not ours: a human's approvals are its author's to drop
 PULL="$(get_one_gh_pull "$PR")" || exit $?
-AUTHOR="$(printf '%s' "$PULL" | as_pull_author_from_json)"
-is_author_self "$AUTHOR" || fail_comment_constraint "$COMMENT_REPO#$PR was opened by ${AUTHOR:-an unknown login}, not by $COMMENT_LOGIN ($COMMENT_AUTH)" \
-  "del drops an approval only on a pull its own credential opened" \
-  "$(as_pull_cmd_under_auth "$SKILL" "$(as_auth_other auth="$COMMENT_AUTH" author="$AUTHOR")" "${ORIG_ARGS[@]}")   # if ${AUTHOR:-its author} is that login: plan, then add --mode apply"$'\n'"ask ${AUTHOR:-its author} to drop it; this credential may not"
+check_pull_by_self "$PULL" "$SKILL" "" "${ORIG_ARGS[@]}"
 
-# the approvals that stand, oldest first
+# the approvals that stand, oldest first; a read that breaks halts, so it never
+# reads as "no approval stands" while one does
 REVIEWS="$(get_all_gh_resources "repos/$COMMENT_REPO/pulls/$PR/reviews")" || exit $?
+rc=0
+STANDING="$(as_standing_approvals_from_reviews "$REVIEWS" "$WHO")" || rc=$?
+[[ "$rc" == "0" ]] || fail_comment_malfunction "the reviews of $COMMENT_REPO#$PR could not be read as approvals" \
+  "cause: the reviews read returned, yet its parse failed (exit $rc); no approval was dropped" \
+  "rerun the same command; if it fails again, read the reviews: gh api --method GET repos/$COMMENT_REPO/pulls/$PR/reviews"
 APPROVALS=()
-mapfile -t APPROVALS < <(as_standing_approvals_from_reviews "$REVIEWS" "$WHO")
+[[ -z "$STANDING" ]] || mapfile -t APPROVALS <<<"$STANDING"
 
 # .what = emit the result: the tree, or the json contract
-#         { mode, verdict, target, why, approvals: [{ id, login, commit_id, rerequested, verdict }] }
+#         { mode, verdict, target, why,
+#           approvals: [{ id, login, commit_id, requestable, rerequested, verdict }] }
 # .why  = one leaf renders every verdict, so plan, apply, and no-op read alike
 RESULTS=()
 emit() {
