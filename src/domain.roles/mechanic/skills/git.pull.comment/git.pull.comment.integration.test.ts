@@ -77,6 +77,8 @@ if (argv[0] === 'auth' && argv[1] === 'token') {
 if (argv[0] !== 'api') { process.stderr.write('stub gh: only api\n'); process.exit(1); }
 // a stale token: github refuses it on every read, the viewer read first
 if (state.refuseToken && process.env.GH_TOKEN === state.refuseToken) { process.stderr.write('gh: Bad credentials (HTTP 401)\n'); process.exit(1); }
+// an outage: github answers the token's viewer read with a 5xx
+if (state.outageToken && process.env.GH_TOKEN === state.outageToken) { process.stderr.write('gh: Bad Gateway (HTTP 502)\n'); process.exit(1); }
 // the ambient spot reads the viewer login via --jq, as plain text
 if (argv[1] === 'graphql' && argv.includes('--jq')) { process.stdout.write(login + '\n'); process.exit(0); }
 // the whoami fails only when asked by name: a logged-out gh fails here first
@@ -3685,6 +3687,7 @@ exit 2
       comments: Comment[];
       fail?: string;
       keyrackTokenRefused?: boolean; // github answers 401 to the keyrack token
+      keyrackTokenOutage?: boolean; // github answers 502 to the keyrack token
     }) => {
       const scene = genScene({
         ...SCENE_BARE,
@@ -3696,6 +3699,9 @@ exit 2
           ...(input.fail ? { fail: input.fail } : {}),
           ...(input.keyrackTokenRefused
             ? { refuseToken: input.keyrackToken }
+            : {}),
+          ...(input.keyrackTokenOutage
+            ? { outageToken: input.keyrackToken }
             : {}),
         },
       });
@@ -3764,6 +3770,44 @@ exit 2
             'rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh',
           );
           expect(result.stdout).not.toContain('rhx keyrack unlock');
+          expect(result.stdout).toMatchSnapshot();
+        });
+      },
+    );
+
+    when(
+      '[t13] --auth as-ehmpath-via-keyrack, github answers the keyrack check with a 5xx',
+      () => {
+        const scene = genAmbientScene({
+          keyrackToken: 'granted-token',
+          keyrackTokenOutage: true,
+          ambientLogin: LOGIN_SELF,
+          comments: [],
+        });
+        const result = useThen('it runs', async () =>
+          scene.run(
+            'get',
+            [
+              '--which',
+              '7',
+              '--kind',
+              'body',
+              '--auth',
+              'as-ehmpath-via-keyrack',
+            ],
+            { env: AMBIENT_ENV },
+          ),
+        );
+        then('it names a rerun, and neither an unlock nor a fill', () => {
+          expect(result.exitCode).toBe(2);
+          expect(result.stdout).toContain(
+            'keyrack: granted, but github could not be asked: gh: Bad Gateway (HTTP 502)',
+          );
+          expect(result.stdout).toContain(
+            'run the same command again, after a pause',
+          );
+          expect(result.stdout).not.toContain('rhx keyrack unlock');
+          expect(result.stdout).not.toContain('rhx keyrack fill');
           expect(result.stdout).toMatchSnapshot();
         });
       },

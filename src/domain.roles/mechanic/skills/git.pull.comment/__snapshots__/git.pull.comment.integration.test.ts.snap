@@ -2185,3 +2185,15 @@ exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- va
       └─ rerun with --auth as-ambient   # act under this box's gh login, on purpose
 "
 `;
+
+exports[`git.pull.comment given: [case22] auth: the ambient spot and the via- values when: [t13] --auth as-ehmpath-via-keyrack, github answers the keyrack check with a 5xx then: it names a rerun, and neither an unlock nor a fill 1`] = `
+"✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+   └─ keyrack: granted, but github could not be asked: gh: Bad Gateway (HTTP 502)
+
+🥥 did you know?
+   └─ to fix it, by the spot, pick one
+      ├─ run the same command again, after a pause   # github could not be asked; the keyrack token is granted
+      ├─ rerun with --auth as-ehmpath   # also try the ambient gh login
+      └─ rerun with --auth as-ambient   # act under this box's gh login, on purpose
+"
+`;

@@ -461,6 +461,8 @@ get_auth_miss_fixes() {
   [[ "$status" == "absent" || "${cause,,}" == *"not found"* ]] && fixes_keyrack=("$fix_fill" "$fix_unlock")
   # a token github refuses is stale: an unlock cannot help, only a new token can
   [[ "$misses" == *"github refused the token"* ]] && fixes_keyrack=("rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh   # a human: set a token github accepts")
+  # github could not be asked: the token is granted, so no unlock or fill helps
+  [[ "$misses" == *"github could not be asked"* ]] && fixes_keyrack=("run the same command again, after a pause   # github could not be asked; the keyrack token is granted")
   local fixes_gh_login=("$fix_gh_login")
   [[ "${misses,,}" == *"not an ehmpath email"* ]] && fixes_gh_login=()
   [[ "$auth" == "as-ehmpath-via-keyrack" ]] && { printf '%s\n' "${fixes_keyrack[@]}" "rerun with --auth as-ehmpath   # also try the ambient gh login" "$fix_human"; return 0; }

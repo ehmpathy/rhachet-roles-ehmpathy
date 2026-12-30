@@ -231,6 +231,14 @@ get_ordered_pr_fixes() {
     keyrack_then="-"
   fi
 
+  # github could not be asked: the token is granted, so no unlock or fill helps;
+  # the same command, after a pause, asks again
+  if [[ "${GH_PR_TOKEN_MISS:-}" == *"github could not be asked"* ]]; then
+    keyrack_label="github could not be asked; wait a minute, then run the same command again"
+    keyrack_cmd="$(get_pr_open_rerun_cmd)"
+    keyrack_then="-"
+  fi
+
   # via-ambient never read keyrack, so its first fix is to read keyrack instead
   if [[ "$AUTH" == "as-ehmpath-via-ambient" ]]; then
     keyrack_label="open the pr with the ehmpath keyrack token instead"
@@ -283,6 +291,18 @@ get_ambient_pr_fix() {
 }
 
 ######################################################################
+# helper (pure transformer): the same pr-open command, to run again
+# .what = git.commit.push --mode apply, with --auth only where the caller gave it
+# .why  = where github could not be asked, the fix is the same command after a
+#         pause; one home keeps the tree and json fixes alike
+######################################################################
+get_pr_open_rerun_cmd() {
+  local cmd="rhx git.commit.push --mode apply"
+  [[ "$AUTH_SUPPLIED" == "true" ]] && cmd="$cmd --auth $AUTH"
+  printf '%s\n' "$cmd"
+}
+
+######################################################################
 # helper (pure transformer): the json error of a pr-open token miss
 # .what = one concise, machine-safe line: what missed, and the retry command
 # .why  = the message is a function of auth x keyrack status, so a named
@@ -291,14 +311,17 @@ get_ambient_pr_fix() {
 #         git.commit.push (git.commit.set would fail fast on the empty stage)
 # .note = an absent key cannot be unlocked; only a human fill helps, and via-
 #         ambient never read keyrack, so its other path is the keyrack spot itself
-# usage: get_pr_open_json_error auth=<value> status=<keyrack status or empty>
+# .note = github could not be asked: the token is granted, so the retry is the
+#         same command after a pause; a refused token needs a human refill
+# usage: get_pr_open_json_error auth=<value> status=<keyrack status or empty> [misses=<spot lines>]
 ######################################################################
 get_pr_open_json_error() {
-  local auth="" status="" arg
+  local auth="" status="" misses="" arg
   for arg in "$@"; do
     case "$arg" in
       auth=*) auth="${arg#auth=}" ;;
       status=*) status="${arg#status=}" ;;
+      misses=*) misses="${arg#misses=}" ;;
       *) emit_both "💥 MalfunctionError: ${FUNCNAME[0]} got an unknown arg: ${arg%%=*}"; exit 1 ;;
     esac
   done
@@ -306,6 +329,15 @@ get_pr_open_json_error() {
 
   local subject="--auth $auth"
   [[ "$AUTH_SUPPLIED" != "true" ]] && subject="the default auth (no --auth)"
+
+  if [[ "$misses" == *"github could not be asked"* ]]; then
+    printf '%s\n' "$subject found no ehmpath token, github could not be asked — retry: $(get_pr_open_rerun_cmd), after a pause"
+    return
+  fi
+  if [[ "$misses" == *"github refused the token"* ]]; then
+    printf '%s\n' "$subject found no ehmpath token, github refused the keyrack token — retry: $retry --auth $GH_LOGIN_AUTH (or a human refills the keyrack token)"
+    return
+  fi
 
   if [[ "$auth" == "as-ehmpath-via-ambient" ]]; then
     printf '%s\n' "$subject found no ehmpath token — retry: $retry --auth as-ehmpath-via-keyrack (or --auth $GH_LOGIN_AUTH)"
@@ -737,7 +769,7 @@ if ! is_gh_login_auth "$AUTH"; then
   if [[ -z "$GH_PR_TOKEN" && "$AUTH" != "as-human" ]]; then
     # the json error stays concise and deterministic — a machine-safe retry hint,
     # not a place to embed a multi-line keyrack trace
-    TOKEN_JSON_ERROR=$(get_pr_open_json_error auth="$AUTH" status="$KEYRACK_TOKEN_STATUS")
+    TOKEN_JSON_ERROR=$(get_pr_open_json_error auth="$AUTH" status="$KEYRACK_TOKEN_STATUS" misses="$GH_PR_TOKEN_MISS")
     # surface the real fetch cause (network timeout, locked keyrack, daemon down)
     # as a stderr detail line in BOTH modes, so the human learns WHY the fetch
     # failed instead of a generic message (rule.forbid.failhide). it rides stderr —

@@ -1291,3 +1291,22 @@ exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a 
          $ rhx git.commit.push --mode apply --auth as-ehmpath
 "
 `;
+
+exports[`git.commit.push.sh given: [case55] github refuses the keyrack token (a stale robot token) when: [t3] --auth as-ehmpath-via-keyrack, github answers the keyrack check with a 5xx then: the guide names a rerun, and neither an unlock nor a fill 1`] = `
+"🐢 bummer dude...
+
+🐚 git.commit.push
+   ├─ keyrack: granted, but github could not be asked: HTTP 502: Bad Gateway
+   └─ ✋ ConstraintError: --auth as-ehmpath-via-keyrack found no ehmpath token
+
+🥥 your commit is pushed; to open its pr, one of:
+   ├─ 1. github could not be asked; wait a minute, then run the same command again:
+   │     $ rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack
+   │
+   ├─ 2. or open the pr with this box's gh login, on purpose:
+   │     $ rhx git.commit.push --mode apply --auth as-ambient
+   │
+   └─ 3. or let the ambient gh login open the pr, if it is an ehmpath robot login:
+         $ rhx git.commit.push --mode apply --auth as-ehmpath
+"
+`;

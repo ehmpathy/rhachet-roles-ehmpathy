@@ -4164,6 +4164,7 @@ exit 1
     gitEmail: string;
     ghLogin: string | null; // null = gh has no stored login
     keyrackTokenRefused?: boolean; // github answers 401 to the keyrack token
+    keyrackTokenOutage?: boolean; // github answers 502 to the keyrack token
   }) => {
     const tempDir = setupTempRepo({
       meterState: { uses: 3, held: true },
@@ -4194,6 +4195,7 @@ if [[ "$1" == "auth" && "$2" == "token" ]]; then
 fi
 if [[ "$1" == "api" && "$2" == "graphql" ]]; then
   ${input.keyrackTokenRefused ? 'if [[ "${GH_TOKEN:-}" == "ghp_keyrack_token" ]]; then echo "HTTP 401: Bad credentials" >&2; exit 1; fi' : ''}
+  ${input.keyrackTokenOutage ? 'if [[ "${GH_TOKEN:-}" == "ghp_keyrack_token" ]]; then echo "HTTP 502: Bad Gateway" >&2; exit 1; fi' : ''}
   echo "${input.ghLogin ?? ''}"
   exit 0
 fi
@@ -4466,6 +4468,59 @@ exec /usr/bin/git "$@"
           expect(result.stdout).toMatchSnapshot();
         });
       });
+      when(
+        '[t3] --auth as-ehmpath-via-keyrack, github answers the keyrack check with a 5xx',
+        () => {
+          const result = useThen(
+            'the push runs, as tree and as json',
+            async () => ({
+              tree: runAmbientPush({
+                authArgs: ['--auth', 'as-ehmpath-via-keyrack'],
+                keyrack: 'granted',
+                keyrackTokenOutage: true,
+                gitEmail: 'seaturtle@ehmpath.com',
+                ghLogin: 'ehm-seaturtle',
+              }),
+              json: runAmbientPush({
+                authArgs: [
+                  '--auth',
+                  'as-ehmpath-via-keyrack',
+                  '--output',
+                  'json',
+                ],
+                keyrack: 'granted',
+                keyrackTokenOutage: true,
+                gitEmail: 'seaturtle@ehmpath.com',
+                ghLogin: 'ehm-seaturtle',
+              }),
+            }),
+          );
+          then(
+            'the guide names a rerun, and neither an unlock nor a fill',
+            () => {
+              expect(result.tree.exitCode).toBe(2);
+              expect(result.tree.stdout).toContain(
+                'keyrack: granted, but github could not be asked: HTTP 502: Bad Gateway',
+              );
+              expect(result.tree.stdout).toContain(
+                'rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack',
+              );
+              expect(result.tree.stdout).not.toContain('rhx keyrack unlock');
+              expect(result.tree.stdout).not.toContain('rhx keyrack fill');
+              expect(result.tree.stdout).toMatchSnapshot();
+            },
+          );
+          then('the json error names the rerun, and no keyrack fix', () => {
+            expect(result.json.exitCode).toBe(2);
+            expect(result.json.stdout).toContain('github could not be asked');
+            expect(result.json.stdout).toContain(
+              'retry: rhx git.commit.push --mode apply --auth as-ehmpath-via-keyrack, after a pause',
+            );
+            expect(result.json.stdout).not.toContain('unlock');
+            expect(result.json.stdout).not.toContain('fill');
+          });
+        },
+      );
     },
   );
 
