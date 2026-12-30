@@ -479,7 +479,7 @@ describe('git.release.p10.release_on_approval', () => {
 
       then('the hint names the review cause and both cures', () => {
         expect(res.stdout).toContain(
-          "a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too",
+          'a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too',
         );
         expect(res.stdout).toContain('git.release.uses set --quant 1');
       });
@@ -940,7 +940,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the preview names the review cause, and plan still exits 0', () => {
         expect(res.status).toEqual(0);
         expect(res.stdout).toContain(
-          'apply would refuse: no release grant on this tree; pr #42 has no approval from a human: no reviews yet',
+          'apply would refuse: no release grant on this tree; pr #42 has no approval that counts: no reviews yet',
         );
       });
 
@@ -992,13 +992,13 @@ describe('git.release.p10.release_on_approval', () => {
 
         then('the local line names the approval grant', () => {
           expect(res.stdout).toContain(
-            "local: unset (a human approval of this branch's pr grants it)",
+            "local: unset (an approval of this branch's pr grants it)",
           );
         });
 
         then('the verdict counts no stamp block against the branch', () => {
           expect(res.stdout).toContain(
-            "verdict: can ship once a human approves this branch's pr",
+            "verdict: can ship once this branch's pr is approved",
           );
           expect(res.stdout).not.toContain('git.release.uses set --quant 1');
         });
@@ -1025,7 +1025,7 @@ describe('git.release.p10.release_on_approval', () => {
 
         then('the verdict names the org alone', () => {
           expect(res.stdout).toContain(
-            "local: unset (a human approval of this branch's pr grants it)",
+            "local: unset (an approval of this branch's pr grants it)",
           );
           expect(res.stdout).toContain('verdict: blocked by org');
           expect(res.stdout).not.toContain('blocked by local');
@@ -1065,10 +1065,10 @@ describe('git.release.p10.release_on_approval', () => {
           'the local line keeps its count and names the approval grant',
           () => {
             expect(res.stdout).toContain(
-              "local: 0 left; a human approval of this branch's pr grants it",
+              "local: 0 left; an approval of this branch's pr grants it",
             );
             expect(res.stdout).toContain(
-              "verdict: can ship once a human approves this branch's pr",
+              "verdict: can ship once this branch's pr is approved",
             );
           },
         );
@@ -1201,7 +1201,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the preview names the global block and the review cause', () => {
         expect(res.status).toEqual(0);
         expect(res.stdout).toContain('releases blocked globally');
-        expect(res.stdout).toContain('has no approval from a human');
+        expect(res.stdout).toContain('has no approval that counts');
       });
 
       then('the output matches the snapshot', () => {

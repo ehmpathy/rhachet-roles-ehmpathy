@@ -144,7 +144,7 @@ exports[`git.release.p10.release_on_approval given: [case2] a pr with no review 
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -176,7 +176,7 @@ exports[`git.release.p10.release_on_approval given: [case3] a pr approved only b
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @reef-review[bot] does not count: it is a bot; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @reef-review[bot] does not count: it is a bot; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -188,7 +188,7 @@ exports[`git.release.p10.release_on_approval given: [case3b] a pr approved only 
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @ehm-seaturtle does not count: it is a robot account; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @ehm-seaturtle does not count: it is a robot account; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -200,7 +200,7 @@ exports[`git.release.p10.release_on_approval given: [case3c] one human approved,
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: changes requested by @tide-warden; address them, then ask for a fresh review; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: changes requested by @tide-warden; address them, then ask for a fresh review; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -212,7 +212,7 @@ exports[`git.release.p10.release_on_approval given: [case3d] a pr approved only 
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @kelp-drifter does not count: no authority on the repo (association: contributor); a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @kelp-drifter does not count: no authority on the repo (association: contributor); an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -224,7 +224,7 @@ exports[`git.release.p10.release_on_approval given: [case3e] a pr approved only 
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by a deleted account does not count: the account was deleted; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by a deleted account does not count: the account was deleted; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -264,7 +264,7 @@ exports[`git.release.p10.release_on_approval given: [case5b] a plan on an unappr
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval from a human: no reviews yet; see each level, and what blocks
+   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
    └─ rhx git.release.uses get
 "
 `;
@@ -296,7 +296,7 @@ exports[`git.release.p10.release_on_approval given: [case5d] a plan on an unappr
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: releases blocked globally; no release grant on this tree; pr #42 has no approval from a human: no reviews yet; see each level, and what blocks
+   ├─ apply would refuse: releases blocked globally; no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
    └─ rhx git.release.uses get
 "
 `;
@@ -308,7 +308,7 @@ exports[`git.release.p10.release_on_approval given: [case6] an approval on an ol
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: the approval by @reef-keeper is on an older commit (approved a1b2c3d, head feedc0d); the head needs a fresh review; a human's approval grants the release too
+   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @reef-keeper is on an older commit (approved a1b2c3d, head feedc0d); the head needs a fresh review; an approval of the pr grants the release too
    └─ git.release.uses set --quant 1
 "
 `;
@@ -361,10 +361,10 @@ exports[`git.release.p10.release_on_approval given: [case8] git.release.uses get
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: allowed
    ├─ global: not blocked
-   └─ verdict: can ship once a human approves this branch's pr
+   └─ verdict: can ship once this branch's pr is approved
 "
 `;
 
@@ -387,7 +387,7 @@ exports[`git.release.p10.release_on_approval given: [case8c] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: blocked — .agent/keyrack.yml not found
    ├─ global: not blocked
    └─ verdict: blocked by org
@@ -402,10 +402,10 @@ exports[`git.release.p10.release_on_approval given: [case8d] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: 0 left; a human approval of this branch's pr grants it
+   ├─ local: 0 left; an approval of this branch's pr grants it
    ├─ org: allowed
    ├─ global: not blocked
-   └─ verdict: can ship once a human approves this branch's pr
+   └─ verdict: can ship once this branch's pr is approved
 "
 `;
 
@@ -413,7 +413,7 @@ exports[`git.release.p10.release_on_approval given: [case8e] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: allowed
    ├─ global: blocked
    └─ verdict: blocked by global
@@ -428,7 +428,7 @@ exports[`git.release.p10.release_on_approval given: [case8f] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: blocked — releases blocked for org ehmpathy
    ├─ global: not blocked
    └─ verdict: blocked by org
@@ -443,7 +443,7 @@ exports[`git.release.p10.release_on_approval given: [case8g] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: blocked — org meter file corrupt
    ├─ global: not blocked
    └─ verdict: blocked by org
@@ -459,7 +459,7 @@ exports[`git.release.p10.release_on_approval given: [case8h] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (a human approval of this branch's pr grants it)
+   ├─ local: unset (an approval of this branch's pr grants it)
    ├─ org: allowed
    ├─ global: blocked (file corrupt)
    └─ verdict: blocked by global

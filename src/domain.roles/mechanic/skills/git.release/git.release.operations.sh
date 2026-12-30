@@ -421,7 +421,7 @@ spend_release_use_before_arm() {
   fi
   local spend_output spend_status=0
   RELEASE_SPEND_NONCE="$$.$RANDOM$RANDOM.$(date +%s%N)"
-  # a human's approval of the head grants the local level; the gate spends naught
+  # an approval of the head grants the local level; the gate spends naught
   local approval_args=()
   if [[ -n "${RELEASE_APPROVED_BY:-}" ]]; then
     approval_args=(--approved-by "$RELEASE_APPROVED_BY")
@@ -649,7 +649,7 @@ get_pr_reviews() {
 # read the head commit of a PR
 #
 # .why  = an approval counts only on the commit that would merge; a push
-#         after the approval ships code no human reviewed
+#         after the approval ships code no approver reviewed
 #
 # usage: get_pr_head_sha pr_number="42"
 # returns: the 40-char head sha; non-zero if unread or empty (failloud to stderr)
@@ -683,10 +683,12 @@ get_pr_head_sha() {
 # .why  = one set of rules for the verdict and for the cause it names, so
 #         the two can never disagree
 #
-# human     = has a login (a deleted account reads `user: null` and cannot
-#             answer), not `type: Bot`, no `[bot]` in login, not a seaturtle
-#             roster login
-# authority = author_association OWNER, MEMBER, or COLLABORATOR
+# approver  = the one place that says whose review counts (counts_as_approver):
+#             a human with repo authority. today that means a login (a deleted
+#             account reads `user: null` and cannot answer), not `type: Bot`,
+#             no `[bot]` in login, not a seaturtle roster login, and
+#             author_association OWNER, MEMBER, or COLLABORATOR. the pr author
+#             never counts: github refuses a review of one's own pr
 # decisive  = APPROVED, CHANGES_REQUESTED, DISMISSED (COMMENTED is not)
 # fresh     = an APPROVED review counts only if its commit_id is the pr head;
 #             an older one reads as APPROVED_STALE
@@ -694,14 +696,14 @@ get_pr_head_sha() {
 ######################################################################
 _jq_review_gate_rules() {
   echo '
-    def is_human($robots): .login != null and .type != "Bot"
+    def counts_as_approver($robots): .login != null and .type != "Bot"
       and ((.login | contains("[bot]")) | not)
-      and (.login as $l | ($robots | index($l)) == null);
-    def has_authority: .association == "OWNER" or .association == "MEMBER" or .association == "COLLABORATOR";
+      and (.login as $l | ($robots | index($l)) == null)
+      and (.association == "OWNER" or .association == "MEMBER" or .association == "COLLABORATOR");
     def is_decisive: .state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED";
     def as_fresh($head): if .state == "APPROVED" and .commit_id != $head then .state = "APPROVED_STALE" else . end;
     def latest_decisive($robots; $head):
-      [ .[] | select(is_human($robots) and has_authority and is_decisive) | as_fresh($head) ]
+      [ .[] | select(counts_as_approver($robots) and is_decisive) | as_fresh($head) ]
       | group_by(.login) | map(sort_by(.submitted_at) | last);
     def who: if .login == null then "a deleted account" else "@" + .login end;
     def why_discounted($robots):
@@ -714,20 +716,20 @@ _jq_review_gate_rules() {
 }
 
 ######################################################################
-# is_pr_approved_by_human
-# decide whether a PR holds an approval from a human with repo authority
+# is_pr_approved
+# decide whether a PR holds an approval that counts
 #
-# .what = approved iff, among reviews by authorized humans, some login's
-#         latest decisive review is a fresh APPROVED and none's is
-#         CHANGES_REQUESTED (rules: _jq_review_gate_rules)
-# .why  = a commit quota grants commits and pushes, never a merge; only a
-#         person who can answer for the change may approve it, and only
-#         the change that would merge
+# .what = approved iff, among reviews by approvers who count (the rule:
+#         counts_as_approver, in _jq_review_gate_rules), some login's latest
+#         decisive review is a fresh APPROVED and none's is CHANGES_REQUESTED
+# .why  = a commit quota grants commits and pushes, never a merge; only one
+#         who can answer for the change may approve it, and only the change
+#         that would merge
 #
-# usage: is_pr_approved_by_human reviews_json="$reviews_json" head_sha="$head_sha"
+# usage: is_pr_approved reviews_json="$reviews_json" head_sha="$head_sha"
 # returns: "true" or "false"; non-zero if the reviews json cannot be decided
 ######################################################################
-is_pr_approved_by_human() {
+is_pr_approved() {
   local reviews_json="" head_sha="" arg
   for arg in "$@"; do
     case "$arg" in
@@ -776,7 +778,7 @@ get_review_gate_cause() {
   echo "$reviews_json" | jq -r --argjson robots "$robot_logins" --arg head "$head_sha" "
     $(_jq_review_gate_rules)
     latest_decisive(\$robots; \$head) as \$latest
-    | [ .[] | select(.state == \"APPROVED\") | select((is_human(\$robots) and has_authority) | not) ] as \$discounted
+    | [ .[] | select(.state == \"APPROVED\") | select(counts_as_approver(\$robots) | not) ] as \$discounted
     | def names(\$state): \$latest | map(select(.state == \$state) | who) | join(\", \");
       if names(\"CHANGES_REQUESTED\") != \"\" then
         \"changes requested by \" + names(\"CHANGES_REQUESTED\") + \"; address them, then ask for a fresh review\"
@@ -793,7 +795,7 @@ get_review_gate_cause() {
       elif all(.[]; .state == \"COMMENTED\") then
         \"only comments so far; a comment is not an approval\"
       else
-        \"no review from a human with repo authority approved it\"
+        \"no review from an approver who counts approved it\"
       end
   "
 }
@@ -1187,7 +1189,7 @@ as_one_line_cause() {
 # .what = the login whose fresh approval the gate counts, for the footer
 # .why  = the crew and the sponsor see whose review granted the release
 # .note = decides by _jq_review_gate_rules, the same rules as
-#         is_pr_approved_by_human; call it only once that read says "true"
+#         is_pr_approved; call it only once that read says "true"
 #
 # usage: get_review_gate_approver reviews_json= head_sha=
 # returns: one login; non-zero if undecidable
@@ -1213,9 +1215,9 @@ get_review_gate_approver() {
 
 ######################################################################
 # set_release_approval_from_pr
-# .what = read a feature pr's reviews and head, and record whether a human
-#         approved the head, as the release grant
-# .why  = a human's approval of the exact head that ships grants the local
+# .what = read a feature pr's reviews and head, and record whether an
+#         approval that counts covers the head, as the release grant
+# .why  = an approval of the exact head that ships grants the local
 #         level of the release meter, as a stamp would, and spends no use (F4).
 #         the read is #1345's (F8), so the two land as one read
 # .note = sets globals, so call it bare, never in $( ):
@@ -1251,7 +1253,7 @@ set_release_approval_from_pr() {
   fault_file=$(mktemp)
   if ! head_sha=$(get_pr_head_sha pr_number="$pr_number" 2>"$fault_file") \
     || ! reviews_json=$(get_pr_reviews pr_number="$pr_number" 2>"$fault_file") \
-    || ! verdict=$(is_pr_approved_by_human reviews_json="$reviews_json" head_sha="$head_sha" 2>"$fault_file"); then
+    || ! verdict=$(is_pr_approved reviews_json="$reviews_json" head_sha="$head_sha" 2>"$fault_file"); then
     RELEASE_APPROVAL_READ_FAULT=$(cat "$fault_file")
     rm -f "$fault_file"
     RELEASE_APPROVAL_CAUSE="the reviews on pr #$pr_number could not be read"
@@ -1261,7 +1263,7 @@ set_release_approval_from_pr() {
 
   # not approved: name why, for the refusal and the plan preview
   if [[ "$verdict" != "true" ]]; then
-    RELEASE_APPROVAL_CAUSE="pr #$pr_number has no approval from a human: $(get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha")"
+    RELEASE_APPROVAL_CAUSE="pr #$pr_number has no approval that counts: $(get_review_gate_cause reviews_json="$reviews_json" head_sha="$head_sha")"
     return 0
   fi
 

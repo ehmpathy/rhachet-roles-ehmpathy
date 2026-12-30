@@ -27,7 +27,7 @@
 #
 # guarantee:
 #   - apply needs a git.release.uses stamp (global ∧ org ∧ local), one use
-#     per apply, or a human's approval of the pr head (no use spent)
+#     per apply, or an approval of the pr head (no use spent)
 #   - watches CI until done or timeout (15 min); errors carry retry hints
 #
 # note:
@@ -127,7 +127,7 @@ while [[ $# -gt 0 ]]; do
       echo "  apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends"
       echo "  one use at the arm of the merge; --into prod arms both prs on that one use."
       echo "  a commit grant never ships. see the stamp: rhx git.release.uses get"
-      echo "  a human's approved review of the pr, on its current head, grants the release"
+      echo "  an approval that counts, of the pr on its current head, grants the release"
       echo "  too: no stamp is spent. a global or org block still binds."
       exit 0
       ;;
@@ -589,8 +589,8 @@ elif [[ -n "$FROM" && "$FROM" != "feat" ]]; then
   RELEASE_BRANCH="$FROM"
 fi
 
-# the release grant from an approval: on the feature-pr path, a human's
-# approval of the pr head grants the local level of the meter, as a stamp
+# the release grant from an approval: on the feature-pr path, an approval
+# that counts on the pr head grants the local level of the meter, as a stamp
 # would, and spends no use (F4). read once, for the gate and the plan preview
 APPROVAL_PR_NUMBER=""
 APPROVAL_GATE_ARGS=()

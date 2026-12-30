@@ -365,7 +365,7 @@ is_one_seaturtle_identity_clone() {
 # .note = `seaturtle[bot]` is a commit-author NAME; the standard identity
 #         reviews through whatever account holds its pat, so this entry is
 #         belt-and-braces, never the sole mark. any `[bot]` login is already
-#         excluded by is_pr_approved_by_human. the app bot's login was read
+#         excluded by counts_as_approver (git.release). the app bot's login was read
 #         live (graphql viewer under a ghs_ token → `ehm-a-seaturtle[bot]`)
 #
 # usage: robot_logins=$(get_all_seaturtle_identity_logins)

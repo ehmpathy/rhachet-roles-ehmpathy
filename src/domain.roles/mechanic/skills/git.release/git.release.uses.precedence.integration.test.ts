@@ -242,12 +242,12 @@ describe('git.release._.guard_release_meter.sh', () => {
               '--mode',
               'check',
               '--approval-cause',
-              'pr #42 has no approval from a human: no reviews yet',
+              'pr #42 has no approval that counts: no reviews yet',
             ],
           });
           expect(run.status).toEqual(2);
           expect(run.stdout).toContain(
-            "a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval from a human: no reviews yet; a human's approval grants the release too",
+            'a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too',
           );
           expect(run.stdout).toContain('git.release.uses set --quant 1');
           expect(run.stdout).toMatchSnapshot();

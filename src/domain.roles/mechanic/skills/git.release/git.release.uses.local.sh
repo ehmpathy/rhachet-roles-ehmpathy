@@ -54,7 +54,7 @@ as_default_branch_short() {
 
 ######################################################################
 # .what = is the checked-out branch a feature branch?
-# .why  = only on a feature branch can a human approval of its pr grant the
+# .why  = only on a feature branch can an approval of its pr grant the
 #         release; a detached head or the default branch has no such pr
 # .note = an unknown default branch is not a feature branch: the meter then
 #         renders as it does for the default branch, a stamp block, with no
@@ -330,18 +330,18 @@ case "$COMMAND" in
       VERDICT_LOCAL=2
     fi
 
-    # on a feature branch, a human's approval of its pr grants the local level
-    # at apply. get has no pr in hand, so it reads no review: it names the
+    # on a feature branch, an approval of its pr grants the local level at
+    # apply. get has no pr in hand, so it reads no review: it names the
     # second grant and counts no stamp block against a feature branch.
     if [[ "$VERDICT_LOCAL" -ne 0 ]] && is_on_feature_branch; then
       VERDICT_LOCAL=0
       VERDICT_AWAITS_APPROVAL="true"
-      [[ "$LOCAL_STATUS" -ne 0 ]] && LOCAL_LABEL="unset (a human approval of this branch's pr grants it)"
-      [[ "$LOCAL_STATUS" -eq 0 ]] && LOCAL_LABEL="$LOCAL_LABEL; a human approval of this branch's pr grants it"
+      [[ "$LOCAL_STATUS" -ne 0 ]] && LOCAL_LABEL="unset (an approval of this branch's pr grants it)"
+      [[ "$LOCAL_STATUS" -eq 0 ]] && LOCAL_LABEL="$LOCAL_LABEL; an approval of this branch's pr grants it"
     fi
     VERDICT_BLOCKED="$(get_one_release_blocked_levels local="$VERDICT_LOCAL" org="$ORG_STATUS" global="$GLOBAL_STATUS")"
     VERDICT_LABEL="can ship now"
-    [[ "${VERDICT_AWAITS_APPROVAL:-false}" == "true" ]] && VERDICT_LABEL="can ship once a human approves this branch's pr"
+    [[ "${VERDICT_AWAITS_APPROVAL:-false}" == "true" ]] && VERDICT_LABEL="can ship once this branch's pr is approved"
     [[ -n "$VERDICT_BLOCKED" ]] && VERDICT_LABEL="blocked by $VERDICT_BLOCKED"
 
     print_turtle_header "let's check the release meter..."

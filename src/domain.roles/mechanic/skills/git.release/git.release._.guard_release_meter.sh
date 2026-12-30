@@ -222,8 +222,8 @@ if is_blocker_set status="$ORG_STATUS"; then
   BLOCKED_COMMANDS+=("$(get_one_org_refusal_command)")
 fi
 
-# local level: this tree's release stamp, or a human's approval of the pr
-# head. the stamp is read either way, so damage refuses as a malfunction
+# local level: this tree's release stamp, or an approval that counts on the
+# pr head. the stamp is read either way, so damage refuses as a malfunction
 # even where an approval grants the level
 LOCAL_STATUS=0
 get_one_release_local_uses file="$LOCAL_FILE" || LOCAL_STATUS=$?
@@ -236,8 +236,8 @@ fi
 LOCAL_HINT_LEAD="a commit grant never ships; a release needs its own stamp, which only a sponsor can grant"
 SPENT_HINT_LEAD="the stamp is spent; ask your sponsor to grant another"
 if [[ -n "$APPROVAL_CAUSE" ]]; then
-  LOCAL_HINT_LEAD="$LOCAL_HINT_LEAD; $APPROVAL_CAUSE; a human's approval grants the release too"
-  SPENT_HINT_LEAD="$SPENT_HINT_LEAD; $APPROVAL_CAUSE; a human's approval grants the release too"
+  LOCAL_HINT_LEAD="$LOCAL_HINT_LEAD; $APPROVAL_CAUSE; an approval of the pr grants the release too"
+  SPENT_HINT_LEAD="$SPENT_HINT_LEAD; $APPROVAL_CAUSE; an approval of the pr grants the release too"
 fi
 if [[ -z "$APPROVED_BY" && "$LOCAL_STATUS" -eq 2 ]]; then
   BLOCKED_REASONS+=("no release grant on this tree")
