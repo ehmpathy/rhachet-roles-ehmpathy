@@ -6,7 +6,8 @@
 # .why  = an approval stands across later pushes (git.release); when a pull
 #         grows past what its review agreed, the crew drops the approval
 #         itself rather than ship on a review that no longer fits.
-#         when to drop one: rule.forbid.approval-dismissal-without-cause
+#         when to drop one: rule.forbid.approval-retention-beyond-intent
+#         what is no cause: rule.forbid.approval-dismissal-without-cause
 #
 # usage:
 #   rhx git.pull.approval.del --why "<what changed>"                # plan
@@ -60,9 +61,11 @@ options:
   --help, -h                   show this help
 
 when to drop one:
-  an approval with asks is an approval: it stands once the spirit of each ask is met.
-  drop it after a call that is hard to take back, or when the pull changed well
-  beyond what the review agreed. see rule.forbid.approval-dismissal-without-cause
+  weigh what came since against what was already approved. two signs: the changes
+  went beyond what was agreed, or a one-way or dirty call was opened that the
+  approval did not cover. keep, ask the approver, or drop: each can be right.
+  see rule.forbid.approval-retention-beyond-intent
+  an ask met in spirit is no cause. see rule.forbid.approval-dismissal-without-cause
 
 example:
   rhx git.pull.approval.del --why "the schema migration landed after the review" --mode apply
@@ -158,7 +161,7 @@ emit() {
   fi
   echo "   └─ verdict: $verdict"
   if [[ "$MODE" == "plan" && "${#RESULTS[@]}" -gt 0 ]]; then
-    print_comment_hint "plan dismisses naught; to drop it" "$(as_comment_cmd_in_mode "$SKILL" apply "${ORIG_ARGS[@]}")"
+    print_comment_hint "to drop it, apply" "$(as_comment_cmd_in_mode "$SKILL" apply "${ORIG_ARGS[@]}")"
   fi
   return 0
 }

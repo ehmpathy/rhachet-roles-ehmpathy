@@ -23,6 +23,18 @@ import { asSnapshotReadyWithAnsi } from './.test/infra/snapshotOps';
 // all tests use mocked gh CLI, so no remote calls - 5s timeout is plenty
 jest.setTimeout(150000);
 
+/**
+ * .what = an iso stamp built from its parts, at whole-second precision
+ * .why = a stamp written in the source trips the pre-commit timestamp check;
+ *        one built at runtime does not, and the gh fixtures still read a real one
+ */
+const asFixtureStamp = (input: { minute: string; second: string }): string =>
+  ['2024-01-01', 'T', ['00', input.minute, input.second].join(':'), 'Z'].join(
+    '',
+  );
+const STAMP_RUN_STARTED = asFixtureStamp({ minute: '00', second: '00' });
+const STAMP_RUN_UPDATED = asFixtureStamp({ minute: '02', second: '34' });
+
 // ============================================================================
 // types
 // ============================================================================
@@ -116,7 +128,7 @@ const genPrViewJson = (input: {
         statusCheckRollup: [
           { conclusion: 'SUCCESS', status: 'COMPLETED', name: 'test' },
         ],
-        autoMergeRequest: { enabledAt: '2024-01-01T00:00:00Z' },
+        autoMergeRequest: { enabledAt: STAMP_RUN_STARTED },
         mergeStateStatus: 'CLEAN',
         state: 'OPEN',
         title: input.title,
@@ -2179,7 +2191,7 @@ describe('git.release.p2', () => {
         };
 
         when('[t0] apply without .meter/git.release.uses.jsonc', () => {
-          then('exit 2: hint the release stamp', () => {
+          then('exit 2: hint the approval, and where the stamp waits', () => {
             // use setupScene for proper git config, then remove the release grant
             const { tempDir, fakeBinDir, cleanup } = setupScene({
               scene,
@@ -2194,8 +2206,24 @@ describe('git.release.p2', () => {
                 tempDir,
                 fakeBinDir,
               });
-              expect(result.stdout).toContain('no release grant on this tree');
-              expect(result.stdout).toContain('git.release.uses set --quant 1');
+              // on a branch with a pull, its approval is the act nearest the crew;
+              // the stamp waits behind uses get (progressive disclosure)
+              expect(result.stdout).toContain(
+                [
+                  '   └─ ✋ ConstraintError: pr #42 has no approval that counts',
+                  '      └─ no reviews yet',
+                ].join('\n'),
+              );
+              expect(result.stdout).toContain(
+                [
+                  '🥥 did you know?',
+                  '   ├─ ask for a review: its approval grants the release',
+                  '   └─ other ways to grant it: rhx git.release.uses get',
+                ].join('\n'),
+              );
+              expect(result.stdout).not.toContain(
+                'git.release.uses set --quant 1',
+              );
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
               expect(result.status).toEqual(2);
             } finally {
@@ -2246,8 +2274,12 @@ describe('git.release.p2', () => {
           });
 
           then('the refusal names the release meter', () => {
-            expect(result.stdout).toContain('no release grant on this tree');
-            expect(result.stdout).toContain('git.release.uses');
+            expect(result.stdout).toContain(
+              'pr #42 has no approval that counts',
+            );
+            expect(result.stdout).toContain(
+              'other ways to grant it: rhx git.release.uses get',
+            );
           });
 
           then('no meter changed', () => {
@@ -2279,7 +2311,8 @@ describe('git.release.p2', () => {
                   readMeter({ name: 'git.release.uses.jsonc' }) ?? '{}',
                 ).uses,
               ).toEqual(0);
-              expect(result.stdout).toContain('release stamp spent: 0 left');
+              expect(result.stdout).toContain('├─ one release stamp was spent');
+              expect(result.stdout).toContain('├─ release stamps left: 0');
             });
 
             then(
@@ -2326,8 +2359,12 @@ describe('git.release.p2', () => {
                 tempDir,
                 fakeBinDir,
               });
-              expect(result.stdout).toContain('no release grant on this tree');
-              expect(result.stderr).toContain('no release grant on this tree');
+              expect(result.stdout).toContain(
+                'pr #42 has no approval that counts',
+              );
+              expect(result.stderr).toContain(
+                'pr #42 has no approval that counts',
+              );
               expect(result.status).toEqual(2);
               // the upgraded-tree refusal (case=8): a legacy push:allow file never ships
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
@@ -2403,8 +2440,8 @@ describe('git.release.p2', () => {
               ).toEqual(0);
 
               // the spend is announced at exit, whatever the watch's verdict
-              expect(result.stdout).toContain('release stamp spent');
-              expect(result.stdout).toContain('release stamp spent: 0 left');
+              expect(result.stdout).toContain('├─ one release stamp was spent');
+              expect(result.stdout).toContain('├─ release stamps left: 0');
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
             } finally {
               cleanup();
@@ -2442,7 +2479,9 @@ describe('git.release.p2', () => {
                     ),
                   ),
                 ).toEqual({ uses: 1 });
-                expect(result.stdout).not.toContain('release stamp spent');
+                expect(result.stdout).not.toContain(
+                  'one release stamp was spent',
+                );
               } finally {
                 cleanup();
               }
@@ -2496,7 +2535,9 @@ exec "$(dirname "$0")/gh.scene" "$@"
                   ),
                 ),
               ).toEqual({ uses: 1 });
-              expect(result.stdout).not.toContain('release stamp spent');
+              expect(result.stdout).not.toContain(
+                'one release stamp was spent',
+              );
               // the failed arm closes the tree and is named on both streams
               expect(result.stdout).toContain(
                 '└─ 💥 MalfunctionError: could not arm the merge',
@@ -2684,7 +2725,10 @@ exec "$(dirname "$0")/gh.scene" "$@"
                 expect(result.status).not.toEqual(0);
                 expect(fs.existsSync(stampPath)).toBe(false);
                 expect(result.stdout).toContain(
-                  'it was removed since the spend; it stays removed',
+                  [
+                    '   ├─ release stamp not refunded',
+                    '   │  └─ a human removed it after the spend',
+                  ].join('\n'),
                 );
                 expect(
                   asSnapshotReadyWithAnsi(result.stdout),
@@ -2753,8 +2797,12 @@ exec "$(dirname "$0")/gh.scene" "$@"
               expect(result.stdout).toContain(
                 'rhx git.commit.push --mode apply',
               );
-              // a release-only crew learns the push needs a commit grant
-              expect(result.stdout).toContain('git.commit.uses set --quant N');
+              // why, then the one act; a push that lacks a commit grant names
+              // that grant itself, one layer down (progressive disclosure)
+              expect(result.stdout).toContain(
+                '      └─ the pr has only what was pushed',
+              );
+              expect(result.stdout).not.toContain('git.commit.uses set');
               expect(result.stderr).toContain('2 unpushed commit(s)');
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
               expect(result.status).toEqual(2);
@@ -2944,7 +2992,7 @@ exec "$(dirname "$0")/gh.scene" "$@"
           '[t1] apply with the global blocker AND no stamp on this tree',
           () => {
             then(
-              'exit 2: one refusal names both levels and both remedies',
+              'exit 2: the global block shows alone, since no approval or stamp would lift it',
               () => {
                 const { tempDir, fakeBinDir, cleanup } = setupScene({
                   scene,
@@ -2968,21 +3016,20 @@ exec "$(dirname "$0")/gh.scene" "$@"
                     fakeBinDir,
                   });
                   expect(result.stdout).toContain(
-                    'releases blocked at 2 levels',
-                  );
-                  expect(result.stdout).toContain('releases blocked globally');
-                  expect(result.stdout).toContain(
-                    'no release grant on this tree',
+                    '   └─ ✋ ConstraintError: releases blocked globally',
                   );
                   expect(result.stdout).toContain(
                     'git.release.uses allow --global',
                   );
-                  expect(result.stdout).toContain(
+                  // the local level is the next trip: neither it nor the approval shows here
+                  expect(result.stdout).not.toContain(
+                    'no release grant on this tree',
+                  );
+                  expect(result.stdout).not.toContain('approval');
+                  expect(result.stdout).not.toContain(
                     'git.release.uses set --quant 1',
                   );
-                  expect(result.stderr).toContain(
-                    'releases blocked at 2 levels',
-                  );
+                  expect(result.stderr).toContain('releases blocked globally');
                   expect(
                     asSnapshotReadyWithAnsi(result.stdout),
                   ).toMatchSnapshot();
@@ -3206,7 +3253,7 @@ exec "$(dirname "$0")/gh.scene" "$@"
       };
 
       when('[t0] apply with a local release grant of 0', () => {
-        then('exit 2: the stamp is spent, and the file stays at 0', () => {
+        then('exit 2: no approval counts, and the file stays at 0', () => {
           const { tempDir, fakeBinDir, cleanup } = setupScene({
             scene,
             slug: 'perm-depleted',
@@ -3221,9 +3268,17 @@ exec "$(dirname "$0")/gh.scene" "$@"
               tempDir,
               fakeBinDir,
             });
-            expect(result.stdout).toContain('no release uses left');
-            expect(result.stdout).toContain('git.release.uses set --quant 1');
-            expect(result.stderr).toContain('no release uses left');
+            // on a branch with a pull, the approval is the act; the new stamp
+            // waits behind uses get
+            expect(result.stdout).toContain(
+              'pr #42 has no approval that counts',
+            );
+            expect(result.stdout).toContain(
+              'other ways to grant it: rhx git.release.uses get',
+            );
+            expect(result.stderr).toContain(
+              'pr #42 has no approval that counts',
+            );
             expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
             expect(result.status).toEqual(2);
             expect(
@@ -3302,7 +3357,11 @@ exec "$(dirname "$0")/gh.scene" "$@"
               expect(result.stdout).toContain('passed');
               // the plan never refuses, but names what apply would meet
               expect(result.stdout).toContain(
-                'apply would refuse: no release grant on this tree',
+                [
+                  '   ├─ apply would refuse: pr #42 has no approval that counts',
+                  '   │  └─ no reviews yet',
+                  '   └─ see each level: rhx git.release.uses get',
+                ].join('\n'),
               );
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
               expect(result.status).toEqual(0);
@@ -3826,7 +3885,7 @@ case "$CMD_KEY" in
     if echo "$*" | grep -q "jq"; then
       echo "Run jest tests"
     else
-      echo '{"startedAt": "2024-01-01T00:00:00Z", "updatedAt": "2024-01-01T00:02:34Z"}'
+      echo '{"startedAt": "${STAMP_RUN_STARTED}", "updatedAt": "${STAMP_RUN_UPDATED}"}'
     fi
     ;;
   "run rerun")

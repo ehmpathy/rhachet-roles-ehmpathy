@@ -90,33 +90,6 @@ const APPROVAL_READ_CASES: {
   },
 ];
 
-const LOCAL_REFUSAL_CASES: {
-  description: string;
-  reason: string;
-  expectLocal: boolean;
-}[] = [
-  {
-    description: 'no stamp is a local-level refusal',
-    reason: 'no release grant on this tree',
-    expectLocal: true,
-  },
-  {
-    description: 'a spent stamp is a local-level refusal',
-    reason: 'no release uses left',
-    expectLocal: true,
-  },
-  {
-    description: 'a global block is not',
-    reason: 'releases are blocked on this host',
-    expectLocal: false,
-  },
-  {
-    description: 'a global block beside an absent stamp still is',
-    reason: 'releases are blocked on this host; no release grant on this tree',
-    expectLocal: true,
-  },
-];
-
 const APPROVER_CASES: {
   description: string;
   reviews: ReviewFixture[];
@@ -178,22 +151,6 @@ describe('git.release.operations: release grant from an approval', () => {
     });
   });
 
-  given('[case2] is_release_refusal_of_local_level', () => {
-    LOCAL_REFUSAL_CASES.forEach((thisCase, index) => {
-      when(`[t${index}] ${thisCase.description}`, () => {
-        then(
-          thisCase.expectLocal ? 'exit 0: local' : 'exit 1: not local',
-          () => {
-            const res = callOperation({
-              call: `is_release_refusal_of_local_level reason=${asBashQuoted(thisCase.reason)}`,
-            });
-            expect(res.status).toEqual(thisCase.expectLocal ? 0 : 1);
-          },
-        );
-      });
-    });
-  });
-
   given('[case3] get_review_gate_approver', () => {
     APPROVER_CASES.forEach((thisCase, index) => {
       when(`[t${index}] ${thisCase.description}`, () => {
@@ -211,18 +168,28 @@ describe('git.release.operations: release grant from an approval', () => {
 
   given('[case6] as_one_line_cause', () => {
     when('[t0] the cause carries the tree frame of the pr lookup', () => {
-      then('the lines join, the glyph becomes a dash, the words stay', () => {
+      then('only gh first line stays: one cause, never a run-on', () => {
         const res = callOperation({
           call: `as_one_line_cause text=${asBashQuoted(
             "HTTP 502\nerror: could not query github for open prs on 'x'\n   └─ this is NOT the same as 'no pr found'\n",
           )}`,
         });
         expect(res.status).toEqual(0);
-        expect(res.stdout).toEqual(
-          "HTTP 502 — error: could not query github for open prs on 'x' — this is NOT the same as 'no pr found'",
-        );
+        expect(res.stdout).toEqual('HTTP 502');
       });
     });
+
+    when(
+      '[t2] the first line opens with a tree glyph and blank lines lead',
+      () => {
+        then('the glyph and the blank lines are cut', () => {
+          const res = callOperation({
+            call: `as_one_line_cause text=${asBashQuoted('\n\n   └─ HTTP 403: Forbidden  \nmore')}`,
+          });
+          expect(res.stdout).toEqual('HTTP 403: Forbidden');
+        });
+      },
+    );
 
     when('[t1] the cause is one plain line', () => {
       then('it comes back as it went in', () => {

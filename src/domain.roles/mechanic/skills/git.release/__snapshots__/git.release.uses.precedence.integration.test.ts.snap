@@ -1,13 +1,14 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`git.release._.guard_release_meter.sh given: [case3] the matrix again, with a human approval of the pr head when: [t-cause] no approval, and the caller names why then: the stamp refusal names the cause and both cures 1`] = `
+exports[`git.release._.guard_release_meter.sh given: [case3] the matrix again, with a human approval of the pr head when: [t-cause] no approval, and the caller names why then: the refusal names the cause, its why, and only the act nearest the crew 1`] = `
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;

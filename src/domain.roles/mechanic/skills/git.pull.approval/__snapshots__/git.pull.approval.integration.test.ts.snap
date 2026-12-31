@@ -15,7 +15,7 @@ exports[`git.pull.approval.del given: [case1] one approval stands on the pull wh
    └─ verdict: would drop 1 approval (plan)
 
 🥥 did you know?
-   └─ plan dismisses naught; to drop it
+   └─ to drop it, apply
       └─ rhx git.pull.approval.del --which 7 --why 'the schema migration landed after the review' --mode apply
 "
 `;
@@ -44,7 +44,7 @@ exports[`git.pull.approval.del given: [case2] github refuses the dismissal when:
 
 🥥 did you know?
    └─ to fix it, pick one
-      ├─ check that ehm-seaturtle has write on ehmpathy/surf-demo, and that no branch protection limits who may dismiss
+      ├─ give ehm-seaturtle write on ehmpathy/surf-demo, with no branch rule that limits who may dismiss
       └─ or a human with write dismisses it, on the pull's own page: https://github.com/ehmpathy/surf-demo/pull/7#pullrequestreview-9001
 "
 `;

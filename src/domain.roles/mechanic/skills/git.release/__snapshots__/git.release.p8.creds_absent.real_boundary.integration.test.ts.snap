@@ -6,22 +6,22 @@ exports[`git.release :: the real external boundary, with no credential given: [c
 
 🐚 git.release --mode apply
    └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
-      ├─ cause: <gh diagnostic> — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      ├─ cause: <gh diagnostic>
       └─ no use was spent, no pr was armed
 
 🥥 did you know?
-   ├─ the read may be transient; run the same command again
+   ├─ a read can fail for a moment, so run the same command again
    └─ rhx git.release --into main --mode apply
 ",
   "stdout": "🐢 bummer dude...
 
 🐚 git.release --mode apply
    └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
-      ├─ cause: <gh diagnostic> — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      ├─ cause: <gh diagnostic>
       └─ no use was spent, no pr was armed
 
 🥥 did you know?
-   ├─ the read may be transient; run the same command again
+   ├─ a read can fail for a moment, so run the same command again
    └─ rhx git.release --into main --mode apply
 ",
 }
@@ -34,7 +34,7 @@ exports[`git.release :: the real external boundary, with no credential given: [c
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;

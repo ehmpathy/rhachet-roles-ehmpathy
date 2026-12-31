@@ -200,7 +200,7 @@ print_no_pr_status() {
     echo "   └─ $branch"
   fi
   # the next move is a coconut, apart from the diagnosis (rule.require.coconut-hints)
-  print_coconut_hint "push the branch; the push findserts its pr" \
+  print_coconut_hint "push the branch, and the push opens its pr" \
     "rhx git.commit.push --mode apply"
 }
 

@@ -124,18 +124,15 @@ const runSkillWithNoCreds = (
 
 /**
  * .what = mask the real `gh` text inside the one-line `cause:` of the halt
- * .why  = the halt prints the gh cause on one line, ahead of the query line
- *         the skill authors. gh's own words belong to the installed gh build,
+ * .why  = the halt prints gh's first line as its one cause. gh's own words
+ *         belong to the installed gh build,
  *         not to this skill, so the snapshot keeps the whole frame, glyphs
  *         included, and masks only gh's bytes: a gh upgrade that rewords its
  *         auth hint cannot redden the run. the gh text itself stays pinned by
  *         intent in an explicit assertion. both streams carry the same frame
  */
 const asGhCauseMasked = (input: { text: string }): string =>
-  input.text.replace(
-    /(cause: ).*?( — error: could not query github)/,
-    '$1<gh diagnostic>$2',
-  );
+  input.text.replace(/(cause: ).*/g, '$1<gh diagnostic>');
 
 describe('git.release :: the real external boundary, with no credential', () => {
   given(
@@ -204,16 +201,14 @@ describe('git.release :: the real external boundary, with no credential', () => 
           //         the real gh cause
           expect({
             carriesTheRealGhCause: /gh auth login|GH_TOKEN/.test(result.stderr),
-            namesTheQueryThatFailed: result.stderr.includes(
-              'could not query github',
+            namesTheReadThatFailed: result.stderr.includes(
+              "the pr of branch 'turtle/feature-x' could not be read",
             ),
-            saysItIsNotANoPr: result.stderr.includes(
-              "NOT the same as 'no pr found'",
-            ),
+            namesItAMalfunction: result.stderr.includes('💥 MalfunctionError'),
           }).toEqual({
             carriesTheRealGhCause: true,
-            namesTheQueryThatFailed: true,
-            saysItIsNotANoPr: true,
+            namesTheReadThatFailed: true,
+            namesItAMalfunction: true,
           });
         });
 

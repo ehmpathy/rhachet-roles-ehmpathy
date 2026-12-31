@@ -360,7 +360,8 @@ exports[`git.release.p2 dirty state detection given: [case-dirty-apply] dirty wo
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -394,23 +395,25 @@ exports[`git.release.p2 permission requirements given: [case-perm-commit-only] a
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
-exports[`git.release.p2 permission requirements given: [case-perm-depleted] the release stamp is spent when: [t0] apply with a local release grant of 0 then: exit 2: the stamp is spent, and the file stays at 0 1`] = `
+exports[`git.release.p2 permission requirements given: [case-perm-depleted] the release stamp is spent when: [t0] apply with a local release grant of 0 then: exit 2: no approval counts, and the file stays at 0 1`] = `
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release uses left
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
 
 🥥 did you know?
-   ├─ the stamp is spent; ask your sponsor to grant another; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -426,18 +429,15 @@ exports[`git.release.p2 permission requirements given: [case-perm-global-blocked
 "
 `;
 
-exports[`git.release.p2 permission requirements given: [case-perm-global-blocked] apply mode with the global release blocker when: [t1] apply with the global blocker AND no stamp on this tree then: exit 2: one refusal names both levels and both remedies 1`] = `
+exports[`git.release.p2 permission requirements given: [case-perm-global-blocked] apply mode with the global release blocker when: [t1] apply with the global blocker AND no stamp on this tree then: exit 2: the global block shows alone, since no approval or stamp would lift it 1`] = `
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: releases blocked at 2 levels
-      ├─ releases blocked globally
-      └─ no release grant on this tree
+   └─ ✋ ConstraintError: releases blocked globally
 
 🥥 did you know?
-   ├─ each level must allow a release; ask your sponsor to grant each
-   ├─ git.release.uses allow --global
-   └─ git.release.uses set --quant 1
+   ├─ ask your sponsor to lift the global release blocker
+   └─ git.release.uses allow --global
 "
 `;
 
@@ -471,15 +471,16 @@ exports[`git.release.p2 permission requirements given: [case-perm-local-damaged]
 "
 `;
 
-exports[`git.release.p2 permission requirements given: [case-perm-no-local] apply mode without a local release grant when: [t0] apply without .meter/git.release.uses.jsonc then: exit 2: hint the release stamp 1`] = `
+exports[`git.release.p2 permission requirements given: [case-perm-no-local] apply mode without a local release grant when: [t0] apply without .meter/git.release.uses.jsonc then: exit 2: hint the approval, and where the stamp waits 1`] = `
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -490,7 +491,8 @@ exports[`git.release.p2 permission requirements given: [case-perm-org-damaged] t
    └─ 💥 MalfunctionError: org meter file corrupt
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every release is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every release is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
 "
@@ -503,7 +505,7 @@ exports[`git.release.p2 permission requirements given: [case-perm-org-unnamed] t
    └─ ✋ ConstraintError: .agent/keyrack.yml not found
 
 🥥 did you know?
-   ├─ the org comes from .agent/keyrack.yml; ask a human to add it
+   ├─ a human names the org in .agent/keyrack.yml
    └─ echo 'org: <org>' > .agent/keyrack.yml
 "
 `;
@@ -531,8 +533,9 @@ exports[`git.release.p2 permission requirements given: [case-perm-plan-no-check]
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: pr #42 has no approval that counts
+   │  └─ no reviews yet
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -547,8 +550,8 @@ exports[`git.release.p2 permission requirements given: [case-perm-plan-no-check]
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: releases blocked globally; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: releases blocked globally
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -563,8 +566,8 @@ exports[`git.release.p2 permission requirements given: [case-perm-plan-no-check]
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: a release meter file is damaged; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: a release meter file is damaged
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -577,12 +580,12 @@ exports[`git.release.p2 permission requirements given: [case-perm-release-only] 
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
-[dim]   └─ it spends another release use; 0 left[/dim]
-
-🐚 release stamp
-   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
-   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+🥥 did you know?
+   ├─ one release stamp was spent
+   ├─ release stamps left: 0
+   ├─ a red ci or a timeout does not refund it
+   ├─ --watch and --retry spend none, so a red hop reruns with no new grant
+   └─ into prod next? it spends another stamp: rhx git.release --into prod --mode apply
 "
 `;
 
@@ -593,7 +596,8 @@ exports[`git.release.p2 permission requirements given: [case-perm-release-only] 
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -604,8 +608,10 @@ exports[`git.release.p2 permission requirements given: [case-perm-release-only] 
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   ├─ release stamp not refunded: a sponsor changed it since the spend; it stands as written
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   ├─ release stamp not refunded
+   │  └─ a sponsor changed it after the spend
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -616,19 +622,25 @@ exports[`git.release.p2 permission requirements given: [case-perm-release-only] 
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   ├─ 💥 MalfunctionError: could not refund the release use; .meter/git.release.uses.jsonc could not be read (<jq error>)
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   ├─ 💥 MalfunctionError: could not refund the release use
+   │  └─ .meter/git.release.uses.jsonc could not be read (<jq error>)
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 
-🐚 release stamp
-   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
-   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+🥥 did you know?
+   ├─ one release stamp was spent
+   ├─ release stamps left: 0
+   ├─ a red ci or a timeout does not refund it
+   └─ --watch and --retry spend none, so a red hop reruns with no new grant
 "
 `;
 
 exports[`git.release.p2 permission requirements given: [case-perm-release-only] a release grant with no commit grant when: [t4] the stamp turns damaged mid-apply, then the arm fails then: the refund fails loud as a malfunction, never as a human change 2`] = `
 "GraphQL: Resource not accessible by integration (mergePullRequest)
-   ├─ 💥 MalfunctionError: could not refund the release use; .meter/git.release.uses.jsonc could not be read (<jq error>)
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   ├─ 💥 MalfunctionError: could not refund the release use
+   │  └─ .meter/git.release.uses.jsonc could not be read (<jq error>)
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -639,8 +651,10 @@ exports[`git.release.p2 permission requirements given: [case-perm-release-only] 
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   ├─ release stamp not refunded: it was removed since the spend; it stays removed
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   ├─ release stamp not refunded
+   │  └─ a human removed it after the spend
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -649,10 +663,10 @@ exports[`git.release.p2 permission requirements given: [case-perm-unpushed] the 
 
 🐚 git.release --mode apply
    └─ ✋ ConstraintError: 2 unpushed commit(s) on turtle/feature-x
+      └─ the pr has only what was pushed
 
 🥥 did you know?
-   ├─ the pr holds only what was pushed; push first, then release
-   ├─ a push rides the commit grant, not the release stamp; if push refuses, ask your sponsor for git.commit.uses set --quant N
+   ├─ push first, then release
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -662,9 +676,10 @@ exports[`git.release.p2 permission requirements given: [case-perm-unpushed] the 
 
 🐚 git.release --mode apply
    └─ 💥 MalfunctionError: could not count unpushed commits on turtle/feature-x
+      └─ origin/turtle/feature-x is absent from this tree, or cannot be read
 
 🥥 did you know?
-   ├─ the count reads origin/turtle/feature-x, which this tree lacks or cannot read; push the branch, then release
+   ├─ push the branch, then release
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -745,7 +760,8 @@ exports[`git.release.p2 to main, from feat given: [case-feat-inflight] feature P
       ├─ 💤 await automerge, Xs in action, Xs watched
       └─ ✨ done! Xs in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -769,7 +785,8 @@ exports[`git.release.p2 to main, from feat given: [case-feat-merged] feature PR 
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -800,7 +817,8 @@ exports[`git.release.p2 to main, from feat given: [case-feat-passed-with-automer
       ├─ ... (Nx more)
       └─ ✨ done! Xs in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -825,7 +843,8 @@ exports[`git.release.p2 to main, from feat given: [case-feat-passed-wout-automer
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -888,7 +907,7 @@ exports[`git.release.p2 to main, from feat given: [case-feat-unfound] feature PR
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -900,7 +919,7 @@ exports[`git.release.p2 to main, from feat given: [case-feat-unfound] feature PR
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;

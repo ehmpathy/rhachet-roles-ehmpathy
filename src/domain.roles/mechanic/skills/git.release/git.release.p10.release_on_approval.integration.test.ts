@@ -316,18 +316,23 @@ describe('git.release.p10.release_on_approval', () => {
         expect(res.stdout).toContain('automerge enabled');
       });
 
-      then('the footer names whose approval granted it', () => {
-        expect(res.stdout).toContain('🐚 release grant');
+      then('the 🥥 names whose approval granted it, one fact per line', () => {
         expect(res.stdout).toContain(
-          "granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d",
+          "├─ @reef-keeper's approval of pr #42 granted this release",
         );
-        expect(res.stdout).toContain('no release stamp spent');
+        expect(res.stdout).toContain('├─ the merge is pinned to feedc0d');
+        expect(res.stdout).toContain('├─ no release stamp was spent');
       });
 
-      then('the continue line says the approval grants the next hop', () => {
+      then('the 🥥 says the approval grants the next hop', () => {
         expect(res.stdout).toContain(
-          'the same approval grants it; no release use spent',
+          'into prod next? the same approval grants it: rhx git.release --into prod --mode apply',
         );
+      });
+
+      then('the output has one 🐚 root', () => {
+        expect(res.stdout).not.toContain('🐚 release grant');
+        expect(res.stdout).not.toContain('🐚 continue?');
       });
 
       then('no stamp is written', () => {
@@ -351,8 +356,8 @@ describe('git.release.p10.release_on_approval', () => {
 
       then('it ships, and the stamp is left whole', () => {
         expect(res.status).toEqual(0);
-        expect(res.stdout).toContain('🐚 release grant');
-        expect(res.stdout).not.toContain('release stamp spent:');
+        expect(res.stdout).toContain('granted this release');
+        expect(res.stdout).not.toContain('one release stamp was spent');
         expect(res.stampAfter).toEqual({ uses: 1 });
       });
 
@@ -382,7 +387,7 @@ describe('git.release.p10.release_on_approval', () => {
           () => {
             expect(res.status).toEqual(0);
             expect(res.stdout).toContain('chore(release)');
-            expect(res.stdout).not.toContain('release stamp spent:');
+            expect(res.stdout).not.toContain('one release stamp was spent');
             expect(res.stampAfter).toEqual({ uses: 1 });
           },
         );
@@ -419,9 +424,10 @@ describe('git.release.p10.release_on_approval', () => {
           'the footer names the approval, and no stamp is spent or written',
           () => {
             expect(res.stdout).toContain(
-              "granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d",
+              "@reef-keeper's approval of pr #42 granted this release",
             );
-            expect(res.stdout).not.toContain('release stamp spent:');
+            expect(res.stdout).toContain('the merge is pinned to feedc0d');
+            expect(res.stdout).not.toContain('one release stamp was spent');
             expect(res.stampAfter).toBeNull();
           },
         );
@@ -473,16 +479,36 @@ describe('git.release.p10.release_on_approval', () => {
 
       then('it refuses, exit 2', () => {
         expect(res.status).toEqual(2);
-        expect(res.stdout).toContain('no release grant on this tree');
         expect(res.stdout).not.toContain('automerge enabled');
       });
 
-      then('the hint names the review cause and both cures', () => {
-        expect(res.stdout).toContain(
-          'a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too',
-        );
-        expect(res.stdout).toContain('git.release.uses set --quant 1');
-      });
+      then(
+        'why it was refused sits under the error, one fact per branch',
+        () => {
+          expect(res.stdout).toContain(
+            [
+              '   └─ ✋ ConstraintError: pr #42 has no approval that counts',
+              '      └─ no reviews yet',
+            ].join('\n'),
+          );
+        },
+      );
+
+      then(
+        'the 🥥 shows only the act nearest the crew, and names where the rest waits',
+        () => {
+          expect(res.stdout).toContain(
+            [
+              '🥥 did you know?',
+              '   ├─ ask for a review: its approval grants the release',
+              '   └─ other ways to grant it: rhx git.release.uses get',
+            ].join('\n'),
+          );
+          // the stamp and the commit-grant note wait behind uses get
+          expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+          expect(res.stdout).not.toContain('a commit grant never ships');
+        },
+      );
 
       then('the output matches the snapshot', () => {
         expect(asSnapshotReadyWithAnsi(res.stdout)).toMatchSnapshot();
@@ -501,8 +527,11 @@ describe('git.release.p10.release_on_approval', () => {
 
       then('the stamp rules apply: it ships and spends the use', () => {
         expect(res.status).toEqual(0);
-        expect(res.stdout).toContain('release stamp spent: 0 left');
-        expect(res.stdout).not.toContain('🐚 release grant');
+        expect(res.stdout).toContain('├─ one release stamp was spent');
+        expect(res.stdout).toContain('├─ release stamps left: 0');
+        expect(res.stdout).toContain('├─ --watch and --retry spend none');
+        expect(res.stdout).not.toContain('granted this release');
+        expect(res.stdout).not.toContain('🐚 release stamp');
         expect(res.stampAfter).toMatchObject({ uses: 0 });
       });
 
@@ -524,7 +553,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the bot approval does not count: it refuses, exit 2', () => {
         expect(res.status).toEqual(2);
         expect(res.stdout).toContain(
-          'the approval by @reef-review[bot] does not count: it is a bot',
+          '      └─ the approval by @reef-review[bot] does not count, since it is a bot',
         );
         expect(res.stdout).not.toContain('automerge enabled');
       });
@@ -547,7 +576,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the robot account does not count: it refuses, exit 2', () => {
         expect(res.status).toEqual(2);
         expect(res.stdout).toContain(
-          'the approval by @ehm-seaturtle does not count: it is a robot account',
+          '      └─ the approval by @ehm-seaturtle does not count, since it is a robot account',
         );
       });
 
@@ -595,7 +624,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the approval does not count: it refuses, exit 2', () => {
         expect(res.status).toEqual(2);
         expect(res.stdout).toContain(
-          'the approval by @kelp-drifter does not count: no authority on the repo (association: contributor)',
+          '      └─ the approval by @kelp-drifter does not count, since its author has no authority on the repo (association: contributor)',
         );
         expect(res.stdout).not.toContain('release grant\n');
       });
@@ -621,7 +650,7 @@ describe('git.release.p10.release_on_approval', () => {
       then('the approval does not count: it refuses, exit 2', () => {
         expect(res.status).toEqual(2);
         expect(res.stdout).toContain(
-          'the approval by a deleted account does not count: the account was deleted',
+          '      └─ the approval by a deleted account does not count, since the account was deleted',
         );
       });
 
@@ -890,7 +919,9 @@ describe('git.release.p10.release_on_approval', () => {
           expect(res.stdout).toContain(
             "the pr of branch 'turtle/feature-x' could not be read",
           );
-          expect(res.stdout).toContain('apply would refuse: no release grant');
+          expect(res.stdout).toContain(
+            "apply would refuse: the pr of branch 'turtle/feature-x' could not be read",
+          );
         },
       );
 
@@ -920,9 +951,16 @@ describe('git.release.p10.release_on_approval', () => {
 
       then('no approval is read: the stamp rules refuse as today', () => {
         expect(res.status).toEqual(2);
-        expect(res.stdout).toContain('no release grant on this tree');
         expect(res.stdout).toContain(
-          'a commit grant never ships; a release needs its own stamp, which only a sponsor can grant',
+          '   └─ ✋ ConstraintError: no release grant on this tree',
+        );
+        // with no pull, the stamp is the act nearest the crew
+        expect(res.stdout).toContain(
+          [
+            '🥥 did you know?',
+            '   ├─ a sponsor grants a release stamp: git.release.uses set --quant 1',
+            '   └─ other ways to grant it: rhx git.release.uses get',
+          ].join('\n'),
         );
         expect(res.stdout).not.toContain('approval');
       });
@@ -969,7 +1007,12 @@ describe('git.release.p10.release_on_approval', () => {
       then('the preview names the review cause, and plan still exits 0', () => {
         expect(res.status).toEqual(0);
         expect(res.stdout).toContain(
-          'apply would refuse: no release grant on this tree; pr #42 has no approval that counts: no reviews yet',
+          [
+            '🥥 did you know?',
+            '   ├─ apply would refuse: pr #42 has no approval that counts',
+            '   │  └─ no reviews yet',
+            '   └─ see each level: rhx git.release.uses get',
+          ].join('\n'),
         );
       });
 
@@ -1019,17 +1062,27 @@ describe('git.release.p10.release_on_approval', () => {
           args: ['get'],
         });
 
-        then('the local line names the approval grant', () => {
-          expect(res.stdout).toContain(
-            "local: unset (an approval of this branch's pr grants it)",
-          );
-        });
+        then(
+          'the local line names every way to grant it, the approval first and the stamp among them',
+          () => {
+            expect(res.stdout).toContain(
+              [
+                '├─ local: unset',
+                '   │  ├─ ways to grant it',
+                "   │  │  ├─ an approval of this branch's pr",
+                '   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1',
+                '   │  │  └─ every release, from a sponsor: rhx git.release.uses allow',
+                '   │  └─ a commit grant never ships',
+              ].join('\n'),
+            );
+          },
+        );
 
         then('the verdict counts no stamp block against the branch', () => {
           expect(res.stdout).toContain(
             "verdict: can ship once this branch's pr is approved",
           );
-          expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+          expect(res.stdout).not.toContain('a sponsor lifts each level');
         });
 
         then('the output matches the snapshot', () => {
@@ -1054,7 +1107,7 @@ describe('git.release.p10.release_on_approval', () => {
 
         then('the verdict names the org alone', () => {
           expect(res.stdout).toContain(
-            "local: unset (an approval of this branch's pr grants it)",
+            "├─ local: unset\n   │  ├─ ways to grant it\n   │  │  ├─ an approval of this branch's pr",
           );
           expect(res.stdout).toContain('verdict: blocked by org');
           expect(res.stdout).not.toContain('blocked by local');
@@ -1067,7 +1120,9 @@ describe('git.release.p10.release_on_approval', () => {
               "echo 'org: <org>' > .agent/keyrack.yml",
             );
             expect(res.stdout).not.toContain('git.release.uses allow --org');
-            expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+            // the lift hint names the org alone; the stamp is a way to grant, listed above it
+            const liftHint = res.stdout.split('🥥')[1] ?? '';
+            expect(liftHint).not.toContain('git.release.uses set --quant 1');
           },
         );
 
@@ -1094,7 +1149,7 @@ describe('git.release.p10.release_on_approval', () => {
           'the local line keeps its count and names the approval grant',
           () => {
             expect(res.stdout).toContain(
-              "local: 0 left; an approval of this branch's pr grants it",
+              "├─ local: 0 left\n   │  ├─ ways to grant it\n   │  │  ├─ an approval of this branch's pr",
             );
             expect(res.stdout).toContain(
               "verdict: can ship once this branch's pr is approved",
@@ -1128,7 +1183,10 @@ describe('git.release.p10.release_on_approval', () => {
             expect(res.stdout).toContain('verdict: blocked by global');
             expect(res.stdout).not.toContain('blocked by local');
             expect(res.stdout).toContain('git.release.uses allow --global');
-            expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+            // the lift hint names the global level alone, never the stamp
+            expect(res.stdout.split('🥥')[1] ?? '').not.toContain(
+              'git.release.uses set --quant 1',
+            );
           },
         );
 
@@ -1156,7 +1214,10 @@ describe('git.release.p10.release_on_approval', () => {
           expect(res.stdout).toContain('verdict: blocked by org');
           expect(res.stdout).not.toContain('blocked by local');
           expect(res.stdout).toContain('git.release.uses allow --org ehmpathy');
-          expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+          // the lift hint names the org level alone, never the stamp
+          expect(res.stdout.split('🥥')[1] ?? '').not.toContain(
+            'git.release.uses set --quant 1',
+          );
         });
 
         then('the output matches the snapshot', () => {
@@ -1181,7 +1242,8 @@ describe('git.release.p10.release_on_approval', () => {
 
         then('the damage is named, and no stamp is asked for', () => {
           expect(res.stdout).toContain('verdict: blocked by org');
-          expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+          // the damage note is the remedy; no lift hint asks for a stamp
+          expect(res.stdout).not.toContain('a sponsor lifts each level');
         });
 
         then('the output matches the snapshot', () => {
@@ -1207,7 +1269,8 @@ describe('git.release.p10.release_on_approval', () => {
         then('it fails closed on global, and no stamp is asked for', () => {
           expect(res.stdout).toContain('global: blocked (file corrupt)');
           expect(res.stdout).toContain('verdict: blocked by global');
-          expect(res.stdout).not.toContain('git.release.uses set --quant 1');
+          // the damage note is the remedy; no lift hint asks for a stamp
+          expect(res.stdout).not.toContain('a sponsor lifts each level');
         });
 
         then('the output matches the snapshot', () => {
@@ -1227,11 +1290,16 @@ describe('git.release.p10.release_on_approval', () => {
         args: [],
       });
 
-      then('the preview names the global block and the review cause', () => {
-        expect(res.status).toEqual(0);
-        expect(res.stdout).toContain('releases blocked globally');
-        expect(res.stdout).toContain('has no approval that counts');
-      });
+      then(
+        'the preview names the global block alone: no approval would lift it',
+        () => {
+          expect(res.status).toEqual(0);
+          expect(res.stdout).toContain(
+            'apply would refuse: releases blocked globally',
+          );
+          expect(res.stdout).not.toContain('approval');
+        },
+      );
 
       then('the output matches the snapshot', () => {
         expect(asSnapshotReadyWithAnsi(res.stdout)).toMatchSnapshot();

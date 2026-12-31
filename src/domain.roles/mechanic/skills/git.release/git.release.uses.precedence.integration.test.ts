@@ -230,28 +230,47 @@ describe('git.release._.guard_release_meter.sh', () => {
       });
 
       when('[t-cause] no approval, and the caller names why', () => {
-        then('the stamp refusal names the cause and both cures', () => {
-          const cell = genCell({
-            global: 'unset',
-            org: 'allowed',
-            local: 'unset',
-          });
-          const run = runGate({
-            cell,
-            args: [
-              '--mode',
-              'check',
-              '--approval-cause',
-              'pr #42 has no approval that counts: no reviews yet',
-            ],
-          });
-          expect(run.status).toEqual(2);
-          expect(run.stdout).toContain(
-            'a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too',
-          );
-          expect(run.stdout).toContain('git.release.uses set --quant 1');
-          expect(run.stdout).toMatchSnapshot();
-        });
+        then(
+          'the refusal names the cause, its why, and only the act nearest the crew',
+          () => {
+            const cell = genCell({
+              global: 'unset',
+              org: 'allowed',
+              local: 'unset',
+            });
+            const run = runGate({
+              cell,
+              args: [
+                '--mode',
+                'check',
+                '--approval-cause',
+                'pr #42 has no approval that counts',
+                '--approval-why',
+                'no reviews yet',
+                '--approval-act',
+                'ask for a review: its approval grants the release',
+              ],
+            });
+            expect(run.status).toEqual(2);
+            expect(run.stdout).toContain(
+              [
+                '   └─ ✋ ConstraintError: pr #42 has no approval that counts',
+                '      └─ no reviews yet',
+              ].join('\n'),
+            );
+            expect(run.stdout).toContain(
+              [
+                '🥥 did you know?',
+                '   ├─ ask for a review: its approval grants the release',
+                '   └─ other ways to grant it: rhx git.release.uses get',
+              ].join('\n'),
+            );
+            // the stamp waits behind uses get, never on the refusal itself
+            expect(run.stdout).not.toContain('git.release.uses set --quant 1');
+            expect(run.stdout).not.toContain('a commit grant never ships');
+            expect(run.stdout).toMatchSnapshot();
+          },
+        );
       });
     },
   );

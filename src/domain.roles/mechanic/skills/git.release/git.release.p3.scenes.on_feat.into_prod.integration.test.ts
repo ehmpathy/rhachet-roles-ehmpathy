@@ -1628,9 +1628,9 @@ describe('git.release.p3.scenes.on_feat.into_prod', () => {
                   ),
                 ).uses,
               ).toEqual(0);
-              expect(result.stdout).toContain('release stamp spent: 0 left');
+              expect(result.stdout).toContain('├─ release stamps left: 0');
               expect(
-                result.stdout.split('release stamp spent').length - 1,
+                result.stdout.split('one release stamp was spent').length - 1,
               ).toBe(1);
               // the one p3 render that carries the finite-stamp spend footer
               expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();

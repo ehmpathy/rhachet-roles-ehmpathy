@@ -11,12 +11,11 @@ exports[`git.release.p10.release_on_approval given: [case1] an approved, green p
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
-[dim]   └─ the same approval grants it; no release use spent[/dim]
-
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   ├─ no release stamp was spent
+   └─ into prod next? the same approval grants it: rhx git.release --into prod --mode apply
 "
 `;
 
@@ -31,12 +30,11 @@ exports[`git.release.p10.release_on_approval given: [case1b] an approved, green 
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
-[dim]   └─ the same approval grants it; no release use spent[/dim]
-
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   ├─ no release stamp was spent
+   └─ into prod next? the same approval grants it: rhx git.release --into prod --mode apply
 "
 `;
 
@@ -67,9 +65,10 @@ exports[`git.release.p10.release_on_approval given: [case1c] an approved, green 
       ├─ 🫧 no runs inflight
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   └─ no release stamp was spent
 "
 `;
 
@@ -100,9 +99,10 @@ exports[`git.release.p10.release_on_approval given: [case1d] an approved, green 
       ├─ 🫧 no runs inflight
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   └─ no release stamp was spent
 "
 `;
 
@@ -131,9 +131,10 @@ exports[`git.release.p10.release_on_approval given: [case1e] a rerun into prod a
       ├─ 🫧 no runs inflight
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   └─ no release stamp was spent
 "
 `;
 
@@ -141,11 +142,12 @@ exports[`git.release.p10.release_on_approval given: [case2] a pr with no review 
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: no reviews yet; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -160,12 +162,12 @@ exports[`git.release.p10.release_on_approval given: [case2b] a pr with no review
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
-[dim]   └─ it spends another release use; 0 left[/dim]
-
-🐚 release stamp
-   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
-   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+🥥 did you know?
+   ├─ one release stamp was spent
+   ├─ release stamps left: 0
+   ├─ a red ci or a timeout does not refund it
+   ├─ --watch and --retry spend none, so a red hop reruns with no new grant
+   └─ into prod next? it spends another stamp: rhx git.release --into prod --mode apply
 "
 `;
 
@@ -173,11 +175,12 @@ exports[`git.release.p10.release_on_approval given: [case3] a pr approved only b
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ the approval by @reef-review[bot] does not count, since it is a bot
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @reef-review[bot] does not count: it is a bot; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review from someone whose approval counts
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -185,11 +188,12 @@ exports[`git.release.p10.release_on_approval given: [case3b] a pr approved only 
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ the approval by @ehm-seaturtle does not count, since it is a robot account
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @ehm-seaturtle does not count: it is a robot account; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review from someone whose approval counts
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -197,11 +201,12 @@ exports[`git.release.p10.release_on_approval given: [case3c] one human approved,
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ changes requested by @tide-warden, who must review again
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: changes requested by @tide-warden; address them, then ask for a fresh review; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ address the changes, then ask @tide-warden for a fresh look
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -209,11 +214,12 @@ exports[`git.release.p10.release_on_approval given: [case3d] a pr approved only 
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ the approval by @kelp-drifter does not count, since its author has no authority on the repo (association: contributor)
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by @kelp-drifter does not count: no authority on the repo (association: contributor); an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review from someone whose approval counts
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -221,11 +227,12 @@ exports[`git.release.p10.release_on_approval given: [case3e] a pr approved only 
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ the approval by a deleted account does not count, since the account was deleted
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the approval by a deleted account does not count: the account was deleted; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask for a review from someone whose approval counts
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -264,8 +271,9 @@ exports[`git.release.p10.release_on_approval given: [case5b] a plan on an unappr
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: pr #42 has no approval that counts
+   │  └─ no reviews yet
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -280,8 +288,8 @@ exports[`git.release.p10.release_on_approval given: [case5c] a plan on an approv
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: releases blocked globally; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: releases blocked globally
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -296,8 +304,8 @@ exports[`git.release.p10.release_on_approval given: [case5d] a plan on an unappr
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: releases blocked globally; no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: releases blocked globally
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -312,12 +320,11 @@ exports[`git.release.p10.release_on_approval given: [case6] an approval on an ol
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
-[dim]   └─ the same approval grants it; no release use spent[/dim]
-
-🐚 release grant
-   ├─ granted by @reef-keeper's approval of pr #42; merge pinned to feedc0d
-   └─ no release stamp spent
+🥥 did you know?
+   ├─ @reef-keeper's approval of pr #42 granted this release
+   ├─ the merge is pinned to feedc0d
+   ├─ no release stamp was spent
+   └─ into prod next? the same approval grants it: rhx git.release --into prod --mode apply
 "
 `;
 
@@ -325,11 +332,12 @@ exports[`git.release.p10.release_on_approval given: [case6] an approval on an ol
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ changes requested by @reef-keeper, who must review again
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: changes requested by @reef-keeper; address them, then ask for a fresh review; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ address the changes, then ask @reef-keeper for a fresh look
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -337,11 +345,12 @@ exports[`git.release.p10.release_on_approval given: [case6] an approval on an ol
 "🐢 bummer dude...
 
 🐚 git.release --mode apply
-   └─ ✋ ConstraintError: no release grant on this tree
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ the review by @reef-keeper was dismissed
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant; pr #42 has no approval that counts: the review by @reef-keeper was dismissed; an approval of the pr grants the release too
-   └─ git.release.uses set --quant 1
+   ├─ ask @reef-keeper for a fresh look
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;
 
@@ -364,7 +373,7 @@ exports[`git.release.p10.release_on_approval given: [case7] an approved pr in a 
    └─ ✋ ConstraintError: .agent/keyrack.yml not found
 
 🥥 did you know?
-   ├─ the org comes from .agent/keyrack.yml; ask a human to add it
+   ├─ a human names the org in .agent/keyrack.yml
    └─ echo 'org: <org>' > .agent/keyrack.yml
 "
 `;
@@ -373,7 +382,12 @@ exports[`git.release.p10.release_on_approval given: [case8] git.release.uses get
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: not blocked
    └─ verdict: can ship once this branch's pr is approved
@@ -385,13 +399,13 @@ exports[`git.release.p10.release_on_approval given: [case8b] git.release.uses ge
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: not blocked
    └─ verdict: blocked by local
-
-🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   └─ rhx git.release.uses set --quant 1
 "
 `;
 
@@ -399,13 +413,18 @@ exports[`git.release.p10.release_on_approval given: [case8c] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — .agent/keyrack.yml not found
    ├─ global: not blocked
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ echo 'org: <org>' > .agent/keyrack.yml
 "
 `;
@@ -414,7 +433,12 @@ exports[`git.release.p10.release_on_approval given: [case8d] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: 0 left; an approval of this branch's pr grants it
+   ├─ local: 0 left
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: not blocked
    └─ verdict: can ship once this branch's pr is approved
@@ -425,13 +449,18 @@ exports[`git.release.p10.release_on_approval given: [case8e] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: blocked
    └─ verdict: blocked by global
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --global
 "
 `;
@@ -440,13 +469,18 @@ exports[`git.release.p10.release_on_approval given: [case8f] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — releases blocked for org ehmpathy
    ├─ global: not blocked
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --org ehmpathy
 "
 `;
@@ -455,13 +489,19 @@ exports[`git.release.p10.release_on_approval given: [case8g] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — org meter file corrupt
    ├─ global: not blocked
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every release is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every release is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
 "
@@ -471,7 +511,12 @@ exports[`git.release.p10.release_on_approval given: [case8h] git.release.uses ge
 "🐢 let's check the release meter...
 
 🐚 git.release.uses get
-   ├─ local: unset (an approval of this branch's pr grants it)
+   ├─ local: unset
+   │  ├─ ways to grant it
+   │  │  ├─ an approval of this branch's pr
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: blocked (file corrupt)
    └─ verdict: blocked by global
@@ -493,7 +538,7 @@ exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot b
       └─ no use was spent, no pr was armed
 
 🥥 did you know?
-   ├─ the read may be transient; run the same command again
+   ├─ a read can fail for a moment, so run the same command again
    └─ rhx git.release --into main --mode apply
 "
 `;
@@ -507,7 +552,7 @@ exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot b
       └─ no use was spent, no pr was armed
 
 🥥 did you know?
-   ├─ the read may be transient; run the same command again
+   ├─ a read can fail for a moment, so run the same command again
    └─ rhx git.release --into main --mode apply
 "
 `;
@@ -523,8 +568,8 @@ exports[`git.release.p10.release_on_approval given: [case9] the reviews cannot b
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; the reviews on pr #42 could not be read; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: the reviews on pr #42 could not be read
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -533,11 +578,11 @@ exports[`git.release.p10.release_on_approval given: [case9b] the pr of the branc
 
 🐚 git.release --mode apply
    └─ 💥 MalfunctionError: the pr of branch 'turtle/feature-x' could not be read
-      ├─ cause: HTTP 502: Bad Gateway (mock) — error: could not query github for open prs on 'turtle/feature-x' — this is NOT the same as 'no pr found'
+      ├─ cause: HTTP 502: Bad Gateway (mock)
       └─ no use was spent, no pr was armed
 
 🥥 did you know?
-   ├─ the read may be transient; run the same command again
+   ├─ a read can fail for a moment, so run the same command again
    └─ rhx git.release --into main --mode apply
 "
 `;
@@ -545,8 +590,8 @@ exports[`git.release.p10.release_on_approval given: [case9b] the pr of the branc
 exports[`git.release.p10.release_on_approval given: [case9b] the pr of the branch cannot be looked up when: [t1] plan with no stamp then: the output matches the snapshot 1`] = `
 "
 🥥 did you know?
-   ├─ apply would refuse: no release grant on this tree; the pr of branch 'turtle/feature-x' could not be read; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: the pr of branch 'turtle/feature-x' could not be read
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -557,7 +602,7 @@ exports[`git.release.p10.release_on_approval given: [case10] --from main, with t
    └─ ✋ ConstraintError: no release grant on this tree
 
 🥥 did you know?
-   ├─ a commit grant never ships; a release needs its own stamp, which only a sponsor can grant
-   └─ git.release.uses set --quant 1
+   ├─ a sponsor grants a release stamp: git.release.uses set --quant 1
+   └─ other ways to grant it: rhx git.release.uses get
 "
 `;

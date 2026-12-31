@@ -19,7 +19,7 @@ exports[`git.release given: [case1] release to main (plan mode) when: [t1] featu
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -44,7 +44,8 @@ exports[`git.release given: [case2] release to main (apply mode) when: [t0] PR w
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -99,7 +100,8 @@ exports[`git.release given: [case2] release to main (apply mode) when: [t3] auto
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -112,13 +114,15 @@ exports[`git.release given: [case2] release to main (apply mode) when: [t4] auto
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
 exports[`git.release given: [case2] release to main (apply mode) when: [t4] automerge fails with actual error then: failloud: gh error goes to stderr, exits 1 2`] = `
 "GraphQL: Could not enable auto-merge: not authorized
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -134,7 +138,8 @@ exports[`git.release given: [case2] release to main (apply mode) when: [t5] auto
       ├─ 🫧 no runs inflight
       └─ ✨ done! Xs in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -182,7 +187,7 @@ exports[`git.release given: [case3b] release to prod from feat (plan mode) when:
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -204,8 +209,8 @@ exports[`git.release given: [case3b] release to prod from feat (plan mode) when:
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]
 
 🥥 did you know?
-   ├─ apply would refuse: .agent/keyrack.yml not found; no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: .agent/keyrack.yml not found
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -230,8 +235,8 @@ exports[`git.release given: [case3b] release to prod from feat (plan mode) when:
    └─ 👌 all checks passed
 
 🥥 did you know?
-   ├─ apply would refuse: .agent/keyrack.yml not found; no release grant on this tree; pr #42 has no approval that counts: no reviews yet; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: .agent/keyrack.yml not found
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
@@ -382,7 +387,7 @@ exports[`git.release given: [case4b] release to prod from feat (apply mode) when
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -572,7 +577,8 @@ exports[`git.release given: [case6] boundary conditions when: [t0] keyrack locke
 
 🌊 release: feat(oceans): add reef protection
    ├─ 👌 all checks passed
-   └─ 💥 MalfunctionError: could not arm the merge of pr #42; gh printed the cause on stderr
+   └─ 💥 MalfunctionError: could not arm the merge of pr #42
+      └─ gh printed the cause on stderr
 "
 `;
 
@@ -652,7 +658,8 @@ exports[`git.release given: [case8] --watch flag behavior when: [t1] --mode appl
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -699,7 +706,8 @@ exports[`git.release given: [case8] --watch flag behavior when: [t3] --mode appl
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -769,7 +777,8 @@ exports[`git.release given: [case8] watch loop internals when: [t1] apply mode w
       ├─ 💤 1 left, Xs in action, Xs watched
       └─ ✨ done! Xs in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -843,7 +852,8 @@ exports[`git.release given: [case9] dirty state detection when: [t1] apply mode 
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -868,7 +878,8 @@ exports[`git.release given: [case9] dirty state detection when: [t3] apply mode 
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 

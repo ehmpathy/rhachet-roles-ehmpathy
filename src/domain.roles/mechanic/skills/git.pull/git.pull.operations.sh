@@ -306,7 +306,7 @@ fail_review_write() {
       "rerun the same command after a pause: an approval already dropped reads as dropped, and is not dropped twice"
   fi
   fail_comment_constraint "github refused $what for $COMMENT_LOGIN" "${details[@]}" \
-    "check that $COMMENT_LOGIN has write on $COMMENT_REPO, and that no branch protection limits who may dismiss"$'\n'"$cure"
+    "give $COMMENT_LOGIN write on $COMMENT_REPO, with no branch rule that limits who may dismiss"$'\n'"$cure"
 }
 
 # .what = ask one login to review pull N again

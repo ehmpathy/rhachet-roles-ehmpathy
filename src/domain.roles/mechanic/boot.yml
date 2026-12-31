@@ -403,6 +403,7 @@ subject.flow:
       - briefs/practices/work.flow/tools/rule.prefer.jq.[demo].md
       - briefs/practices/work.flow/tools/rule.prefer.terraform.md.pt2.md
 
-    # read on demand: git.pull.approval.del --help names it at the moment of need
+    # read on demand: git.pull.approval.del --help names both at the moment of need
     not:
       - briefs/practices/work.flow/release/rule.forbid.approval-dismissal-without-cause.md
+      - briefs/practices/work.flow/release/rule.forbid.approval-retention-beyond-intent.md

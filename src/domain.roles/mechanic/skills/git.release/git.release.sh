@@ -614,7 +614,7 @@ if is_approval_read_due mode="$MODE" from="$GOAL_FROM" watch="$WATCH" retry="$RE
       print_tree_malfunction "$APPROVAL_FAULT_CAUSE"
       echo "      ├─ cause: $(as_one_line_cause text="$APPROVAL_FAULT_TEXT")"
       echo "      └─ no use was spent, no pr was armed"
-      print_coconut_hint "the read may be transient; run the same command again" "rhx git.release --into $GOAL_INTO --mode apply"
+      print_coconut_hint "a read can fail for a moment, so run the same command again" "rhx git.release --into $GOAL_INTO --mode apply"
     )"
     emit_both "$APPROVAL_READ_MSG"
     exit 1
@@ -625,6 +625,12 @@ if [[ -n "$RELEASE_APPROVED_BY" ]]; then
 fi
 if [[ -n "$RELEASE_APPROVAL_CAUSE" ]]; then
   APPROVAL_GATE_ARGS+=(--approval-cause "$RELEASE_APPROVAL_CAUSE")
+fi
+if [[ -n "$RELEASE_APPROVAL_WHY" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-why "$RELEASE_APPROVAL_WHY")
+fi
+if [[ -n "$RELEASE_APPROVAL_ACT" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-act "$RELEASE_APPROVAL_ACT")
 fi
 
 # the release stamp: apply checks it first (global ∧ org ∧ local, read only),
@@ -649,62 +655,59 @@ fi
 #         apply that arms two prs spends once, and a failed arm refunds
 
 ######################################################################
-# .what = announce the spent use once the release render is done
-# .why  = the stamp is gone even when ci goes red or the watch times out,
-#         so the human must see it on every exit path after the arm
+# .what = the 🥥 lines of an apply, once the release render is done: which
+#         grant shipped it, what it spent, and the next hop into prod
+# .why  = one output, one 🐚 (rule.require.treestruct-output): all said
+#         beside the release lands in one 🥥 block, one fact or act per line
+#         (rule.forbid.runon-branches). the spend shows on every exit path
+#         after the arm, since a red ci or a timeout does not refund it
+# .note = RELEASE_NEXT_INTO_PROD is set where the apply into main merged
 ######################################################################
-print_release_spend_footer() {
-  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" == "infinite" || "$RELEASE_USES_LEFT" == "approval" ]]; then
-    return 0
+RELEASE_NEXT_INTO_PROD="false"
+print_release_apply_hint() {
+  local lines=() next_cost=""
+  if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" == "approval" ]]; then
+    lines+=("@$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER granted this release")
+    lines+=("the merge is pinned to $(as_short_sha sha="$RELEASE_APPROVED_HEAD")")
+    lines+=("no release stamp was spent")
+    next_cost="the same approval grants it"
   fi
-  echo ""
-  echo "🐚 release stamp"
-  echo "   ├─ release stamp spent: $RELEASE_USES_LEFT left (a red ci or a timeout does not refund it)"
-  echo "   └─ --watch and --retry spend none; a red hop needs no new grant to rerun"
-}
-
-######################################################################
-# .what = name whose approval granted the release, once the render is done
-# .why  = the crew and the sponsor see which grant shipped it, and that no
-#         stamp was spent (vision s1)
-######################################################################
-print_release_grant_footer() {
-  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" != "approval" ]]; then
-    return 0
+  if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "approval" && "$RELEASE_USES_LEFT" != "infinite" ]]; then
+    lines+=("one release stamp was spent")
+    lines+=("release stamps left: $RELEASE_USES_LEFT")
+    lines+=("a red ci or a timeout does not refund it")
+    lines+=("--watch and --retry spend none, so a red hop reruns with no new grant")
+    next_cost="it spends another stamp"
   fi
-  echo ""
-  echo "🐚 release grant"
-  echo "   ├─ granted by @$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER; merge pinned to $(as_short_sha sha="$RELEASE_APPROVED_HEAD")"
-  echo "   └─ no release stamp spent"
+  if [[ "$RELEASE_NEXT_INTO_PROD" == "true" ]]; then
+    lines+=("into prod next?${next_cost:+ $next_cost:} rhx git.release --into prod --mode apply")
+  fi
+  [[ ${#lines[@]} -eq 0 ]] && return 0
+  print_coconut_hint "${lines[@]}"
 }
 
 ######################################################################
 # .what = after a plan, name what apply would meet at the release gate
 # .why  = plan shows "use --apply" either way; a crew with no stamp would
 #         learn of it only on the apply. the preview names it one step early
+# .note = the gate prints the lines, one fact each; this frames them
 ######################################################################
 print_release_plan_preview() {
   if [[ "$RELEASE_PLAN_PREVIEW_STATUS" -eq 0 ]]; then
     return 0
   fi
-  # the gate names each blocked level; damage renders its own refusal, so
-  # the preview says only that a meter file is damaged
-  local reason="$RELEASE_PLAN_PREVIEW_REASON"
-  [[ "$RELEASE_PLAN_PREVIEW_STATUS" -ne 2 ]] && reason="a release meter file is damaged"
-  # the local level blocks and an approval would grant it: name why none counts
-  if [[ -n "$RELEASE_APPROVAL_CAUSE" ]] && is_release_refusal_of_local_level reason="$reason"; then
-    reason="$reason; $RELEASE_APPROVAL_CAUSE"
-  fi
-  # one coconut, no extra tree: the refusal reason is the hint's lead line
+  # damage renders its own refusal, so the preview says only that a meter
+  # file is damaged
+  local preview="$RELEASE_PLAN_PREVIEW_REASON"
+  [[ "$RELEASE_PLAN_PREVIEW_STATUS" -ne 2 ]] && preview="├─ apply would refuse: a release meter file is damaged"
   echo ""
   echo "🥥 did you know?"
-  echo "   ├─ apply would refuse: $reason; see each level, and what blocks"
-  echo "   └─ rhx git.release.uses get"
+  printf '%s\n' "$preview" | sed 's/^/   /'
+  echo "   └─ see each level: rhx git.release.uses get"
 }
 
 print_release_footers() {
-  print_release_spend_footer
-  print_release_grant_footer
+  print_release_apply_hint
   print_release_plan_preview
 }
 trap 'print_release_footers' EXIT
@@ -840,17 +843,10 @@ if [[ "$GOAL_FROM" != "main" ]]; then
 
   # if not bound for prod, done here
   if [[ "$GOAL_INTO" != "prod" ]]; then
-    # show hint to release to prod (only if apply mode was used)
+    # name the hop into prod (only if apply mode was used); the exit hint
+    # prints it in the one 🥥 block, with what it costs
     if [[ "$MODE" == "apply" ]]; then
-      echo ""
-      echo -e "\033[2m🐚 continue?: rhx git.release --into prod --mode apply\033[0m"
-      # an approval grants the next apply too; a counted stamp spends another use
-      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" == "approval" ]]; then
-        echo -e "\033[2m   └─ the same approval grants it; no release use spent\033[0m"
-      fi
-      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "infinite" && "$RELEASE_USES_LEFT" != "approval" ]]; then
-        echo -e "\033[2m   └─ it spends another release use; $RELEASE_USES_LEFT left\033[0m"
-      fi
+      RELEASE_NEXT_INTO_PROD="true"
     fi
     exit 0
   fi

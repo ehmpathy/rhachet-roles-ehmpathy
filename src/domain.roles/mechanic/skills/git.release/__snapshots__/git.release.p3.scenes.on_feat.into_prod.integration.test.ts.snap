@@ -7,7 +7,7 @@ exports[`git.release.p3.scenes.on_feat.into_prod scene.2: on feat branch, into p
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -19,7 +19,7 @@ exports[`git.release.p3.scenes.on_feat.into_prod scene.2: on feat branch, into p
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -31,7 +31,7 @@ exports[`git.release.p3.scenes.on_feat.into_prod scene.2: on feat branch, into p
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -1211,9 +1211,11 @@ exports[`git.release.p3.scenes.on_feat.into_prod scene.2: on feat branch, into p
       ├─ 🫧 no runs inflight
       └─ ✨ done! publish.yml, Xm Ys in action, Xs watched
 
-🐚 release stamp
-   ├─ release stamp spent: 0 left (a red ci or a timeout does not refund it)
-   └─ --watch and --retry spend none; a red hop needs no new grant to rerun
+🥥 did you know?
+   ├─ one release stamp was spent
+   ├─ release stamps left: 0
+   ├─ a red ci or a timeout does not refund it
+   └─ --watch and --retry spend none, so a red hop reruns with no new grant
 "
 `;
 
