@@ -639,8 +639,8 @@ exports[`git.release given: [case7] argument validation when: [t5] multiple rele
 "error: multiple release PRs found (2), expected at most one
 
 🥥 did you know?
-   ├─ apply would refuse: .agent/keyrack.yml not found; no release grant on this tree; see each level, and what blocks
-   └─ rhx git.release.uses get
+   ├─ apply would refuse: .agent/keyrack.yml not found
+   └─ see each level: rhx git.release.uses get
 "
 `;
 
