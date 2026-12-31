@@ -18,3 +18,7 @@
 - **confidence**: 85% — the wisher states it; this clone cannot see it yet
 - **where**: `src/domain.roles/mechanic/**`
 - **verdict**: —
+
+## .verdict
+
+settled 2026-10-14. rhachet 1.49.2 ships `hooks/constants.js` with `repo: settings.of.repo.json` and `grove: settings.of.grove.json`. after `rhx upgrade`, this repo holds `.claude/settings.of.repo.json` (real), `settings.json -> settings.of.grove.json -> ~/.claude/settings.json`.

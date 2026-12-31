@@ -3,10 +3,9 @@ import { isBashInvokedCommand } from './isBashInvokedCommand';
 /**
  * .what = of the given hook commands, the executable path each `bash `-invoked
  *         one names
- * .why = a hook command is either `bash <ported path>` or a `rhachet roles boot`
- *        call. two separate assertions grade the FIRST kind — one pins the path's
- *        shape, one pins that the file is on disk — and both must first agree on
- *        which commands qualify and where the path starts.
+ * .why = a hook command is `bash <ported path>`. two separate assertions grade it —
+ *        one pins the path's shape, one pins that the file is on disk — and both must
+ *        first agree on which commands qualify and where the path starts.
  *
  * 🔴 .why a shared leaf = the two back halves legitimately differ — a shape check
  *         may not touch the filesystem (`rule.forbid.unit.remote-boundaries`) and an

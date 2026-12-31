@@ -148,3 +148,53 @@ exports[`init.claude.permissions.sh given: [case5b] a prior settings.json from a
 }
 "
 `;
+
+exports[`init.claude.permissions.sh given: [case5b] a prior settings.json from an older release when: [t1] its deny carries a Bash rule with a mid-pattern \`*\` and a \`:*\` suffix then: the output matches snapshot 1`] = `
+"🔐 mechanic permissions configured successfully!
+   .claude/settings.json
+   .claude/settings.TIMESTAMP.bak.json
+
+✨ permissions applied:
+   • allow: replaced entirely
+   • deny: extended (no duplicates)
+   • ask: extended (no duplicates)
+
+---settings.json---
+{
+  "permissions": {
+    "allow": [
+      "Bash(pwd)"
+    ],
+    "deny": [
+      "Bash(rhx git.commit.uses --org * allow*)",
+      "Bash(rhx git.commit.uses set:*)",
+      "Bash(rhx surfboard.wax --spot * apply:*)"
+    ],
+    "ask": []
+  }
+}
+"
+`;
+
+exports[`init.claude.permissions.sh given: [case5b] a prior settings.json from an older release when: [t2] its deny carries the old \`:*\` twin of every glob deny the REAL manifest ships then: the output matches snapshot 1`] = `
+"🔐 mechanic permissions configured successfully!
+   .claude/settings.json
+   .claude/settings.TIMESTAMP.bak.json
+
+✨ permissions applied:
+   • allow: replaced entirely
+   • deny: extended (no duplicates)
+   • ask: extended (no duplicates)
+
+---settings.json---
+{
+  "permissions": {
+    "allow": [
+      "Bash(pwd)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
+"
+`;

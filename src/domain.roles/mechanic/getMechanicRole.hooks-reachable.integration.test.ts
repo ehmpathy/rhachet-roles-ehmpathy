@@ -512,8 +512,7 @@ describe('getMechanicRole · every registered hook is reachable', () => {
         //    someone regenerates — so a wrapper reintroduced here ships green
         //    and lands in every consumer repo on their next stamp.
         //
-        // .note = the `rhachet roles boot` carve-out, and the two-token tell it
-        //         rests on, live with the predicate itself — see
+        // .note = the two-token tell lives with the predicate itself — see
         //         `asWrappedCommands` above. that is the point of the shared
         //         leaf: [case1] and [case2] cannot drift apart on it.
         const wrapped = asWrappedCommands({ commands: registry.commands });

@@ -11,16 +11,16 @@
  *            `includes('rhachet run --init')` matches no command at all and
  *            passes vacuously, which is a clamp with no teeth.
  *
- * .note = `rhachet roles boot` is deliberately NOT caught: it runs real TS through
- *         the runner, which is what the runner exists for. an init hook carries
- *         `--init`; a boot command does not.
+ * .note = a non-init rhachet command (e.g. `rhachet roles boot`) is NOT this tell: it
+ *         carries no `--init`. whether such a command may be a hook at all is a
+ *         separate claim — `asUnaccountedCommands` flags any shape but `bash <path>`.
  *
  * 🔴 .why a shared leaf = this predicate is asserted from three places — the unit
  *         test over `ROLE_MECHANIC`, and the reachability test over both the
- *         generated registry and the committed `.claude/settings.json`. it was
- *         restated inline at the unit call site, so the two-token tell and its
- *         boot carve-out lived in two files and no test could observe them drift
- *         apart. one leaf ⇒ a fix to the tell lands everywhere.
+ *         generated registry and the committed repo settings. it was restated
+ *         inline at the unit call site, so the two-token tell lived in two files
+ *         and no test could observe them drift apart. one leaf ⇒ a fix to the
+ *         tell lands everywhere.
  */
 export const asWrappedCommands = (input: { commands: string[] }): string[] =>
   input.commands.filter(

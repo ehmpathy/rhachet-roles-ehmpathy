@@ -1,0 +1,584 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t0] --help is asked then: the usage matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --help
+   ├─ what: probe how a plain claude session treats the split-layout settings.local.json link: whether it loads, and what a grant does to it
+   ├─ usage
+   │  ├─ rhx probe.claude.settings-link --what plain-session
+   │  ├─ rhx probe.claude.settings-link --what grant
+   │  └─ rhx probe.claude.settings-link --what grant-nolink
+   ├─ modes
+   │  ├─ --what plain-session   a session with the link, then one without as the control
+   │  ├─ --what grant           drive one always-allow grant through the link
+   │  └─ --what grant-nolink    the same grant with no link, as the control
+   ├─ cost, in paid claude calls
+   │  ├─ plain-session = 2, the link run and the control
+   │  └─ grant, grant-nolink = 1 each
+   └─ exit codes
+      ├─ 0 = observed
+      ├─ 1 = malfunction
+      └─ 2 = bad input
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t1] --what arrives with no value then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: --what needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+
+---stderr---
+
+✋ ConstraintError: --what needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t2] --what names no known mode then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: --what must be plain-session, grant, or grant-nolink
+
+🥥 did you know?
+   ├─ probe whether a plain session loads the repo settings
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+✋ ConstraintError: --what must be plain-session, grant, or grant-nolink
+
+🥥 did you know?
+   ├─ probe whether a plain session loads the repo settings
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t3] an unknown option is passed then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: unknown option: --tide
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+
+---stderr---
+
+✋ ConstraintError: unknown option: --tide
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t4] the rhachet flag --skill arrives with no value then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: --skill needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+
+---stderr---
+
+✋ ConstraintError: --skill needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t5] the rhachet flag --repo arrives with no value then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: --repo needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+
+---stderr---
+
+✋ ConstraintError: --repo needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+"
+`;
+
+exports[`probe.claude.settings-link given: [case1] bad input when: [t6] the rhachet flag --role arrives with no value then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: --role needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+
+---stderr---
+
+✋ ConstraintError: --role needs a value
+
+🥥 did you know?
+   ├─ see every flag
+   └─ rhx probe.claude.settings-link --help
+"
+`;
+
+exports[`probe.claude.settings-link given: [case2] no claude binary on PATH when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: no claude binary on PATH
+
+🥥 did you know?
+   ├─ install claude code, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+💥 MalfunctionError: no claude binary on PATH
+
+🥥 did you know?
+   ├─ install claude code, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case3] a claude that loads settings through the link when: [t0] the plain-session probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what plain-session
+   ├─ binary: <repo>/.bin/claude
+   ├─ with link
+   │  ├─ SessionStart hook: fired
+   │  └─ UserPromptSubmit hook: fired
+   ├─ without link (control)
+   │  ├─ SessionStart hook: absent
+   │  └─ UserPromptSubmit hook: absent
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ verdict: a plain session loads repo settings through the link
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case4] a claude that runs but loads no repo settings when: [t0] the plain-session probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what plain-session
+   ├─ binary: <repo>/.bin/claude
+   ├─ with link
+   │  ├─ SessionStart hook: absent
+   │  └─ UserPromptSubmit hook: absent
+   ├─ without link (control)
+   │  ├─ SessionStart hook: absent
+   │  └─ UserPromptSubmit hook: absent
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ verdict: a plain session does not load repo settings through the link
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case4b] a claude that fires the repo hooks with or without the link when: [t0] the plain-session probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what plain-session
+   ├─ binary: <repo>/.bin/claude
+   ├─ with link
+   │  ├─ SessionStart hook: fired
+   │  └─ UserPromptSubmit hook: fired
+   ├─ without link (control)
+   │  ├─ SessionStart hook: fired
+   │  └─ UserPromptSubmit hook: fired
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ verdict: inconclusive, since the control fired too; see evidence
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case4c] a claude whose link run fires only the SessionStart hook when: [t0] the plain-session probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what plain-session
+   ├─ binary: <repo>/.bin/claude
+   ├─ with link
+   │  ├─ SessionStart hook: fired
+   │  └─ UserPromptSubmit hook: absent
+   ├─ without link (control)
+   │  ├─ SessionStart hook: absent
+   │  └─ UserPromptSubmit hook: absent
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ verdict: inconclusive, since one hook fired and the other did not; see evidence
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case4d] a claude that fires the repo hooks only without the link when: [t0] the plain-session probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what plain-session
+   ├─ binary: <repo>/.bin/claude
+   ├─ with link
+   │  ├─ SessionStart hook: absent
+   │  └─ UserPromptSubmit hook: absent
+   ├─ without link (control)
+   │  ├─ SessionStart hook: fired
+   │  └─ UserPromptSubmit hook: fired
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ verdict: inconclusive, since the control fired while the link run did not; see evidence
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case5] a claude whose run fails when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: claude exited 1 on the link run; the probe observed naught
+   └─ evidence
+      └─ not logged in
+
+🥥 did you know?
+   ├─ read the full run transcript at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>/link.transcript.txt
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+💥 MalfunctionError: claude exited 1 on the link run; the probe observed naught
+   └─ evidence
+      └─ not logged in
+
+🥥 did you know?
+   ├─ read the full run transcript at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>/link.transcript.txt
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case5b] a claude whose no-link run fails after the link run succeeds when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: claude exited 1 on the no-link run; the probe observed naught
+   └─ evidence
+      └─ rate limited
+
+🥥 did you know?
+   ├─ read the full run transcript at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>/nolink.transcript.txt
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+💥 MalfunctionError: claude exited 1 on the no-link run; the probe observed naught
+   └─ evidence
+      └─ rate limited
+
+🥥 did you know?
+   ├─ read the full run transcript at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>/nolink.transcript.txt
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case6] a claude that exits before any prompt when: [t0] the grant probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ steps reached: none
+      └─ stopped at: trust
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+
+---stderr---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ steps reached: none
+      └─ stopped at: trust
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+"
+`;
+
+exports[`probe.claude.settings-link given: [case7] a claude that writes the grant in place, through the link when: [t0] the grant probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: link -> settings.of.repo.json
+   ├─ settings.local.json after: link -> settings.of.repo.json
+   ├─ grant in settings.of.repo.json: yes
+   ├─ grant in settings.local.json: yes
+   ├─ save refused by claude: no
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant.<pid>
+   └─ verdict: the grant writes through the link, into settings.of.repo.json
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case8] a claude that replaces the link with a real file when: [t0] the grant probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: link -> settings.of.repo.json
+   ├─ settings.local.json after: real file
+   ├─ grant in settings.of.repo.json: no
+   ├─ grant in settings.local.json: yes
+   ├─ save refused by claude: no
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant.<pid>
+   └─ verdict: the grant replaces the link with a real file
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case9] a claude that refuses to save the grant through the link when: [t0] the grant probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: link -> settings.of.repo.json
+   ├─ settings.local.json after: link -> settings.of.repo.json
+   ├─ grant in settings.of.repo.json: no
+   ├─ grant in settings.local.json: no
+   ├─ save refused by claude: yes
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant.<pid>
+   └─ verdict: claude refuses to save the grant through the link; the link stays, the grant is session-only
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case10] the no-link control, where claude saves to a real file when: [t0] the grant-nolink probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant-nolink
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: absent
+   ├─ settings.local.json after: real file
+   ├─ grant in settings.of.repo.json: no
+   ├─ grant in settings.local.json: yes
+   ├─ save refused by claude: no
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant-nolink.<pid>
+   └─ verdict: with no link, the grant saves to a real settings.local.json
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case11] the no-link control, where claude still refuses the save when: [t0] the grant-nolink probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant-nolink
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: absent
+   ├─ settings.local.json after: absent
+   ├─ grant in settings.of.repo.json: no
+   ├─ grant in settings.local.json: no
+   ├─ save refused by claude: yes
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant-nolink.<pid>
+   └─ verdict: even with no link, claude refuses the save, so the linked .claude dir is the cause
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case12] a claude that drops the grant with no word when: [t0] the grant probe runs then: the render matches snapshot 1`] = `
+"---stdout---
+🐢 heres the wave...
+
+🐚 probe.claude.settings-link --what grant
+   ├─ binary: <repo>/.bin/claude
+   ├─ settings.local.json before: link -> settings.of.repo.json
+   ├─ settings.local.json after: link -> settings.of.repo.json
+   ├─ grant in settings.of.repo.json: no
+   ├─ grant in settings.local.json: no
+   ├─ save refused by claude: no
+   ├─ evidence: .temp/probe.claude.settings-link/<stamp>.grant.<pid>
+   └─ verdict: inconclusive, since no grant landed; see transcript
+
+---stderr---
+"
+`;
+
+exports[`probe.claude.settings-link given: [case13] a cwd that no git repo encloses when: [t0] the plain-session probe runs then: the refusal matches snapshot 1`] = `
+"---stdout---
+
+✋ ConstraintError: not inside a git repo
+
+🥥 did you know?
+   ├─ run it from inside the repo, where its fixtures land in .temp/
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+✋ ConstraintError: not inside a git repo
+
+🥥 did you know?
+   ├─ run it from inside the repo, where its fixtures land in .temp/
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case13b] a git that fails for a cause other than no repo when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: git could not name the repo root: <git error>
+
+🥥 did you know?
+   ├─ check that git runs in this dir, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+💥 MalfunctionError: git could not name the repo root: <git error>
+
+🥥 did you know?
+   ├─ check that git runs in this dir, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case14] a .temp/ the probe cannot write when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: could not create the evidence dir at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ evidence
+      └─ <os error>
+
+🥥 did you know?
+   ├─ check that .temp/ is writable, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+
+---stderr---
+
+💥 MalfunctionError: could not create the evidence dir at .temp/probe.claude.settings-link/<stamp>.plain-session.<pid>
+   └─ evidence
+      └─ <os error>
+
+🥥 did you know?
+   ├─ check that .temp/ is writable, then rerun
+   └─ rhx probe.claude.settings-link --what plain-session
+"
+`;
+
+exports[`probe.claude.settings-link given: [case15] a pty driver that dies before it writes a transcript when: [t0] the grant probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: the pty driver wrote no transcript (exit 1)
+
+🥥 did you know?
+   ├─ check that node-pty sits in this repo's deps and node can load it, then rerun
+   └─ rhx probe.claude.settings-link --what grant
+
+---stderr---
+
+💥 MalfunctionError: the pty driver wrote no transcript (exit 1)
+
+🥥 did you know?
+   ├─ check that node-pty sits in this repo's deps and node can load it, then rerun
+   └─ rhx probe.claude.settings-link --what grant
+"
+`;
+
+exports[`probe.claude.settings-link given: [case16] a fixture step that fails when: [t0] the plain-session probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: a probe step failed: build the link fixture
+
+🥥 did you know?
+   └─ read what the run left behind, under .temp/probe.claude.settings-link/
+
+---stderr---
+<git error>
+
+💥 MalfunctionError: a probe step failed: build the link fixture
+
+🥥 did you know?
+   └─ read what the run left behind, under .temp/probe.claude.settings-link/
+"
+`;
+
+exports[`probe.claude.settings-link given: [case17] a pty driver that writes a transcript but no steps file when: [t0] the grant probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ drive died early
+      └─ steps: no steps file
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+
+---stderr---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ drive died early
+      └─ steps: no steps file
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+"
+`;
+
+exports[`probe.claude.settings-link given: [case18] a pty driver that gets partway, then stops when: [t0] the grant probe runs then: the malfunction matches snapshot 1`] = `
+"---stdout---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ drive stalled at the prompt
+      ├─ steps reached: trust, imports
+      └─ stopped at: prompt
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+
+---stderr---
+
+💥 MalfunctionError: the pty driver exited 1 before it picked always-allow; the probe observed naught
+   └─ evidence
+      ├─ drive stalled at the prompt
+      ├─ steps reached: trust, imports
+      └─ stopped at: prompt
+
+🥥 did you know?
+   ├─ read the drive transcript at .temp/probe.claude.settings-link/<stamp>.grant.<pid>/grant.transcript.txt
+   └─ rhx probe.claude.settings-link --what grant
+"
+`;

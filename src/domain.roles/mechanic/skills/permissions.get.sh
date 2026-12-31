@@ -194,9 +194,30 @@ set_pattern_union() {
 # each settings source: its patterns, and a `name (count)` line for the render
 # .note = named arg `dir=` (the .claude dir); reads the files of the layer rule
 #         (set_permissions_layer_files), the same files the hook reads, so the two never disagree
-#         on either layout. a file in the repo's .claude dir reads as `.claude/<name>`, any other
-#         by its full path. sets the globals SOURCE_LINES, ALL_PATTERNS (newline-joined), and
-#         SETTINGS_MALFUNCTION. a broken file returns 1, never read as "no permissions"
+#         on either layout. each file reads by its label (as_source_label). sets the globals
+#         SOURCE_LINES, ALL_PATTERNS (newline-joined), and SETTINGS_MALFUNCTION. a broken file
+#         returns 1, never read as "no permissions"
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || REPO_ROOT=""
+
+# .what = the short label a settings file renders as
+# .why = an actor's home layer sits deep in the repo, and the user layer sits in $HOME; a full
+#        host path for either runs past a line and leaks the host into the render
+# .note = named args `file=`, `dir=`; sets the global SOURCE_LABEL. the longest root that contains
+#         the file wins: `.claude/<name>` under $dir, repo-relative under the repo root, `~/…`
+#         under $HOME, else the full path
+as_source_label() {
+  local file="" dir=""
+  local "$@"
+  SOURCE_LABEL="$file"
+  local root_best=""
+  [[ -n "$REPO_ROOT" && "$file" == "$REPO_ROOT/"* ]] && root_best="$REPO_ROOT"
+  [[ -n "${HOME:-}" && "$file" == "$HOME/"* && ${#HOME} -gt ${#root_best} ]] && root_best="$HOME"
+  [[ -n "$root_best" && "$root_best" == "$REPO_ROOT" ]] && SOURCE_LABEL="${file#"$REPO_ROOT/"}"
+  [[ -n "$root_best" && "$root_best" == "${HOME:-}" ]] && SOURCE_LABEL="~/${file#"$HOME/"}"
+  [[ "$file" == "$dir/"* ]] && SOURCE_LABEL=".claude/${file#"$dir/"}"
+  return 0
+}
+
 set_settings_sources() {
   local dir=""
   local "$@"
@@ -207,8 +228,8 @@ set_settings_sources() {
   local file label patterns
   for file in "${PERMISSIONS_LAYER_FILES[@]}"; do
     [[ -f "$file" ]] || continue
-    label="$file"
-    [[ "$file" == "$dir/"* ]] && label=".claude/${file#"$dir/"}"
+    as_source_label file="$file" dir="$dir"
+    label="$SOURCE_LABEL"
     if ! patterns=$(get_bash_patterns file="$file" 2>&1); then
       SETTINGS_MALFUNCTION="$label is not valid json (${patterns%%$'\n'*})"
       return 1
@@ -222,7 +243,7 @@ set_settings_sources() {
 
 # read each source; a broken file is named, never read as "no permissions"
 if ! set_settings_sources dir="$CLAUDE_DIR"; then
-  print_to_both "💥 MalfunctionError: $SETTINGS_MALFUNCTION — the allowlist could not be read; repair the json in .claude/"
+  print_to_both "💥 MalfunctionError: $SETTINGS_MALFUNCTION — the allowlist could not be read; repair the json in that file, then rerun"
   exit 1
 fi
 

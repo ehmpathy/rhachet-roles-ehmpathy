@@ -28,6 +28,8 @@
 #   ✔ appends to deny list (no duplicates)
 #   ✔ appends to ask list (no duplicates)
 #   ✔ drops Write(<path>) rules from deny + ask (claude code never matches them)
+#   ✔ drops the `--org * … :*` deny rules this role once shipped (never matched, likewise);
+#     a human's own rule of that shape stays
 #   ✔ idempotent: safe to rerun
 #   ✔ fail-fast on errors
 ######################################################################
@@ -102,9 +104,31 @@ fi
 #        deny + ask only append, so without this drop a Write rule an older
 #        release shipped would stay forever. the drop changes no enforcement —
 #        the rule it removes never matched. a bare `Write` tool rule stays.
-jq --argjson perms "$PERMISSIONS_CONFIG" '
-  # drop path-scoped Write rules, which claude code never matches
-  def without_write_path_rules: map(select(startswith("Write(") | not));
+# .why = the deny rules this role once shipped with a `*` mid-pattern and a `:*` suffix
+#        never matched: claude code reads that form as a literal prefix, the `*` unexpanded.
+#        the role now ships the glob form (`--org * allow*`); this drop retires the old
+#        strings on reinit, by exact match. a human's own rule of that shape stays: the
+#        auto-approve decider still honors it, so a silent drop would let its command through
+RETIRED_RULES='[
+  "Bash(rhx git.commit.uses --org * allow:*)",
+  "Bash(rhx git.commit.uses --org * del:*)",
+  "Bash(npx rhachet run --skill git.commit.uses --org * allow:*)",
+  "Bash(npx rhachet run --skill git.commit.uses --org * del:*)",
+  "Bash(rhx git.branch.uses --org * allow:*)",
+  "Bash(rhx git.branch.uses --org * del:*)",
+  "Bash(npx rhachet run --skill git.branch.uses --org * allow:*)",
+  "Bash(npx rhachet run --skill git.branch.uses --org * del:*)",
+  "Bash(rhx git.release.uses --org * allow:*)",
+  "Bash(rhx git.release.uses --org * del:*)",
+  "Bash(npx rhachet run --skill git.release.uses --org * allow:*)",
+  "Bash(npx rhachet run --skill git.release.uses --org * del:*)"
+]'
+jq --argjson perms "$PERMISSIONS_CONFIG" --argjson retired "$RETIRED_RULES" '
+  # drop rules claude code never matches: path-scoped Write rules, and the role'"'"'s own
+  # retired `* … :*` rules (exact strings only)
+  def without_never_matched_rules: map(select(
+    (startswith("Write(") or (. as $rule | $retired | index($rule) != null)) | not
+  ));
 
   # ensure .permissions exists
   .permissions //= {} |
@@ -113,10 +137,10 @@ jq --argjson perms "$PERMISSIONS_CONFIG" '
   .permissions.allow = $perms.permissions.allow |
 
   # append to deny (unique entries only)
-  .permissions.deny = ((.permissions.deny // [] | without_write_path_rules) + $perms.permissions.deny | unique) |
+  .permissions.deny = ((.permissions.deny // [] | without_never_matched_rules) + $perms.permissions.deny | unique) |
 
   # append to ask (unique entries only)
-  .permissions.ask = ((.permissions.ask // [] | without_write_path_rules) + $perms.permissions.ask | unique)
+  .permissions.ask = ((.permissions.ask // [] | without_never_matched_rules) + $perms.permissions.ask | unique)
 ' "$SETTINGS_FILE" > "$SETTINGS_FILE.tmp"
 
 # .what = name the clone's own config dir when this init did not write it

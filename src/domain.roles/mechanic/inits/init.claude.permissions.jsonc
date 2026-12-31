@@ -54,17 +54,19 @@
       // prompt. these flag-first globs close the documented flag-before-verb forms.
       // (the full elimination of this dual-source is the runtime-derive dream —
       // the decider's token-set guard already covers the suspicious-flagged forms.)
+      // a `*` mid-pattern forbids the `:*` suffix: claude-cli reads `--org * allow:*` as a
+      // literal prefix (the `*` unexpanded), so it never matched. `allow*` is the glob form
       "Bash(rhx git.commit.uses --global allow:*)",
-      "Bash(rhx git.commit.uses --org * allow:*)",
+      "Bash(rhx git.commit.uses --org * allow*)",
       "Bash(npx rhachet run --skill git.commit.uses --global allow:*)",
-      "Bash(npx rhachet run --skill git.commit.uses --org * allow:*)",
+      "Bash(npx rhachet run --skill git.commit.uses --org * allow*)",
       // `git.commit.uses --org <x> del` REMOVES an org-specific block override and
       // falls back to `@all` — if `@all` is permissive, this PERMITS commits for
       // that org cross-repo. it is a self-escalation despite the `del` verb (which
       // is safe only in the LOCAL scope). deny the org-scoped del in both shapes.
       // (local `git.commit.uses del` stays allowed — it is an unconditional revoke.)
-      "Bash(rhx git.commit.uses --org * del:*)",
-      "Bash(npx rhachet run --skill git.commit.uses --org * del:*)",
+      "Bash(rhx git.commit.uses --org * del*)",
+      "Bash(npx rhachet run --skill git.commit.uses --org * del*)",
 
       // git.branch.uses set/allow — only humans can grant cutover quota
       // the same shape as git.commit.uses above, for the same reasons: `get`,
@@ -80,11 +82,11 @@
       "Bash(rhx git.branch.uses allow:*)",
       "Bash(rhx git.branch.uses -- allow:*)",
       "Bash(rhx git.branch.uses --global allow:*)",
-      "Bash(rhx git.branch.uses --org * allow:*)",
+      "Bash(rhx git.branch.uses --org * allow*)",
       "Bash(npx rhachet run --skill git.branch.uses --global allow:*)",
-      "Bash(npx rhachet run --skill git.branch.uses --org * allow:*)",
-      "Bash(rhx git.branch.uses --org * del:*)",
-      "Bash(npx rhachet run --skill git.branch.uses --org * del:*)",
+      "Bash(npx rhachet run --skill git.branch.uses --org * allow*)",
+      "Bash(rhx git.branch.uses --org * del*)",
+      "Bash(npx rhachet run --skill git.branch.uses --org * del*)",
 
       // git.release.uses set/allow — only humans can grant a release
       // a release ships, so this meter is the costlier of the two. the same
@@ -103,11 +105,11 @@
       "Bash(rhx git.release.uses allow:*)",
       "Bash(rhx git.release.uses -- allow:*)",
       "Bash(rhx git.release.uses --global allow:*)",
-      "Bash(rhx git.release.uses --org * allow:*)",
+      "Bash(rhx git.release.uses --org * allow*)",
       "Bash(npx rhachet run --skill git.release.uses --global allow:*)",
-      "Bash(npx rhachet run --skill git.release.uses --org * allow:*)",
-      "Bash(rhx git.release.uses --org * del:*)",
-      "Bash(npx rhachet run --skill git.release.uses --org * del:*)",
+      "Bash(npx rhachet run --skill git.release.uses --org * allow*)",
+      "Bash(rhx git.release.uses --org * del*)",
+      "Bash(npx rhachet run --skill git.release.uses --org * del*)",
 
       // git.commit.bind — only humans can set/del the commit level
       // mechanic can `get` (check bound level) but never `set` or `del`

@@ -115,7 +115,7 @@ describe('permissionrequest — composed control stack', () => {
             'Bash(rhx git.commit.bind del:*)',
             'Bash(rhx git.commit.uses set:*)',
             'Bash(rhx git.commit.uses allow:*)',
-            'Bash(rhx git.commit.uses --org * del:*)',
+            'Bash(rhx git.commit.uses --org * del*)',
             'Bash(rhx git.release.uses set:*)',
             'Bash(rhx git.release.uses allow:*)',
             'Bash(bash:*)',
