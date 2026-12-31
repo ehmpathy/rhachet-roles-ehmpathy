@@ -123,17 +123,16 @@ const runSkillWithNoCreds = (
 };
 
 /**
- * .what = replace the lines the real `gh` wrote with a stable token
- * .why  = gh's own text belongs to the installed gh build, not to this
- *         skill; the snapshot must pin only the frame the skill authors, so a
- *         gh upgrade that rewords its auth hint cannot redden the run.
- *         the gh text itself stays pinned by intent in an explicit assertion
+ * .what = mask the real `gh` text inside the one-line `cause:` of the halt
+ * .why  = the halt prints gh's first line as its one cause. gh's own words
+ *         belong to the installed gh build,
+ *         not to this skill, so the snapshot keeps the whole frame, glyphs
+ *         included, and masks only gh's bytes: a gh upgrade that rewords its
+ *         auth hint cannot redden the run. the gh text itself stays pinned by
+ *         intent in an explicit assertion. both streams carry the same frame
  */
-const asGhDiagnosticMasked = (input: { stderr: string }): string => {
-  const skillFrameStart = input.stderr.indexOf('error: could not query github');
-  if (skillFrameStart <= 0) return input.stderr;
-  return `<gh diagnostic>\n${input.stderr.slice(skillFrameStart)}`;
-};
+const asGhCauseMasked = (input: { text: string }): string =>
+  input.text.replace(/(cause: ).*/g, '$1<gh diagnostic>');
 
 describe('git.release :: the real external boundary, with no credential', () => {
   given(
@@ -202,16 +201,14 @@ describe('git.release :: the real external boundary, with no credential', () => 
           //         the real gh cause
           expect({
             carriesTheRealGhCause: /gh auth login|GH_TOKEN/.test(result.stderr),
-            namesTheQueryThatFailed: result.stderr.includes(
-              'could not query github',
+            namesTheReadThatFailed: result.stderr.includes(
+              "the pr of branch 'turtle/feature-x' could not be read",
             ),
-            saysItIsNotANoPr: result.stderr.includes(
-              "NOT the same as 'no pr found'",
-            ),
+            namesItAMalfunction: result.stderr.includes('💥 MalfunctionError'),
           }).toEqual({
             carriesTheRealGhCause: true,
-            namesTheQueryThatFailed: true,
-            saysItIsNotANoPr: true,
+            namesTheReadThatFailed: true,
+            namesItAMalfunction: true,
           });
         });
 
@@ -220,10 +217,8 @@ describe('git.release :: the real external boundary, with no credential', () => 
           //         above assert the failure and the gh text by intent, so the
           //         snap holds only the frame this skill authors
           expect({
-            stdout: asSnapshotReady(result.stdout),
-            stderr: asSnapshotReady(
-              asGhDiagnosticMasked({ stderr: result.stderr }),
-            ),
+            stdout: asSnapshotReady(asGhCauseMasked({ text: result.stdout })),
+            stderr: asSnapshotReady(asGhCauseMasked({ text: result.stderr })),
           }).toMatchSnapshot();
         });
       });

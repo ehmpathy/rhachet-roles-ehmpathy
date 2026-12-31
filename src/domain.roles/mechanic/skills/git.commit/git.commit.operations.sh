@@ -287,7 +287,8 @@ print_org_corrupt_body() {
   #      and why it is matched rather than called, sit there.
   echo ""
   echo "🥥 did you know?"
-  echo "   ├─ the org meter file cannot be read, so every $METER_NOUN is blocked; a human may read it, then clear it"
+  echo "   ├─ the org meter file cannot be read, so every $METER_NOUN is blocked"
+  echo "   ├─ a human may read it, then clear it"
   echo "   ├─ cat $ORG_METER_FILE_SHOWN"
   echo "   └─ rm -r $ORG_METER_FILE_SHOWN"
 }

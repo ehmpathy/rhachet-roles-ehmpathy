@@ -322,7 +322,7 @@ exports[`git.pull.title and git.pull.description, via rhachet given: [case3] a l
       └─ remove the value from the body, then rerun; a credential belongs in the keyrack, never in a pull
 ",
   "foreignAuthor": "✋ ConstraintError: ehmpathy/surf-demo#8 was opened by reef-ranger, not by surfer-kai (as-human)
-   └─ a set writes only a pull its own credential opened
+   └─ a write lands only on a pull this login opened, or one a robot of the roster opened when a robot acts
 
 🥥 did you know?
    └─ to fix it, pick one

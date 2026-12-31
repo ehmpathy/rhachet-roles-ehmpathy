@@ -5,13 +5,16 @@ exports[`git.release.uses (acceptance) given: [case1] a linked repo that names i
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — no org config for ehmpathy
    ├─ global: not blocked
    └─ verdict: blocked by local + org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   ├─ rhx git.release.uses set --quant 1
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --org ehmpathy
 "
 `;
@@ -48,7 +51,7 @@ exports[`git.release.uses (acceptance) given: [case2] a human walks the release 
    └─ local: 1 left
 
 🥥 did you know?
-   ├─ the clone spends one use per apply; to reach prod on one use, it ships feat → main → prod in one apply
+   ├─ one apply spends one use, and one apply into prod ships feat → main → prod
    └─ rhx git.release --into prod --mode apply
 "
 `;
@@ -98,7 +101,7 @@ exports[`git.release.uses (acceptance) given: [case2] a human walks the release 
    └─ verdict: blocked by global
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --global
 "
 `;
@@ -136,12 +139,12 @@ exports[`git.release.uses (acceptance) given: [case2] a human walks the release 
 
 🐚 git.release.uses get
    ├─ local: 0 left
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: not blocked
    └─ verdict: blocked by local
-
-🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   └─ rhx git.release.uses set --quant 1
 "
 `;

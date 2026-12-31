@@ -5,13 +5,16 @@ exports[`git.release.uses.sh given: [case1] a fresh tree with no release grant a
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — no org config for ehmpathy
    ├─ global: not blocked
    └─ verdict: blocked by local + org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   ├─ rhx git.release.uses set --quant 1
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --org ehmpathy
 "
 `;
@@ -24,7 +27,7 @@ exports[`git.release.uses.sh given: [case2] a human grants releases on the tree 
    └─ still blocked: org
 
 🥥 did you know?
-   ├─ a release needs every level to allow it; see all three
+   ├─ a release needs every level to allow it
    └─ rhx git.release.uses get
 "
 `;
@@ -39,7 +42,7 @@ exports[`git.release.uses.sh given: [case2] a human grants releases on the tree 
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --org ehmpathy
 "
 `;
@@ -52,7 +55,7 @@ exports[`git.release.uses.sh given: [case2] a human grants releases on the tree 
    └─ still blocked: org
 
 🥥 did you know?
-   ├─ a release needs every level to allow it; see all three
+   ├─ a release needs every level to allow it
    └─ rhx git.release.uses get
 
 🥥 did you know?
@@ -286,13 +289,16 @@ exports[`git.release.uses.sh given: [case5] the global release blocker when: [t1
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — no org config for ehmpathy
    ├─ global: blocked
    └─ verdict: blocked by local + org + global
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   ├─ rhx git.release.uses set --quant 1
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    ├─ rhx git.release.uses allow --org ehmpathy
    └─ rhx git.release.uses allow --global
 "
@@ -326,7 +332,7 @@ exports[`git.release.uses.sh given: [case5b] the org allows releases, and the gl
    └─ still blocked: global
 
 🥥 did you know?
-   ├─ a release needs every level to allow it; see all three
+   ├─ a release needs every level to allow it
    └─ rhx git.release.uses get
 "
 `;
@@ -395,13 +401,13 @@ exports[`git.release.uses.sh given: [case7] the org release permission when: [t1
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: allowed
    ├─ global: not blocked
    └─ verdict: blocked by local
-
-🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   └─ rhx git.release.uses set --quant 1
 "
 `;
 
@@ -423,7 +429,7 @@ exports[`git.release.uses.sh given: [case7] the org release permission when: [t1
    └─ local: 1 left
 
 🥥 did you know?
-   ├─ the clone spends one use per apply; to reach prod on one use, it ships feat → main → prod in one apply
+   ├─ one apply spends one use, and one apply into prod ships feat → main → prod
    └─ rhx git.release --into prod --mode apply
 "
 `;
@@ -460,13 +466,16 @@ exports[`git.release.uses.sh given: [case7] the org release permission when: [t4
 
 🐚 git.release.uses get
    ├─ local: unset (blocked)
+   │  ├─ ways to grant it
+   │  │  ├─ a release stamp, from a sponsor: rhx git.release.uses set --quant 1
+   │  │  └─ every release, from a sponsor: rhx git.release.uses allow
+   │  └─ a commit grant never ships
    ├─ org: blocked — releases blocked for org ehmpathy
    ├─ global: not blocked
    └─ verdict: blocked by local + org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   ├─ rhx git.release.uses set --quant 1
+   ├─ a sponsor lifts each level that blocks, from their own terminal
    └─ rhx git.release.uses allow --org ehmpathy
 "
 `;
@@ -523,7 +532,8 @@ exports[`git.release.uses.sh given: [case7b] a damaged release org file when: [t
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every release is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every release is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.release.uses.org.jsonc
 "
@@ -536,7 +546,7 @@ exports[`git.release.uses.sh given: [case8] a human types a commit-meter field w
    └─ ✋ ConstraintError: --push is not a release field
 
 🥥 did you know?
-   ├─ push and stage ride the commit meter; ask your sponsor for a commit grant
+   ├─ push and stage ride the commit meter, from a sponsor
    └─ git.commit.uses set --quant N
 "
 `;
@@ -548,7 +558,7 @@ exports[`git.release.uses.sh given: [case8] a human types a commit-meter field w
    └─ ✋ ConstraintError: --stage is not a release field
 
 🥥 did you know?
-   ├─ push and stage ride the commit meter; ask your sponsor for a commit grant
+   ├─ push and stage ride the commit meter, from a sponsor
    └─ git.commit.uses set --quant N
 "
 `;
@@ -611,8 +621,8 @@ exports[`git.release.uses.sh given: [case8c] a tree with no keyrack.yml to name 
    └─ verdict: blocked by org
 
 🥥 did you know?
-   ├─ a sponsor lifts a level from their own terminal; one command per level that blocks
-   └─ rhx git.release.uses allow --org <org>
+   ├─ a sponsor lifts each level that blocks, from their own terminal
+   └─ echo 'org: <org>' > .agent/keyrack.yml
 "
 `;
 

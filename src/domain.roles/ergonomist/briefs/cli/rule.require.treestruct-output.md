@@ -9,7 +9,7 @@ cli skill output must use turtle vibes treestruct format for consistent, scannab
 - consistent visual language across all skills
 - easy to scan hierarchical data
 - turtle vibes add joy to the terminal
-- sub.buckets group related content cleanly
+- treebuckets group related content cleanly
 
 ## .pattern
 
@@ -63,7 +63,7 @@ cli skill output must use turtle vibes treestruct format for consistent, scannab
 | `├─` | sub.branch - has peers below |
 | `└─` | sub.branch (last) - final peer |
 | `│` | continuation - connects to parent |
-| `├─`...`└─` | sub.bucket - groups multiline content |
+| `├─`...`└─` | treebucket - groups multiline content |
 
 ### vibe phrases
 
@@ -74,9 +74,9 @@ cli skill output must use turtle vibes treestruct format for consistent, scannab
 | blocked | `bummer dude...` |
 | nudge | `hold up, dude...` |
 
-### sub.bucket
+### treebucket
 
-use sub.bucket for multiline content. opened with `├─`, closed with `└─`.
+use treebucket for multiline content. opened with `├─`, closed with `└─`.
 
 **whitespace is required**: blank `│` line below open and above close for visual space.
 
@@ -90,7 +90,7 @@ use sub.bucket for multiline content. opened with `├─`, closed with `└─`
 │  └─
 ```
 
-nested sub.buckets for sections:
+nested treebuckets for sections:
 
 ```
 └─ preview
@@ -153,3 +153,4 @@ use a bounded glob instead:
 - git.commit/output.sh - reference implementation
 - `rule.forbid.treestruct-header-gap` — no blank line between a header and its trunk
 - `rule.forbid.treestruct-indented-text-as-children` — a list nests under its label
+- `rule.forbid.runon-branches` — one branch says one fact, or one act; what the reader does not need yet waits behind a command

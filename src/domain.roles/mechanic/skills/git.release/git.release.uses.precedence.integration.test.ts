@@ -167,6 +167,114 @@ describe('git.release._.guard_release_meter.sh', () => {
     });
   });
 
+  given(
+    '[case3] the matrix again, with a human approval of the pr head',
+    () => {
+      // an approval grants the local level, as a stamp would, and spends no use;
+      // the global and org levels still refuse (vision case 4, case 7)
+      cells.forEach(({ global, org, local }, index) => {
+        const shipped = global === 'unset' && org === 'allowed';
+        when(
+          `[t${index}] the gate runs approved on global=${global} org=${org} local=${local}`,
+          () => {
+            then(
+              shipped
+                ? 'exit 0: the approval grants local, and the stamp is untouched'
+                : 'exit 2: an upper level refuses, and the stamp is untouched',
+              () => {
+                const cell = genCell({ global, org, local });
+                const run = runGate({
+                  cell,
+                  args: [
+                    '--mode',
+                    'spend',
+                    '--spent-nonce',
+                    'n1',
+                    '--approved-by',
+                    'reef-keeper',
+                  ],
+                });
+
+                expect(run.status).toEqual(shipped ? 0 : 2);
+                if (shipped) expect(run.stdout.trim()).toEqual('approval');
+                if (!shipped) {
+                  expect(run.stdout).toContain('✋ ConstraintError');
+                  expect(run.stdout).not.toContain(
+                    'no release grant on this tree',
+                  );
+                }
+
+                if (local === 'unset')
+                  expect(fs.existsSync(cell.localFile)).toBe(false);
+                if (local !== 'unset')
+                  expect(
+                    JSON.parse(fs.readFileSync(cell.localFile, 'utf-8')),
+                  ).toEqual({ uses: local });
+              },
+            );
+          },
+        );
+      });
+
+      when('[t-damaged] the stamp file is damaged', () => {
+        then('exit 1: damage refuses as a malfunction, approval or not', () => {
+          const cell = genCell({ global: 'unset', org: 'allowed', local: 1 });
+          fs.writeFileSync(cell.localFile, '{ not json');
+          const run = runGate({
+            cell,
+            args: ['--mode', 'check', '--approved-by', 'reef-keeper'],
+          });
+          expect(run.status).toEqual(1);
+          expect(run.stdout).toContain('💥 MalfunctionError');
+        });
+      });
+
+      when('[t-cause] no approval, and the caller names why', () => {
+        then(
+          'the refusal names the cause, its why, and only the act nearest the crew',
+          () => {
+            const cell = genCell({
+              global: 'unset',
+              org: 'allowed',
+              local: 'unset',
+            });
+            const run = runGate({
+              cell,
+              args: [
+                '--mode',
+                'check',
+                '--approval-cause',
+                'pr #42 has no approval that counts',
+                '--approval-why',
+                'no reviews yet',
+                '--approval-act',
+                'ask for a review: its approval grants the release',
+              ],
+            });
+            expect(run.status).toEqual(2);
+            expect(run.stdout).toContain(
+              [
+                '   └─ ✋ ConstraintError: pr #42 has no approval that counts',
+                '      └─ no reviews yet',
+              ].join('\n'),
+            );
+            expect(run.stdout).toContain(
+              [
+                '🥥 did you know?',
+                '   ├─ ask for a review: its approval grants the release',
+                '   └─ other ways to grant it: rhx git.release.uses get',
+              ].join('\n'),
+            );
+            // the stamp waits behind uses get, never on the refusal itself
+            expect(run.stdout).not.toContain('git.release.uses set --quant 1');
+            expect(run.stdout).not.toContain('a commit grant never ships');
+            expect(run.stdout).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
   given('[case2] a one-use stamp on an allowed tree', () => {
     when('[t0] spend runs with no --spent-nonce', () => {
       then('it refuses, exit 1, and spends naught', () => {

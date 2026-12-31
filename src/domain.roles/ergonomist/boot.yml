@@ -22,9 +22,10 @@ always:
       - briefs/fundamentals/rule.prefer.defaults-match-common-case.md
       - briefs/fundamentals/rule.prefer.prevent-over-correct.md
 
-      # treestruct shape — a header owns its trunk; a label owns its items
+      # treestruct shape — a header owns its trunk; a label owns its items; one branch, one fact
       - briefs/cli/rule.forbid.treestruct-header-gap.md
       - briefs/cli/rule.forbid.treestruct-indented-text-as-children.md
+      - briefs/cli/rule.forbid.runon-branches.md
 
     ref:
       # ergonomics fundamentals — the cited canon each rule above traces to (loaded on demand)

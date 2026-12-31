@@ -1,0 +1,17 @@
+# rule.forbid.runon-branches
+
+one branch says one fact, or one act. a branch that chains several is a run-on
+first ask what the reader needs now: why, and the one act nearest them. the rest goes behind a command, named once, never onto lines of its own. a split alone turns one long line into a long list
+test: does each line change what the reader does next? no → it waits. a branch that needs a `;`, a second `:`, or "and then" → a run-on
+cures: split into subbranches · say it in fewer words · break out into a treebucket. a comma is no cure
+```
+🐚 git.release --mode apply
+   └─ ✋ ConstraintError: pr #42 has no approval that counts
+      └─ no reviews yet
+
+🥥 did you know?
+   ├─ ask for a review: its approval grants the release
+   └─ other ways to grant it: rhx git.release.uses get
+```
+enforcement: a run-on branch = blocker; a run-on cured by a comma = blocker; a split that shows lines the next step does not need = blocker
+full: `rule.forbid.runon-branches.md` (the before, the split wall, the after) · see `rule.require.treestruct-output`

@@ -672,7 +672,8 @@ exports[`git.commit.push.sh given: [case29b] the ORG meter file is corrupt, and 
    └─ 💥 MalfunctionError: org meter file corrupt
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every commit is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every commit is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
 "

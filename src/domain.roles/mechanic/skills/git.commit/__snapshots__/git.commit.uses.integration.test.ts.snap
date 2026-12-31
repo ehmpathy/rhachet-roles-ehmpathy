@@ -673,7 +673,8 @@ exports[`git.commit.uses.sh given: [case37] the ORG meter is damaged, and a huma
    └─ 💥 MalfunctionError: org meter file corrupt
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every commit is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every commit is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
 "
@@ -686,7 +687,8 @@ exports[`git.commit.uses.sh given: [case37] the ORG meter is damaged, and a huma
    └─ 💥 MalfunctionError: org meter file corrupt
 
 🥥 did you know?
-   ├─ the org meter file cannot be read, so every commit is blocked; a human may read it, then clear it
+   ├─ the org meter file cannot be read, so every commit is blocked
+   ├─ a human may read it, then clear it
    ├─ cat ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
    └─ rm -r ~/.rhachet/storage/repo=ehmpathy/role=mechanic/.meter/git.commit.uses.org.jsonc
 "

@@ -14,6 +14,7 @@
 # usage:
 #   bash git.release._.guard_release_meter.sh --mode check || exit $?   # read only
 #   bash git.release._.guard_release_meter.sh --mode spend --spent-nonce "$N" || exit $?   # read, then spend
+#   bash git.release._.guard_release_meter.sh --mode spend --spent-nonce "$N" --approved-by kaia-nalu   # approval grants local; no spend
 #
 # .note = no mode raises the stamp. a refund is the apply's own act, made
 #         in-process (git.release.operations.sh) and only while the file
@@ -25,6 +26,8 @@
 #         merge, so a refusal for a behind, dirty, or red pr spends naught
 #
 # guarantee:
+#   - --approved-by grants the local level; the stamp is still read for
+#     damage, and spend writes naught and prints "approval"
 #   - exit 0 = allowed; under spend, one local use spent (none for "infinite"),
 #     and stdout holds only the uses left, for the caller to announce
 #   - exit 2 = blocked at one or more levels; one refusal names each level
@@ -42,12 +45,26 @@ set_meter_scope release
 
 # the mode: check reads only; spend reads, then spends. no default, so a
 # caller that forgets the mode fails closed rather than spends by surprise
+# --approved-by: the login whose approval of the pr head grants the local
+#   level (the caller read it); the stamp is still read for damage, never spent
+# --approval-cause: that the pr has no approval the gate counts, named under
+#   the local refusal so the crew sees the second cure
+# --approval-why: why none counts, one fact, rendered as a branch beneath it
+# --approval-act: the one act that fits the why, rendered under 🥥
 GATE_MODE=""
 SPENT_NONCE=""
+APPROVED_BY=""
+APPROVAL_CAUSE=""
+APPROVAL_WHY=""
+APPROVAL_ACT=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --mode) GATE_MODE="${2:-}"; shift 2 ;;
     --spent-nonce) SPENT_NONCE="${2:-}"; shift 2 ;;
+    --approved-by) APPROVED_BY="${2:-}"; shift 2 ;;
+    --approval-cause) APPROVAL_CAUSE="${2:-}"; shift 2 ;;
+    --approval-why) APPROVAL_WHY="${2:-}"; shift 2 ;;
+    --approval-act) APPROVAL_ACT="${2:-}"; shift 2 ;;
     *) shift ;;
   esac
 done
@@ -70,15 +87,17 @@ LOCAL_FILE_SHOWN=".meter/$RELEASE_LOCAL_METER_FILENAME"
 # .what = render a release refusal on both streams, then exit with its code
 # .why  = one shape for every refusal of the gate: the class follows the
 #         exit code (✋ 2 / 💥 1), and the body carries the remedy
-# usage: refuse_release code=1|2 headline="..." body="..."
+# usage: refuse_release code=1|2 headline="..." [causes="..."] body="..."
+#        causes = branches under the headline; body = the 🥥 cures
 ######################################################################
 refuse_release() {
-  local code="" headline="" body=""
+  local code="" headline="" causes="" body=""
   local arg
   for arg in "$@"; do
     case "$arg" in
       code=*) code="${arg#code=}" ;;
       headline=*) headline="${arg#headline=}" ;;
+      causes=*) causes="${arg#causes=}" ;;
       body=*) body="${arg#body=}" ;;
     esac
   done
@@ -89,9 +108,28 @@ refuse_release() {
     print_turtle_header "bummer dude..."
     print_tree_start "git.release --mode apply"
     "$leaf" "$headline"
+    [[ -n "$causes" ]] && echo "$causes"
     echo "$body"
   )"
   exit "$code"
+}
+
+######################################################################
+# .what = the one act nearest the crew for a local-level block, as 🥥 lines
+# .why  = progressive disclosure: the refusal shows only the act that fits
+#         its cause. on a branch with a pull, that is its approval; with no
+#         pull, the stamp. every other way to grant waits behind
+#         `git.release.uses get`, named once
+######################################################################
+LOCAL_MORE_LINE="other ways to grant it: rhx git.release.uses get"
+print_local_cures() {
+  if [[ -n "$APPROVAL_CAUSE" ]]; then
+    print_coconut_hint "${APPROVAL_ACT:-ask for a review: its approval grants the release}" \
+      "$LOCAL_MORE_LINE"
+    return 0
+  fi
+  print_coconut_hint "a sponsor grants $LOCAL_STAMP_NOUN: git.release.uses set --quant 1" \
+    "$LOCAL_MORE_LINE"
 }
 
 ######################################################################
@@ -114,7 +152,7 @@ get_one_org_refusal_command() {
 
 print_org_refusal_hint() {
   if is_org_unnamed; then
-    print_coconut_hint "the org comes from .agent/keyrack.yml; ask a human to add it" \
+    print_coconut_hint "a human names the org in .agent/keyrack.yml" \
       "$(get_one_org_refusal_command)"
     return 0
   fi
@@ -150,18 +188,25 @@ spend_one_release_use() {
 }
 
 ######################################################################
-# .what = the one refusal for every level that blocks, at once
-# .why  = a gate that stops at the first miss sends the human back once per
-#         level. one refusal names each blocked level and each remedy, so a
-#         first release on a fresh machine costs one grant trip, not three
-# usage: refuse_blocked_levels (reads BLOCKED_REASONS, BLOCKED_COMMANDS)
+# .what = the one refusal for the levels that block
+# .why  = progressive disclosure: a global or org block shows alone, since
+#         neither an approval nor a stamp lifts it, and the local level is
+#         the next trip, not this one. a local block alone names its cause
+#         (that no approval counts, and why) and the one act nearest the crew
+# usage: refuse_blocked_levels (reads BLOCKED_REASONS, BLOCKED_HINTS,
+#        BLOCKED_COMMANDS)
 ######################################################################
 refuse_blocked_levels() {
   local total=${#BLOCKED_REASONS[@]}
   if [[ "$total" -eq 1 ]]; then
-    refuse_release code=2 headline="${BLOCKED_REASONS[0]}" body="${BLOCKED_HINTS[0]}"
+    local headline="${BLOCKED_REASONS[0]}" causes=""
+    if [[ "$LOCAL_INDEX" == "0" && -n "$APPROVAL_CAUSE" ]]; then
+      headline="$APPROVAL_CAUSE"
+      [[ -n "$APPROVAL_WHY" ]] && causes="      └─ $APPROVAL_WHY"
+    fi
+    refuse_release code=2 headline="$headline" causes="$causes" body="${BLOCKED_HINTS[0]}"
   fi
-  local index reason branch
+  local index branch
   emit_both "$(
     print_turtle_header "bummer dude..."
     print_tree_start "git.release --mode apply"
@@ -169,11 +214,9 @@ refuse_blocked_levels() {
     for index in "${!BLOCKED_REASONS[@]}"; do
       branch="├─"
       [[ $((index + 1)) -eq "$total" ]] && branch="└─"
-      reason="${BLOCKED_REASONS[$index]}"
-      echo "      $branch $reason"
+      echo "      $branch ${BLOCKED_REASONS[$index]}"
     done
-    print_coconut_hint "each level must allow a release; ask your sponsor to grant each" \
-      "${BLOCKED_COMMANDS[@]}"
+    print_coconut_hint "a sponsor lifts each level that blocks" "${BLOCKED_COMMANDS[@]}"
   )"
   exit 2
 }
@@ -211,34 +254,49 @@ if is_blocker_set status="$ORG_STATUS"; then
   BLOCKED_COMMANDS+=("$(get_one_org_refusal_command)")
 fi
 
-# local level: this tree's release stamp
+# local level: this tree's release stamp, or an approval that counts on the
+# pr head. the stamp is read either way, so damage refuses as a malfunction
+# even where an approval grants the level
 LOCAL_STATUS=0
 get_one_release_local_uses file="$LOCAL_FILE" || LOCAL_STATUS=$?
 if [[ "$LOCAL_STATUS" -eq 1 ]]; then
   refuse_release code=1 headline="release quota file corrupt" \
     body="$(print_local_meter_damaged_fix file="$LOCAL_FILE_SHOWN")"
 fi
-if [[ "$LOCAL_STATUS" -eq 2 ]]; then
-  BLOCKED_REASONS+=("no release grant on this tree")
-  BLOCKED_HINTS+=("$(print_coconut_hint "a commit grant never ships; a release needs its own stamp, which only a sponsor can grant" \
-    "git.release.uses set --quant 1")")
-  BLOCKED_COMMANDS+=("git.release.uses set --quant 1")
+
+# the local level blocks where no approval counts and the stamp grants none.
+# a global or org block shows alone (progressive disclosure), so the local
+# level joins the refusal only where no higher level blocks
+LOCAL_INDEX=""
+LOCAL_STAMP_NOUN=""
+LOCAL_REASON=""
+if [[ -z "$APPROVED_BY" && "$LOCAL_STATUS" -eq 2 ]]; then
+  LOCAL_STAMP_NOUN="a release stamp"
+  LOCAL_REASON="no release grant on this tree"
 fi
-if [[ "$LOCAL_STATUS" -eq 0 && "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
-  BLOCKED_REASONS+=("no release uses left")
-  BLOCKED_HINTS+=("$(print_coconut_hint "the stamp is spent; ask your sponsor to grant another" \
-    "git.release.uses set --quant 1")")
+if [[ -z "$APPROVED_BY" && "$LOCAL_STATUS" -eq 0 && "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
+  LOCAL_STAMP_NOUN="a new release stamp"
+  LOCAL_REASON="no release uses left"
+fi
+if [[ -n "$LOCAL_REASON" && ${#BLOCKED_REASONS[@]} -eq 0 ]]; then
+  LOCAL_INDEX=0
+  BLOCKED_REASONS+=("$LOCAL_REASON")
+  BLOCKED_HINTS+=("$(print_local_cures)")
   BLOCKED_COMMANDS+=("git.release.uses set --quant 1")
 fi
 
-# preview: name each level that blocks on one line, for plan to show; never
-# a refusal render, never a spend
+# preview: the lines a plan shows, that apply would refuse and why, with no
+# header and no indent; the caller frames them and names where to see more.
+# never a refusal render, never a spend
 if [[ "$GATE_MODE" == "preview" && ${#BLOCKED_REASONS[@]} -gt 0 ]]; then
-  PREVIEW_LINE="${BLOCKED_REASONS[0]}"
-  for PREVIEW_REASON in "${BLOCKED_REASONS[@]:1}"; do
-    PREVIEW_LINE="$PREVIEW_LINE; $PREVIEW_REASON"
+  for PREVIEW_INDEX in "${!BLOCKED_REASONS[@]}"; do
+    if [[ "$PREVIEW_INDEX" == "$LOCAL_INDEX" && -n "$APPROVAL_CAUSE" ]]; then
+      echo "├─ apply would refuse: $APPROVAL_CAUSE"
+      [[ -n "$APPROVAL_WHY" ]] && echo "│  └─ $APPROVAL_WHY"
+      continue
+    fi
+    echo "├─ apply would refuse: ${BLOCKED_REASONS[$PREVIEW_INDEX]}"
   done
-  echo "$PREVIEW_LINE"
   exit 2
 fi
 if [[ "$GATE_MODE" == "preview" ]]; then
@@ -252,6 +310,13 @@ fi
 
 # a check spends naught
 if [[ "$GATE_MODE" == "check" ]]; then
+  exit 0
+fi
+
+# an approval grants the level and spends no use (F4): stdout says so, and
+# the stamp is left as the sponsor wrote it
+if [[ -n "$APPROVED_BY" ]]; then
+  echo "approval"
   exit 0
 fi
 

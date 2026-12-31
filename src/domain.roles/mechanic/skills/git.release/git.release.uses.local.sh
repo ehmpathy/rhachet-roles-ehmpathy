@@ -39,6 +39,37 @@ STATE_FILE="$METER_DIR/$RELEASE_LOCAL_METER_FILENAME"
 STATE_FILE_SHOWN=".meter/$RELEASE_LOCAL_METER_FILENAME"
 
 ######################################################################
+# .what = the short name of the repo's default branch
+# .why  = origin/HEAD names it as a ref; callers compare against the short name
+# .note = no guess: when origin/HEAD is unset the default is unknown, so this
+#         returns non-zero, and a caller makes no claim that rests on it
+# usage: as_default_branch_short
+# returns: the short name; non-zero if origin/HEAD is unset
+######################################################################
+as_default_branch_short() {
+  local ref
+  ref=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null) || return 1
+  echo "${ref#refs/remotes/origin/}"
+}
+
+######################################################################
+# .what = is the checked-out branch a feature branch?
+# .why  = only on a feature branch can an approval of its pr grant the
+#         release; a detached head or the default branch has no such pr
+# .note = an unknown default branch is not a feature branch: the meter then
+#         renders as it does for the default branch, a stamp block, with no
+#         approval line a wrong guess could earn
+# usage: is_on_feature_branch
+# returns: 0 if so, 1 otherwise
+######################################################################
+is_on_feature_branch() {
+  local branch_current branch_default
+  branch_current=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || return 1
+  branch_default=$(as_default_branch_short) || return 1
+  [[ -n "$branch_current" && "$branch_current" != "HEAD" && "$branch_current" != "$branch_default" ]]
+}
+
+######################################################################
 # .what = the levels that block a release, as "local + org + global"
 # .why  = set and get each name what still blocks; one leaf keeps the two
 #         renders word for word alike. empty = every level allows
@@ -90,7 +121,7 @@ while [[ $# -gt 0 ]]; do
         print_turtle_header "bummer dude..."
         print_tree_start "git.release.uses"
         print_tree_constraint "$1 is not a release field"
-        print_coconut_hint "push and stage ride the commit meter; ask your sponsor for a commit grant" \
+        print_coconut_hint "push and stage ride the commit meter, from a sponsor" \
           "git.commit.uses set --quant N"
       )"
       exit 2
@@ -235,7 +266,7 @@ case "$COMMAND" in
       echo "   └─ local: $LOCAL_LABEL"
       # a finite stamp: each apply spends one, so a ship to prod should ride one apply
       if [[ "$QUANT" != "infinite" ]]; then
-        print_coconut_hint "the clone spends one use per apply; to reach prod on one use, it ships feat → main → prod in one apply" \
+        print_coconut_hint "one apply spends one use, and one apply into prod ships feat → main → prod" \
           "rhx git.release --into prod --mode apply"
       fi
       # an unlimited stamp: every release from this tree goes unmetered; name the way back
@@ -251,7 +282,7 @@ case "$COMMAND" in
     print_tree_start "$COMMAND_SHOWN"
     echo "   ├─ local: $LOCAL_LABEL"
     echo "   └─ still blocked: $BLOCKED_LEVELS"
-    print_coconut_hint "a release needs every level to allow it; see all three" \
+    print_coconut_hint "a release needs every level to allow it" \
       "rhx git.release.uses get"
     if [[ "$QUANT" == "infinite" ]]; then
       print_coconut_hint "once the other levels allow, every release from this tree goes unmetered, until a sponsor takes it back" \
@@ -298,27 +329,63 @@ case "$COMMAND" in
     if [[ "$LOCAL_STATUS" -ne 0 ]] || [[ "$RELEASE_USES" != "infinite" && "$RELEASE_USES" -le 0 ]]; then
       VERDICT_LOCAL=2
     fi
+
+    # where the stamp grants none, get names every way to grant the local
+    # level: the layer a refusal points to, so each way a refusal leaves out
+    # is said here. on a feature branch, an approval of its pr grants it at
+    # apply; get has no pr in hand, so it reads no review and counts no stamp
+    # block against a feature branch
+    LOCAL_WAYS=()
+    if [[ "$VERDICT_LOCAL" -ne 0 ]]; then
+      is_on_feature_branch && LOCAL_WAYS+=("an approval of this branch's pr")
+      LOCAL_WAYS+=("a release stamp, from a sponsor: rhx git.release.uses set --quant 1")
+      LOCAL_WAYS+=("every release, from a sponsor: rhx git.release.uses allow")
+    fi
+    if [[ "$VERDICT_LOCAL" -ne 0 ]] && is_on_feature_branch; then
+      VERDICT_LOCAL=0
+      VERDICT_AWAITS_APPROVAL="true"
+      [[ "$LOCAL_STATUS" -ne 0 ]] && LOCAL_LABEL="unset"
+    fi
     VERDICT_BLOCKED="$(get_one_release_blocked_levels local="$VERDICT_LOCAL" org="$ORG_STATUS" global="$GLOBAL_STATUS")"
     VERDICT_LABEL="can ship now"
+    [[ "${VERDICT_AWAITS_APPROVAL:-false}" == "true" ]] && VERDICT_LABEL="can ship once this branch's pr is approved"
     [[ -n "$VERDICT_BLOCKED" ]] && VERDICT_LABEL="blocked by $VERDICT_BLOCKED"
 
     print_turtle_header "let's check the release meter..."
     print_tree_start "git.release.uses get"
     echo "   ├─ local: $LOCAL_LABEL"
+    if [[ ${#LOCAL_WAYS[@]} -gt 0 ]]; then
+      echo "   │  ├─ ways to grant it"
+      for WAY_INDEX in "${!LOCAL_WAYS[@]}"; do
+        WAY_BRANCH="├─"
+        [[ $((WAY_INDEX + 1)) -eq ${#LOCAL_WAYS[@]} ]] && WAY_BRANCH="└─"
+        echo "   │  │  $WAY_BRANCH ${LOCAL_WAYS[$WAY_INDEX]}"
+      done
+      echo "   │  └─ a commit grant never ships"
+    fi
     echo "   ├─ org: $ORG_LABEL"
     echo "   ├─ global: $GLOBAL_LABEL"
     echo "   └─ verdict: $VERDICT_LABEL"
     print_global_corrupt_note
     print_org_corrupt_note
 
-    # a blocked verdict names the next move: one grant per level that blocks.
-    # a damaged level already printed its own remedy, so it adds none here
+    # a blocked verdict names the next move: one grant per org or global level
+    # that blocks. the local level's ways are named under its own line, and a
+    # damaged level already printed its own remedy, so neither adds one here
+    LIFT_COMMANDS=()
     if [[ -n "$VERDICT_BLOCKED" && "${GLOBAL_BLOCK_CORRUPT:-false}" != "true" && "${ORG_BLOCK_CORRUPT:-false}" != "true" ]]; then
-      LIFT_COMMANDS=()
-      [[ "$VERDICT_LOCAL" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses set --quant 1")
-      [[ "$ORG_STATUS" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses allow --org ${ORG_VALUE:-<org>}")
+      # an org that no keyrack.yml names cannot be allowed by name: the file comes first
+      if [[ "$ORG_STATUS" -ne 0 ]]; then
+        if [[ "${ORG_BLOCK_REASON:-}" == *"keyrack.yml not found"* ]]; then
+          LIFT_COMMANDS+=("echo 'org: <org>' > .agent/keyrack.yml")
+        else
+          LIFT_COMMANDS+=("rhx git.release.uses allow --org ${ORG_VALUE:-<org>}")
+        fi
+      fi
       [[ "$GLOBAL_STATUS" -ne 0 ]] && LIFT_COMMANDS+=("rhx git.release.uses allow --global")
-      print_coconut_hint "a sponsor lifts a level from their own terminal; one command per level that blocks" \
+    fi
+    if [[ ${#LIFT_COMMANDS[@]} -gt 0 ]]; then
+      print_coconut_hint "a sponsor lifts each level that blocks, from their own terminal" \
         "${LIFT_COMMANDS[@]}"
     fi
     ;;

@@ -1,0 +1,50 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.pull.approval.del given: [case1] one approval stands on the pull when: [t0] del runs with no --mode then: the plan matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.approval.del --mode plan
+   ├─ target: ehmpathy/surf-demo#7
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
+   ├─ why: 🐢 the schema migration landed after the review
+   ├─ approvals
+   │  └─ review 9001 by @reef-keeper on a1b2c3d
+   │     ├─ ask again: @reef-keeper
+   │     └─ would dismiss (plan)
+   │
+   └─ verdict: would drop 1 approval (plan)
+
+🥥 did you know?
+   └─ to drop it, apply
+      └─ rhx git.pull.approval.del --which 7 --why 'the schema migration landed after the review' --mode apply
+"
+`;
+
+exports[`git.pull.approval.del given: [case1] one approval stands on the pull when: [t1] del runs with --mode apply then: the apply matches the snapshot 1`] = `
+"🐢 heres the wave...
+
+🐚 git.pull.approval.del --mode apply
+   ├─ target: ehmpathy/surf-demo#7
+   ├─ auth: as-ehmpath (via keyrack) as ehm-seaturtle
+   ├─ why: 🐢 the schema migration landed after the review
+   ├─ approvals
+   │  └─ review 9001 by @reef-keeper on a1b2c3d
+   │     ├─ ask again: @reef-keeper
+   │     └─ dismissed, read back DISMISSED
+   │
+   └─ verdict: dropped 1 approval, read back DISMISSED
+"
+`;
+
+exports[`git.pull.approval.del given: [case2] github refuses the dismissal when: [t0] del runs with --mode apply then: the refusal matches the snapshot 1`] = `
+"✋ ConstraintError: github refused the dismissal of review 9001 on ehmpathy/surf-demo#7 for ehm-seaturtle
+   ├─ login: ehm-seaturtle (as-ehmpath)
+   ├─ status: 403
+   └─ github: gh: Resource not accessible by integration (HTTP 403)
+
+🥥 did you know?
+   └─ to fix it, pick one
+      ├─ give ehm-seaturtle write on ehmpathy/surf-demo, with no branch rule that limits who may dismiss
+      └─ or a human with write dismisses it, on the pull's own page: https://github.com/ehmpathy/surf-demo/pull/7#pullrequestreview-9001
+"
+`;

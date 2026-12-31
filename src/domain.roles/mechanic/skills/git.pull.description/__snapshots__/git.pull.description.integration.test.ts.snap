@@ -715,7 +715,7 @@ exports[`git.pull.description given: [case16] a closed pull, by number when: [t0
 
 exports[`git.pull.description given: [case17] a pull its credential did not open when: [t0] set runs on a pull another login opened then: each exits 2, names the author, and writes naught 1`] = `
 "✋ ConstraintError: ehmpathy/surf-demo#8 was opened by reef-ranger, not by ehm-seaturtle (as-ehmpath)
-   └─ a set writes only a pull its own credential opened
+   └─ a write lands only on a pull this login opened, or one a robot of the roster opened when a robot acts
 
 🥥 did you know?
    └─ to fix it, pick one

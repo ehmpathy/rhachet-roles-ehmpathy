@@ -7,7 +7,7 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -19,7 +19,7 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -31,7 +31,7 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
    └─ turtle/feature-x
 
 🥥 did you know?
-   ├─ push the branch; the push findserts its pr
+   ├─ push the branch, and the push opens its pr
    └─ rhx git.commit.push --mode apply
 "
 `;
@@ -51,7 +51,8 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
       ├─ 💤 await automerge, Xs in action, Xs watched
       └─ ✨ done! Xm Ys in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -95,7 +96,8 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
    └─ 🥥 let's watch
       └─ ✨ done! merged!
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -137,7 +139,8 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
       ├─ 🫧 no runs inflight
       └─ ✨ done! Xm Ys in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -232,7 +235,8 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
       ├─ 💤 1 left, Xs in action, Xs watched
       └─ ✨ done! Xm Ys in action, Xs watched
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -358,7 +362,8 @@ exports[`git.release.p3.scenes.on_feat.into_main scene.1: on feat branch, into m
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 

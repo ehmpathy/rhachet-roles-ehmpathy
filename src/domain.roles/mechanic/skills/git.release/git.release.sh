@@ -2,38 +2,28 @@
 ######################################################################
 # .what = release to main or prod with plan/apply pattern
 #
-# .why  = automates the release workflow:
-#         - merge feature branch pr to main
-#         - full release cycle: merge → watch CI → tag → deploy
-#         - wraps extant git release alias with turtle vibes
+# .why  = one call runs the cycle: merge → watch CI → tag → deploy
 #
 # usage (the normal, safe way — prefer these):
-#   git.release                                       # plan: show pr status (infers --into based on branch)
-#   git.release --watch                               # watch CI without automerge
-#   git.release --apply                               # enable automerge and watch
-#   git.release --into prod                           # plan: release your work to prod (THE default way to ship)
-#   git.release --into prod --watch                   # watch release CI without automerge
-#   git.release --into prod --apply                   # apply: full release cycle (feat -> main -> prod)
-#   git.release --retry                               # retry failed workflows
+#   git.release                    # plan: pr status (--into inferred)
+#   git.release --watch            # watch CI, no automerge
+#   git.release --apply            # enable automerge and watch
+#   git.release --into prod        # plan: THE default way to ship
+#   git.release --into prod --apply  # full cycle: feat -> main -> prod
+#   git.release --retry            # retry failed workflows
 #
 # special circumstances ONLY (footgun — prefer --into prod):
-#   git.release --from main --into prod          # skip feature branch, release from main
-#   git.release --from main --into prod --apply  # apply main release to prod
+#   git.release --from main --into prod [--apply]  # skip the feature branch
 #
-# inference:
-#   - on feature branch, no flags: --into main
-#   - on main branch, no flags: --into prod
-#   - --from main, no --into: --into prod
+# inference: feature branch → --into main; main, or --from main → --into prod
 #
 # guarantee:
-#   - apply mode requires a git.release.uses stamp (global ∧ org ∧ local),
-#     spends one use per apply; a commit grant never ships
-#   - watches CI until complete or timeout (15 min)
-#   - surfaces errors with links and retry hints
+#   - apply needs a git.release.uses stamp (global ∧ org ∧ local), one use
+#     per apply, or an approval of the pr (no use spent)
+#   - watches CI until done or timeout (15 min); errors carry retry hints
 #
 # note:
-#   - MUST run in FOREGROUND (never background)
-#   - watches CI interactively, requires TTY for spinner
+#   - MUST run in FOREGROUND, with a TTY for the spinner
 ######################################################################
 set -euo pipefail
 
@@ -129,6 +119,8 @@ while [[ $# -gt 0 ]]; do
       echo "  apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends"
       echo "  one use at the arm of the merge; --into prod arms both prs on that one use."
       echo "  a commit grant never ships. see the stamp: rhx git.release.uses get"
+      echo "  an approval of the pr that counts grants the release too, until it is"
+      echo "  dismissed: no stamp is spent. a global or org block still binds."
       exit 0
       ;;
     *)
@@ -589,11 +581,63 @@ elif [[ -n "$FROM" && "$FROM" != "feat" ]]; then
   RELEASE_BRANCH="$FROM"
 fi
 
+# the release grant from an approval: on the feature-pr path, an approval
+# that counts on the pr grants the local level of the meter, as a stamp
+# would, and spends no use (F4). read once, for the gate and the plan preview
+APPROVAL_PR_NUMBER=""
+APPROVAL_GATE_ARGS=()
+if is_approval_read_due mode="$MODE" from="$GOAL_FROM" watch="$WATCH" retry="$RETRY"; then
+  # a failed read, of the pr or of its reviews, is a malfunction on apply: it
+  # halts before any spend or arm, and the retry is the cure, so a blip never
+  # reads as a stamp refusal. a plan stays soft: it previews the stamp rules,
+  # since a plan never ships, and it never drops its stdout
+  APPROVAL_FAULT_CAUSE=""
+  APPROVAL_FAULT_TEXT=""
+  pr_fault_file=$(mktemp)
+  if ! APPROVAL_PR_NUMBER=$(get_pr_for_branch "$RELEASE_BRANCH" 2>"$pr_fault_file"); then
+    APPROVAL_PR_NUMBER=""
+    APPROVAL_FAULT_CAUSE="the pr of branch '$RELEASE_BRANCH' could not be read"
+    APPROVAL_FAULT_TEXT=$(cat "$pr_fault_file")
+    # a plan names the fault in its preview, as a fault of the reviews read does
+    RELEASE_APPROVAL_CAUSE="$APPROVAL_FAULT_CAUSE"
+  fi
+  rm -f "$pr_fault_file"
+  if [[ -n "$APPROVAL_PR_NUMBER" ]] && ! set_release_approval_from_pr pr_number="$APPROVAL_PR_NUMBER"; then
+    APPROVAL_FAULT_CAUSE="$RELEASE_APPROVAL_CAUSE"
+    APPROVAL_FAULT_TEXT="$RELEASE_APPROVAL_READ_FAULT"
+  fi
+  if [[ -n "$APPROVAL_FAULT_CAUSE" && "$MODE" == "apply" ]]; then
+    # note: emit_both, never `tee /dev/stderr` — a non-tty spawn may not open it
+    APPROVAL_READ_MSG="$(
+      print_turtle_header "bummer dude..."
+      print_tree_start "git.release --mode apply"
+      print_tree_malfunction "$APPROVAL_FAULT_CAUSE"
+      echo "      ├─ cause: $(as_one_line_cause text="$APPROVAL_FAULT_TEXT")"
+      echo "      └─ no use was spent, no pr was armed"
+      print_coconut_hint "a read can fail for a moment, so run the same command again" "rhx git.release --into $GOAL_INTO --mode apply"
+    )"
+    emit_both "$APPROVAL_READ_MSG"
+    exit 1
+  fi
+fi
+if [[ -n "$RELEASE_APPROVED_BY" ]]; then
+  APPROVAL_GATE_ARGS+=(--approved-by "$RELEASE_APPROVED_BY")
+fi
+if [[ -n "$RELEASE_APPROVAL_CAUSE" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-cause "$RELEASE_APPROVAL_CAUSE")
+fi
+if [[ -n "$RELEASE_APPROVAL_WHY" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-why "$RELEASE_APPROVAL_WHY")
+fi
+if [[ -n "$RELEASE_APPROVAL_ACT" ]]; then
+  APPROVAL_GATE_ARGS+=(--approval-act "$RELEASE_APPROVAL_ACT")
+fi
+
 # the release stamp: apply checks it first (global ∧ org ∧ local, read only),
 # so a stampless crew meets the stamp refusal before any other. --watch and
 # --retry read no meter
 if [[ "$MODE" == "apply" ]]; then
-  bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode check || exit $?
+  bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode check ${APPROVAL_GATE_ARGS[@]+"${APPROVAL_GATE_ARGS[@]}"} || exit $?
 fi
 
 # a bare plan previews the same check, read only: it never refuses, it names
@@ -601,7 +645,7 @@ fi
 RELEASE_PLAN_PREVIEW_STATUS=0
 RELEASE_PLAN_PREVIEW_REASON=""
 if [[ "$MODE" == "plan" && "$WATCH" != "true" && "$RETRY" != "true" ]]; then
-  RELEASE_PLAN_PREVIEW_REASON=$(bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode preview 2>/dev/null) \
+  RELEASE_PLAN_PREVIEW_REASON=$(bash "$SKILL_DIR/git.release._.guard_release_meter.sh" --mode preview ${APPROVAL_GATE_ARGS[@]+"${APPROVAL_GATE_ARGS[@]}"} 2>/dev/null) \
     || RELEASE_PLAN_PREVIEW_STATUS=$?
 fi
 
@@ -611,51 +655,70 @@ fi
 #         apply that arms two prs spends once, and a failed arm refunds
 
 ######################################################################
-# .what = announce the spent use once the release render is done
-# .why  = the stamp is gone even when ci goes red or the watch times out,
-#         so the human must see it on every exit path after the arm
+# .what = the 🥥 lines of an apply, once the release render is done: which
+#         grant shipped it, what it spent, and the next hop into prod
+# .why  = one output, one 🐚 (rule.require.treestruct-output): all said
+#         beside the release lands in one 🥥 block, one fact or act per line
+#         (rule.forbid.runon-branches). the spend shows on every exit path
+#         after the arm, since a red ci or a timeout does not refund it
+# .note = RELEASE_NEXT_INTO_PROD is set where the apply into main merged
 ######################################################################
-print_release_spend_footer() {
-  if [[ "$RELEASE_USE_SPENT" != "true" || "$RELEASE_USES_LEFT" == "infinite" ]]; then
-    return 0
+RELEASE_NEXT_INTO_PROD="false"
+print_release_apply_hint() {
+  local lines=() next_cost=""
+  if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" == "approval" ]]; then
+    lines+=("@$RELEASE_APPROVED_BY's approval of pr #$APPROVAL_PR_NUMBER granted this release")
+    lines+=("the merge is pinned to $(as_short_sha sha="$RELEASE_APPROVED_HEAD")")
+    lines+=("no release stamp was spent")
+    next_cost="the same approval grants it"
   fi
-  echo ""
-  echo "🐚 release stamp"
-  echo "   ├─ release stamp spent: $RELEASE_USES_LEFT left (a red ci or a timeout does not refund it)"
-  echo "   └─ --watch and --retry spend none; a red hop needs no new grant to rerun"
+  if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "approval" && "$RELEASE_USES_LEFT" != "infinite" ]]; then
+    lines+=("one release stamp was spent")
+    lines+=("release stamps left: $RELEASE_USES_LEFT")
+    lines+=("a red ci or a timeout does not refund it")
+    lines+=("--watch and --retry spend none, so a red hop reruns with no new grant")
+    next_cost="it spends another stamp"
+  fi
+  if [[ "$RELEASE_NEXT_INTO_PROD" == "true" ]]; then
+    lines+=("into prod next?${next_cost:+ $next_cost:} rhx git.release --into prod --mode apply")
+  fi
+  [[ ${#lines[@]} -eq 0 ]] && return 0
+  print_coconut_hint "${lines[@]}"
 }
 
 ######################################################################
 # .what = after a plan, name what apply would meet at the release gate
 # .why  = plan shows "use --apply" either way; a crew with no stamp would
 #         learn of it only on the apply. the preview names it one step early
+# .note = the gate prints the lines, one fact each; this frames them
 ######################################################################
 print_release_plan_preview() {
   if [[ "$RELEASE_PLAN_PREVIEW_STATUS" -eq 0 ]]; then
     return 0
   fi
-  # the gate names each blocked level; damage renders its own refusal, so
-  # the preview says only that a meter file is damaged
-  local reason="$RELEASE_PLAN_PREVIEW_REASON"
-  [[ "$RELEASE_PLAN_PREVIEW_STATUS" -ne 2 ]] && reason="a release meter file is damaged"
-  # one coconut, no extra tree: the refusal reason is the hint's lead line
+  # damage renders its own refusal, so the preview says only that a meter
+  # file is damaged
+  local preview="$RELEASE_PLAN_PREVIEW_REASON"
+  [[ "$RELEASE_PLAN_PREVIEW_STATUS" -ne 2 ]] && preview="├─ apply would refuse: a release meter file is damaged"
   echo ""
   echo "🥥 did you know?"
-  echo "   ├─ apply would refuse: $reason; see each level, and what blocks"
-  echo "   └─ rhx git.release.uses get"
+  printf '%s\n' "$preview" | sed 's/^/   /'
+  echo "   └─ see each level: rhx git.release.uses get"
 }
 
 print_release_footers() {
-  print_release_spend_footer
+  print_release_apply_hint
   print_release_plan_preview
 }
 trap 'print_release_footers' EXIT
 
 # refuse a ship with no branch pr: there is naught to merge, so the refusal
 # lands before the arm and spends no release use
-PR_NUMBER_PREFLIGHT=""
+PR_NUMBER_PREFLIGHT="$APPROVAL_PR_NUMBER"
 if is_apply_from_feature mode="$MODE" from="$GOAL_FROM"; then
-  PR_NUMBER_PREFLIGHT=$(get_pr_for_branch "$RELEASE_BRANCH")
+  if [[ -z "$PR_NUMBER_PREFLIGHT" ]]; then
+    PR_NUMBER_PREFLIGHT=$(get_pr_for_branch "$RELEASE_BRANCH")
+  fi
   if [[ -z "$PR_NUMBER_PREFLIGHT" ]]; then
     emit_no_pr_refusal "$RELEASE_BRANCH" "$(get_unpushed_count || true)"
     exit 2
@@ -780,14 +843,10 @@ if [[ "$GOAL_FROM" != "main" ]]; then
 
   # if not bound for prod, done here
   if [[ "$GOAL_INTO" != "prod" ]]; then
-    # show hint to release to prod (only if apply mode was used)
+    # name the hop into prod (only if apply mode was used); the exit hint
+    # prints it in the one 🥥 block, with what it costs
     if [[ "$MODE" == "apply" ]]; then
-      echo ""
-      echo -e "\033[2m🐚 continue?: rhx git.release --into prod --mode apply\033[0m"
-      # a counted stamp: the next apply spends another use, so say so
-      if [[ "$RELEASE_USE_SPENT" == "true" && "$RELEASE_USES_LEFT" != "infinite" ]]; then
-        echo -e "\033[2m   └─ it spends another release use; $RELEASE_USES_LEFT left\033[0m"
-      fi
+      RELEASE_NEXT_INTO_PROD="true"
     fi
     exit 0
   fi
