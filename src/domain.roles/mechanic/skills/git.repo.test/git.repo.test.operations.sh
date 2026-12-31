@@ -19,6 +19,9 @@
 #         it in the current shell, never inside `$(...)` or a pipeline
 # .note = callers run it as `run_bounded … || rc=$?`, where bash turns `set -e` off
 #         for the whole call, so every guard in this file is explicit
+# .note = every process run_bounded launches closes fd 9: the grove slot lock
+#         lives there (git.repo.test.grove.operations.sh), and it must die with
+#         the skill's own pid, never linger in a suite that outlives a kill -9
 ######################################################################
 
 # .what = the max bound, in seconds, for each --what type a call runs
@@ -237,7 +240,7 @@ run_bounded() {
       "$fuse" --kill-after="${GIT_REPO_TEST_BOUND_GRACE}s" "${seconds}s" \
       bash -c ': > "$1/started" || exit 125; "${@:2}"; rc=$?; echo $rc > "$1/ended"; exit $rc' \
       _ "$BOUND_MARKS" "$@"
-  ) </dev/null &
+  ) </dev/null 9>&- &
   BOUND_PGID=$!
   wait "$BOUND_PGID" || rc=$?
   BOUND_PGID=""
@@ -311,7 +314,7 @@ run_bounded_via_watchdog() {
   #         fail, so naught can run between the two toggles. the subshell execs
   #         into the command, so $! is the run's own pid
   set -m
-  ( exec_with_stdio "$out" "$err" "$@" ) </dev/null &
+  ( exec_with_stdio "$out" "$err" "$@" ) </dev/null 9>&- &
   pid=$!
   set +m
   BOUND_PGID="$pid"
@@ -353,7 +356,7 @@ run_bounded_via_watchdog() {
     nap=$!
     wait "$nap" || exit 0
     kill -KILL -- "-$pid" 2>/dev/null
-  ) </dev/null >/dev/null 2>&1 &
+  ) </dev/null >/dev/null 2>&1 9>&- &
   watchdog=$!
   BOUND_WATCHDOG="$watchdog"
 
