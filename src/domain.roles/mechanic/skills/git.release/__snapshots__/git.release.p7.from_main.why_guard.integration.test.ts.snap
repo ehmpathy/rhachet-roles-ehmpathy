@@ -87,7 +87,7 @@ exports[`git.release.p7.from_main.why_guard given: [case6] --why supplied WITHOU
 
 🐚 git.release --into main --mode plan
 
-🌊 release: 
+🌊 release: feat(ocean): add surfboards
    ├─ 👌 all checks passed
    ├─ 🌴 automerge unfound (use --apply to add)
    └─ [dim]hint: use --apply to enable automerge and watch[/dim]

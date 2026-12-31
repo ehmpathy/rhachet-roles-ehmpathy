@@ -169,7 +169,7 @@ describe('git.release.operations: release grant from an approval', () => {
   given('[case6b] a gh that prints a hint on stderr beside its json', () => {
     // a gh build prints a `hint:` line on stderr even when it succeeds; glued
     // into the json, every parse reads empty, and zero checks read as passed
-    const GH_WITH_HINT = `gh() { echo 'hint: to wait on this pull request, use gh event listen' >&2; echo '{"title":"feat(reef): add coral","statusCheckRollup":[{"status":"IN_PROGRESS","conclusion":""}]}'; }`;
+    const GH_WITH_HINT = `gh() { echo 'hint: to wait on this pull request, use gh event listen' >&2; echo '{"title":"feat(reef): add coral","state":"OPEN","statusCheckRollup":[{"status":"IN_PROGRESS","conclusion":""}]}'; }`;
 
     when('[t0] get_pr_status reads the pr', () => {
       then(
