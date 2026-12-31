@@ -17,26 +17,33 @@
 # reimplements extant alias logic from ~/.bash_aliases
 #
 # usage: _gh_with_retry gh pr list ...
-# returns: gh command output, exits on failure after 3 retries
+# returns: gh stdout alone, exits on failure after 3 retries
+# .note = stdout and stderr are read apart: gh prints hints on stderr even on
+#         success, and a hint glued into the json makes every parse read empty
 ######################################################################
 _gh_with_retry() {
   local max_retries=3
   local delay=5
   local attempt=1
   local output
+  local errtext
+  local errfile
   local exit_code
 
+  errfile=$(mktemp)
   while [[ $attempt -le $max_retries ]]; do
-    # capture output and exit code; avoid set -e exit on failure
-    output=$("$@" 2>&1) && exit_code=0 || exit_code=$?
+    # capture stdout and stderr apart, and the exit code; avoid set -e exit on failure
+    output=$("$@" 2>"$errfile") && exit_code=0 || exit_code=$?
+    errtext=$(cat "$errfile")
 
     if [[ $exit_code -eq 0 ]]; then
+      rm -f "$errfile"
       echo "$output"
       return 0
     fi
 
     # check for transient errors (rate limit, network)
-    if echo "$output" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
+    if printf '%s\n%s\n' "$errtext" "$output" | grep -qiE "(rate limit|timeout|connection|network|temporary)"; then
       if [[ $attempt -lt $max_retries ]]; then
         sleep "$delay"
         ((attempt++))
@@ -45,15 +52,17 @@ _gh_with_retry() {
     fi
 
     # non-transient error or retries exhausted - failloud to stderr
-    if [[ -n "$output" ]]; then
-      echo "$output" >&2
+    rm -f "$errfile"
+    if [[ -n "$errtext" || -n "$output" ]]; then
+      printf '%s\n' "$errtext" "$output" | grep -v '^$' >&2 || true
     else
       echo "gh command failed with exit code $exit_code" >&2
     fi
     return $exit_code
   done
 
-  echo "$output" >&2
+  rm -f "$errfile"
+  echo "$errtext" >&2
   return 1
 }
 

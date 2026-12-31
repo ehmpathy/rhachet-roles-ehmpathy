@@ -166,6 +166,45 @@ describe('git.release.operations: release grant from an approval', () => {
     });
   });
 
+  given('[case6b] a gh that prints a hint on stderr beside its json', () => {
+    // a gh build prints a `hint:` line on stderr even when it succeeds; glued
+    // into the json, every parse reads empty, and zero checks read as passed
+    const GH_WITH_HINT = `gh() { echo 'hint: to wait on this pull request, use gh event listen' >&2; echo '{"title":"feat(reef): add coral","statusCheckRollup":[{"status":"IN_PROGRESS","conclusion":""}]}'; }`;
+
+    when('[t0] get_pr_status reads the pr', () => {
+      then(
+        'the json is gh stdout alone, so the title and the checks parse',
+        () => {
+          const res = callOperation({
+            call: `${GH_WITH_HINT}
+get_pr_status 42 | jq -r '.title'`,
+          });
+          expect(res.status).toEqual(0);
+          expect(res.stdout).toEqual('feat(reef): add coral');
+        },
+      );
+
+      then('a check in progress counts as in progress, never as passed', () => {
+        const res = callOperation({
+          call: `${GH_WITH_HINT}
+counts=$(parse_check_counts "$(get_pr_status 42)")
+echo "$counts"`,
+        });
+        expect(res.stdout).toEqual('passed:0 failed:0 progress:1');
+      });
+    });
+
+    when('[t1] the gh call fails with its cause on stderr', () => {
+      then('the exit code reaches the caller, and stdout stays empty', () => {
+        const res = callOperation({
+          call: `gh() { echo 'HTTP 401: Bad credentials' >&2; return 4; }
+out=$(_gh_with_retry gh pr view 42) || echo "exit=$? out=[$out]"`,
+        });
+        expect(res.stdout).toEqual('exit=4 out=[]');
+      });
+    });
+  });
+
   given('[case6] as_one_line_cause', () => {
     when('[t0] the cause carries the tree frame of the pr lookup', () => {
       then('only gh first line stays: one cause, never a run-on', () => {
