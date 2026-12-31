@@ -60,11 +60,14 @@ export interface WatchStoreClone {
 
 export interface WatchStore {
   github: {
+    /** the keyrack token, EHMPATHY_SEATURTLE_GITHUB_TOKEN; its login is the app bot */
     token: string;
-    /** the grove's ambient machine token, which github also accepts */
-    tokenAmbient?: string;
     /** the box's own gh login, as `gh auth token` prints it; absent = gh holds no login */
     tokenLogin?: string;
+    /** the login github names for tokenLogin (default: the ehmpath robot, ehm-seaturtle) */
+    loginOfTokenLogin?: string;
+    /** tokens github refuses with a 401 alone, as a stale or revoked one */
+    tokensRefused?: string[];
     auth: 'ok' | '401';
     /**
      * a fault every read meets: a primary rate limit (403, lifts at rateLimitReset),
@@ -78,8 +81,10 @@ export interface WatchStore {
     faultByPr?: Record<string, 'down' | 'notfound' | 'forbidden'>;
     /** head shas whose check-runs read answers 404, as a head force-pushed away does */
     headsNotFound?: string[];
-    /** prs, keyed `owner/name#pr`, that answer 404 to the grove token alone, as a private repo out of its reach does */
-    prsHiddenFromAmbient?: string[];
+    /** head shas whose check-runs read answers 403, as a token whose grant lacks `checks: read` does */
+    headsForbidden?: string[];
+    /** prs, keyed `owner/name#pr`, that answer 404 to the robot gh login alone, as a private repo out of its reach does */
+    prsHiddenFromLogin?: string[];
     rateLimitReset?: number;
     retryAfter?: number;
     prs: Record<
@@ -109,8 +114,6 @@ export interface WatchStore {
     string,
     'granted' | 'locked' | 'absent' | 'blocked' | 'fault'
   >;
-  /** the keyrack answer for the grove token, @all.prep.GITHUB_TOKEN (default: absent) */
-  keyrackAmbient?: 'granted' | 'locked' | 'absent' | 'blocked' | 'fault';
 }
 
 /**
@@ -128,6 +131,18 @@ if (argv[0] === 'auth' && argv[1] === 'token') {
   fs.appendFileSync(process.env.FAKE_WATCH_GH_AUTH_LOG, JSON.stringify({ argv, granted: !!state.github.tokenLogin }) + '\n');
   if (!state.github.tokenLogin) { process.stderr.write('no oauth token found for github.com\n'); process.exit(1); }
   process.stdout.write(state.github.tokenLogin + '\n'); process.exit(0);
+}
+// the token walk asks github who a token is (graphql viewer): logged apart, so the read counts stay the watch's own
+const isTokenAccepted = (token) => state.github.auth !== '401' && [state.github.token, state.github.tokenLogin].filter(Boolean).includes(token) && !(state.github.tokensRefused || []).includes(token);
+if (argv[0] === 'api' && argv[1] === 'graphql') {
+  const vlog = (status) => fs.appendFileSync(process.env.FAKE_WATCH_GH_AUTH_LOG, JSON.stringify({ argv, token: process.env.GH_TOKEN ?? null, granted: status === 200, status }) + '\n');
+  if (state.github.fault === 'down') { vlog('down'); process.stderr.write('dial tcp: lookup api.github.com: no such host\n'); process.exit(1); }
+  if (state.github.fault === 'badgateway') { vlog(502); process.stderr.write('gh: Server Error (HTTP 502)\n'); process.exit(1); }
+  if (state.github.fault === 'ratelimit' || state.github.fault === 'secondary') { vlog(403); process.stderr.write('gh: API rate limit exceeded (HTTP 403)\n'); process.exit(1); }
+  if (!isTokenAccepted(process.env.GH_TOKEN)) { vlog(401); process.stderr.write('gh: Bad credentials (HTTP 401)\n'); process.exit(1); }
+  vlog(200);
+  const login = process.env.GH_TOKEN === state.github.tokenLogin ? (state.github.loginOfTokenLogin || 'ehm-seaturtle') : 'ehm-a-seaturtle[bot]';
+  process.stdout.write(login + '\n'); process.exit(0);
 }
 if (argv[0] !== 'api') { log('refused'); process.stderr.write('stub gh: only api\n'); process.exit(1); }
 const rest = argv.slice(1);
@@ -160,14 +175,13 @@ if (state.github.fault === 'badgateway') {
   process.stderr.write('gh: Server Error (HTTP 502)\n');
   process.exit(1);
 }
-const tokensAccepted = [state.github.token, state.github.tokenAmbient, state.github.tokenLogin].filter(Boolean);
-if (state.github.auth === '401' || !tokensAccepted.includes(process.env.GH_TOKEN)) {
+if (!isTokenAccepted(process.env.GH_TOKEN)) {
   log(401);
   if (withHeaders) process.stdout.write('HTTP/2.0 401 Unauthorized\nContent-Type: application/json\n\n{"message":"Bad credentials"}');
   process.stderr.write('gh: Bad credentials (HTTP 401)\n');
   process.exit(1);
 }
-if ((state.github.prsHiddenFromAmbient || []).includes(prOfRead) && process.env.GH_TOKEN === state.github.tokenAmbient) notFound();
+if ((state.github.prsHiddenFromLogin || []).includes(prOfRead) && process.env.GH_TOKEN === state.github.tokenLogin) notFound();
 const [route] = endpoint.split('?');
 const m = route.match(/^repos\/([^/]+\/[^/]+)\/(.*)$/);
 if (!m) notFound();
@@ -177,7 +191,7 @@ const key = (n) => repo + '#' + n;
 const prOf = (n) => { const pr = state.github.prs[key(n)]; if (!pr) notFound(); return pr; };
 let body;
 if (parts[0] === 'pulls' && parts.length === 2) { const pr = prOf(parts[1]); body = { number: Number(parts[1]), state: pr.state, merged: pr.merged, head: { sha: pr.headSha } }; }
-else if (parts[0] === 'commits' && parts[2] === 'check-runs') { if ((state.github.headsNotFound || []).includes(parts[1])) notFound(); const runs = state.github.checks[parts[1]] || []; body = { total_count: runs.length, check_runs: runs }; }
+else if (parts[0] === 'commits' && parts[2] === 'check-runs') { if ((state.github.headsNotFound || []).includes(parts[1])) notFound(); if ((state.github.headsForbidden || []).includes(parts[1])) { log(403); if (withHeaders) process.stdout.write('HTTP/2.0 403 Forbidden\n\n{"message":"Resource not accessible by integration"}'); process.stderr.write('gh: Resource not accessible by integration (HTTP 403)\n'); process.exit(1); } const runs = state.github.checks[parts[1]] || []; body = { total_count: runs.length, check_runs: runs }; }
 else if (parts[0] === 'issues' && parts[2] === 'comments') { prOf(parts[1]); body = state.github.issueComments[key(parts[1])] || []; }
 else if (parts[0] === 'pulls' && parts[2] === 'comments') { prOf(parts[1]); body = state.github.reviewComments[key(parts[1])] || []; }
 else if (parts[0] === 'pulls' && parts[2] === 'reviews') { prOf(parts[1]); body = state.github.reviews[key(parts[1])] || []; }
@@ -236,14 +250,16 @@ if (argv[0] === 'clone' && argv[1] === 'say') {
   const klass = verdict === 'withheld' ? 'ConstraintError' : 'MalfunctionError';
   return err({ class: klass, message: 'the say was ' + verdict, hint: null, reachState: null, reachCause: null, metadata: { delivered: false, verdict, reason: verdict === 'withheld' ? 'modal-holds-focus' : 'feed-faulted' } }, verdict === 'withheld' ? 2 : 1);
 }
+if (argv[0] === 'keyrack' && argv[1] === 'unlock') {
+  fs.appendFileSync(process.env.FAKE_WATCH_KEYRACK_LOG, JSON.stringify({ argv, cwd }) + '\n');
+  process.exit(0);
+}
 if (argv[0] === 'keyrack' && argv[1] === 'get') {
   fs.appendFileSync(process.env.FAKE_WATCH_KEYRACK_LOG, JSON.stringify({ argv, cwd }) + '\n');
   const slug = argv[argv.indexOf('--key') + 1];
-  const ambient = slug === '@all.prep.GITHUB_TOKEN';
-  const keyrack = ambient ? (state.keyrackAmbient || 'absent') : ((state.keyrackByRoot || {})[cwd] || state.keyrack);
-  const secret = ambient ? state.github.tokenAmbient : state.github.token;
+  const keyrack = (state.keyrackByRoot || {})[cwd] || state.keyrack;
   if (keyrack === 'fault') { process.stderr.write('stub keyrack: daemon socket refused\n'); process.exit(1); }
-  if (keyrack === 'granted') return out({ status: 'granted', grant: { slug, key: { secret } } }, 0);
+  if (keyrack === 'granted') return out({ status: 'granted', grant: { slug, key: { secret: state.github.token } } }, 0);
   return out({ status: keyrack, slug }, 2);
 }
 process.stderr.write('stub rhachet: unknown command ' + argv.join(' ') + '\n');
@@ -269,6 +285,8 @@ export interface WatchRecordFound {
     repoRoot: string;
     primed: boolean;
     ended?: string;
+    /** the clone was told github refuses this pr's checks; clears once they read again */
+    checksUnwatchedTold?: boolean;
     cursors: Record<string, unknown>;
   };
 }
@@ -287,8 +305,13 @@ export interface WatchScene {
     status: number | string;
   }[];
   getKeyrackCalls: () => { argv: string[]; cwd: string }[];
-  /** each `gh auth token` call, and whether the box's gh login answered */
-  getGhAuthCalls: () => { argv: string[]; granted: boolean }[];
+  /** each `gh auth token` call and each graphql viewer ask of the token walk, and whether it answered */
+  getGhAuthCalls: () => {
+    argv: string[];
+    granted: boolean;
+    token?: string | null;
+    status?: number | string;
+  }[];
   getStateRoot: () => string;
   getAllWatchRecords: () => WatchRecordFound[];
   getDiagnostics: () => string;
@@ -368,7 +391,6 @@ export const genWatchTestScene = (input: {
   const store: WatchStore = {
     github: {
       token: 'ghs_fake_ehmpath_token',
-      tokenAmbient: 'ghs_fake_grove_token',
       auth: 'ok',
       prs: {},
       checks: {},
@@ -379,7 +401,6 @@ export const genWatchTestScene = (input: {
     },
     clones: input.store.clones ?? {},
     keyrack: input.store.keyrack ?? 'granted',
-    keyrackAmbient: input.store.keyrackAmbient ?? 'absent',
   };
   fs.writeFileSync(statePath, JSON.stringify(store, null, 2));
   [sayLog, ghLog, ghAuthLog, keyrackLog].forEach((file) =>
@@ -438,6 +459,12 @@ export const genWatchTestScene = (input: {
       GIT_PULL_WATCH_UNREACHABLE_NOTE_SECONDS: '4',
       // every tick reads every pr, unless a case asks for the quiet-pr gap
       GIT_PULL_WATCH_POLL_MAX_SECONDS: '1',
+      // the token walk reads the robot gh login only on an ehmpath box, and only from a
+      // declared stub gh under NODE_ENV=test; a case sets another email to be a person's box
+      EHMPATH_GH_STUB: '1',
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'user.email',
+      GIT_CONFIG_VALUE_0: 'seaturtle@ehmpath.com',
       ...input.env,
       FAKE_WATCH_STATE: statePath,
       FAKE_WATCH_SAY_LOG: sayLog,

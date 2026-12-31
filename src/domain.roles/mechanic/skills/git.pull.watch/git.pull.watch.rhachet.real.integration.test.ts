@@ -135,53 +135,42 @@ describe('git.pull.watch, against the real rhachet', () => {
   });
 
   given('[case3] a repo root with no keyrack manifest', () => {
-    when('[t0] the daemon reads its github token from the real keyrack', () => {
-      const result = useThen('it reads', async () => {
-        const root = genBareRepo('watch-real-rhachet-case3');
-        return runWatchShell({
-          root,
-          snippet: [
-            `get_watch_token "${root}"`,
-            `echo "status=$WATCH_TOKEN_STATUS"`,
-            `echo "token=$([[ -n "$WATCH_TOKEN" ]] && echo set || echo empty)"`,
-          ].join('\n'),
+    when(
+      '[t0] the daemon walks the keyrack spot there, on the real keyrack',
+      () => {
+        const result = useThen('it reads', async () => {
+          const root = genBareRepo('watch-real-rhachet-case3');
+          // the walk runs the root's own rhachet, as it does in every watched repo
+          fs.symlinkSync(
+            path.dirname(REPO_BIN),
+            path.join(root, 'node_modules'),
+          );
+          return runWatchShell({
+            root,
+            snippet: [
+              `get_watch_token "${root}" as-ehmpath-via-keyrack`,
+              `echo "status=$WATCH_TOKEN_STATUS"`,
+              `echo "token=$([[ -n "$WATCH_TOKEN" ]] && echo set || echo empty)"`,
+              `echo "fault=$WATCH_TOKEN_FAULT"`,
+            ].join('\n'),
+          });
         });
-      });
-      then(
-        'the real reply parses to a status a human can act on, not a fault',
-        () => {
-          expect(result.status).toEqual(0);
-          // the full slug reads from any root: absent where this host holds no
-          // such key, locked where it holds one not yet unlocked. `fault` would
-          // mean the real reply no longer parses
-          const status = result.stdout.match(/status=(\w+)/)?.[1];
-          expect(['absent', 'locked']).toContain(status);
-          expect(result.stdout).toContain('token=empty');
-        },
-      );
-    });
+        then(
+          'the walk reads the bare key, which a root with no manifest refuses: a fault that names keyrack own cause, never a grant',
+          () => {
+            expect(result.status).toEqual(0);
+            // the walk of #1663 reads EHMPATHY_SEATURTLE_GITHUB_TOKEN by its bare name,
+            // which needs a keyrack.yml at the root; the daemon walks other roots, then
+            // the robot gh login, so the fault never pauses a box that holds either
+            expect(result.stdout).toContain('status=fault');
+            expect(result.stdout).toContain('token=empty');
+            expect(result.stdout).toMatch(/fault=.*cannot construct slug/);
+          },
+        );
+      },
+    );
 
-    when('[t0b] the daemon reads the grove token from the real keyrack', () => {
-      const result = useThen('it reads', async () => {
-        const root = genBareRepo('watch-real-rhachet-case3-t0b');
-        return runWatchShell({
-          root,
-          snippet: [
-            `out="$(run_watch_rhachet "${root}" 30 keyrack get --key "$WATCH_TOKEN_SLUG_AMBIENT" --owner ehmpath --env prep --allow-dangerous --json 2>/dev/null)" || true`,
-            `echo "status=$(as_watch_token_state "$out" | cut -f1)"`,
-          ].join('\n'),
-        });
-      });
-      then('the real keyrack takes the @all slug, and its reply parses', () => {
-        expect(result.status).toEqual(0);
-        // granted, absent, or locked by host; `fault` would mean keyrack
-        // refused the slug or its reply no longer parses
-        const status = result.stdout.match(/status=(\w+)/)?.[1];
-        expect(['granted', 'absent', 'locked']).toContain(status);
-      });
-    });
-
-    when('[t1] the bare key name is read there, as the daemon once did', () => {
+    when('[t1] the bare key name is read there, as the walk reads it', () => {
       const result = useThen('it reads', async () => {
         const root = genBareRepo('watch-real-rhachet-case3-t1');
         return runWatchShell({
@@ -195,7 +184,7 @@ describe('git.pull.watch, against the real rhachet', () => {
         });
       });
       then(
-        'real keyrack refuses it with no keyrack.yml, which is why the daemon reads the full slug',
+        'real keyrack refuses it with no keyrack.yml, which is why such a root reads as a fault',
         () => {
           expect(result.stdout).toContain('rc=2');
           expect(result.stdout).toContain('without keyrack.yml');

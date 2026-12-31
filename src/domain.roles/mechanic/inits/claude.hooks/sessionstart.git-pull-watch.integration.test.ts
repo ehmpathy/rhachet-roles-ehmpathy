@@ -353,7 +353,7 @@ describe('sessionstart.git-pull-watch.sh', () => {
               JSON.stringify({
                 text: '🐢 cowabunga!\n\n🐚 git.pull.watch — #1220 merged; watch ended',
                 tries: 0,
-                heldAt: '2026-11-21T00:00:00Z',
+                heldAt: '[time]',
               }),
             );
 
@@ -717,14 +717,15 @@ describe('sessionstart.git-pull-watch.sh', () => {
   });
 
   given(
-    '[case5] a day on one seat: upgrade, a 404, the seaturtle-to-grove swap, a keyrack lock, a merge (vision case=8)',
+    '[case5] a day on one seat: upgrade, a 404, the keyrack-to-login swap, a keyrack unlock, a merge (vision case=8)',
     () => {
       const scene = genWatchTestScene({
         slug: 'watch-boot-journey',
         repos: ['surf-demo'],
-        store: { keyrackAmbient: 'granted' },
+        store: {},
       });
       scene.setStore((store) => {
+        store.github.tokenLogin = 'gho_fake_robot_login';
         store.clones[scene.roots['surf-demo']!] = [
           { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
         ];
@@ -838,7 +839,7 @@ describe('sessionstart.git-pull-watch.sh', () => {
       });
 
       when(
-        '[t2] the seaturtle token dies at its hour; keyrack grants only the grove token',
+        '[t2] the seaturtle token dies at its hour; keyrack locks, the box holds a robot gh login',
         () => {
           const result = useThen('the next read', async () => {
             scene.setStore((store) => {
@@ -847,13 +848,13 @@ describe('sessionstart.git-pull-watch.sh', () => {
             });
             setWatch('1260');
             await waitForWatch({
-              label: 'a grove read of #1260',
+              label: 'a robot login read of #1260',
               check: () =>
                 scene
                   .getGhCalls()
                   .some(
                     (call) =>
-                      call.token === 'ghs_fake_grove_token' &&
+                      call.token === 'gho_fake_robot_login' &&
                       call.argv.some((a) => a.endsWith('/pulls/1260')) &&
                       (call.status === 200 || call.status === 304),
                   ),
@@ -861,19 +862,19 @@ describe('sessionstart.git-pull-watch.sh', () => {
             });
             return { paused: getSaysOf('paused'), prs: getPrs() };
           });
-          then('the grove token serves on: no pause, the watch stands', () => {
+          then('the robot login serves on: no pause, the watch stands', () => {
             expect(result.paused).toHaveLength(0);
             expect(result.prs).toEqual([1260]);
           });
         },
       );
 
-      when('[t3] keyrack locks the grove token too, while it is held', () => {
+      when('[t3] keyrack unlocks again, while the login token is held', () => {
         const result = useThen('ticks pass', async () => {
           const keyrackBefore = scene.getKeyrackCalls().length;
           const ghBefore = scene.getGhCalls().length;
           scene.setStore((store) => {
-            store.keyrackAmbient = 'locked';
+            store.keyrack = 'granted';
           });
           await scene.waitForDaemonTicks({ ticks: 4 });
           return {
@@ -927,7 +928,7 @@ describe('sessionstart.git-pull-watch.sh', () => {
         then('the day held two notes: the 404 end, then the merge', () => {
           expect(result.says).toHaveLength(2);
           expect(result.says[0]).toContain(
-            '#1261 answers 404 to the seaturtle token',
+            '#1261 answers 404 to the keyrack token',
           );
           expect(result.says[1]).toContain('#1260 merged; watch ended');
         });

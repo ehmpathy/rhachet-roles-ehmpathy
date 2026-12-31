@@ -4,47 +4,32 @@ import * as path from 'path';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
 /**
- * .what = the births of one keyrack token read: the tools it starts beyond keyrack itself
- * .why  = the daemon reads its token at a due read with no token held; each tool a read
- *         starts beside keyrack (mktemp, rm, a jq pair, the cat/grep/sed/cut cause chain)
- *         is a process birth with no work to show for it (S4, the births cut)
+ * .what = one get_watch_token read at a repo root, by the keyrack spot of the
+ *         `--auth as-ehmpath` walk: the status and the token it leaves
+ * .why  = the daemon reads its token through #1663's walk, cwd at a watched root;
+ *         the status word is what the pause names its fix by
  * .mock = rhachet, a stub at the repo root's node_modules/.bin that prints one keyrack
- *         reply and one stderr line; each counted tool is a shim on PATH that logs its
- *         name, then runs the real tool
- * .why  = a process count needs every tool on PATH to report itself; the real keyrack
- *         read is proven in git.pull.watch.rhachet.real.integration.test.ts
+ *         reply and one stderr line
+ * .why  = a locked or granted reply on demand; the real keyrack read is proven in
+ *         git.pull.watch.rhachet.real.integration.test.ts, the real walk in
+ *         keyrack.operations.walk.real.integration.test.ts
  */
 const SKILL_DIR = __dirname;
-const TOOLS_COUNTED = [
-  'mktemp',
-  'rm',
-  'jq',
-  'cat',
-  'grep',
-  'sed',
-  'cut',
-  'tail',
-  'awk',
-  'sleep',
-];
 
 /**
- * .what = a scene: a repo root with a stub rhachet, a key dir, and a shim bin of counted tools
+ * .what = a scene: a git repo root with a stub rhachet, and a key dir
  */
 const genScene = (input: {
   slug: string;
   reply: string;
   stderr: string;
-}): { root: string; keyDir: string; bin: string; log: string } => {
+}): { root: string; keyDir: string } => {
   const dir = genTempDir({ slug: input.slug, git: false });
   const root = path.join(dir, 'repo');
   const keyDir = path.join(dir, 'key');
-  const bin = path.join(dir, 'bin');
-  const log = path.join(dir, 'births.log');
   fs.mkdirSync(path.join(root, 'node_modules/.bin'), { recursive: true });
+  spawnSync('git', ['init', '--quiet'], { cwd: root });
   fs.mkdirSync(keyDir, { recursive: true });
-  fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(log, '');
   fs.writeFileSync(path.join(dir, 'reply.json'), input.reply);
   fs.writeFileSync(path.join(dir, 'reply.err'), input.stderr);
   const stub = path.join(root, 'node_modules/.bin/rhachet');
@@ -58,34 +43,18 @@ const genScene = (input: {
     ].join('\n'),
   );
   fs.chmodSync(stub, 0o755);
-  TOOLS_COUNTED.forEach((tool) => {
-    const real = spawnSync('bash', ['-c', `command -v ${tool}`], {
-      encoding: 'utf-8',
-    }).stdout.trim();
-    const shim = path.join(bin, tool);
-    fs.writeFileSync(
-      shim,
-      `#!/bin/bash\nprintf '%s\\n' ${tool} >>"${log}"\nexec "${real}" "$@"\n`,
-    );
-    fs.chmodSync(shim, 0o755);
-  });
-  return { root, keyDir, bin, log };
+  return { root, keyDir };
 };
 
 /**
- * .what = one get_watch_token read under the scene; the token state and the births it logged
+ * .what = one get_watch_token read under the scene; the token state it left
+ * .note = no stub gh is declared, so under NODE_ENV=test the walk asks github naught
  */
 const runRead = (scene: {
   root: string;
   keyDir: string;
-  bin: string;
-  log: string;
-}): {
-  status: string;
-  token: string;
-  fault: string;
-  births: string[];
-} => {
+}): { status: string; token: string; fault: string; source: string } => {
+  const { EHMPATH_GH_STUB: _stub, ...env } = process.env;
   const result = spawnSync(
     '/bin/bash',
     [
@@ -93,92 +62,70 @@ const runRead = (scene: {
       [
         `source "${path.join(SKILL_DIR, 'git.pull.watch.operations.sh')}"`,
         `source "${path.join(SKILL_DIR, 'git.pull.watch.token.sh')}"`,
-        `: >"${scene.log}"`,
         `KEY_DIR="${scene.keyDir}"`,
-        `PATH="${scene.bin}:$PATH"`,
-        `get_watch_token "${scene.root}"`,
-        `PATH="\${PATH#${scene.bin}:}"`,
-        `printf '%s\\n%s\\n%s\\n' "$WATCH_TOKEN_STATUS" "$WATCH_TOKEN" "$WATCH_TOKEN_FAULT"`,
+        `get_watch_token "${scene.root}" as-ehmpath-via-keyrack`,
+        `printf '%s\\n%s\\n%s\\n%s\\n' "$WATCH_TOKEN_STATUS" "$WATCH_TOKEN" "$WATCH_TOKEN_FAULT" "$WATCH_TOKEN_SOURCE"`,
       ].join('\n'),
     ],
-    { encoding: 'utf-8' },
+    { encoding: 'utf-8', env: { ...env, NODE_ENV: 'test' } },
   );
-  const [status = '', token = '', fault = ''] = (result.stdout ?? '').split(
-    '\n',
-  );
-  return {
-    status,
-    token,
-    fault,
-    births: fs
-      .readFileSync(scene.log, 'utf-8')
-      .split('\n')
-      .filter((name) => name.length > 0),
-  };
+  const [status = '', token = '', fault = '', source = ''] = (
+    result.stdout ?? ''
+  ).split('\n');
+  return { status, token, fault, source };
 };
 
-describe('git.pull.watch token births', () => {
-  given(
-    '[case1] the daemon reads a granted token, keyrack says a line on stderr',
-    () => {
-      when('[t0] get_watch_token runs under the daemon key dir', () => {
-        const result = useThen('the read runs', async () =>
-          runRead(
-            genScene({
-              slug: 'watch-token-births-granted',
-              reply: JSON.stringify({
-                status: 'granted',
-                grant: { key: { secret: 'ghs_test_seaturtle' } },
-              }),
-              stderr: '🔐 keyrack: a note from the read',
+describe('git.pull.watch token read at a root', () => {
+  given('[case1] keyrack grants the token, and says a line on stderr', () => {
+    when('[t0] get_watch_token runs under the daemon key dir', () => {
+      const result = useThen('the read runs', async () =>
+        runRead(
+          genScene({
+            slug: 'watch-token-root-granted',
+            reply: JSON.stringify({
+              status: 'granted',
+              grant: { key: { secret: 'ghs_test_seaturtle' } },
             }),
-          ),
-        );
-        then('the grant reads as before', () => {
-          expect(result.status).toEqual('granted');
-          expect(result.token).toEqual('ghs_test_seaturtle');
-        });
-        then('the read starts one jq and no other counted tool', () => {
-          expect(result.births).toEqual(['jq']);
-        });
+            stderr: '🔐 keyrack: a note from the read',
+          }),
+        ),
+      );
+      then('the grant reads, from the keyrack spot', () => {
+        expect(result.status).toEqual('granted');
+        expect(result.token).toEqual('ghs_test_seaturtle');
+        expect(result.source).toEqual('keyrack');
       });
-    },
-  );
+    });
+  });
 
-  given(
-    '[case2] keyrack refuses with an error line under a tree trailer',
-    () => {
-      when('[t0] get_watch_token runs under the daemon key dir', () => {
-        const result = useThen('the read runs', async () =>
-          runRead(
-            genScene({
-              slug: 'watch-token-births-locked',
-              reply: JSON.stringify({ status: 'locked' }),
-              stderr: [
-                '🔐 keyrack',
-                '   ├─ ✋ ConstraintError: the key is locked',
-                '   └─ ran: keyrack get',
-              ].join('\n'),
-            }),
-          ),
-        );
-        then('the status and its cause read as before', () => {
-          expect(result.status).toEqual('locked');
-          expect(result.token).toEqual('');
-          expect(result.fault).toEqual('ConstraintError: the key is locked');
-        });
-        then('the read starts one jq and no other counted tool', () => {
-          expect(result.births).toEqual(['jq']);
-        });
+  given('[case2] keyrack answers the key is locked', () => {
+    when('[t0] get_watch_token runs under the daemon key dir', () => {
+      const result = useThen('the read runs', async () =>
+        runRead(
+          genScene({
+            slug: 'watch-token-root-locked',
+            reply: JSON.stringify({ status: 'locked' }),
+            stderr: [
+              '🔐 keyrack',
+              '   ├─ ✋ ConstraintError: the key is locked',
+              '   └─ ran: keyrack get',
+            ].join('\n'),
+          }),
+        ),
+      );
+      then('the status is locked, with no token and no fault', () => {
+        expect(result.status).toEqual('locked');
+        expect(result.token).toEqual('');
+        expect(result.fault).toEqual('');
       });
-    },
-  );
+    });
+  });
 
   given('[case3] a watch record names no repo root', () => {
     when('[t0] get_watch_token runs with an empty root', () => {
       const result = useThen('the read runs', async () => {
         const scene = genScene({
-          slug: 'watch-token-births-rootless',
+          slug: 'watch-token-root-rootless',
           reply: JSON.stringify({
             status: 'granted',
             grant: { key: { secret: 'ghs_never_read' } },

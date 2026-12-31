@@ -174,7 +174,7 @@ describe('git.pull.watch read health', () => {
         expect(result.saysGone).toHaveLength(1);
         expect(result.saysGone[0]!.serial).toEqual(SERIAL_B);
         expect(result.saysGone[0]!.text).toContain(
-          '#1221 answers 404 to the seaturtle token (gone, or out of its reach); watch ended',
+          '#1221 answers 404 to the keyrack token (gone, or out of its reach); watch ended',
         );
         expect(result.saysGone[0]!.text).toContain(
           'rewatch: rhx git.pull.watch set --which 1221 --mode apply',
@@ -484,14 +484,15 @@ describe('git.pull.watch read health', () => {
   );
 
   given(
-    '[case2] a pr that answers 404 to the grove token, the seaturtle token not granted',
+    '[case2] a pr that answers 404 to the robot gh login, the keyrack token not granted',
     () => {
       const scene = genWatchTestScene({
-        slug: 'watch-health-grove',
+        slug: 'watch-health-login',
         repos: ['surf-demo'],
-        store: { keyrack: 'locked', keyrackAmbient: 'granted' },
+        store: { keyrack: 'locked' },
       });
       scene.setStore((store) => {
+        store.github.tokenLogin = 'gho_fake_robot_login';
         store.clones[scene.roots['surf-demo']!] = [
           { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
         ];
@@ -523,15 +524,15 @@ describe('git.pull.watch read health', () => {
           };
         });
         then(
-          'the note names the grove token and puts the seaturtle unlock before the rewatch',
+          'the note names the robot gh login and puts the keyrack unlock before the rewatch',
           () => {
             expect(result.says).toHaveLength(1);
             const text = result.says[0]!.text;
             expect(text).toContain(
-              '#1230 answers 404 to the grove token (@all.prep.GITHUB_TOKEN); watch ended',
+              "#1230 answers 404 to the box's robot gh login; watch ended",
             );
             expect(text).toContain(
-              "the pr may be gone, or out of the grove token's reach; the seaturtle token was not granted",
+              "the pr may be gone, or out of that login's reach; keyrack paid no token",
             );
             expect(text).toContain(
               '1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN',

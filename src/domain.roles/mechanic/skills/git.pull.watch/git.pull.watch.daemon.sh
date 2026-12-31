@@ -15,12 +15,12 @@
 #   - at boot, exits if another live daemon of its key holds the pid record (F1)
 #   - runs from its own copy, cwd in the state dir; reads no spawner file (F10)
 #   - exits once it holds zero watches, under the lock (F3)
-#   - reads github with the ehmpath seaturtle token, else, where it is absent,
-#     locked, or blocked, the grove's @all.prep.GITHUB_TOKEN, else, where keyrack
-#     grants neither, the box's own gh login (S7): a keyrack token always wins
-#   - reads keyrack only at a due read with no token held, then holds the token
-#     until github refuses it; a 401 earns one fresh read and one retry before
-#     any pause, and a tick with no due pr reads neither keyrack nor github
+#   - reads github with the token of the `--auth as-ehmpath` walk: keyrack, else
+#     the box's ehmpath robot gh login; a keyrack token github refuses falls to
+#     the robot login, and pauses only where that login misses too
+#   - walks only at a due read with no token held, then holds the token until
+#     github refuses it; a 401 earns one fresh walk and one retry before any
+#     pause, and a tick with no due pr reads neither keyrack nor github
 #   - a pr whose pull answers 404 ends its watches, with a note that names the
 #     token that got it and the rewatch
 #   - a read that faults doubles the pr's poll gap and starts its idle clock, so a
@@ -199,7 +199,7 @@ WATCH_DIFF_JQ='
      | map(select(.id as $id | $peers | any(. == $id)) | .user.login // empty) | unique) as $peerLogins
   | (if $c.headSha == $head then ($c.checkRunIdsSeen // []) else [] end) as $seen
   | [($in.checks.check_runs // [])[]] as $runs
-  | (if ($runs | length) == 0 then "none" elif ($runs | any(is_failed)) then "failed"
+  | (if ($in.checksUnwatched // "") != "" then "unwatched" elif ($runs | length) == 0 then "none" elif ($runs | any(is_failed)) then "failed"
      elif ($runs | all(.status == "completed")) then "passed" else "unfinished" end) as $ci
   | [$runs[] | select(is_failed)] as $failed
   | [$failed[] | select(.id as $id | $seen | any(. == $id) | not)] as $failedNew
@@ -267,11 +267,30 @@ del_watch_record() {
 # .what = put one alert in the outbox of a watch
 # .why  = every alert lands on disk before it is sent, so a refusal or a crash
 #         holds it rather than drops it (F6); the name sorts oldest first
+# usage: set_watch_outbox_entry <record> <text> [kind]
+# .note = `kind` names a note that a later state retracts (`paused`), so the daemon
+#         can drop it once the state is over
 set_watch_outbox_entry() {
-  local record="$1" text="$2" stem
+  local record="$1" text="$2" kind="${3:-}" stem
   stem="$(basename "$record" .json)"
-  jq -n --arg text "$text" --arg at "$(get_watch_iso_now)" '{ text: $text, tries: 0, heldAt: $at }' \
+  jq -n --arg text "$text" --arg at "$(get_watch_iso_now)" --arg kind "$kind" \
+    '{ text: $text, tries: 0, heldAt: $at } + (if $kind != "" then { kind: $kind } else {} end)' \
     | set_watch_file_atomic "$(gen_watch_outbox_entry_path "$KEY_DIR" "$stem")"
+}
+
+# .what = drop every outbox entry of one kind, under the key lock
+# .why  = a pause note still held when the daemon resumes would reach the clone as a
+#         live fault (#1528); the resume retracts it
+del_watch_outbox_entries_of_kind() {
+  local kind="$1" entry
+  take_watch_lock "$KEY_DIR" || { log_watch "lock timed out; held $kind notes stay until the next resume"; return 0; }
+  while IFS= read -r entry; do
+    [[ -f "$entry" ]] || continue
+    [[ "$(jq -r '.kind // ""' "$entry" 2>/dev/null)" == "$kind" ]] || continue
+    rm -f "$entry"
+    log_watch "drop held $kind note $(basename "$entry")"
+  done < <(get_all_watch_outbox_entries)
+  drop_watch_lock "$KEY_DIR"
 }
 
 # .what = exit if the key holds zero watches; checked under the lock
@@ -364,7 +383,7 @@ set_watch_paused() {
     rm -f "$KEY_DIR/daemon.paused.told"
     printf '%s' "$status" | set_watch_file_atomic "$KEY_DIR/daemon.paused"
   fi
-  set_watch_note_per_untold_clone "$KEY_DIR/daemon.paused.told" as_watch_paused_text "$status"
+  WATCH_NOTE_KIND=paused set_watch_note_per_untold_clone "$KEY_DIR/daemon.paused.told" as_watch_paused_text "$status"
 }
 
 # .what = the pause is over: clear its marks, and make each watched pr due at once
@@ -374,6 +393,7 @@ del_watch_paused() {
   [[ -f "$KEY_DIR/daemon.paused" ]] || return 0
   rm -f "$KEY_DIR/daemon.paused" "$KEY_DIR/daemon.paused.told"
   log_watch "resumed: github accepts the token"
+  del_watch_outbox_entries_of_kind paused
   set_watch_all_prs_due
 }
 
@@ -413,7 +433,7 @@ set_watch_note_for_clone() {
   local record
   record="$(get_one_watch_record_of_clone "$serial")"
   [[ -n "$record" ]] || return 1
-  set_watch_outbox_entry "$record" "$("$text_fn" "$@" "$(get_watch_prs_of_clone "$serial")")"
+  set_watch_outbox_entry "$record" "$("$text_fn" "$@" "$(get_watch_prs_of_clone "$serial")")" "${WATCH_NOTE_KIND:-}"
 }
 
 # .what = queue one note to each clone with a watch that the told file does not
@@ -558,7 +578,7 @@ set_watch_pr_outage_notes() {
 # .why  = the alert lands in the outbox before the cursors move, so a crash
 #         between the two re-sends at most once and never drops one (F6, F7)
 set_watch_alert_for_record() {
-  local record="$1" state_file="$2" serial diff events end closed_by text repo pr ledger peers watch_id
+  local record="$1" state_file="$2" serial diff events end closed_by text repo pr ledger peers watch_id unwatched
   watch_id="$(jq -r '.watchId // ""' "$record")"
   serial="$(jq -r '.cloneSerial' "$record")"
   repo="$(jq -r '.repo' "$record")"
@@ -586,26 +606,34 @@ set_watch_alert_for_record() {
   events="$(printf '%s' "$diff" | jq -c '.events')"
   end="$(printf '%s' "$diff" | jq -r '.prEnd // empty')"
   closed_by="$(jq -r '.closedBy // empty' "$state_file")"
+  unwatched="$(jq -r '.checksUnwatched // ""' "$state_file")"
 
   # queue the alert first, then advance the cursors (F6, F7); a queue write that
   # does not land holds the cursors too, so the next tick queues it again
   text="$(as_watch_alert_text "$repo" "$pr" "$events" "$end" "$closed_by")"
+
+  # checks github refused to show: the clone hears once what is not watched, and why (#1947)
+  if [[ -n "$unwatched" && "$(jq -r '.checksUnwatchedTold // false' "$record")" != "true" ]]; then
+    text="${text:+$text$'\n\n'}$(as_watch_checks_unwatched_text "$pr" "$unwatched")"
+  fi
   if [[ -n "$text" ]] && ! set_watch_outbox_entry "$record" "$text"; then
     log_watch "outbox write failed for $(basename "$record") (cause above); cursors hold, so its alert is queued again next tick"
     return 0
   fi
   # .note = a write that does not land holds the cursors, so each such tick
   #         queues that alert once more: a repeat, never a drop (F6)
-  get_watch_record_advanced "$record" "$(printf '%s' "$diff" | jq -c '.cursors')" "$end" \
+  get_watch_record_advanced "$record" "$(printf '%s' "$diff" | jq -c '.cursors')" "$end" "$unwatched" \
     | set_watch_record_if_same "$KEY_DIR" "$record" "$watch_id" \
     || log_watch "record write held (lock timed out, or the write faulted; cause above); $(basename "$record") cursors hold, so its alert repeats next tick"
 }
 
 # .what = a watch record with its cursors advanced, primed, and its end noted
+# .note = checksUnwatchedTold stands while github refuses the checks, and clears once they
+#         read again, so a later refusal is told again
 get_watch_record_advanced() {
-  local record="$1" cursors="$2" end="$3"
-  jq --argjson cursors "$cursors" --arg prEnd "$end" \
-    '.cursors = $cursors | .primed = true | if $prEnd != "" then .ended = $prEnd else . end' "$record"
+  local record="$1" cursors="$2" end="$3" unwatched="$4"
+  jq --argjson cursors "$cursors" --arg prEnd "$end" --arg unwatched "$unwatched" \
+    '.cursors = $cursors | .primed = true | .checksUnwatchedTold = ($unwatched != "") | if $prEnd != "" then .ended = $prEnd else . end' "$record"
 }
 
 # .what = note one more refused try on a held alert, and the refusal's cause
@@ -741,18 +769,25 @@ is_watch_outbox_empty() {
   [[ -z "$(get_all_watch_outbox_entries_of_stem "$KEY_DIR" "$1")" ]]
 }
 
-# .what = read the token at each watched repo root that stands, until one grants
+# .what = read the token by the as-ehmpath walk: keyrack at each watched repo root that
+#         stands, until one grants; else the box's ehmpath robot gh login, once
 # .why  = the token is one per machine, but keyrack reads it through a repo's own
 #         rhachet (R3); a root with no manifest, or an old rhachet, must not pause
-#         every watch on the box while another root would grant
-# sets: WATCH_TOKEN, WATCH_TOKEN_STATUS, WATCH_TOKEN_FAULT, WATCH_TOKEN_ROOT
+#         every watch on the box while another root would grant. the robot login is one
+#         per box, so it is read once, at the root whose keyrack status won
+# sets: WATCH_TOKEN, WATCH_TOKEN_STATUS, WATCH_TOKEN_FAULT, WATCH_TOKEN_SOURCE, WATCH_TOKEN_ROOT
 # .note = where none grants, the status a human can act on outranks a fault, and
-#         `locked` outranks `absent` (a root with no manifest reads absent)
+#         `locked` outranks `absent` (a root with no manifest reads absent). a token github
+#         refused, or a github that could not be asked, is one answer for every root: the
+#         loop stops there
+# .note = a keyrack token github refuses is a miss, so the robot login still serves and
+#         the watch does not pause; where it too misses, the refusal stands as the pause
 get_watch_token_of_any_root() {
-  local root status="" fault="" from=""
+  local root status="" fault="" from="" misses=""
   while IFS= read -r root; do
     [[ -n "$root" && -d "$root" ]] || continue
-    get_watch_token "$root"
+    [[ -n "$from" ]] || from="$root"
+    get_watch_token "$root" as-ehmpath-via-keyrack
     set_watch_heartbeat
     if [[ "$WATCH_TOKEN_STATUS" == "granted" ]]; then
       WATCH_TOKEN_ROOT="$root"
@@ -761,54 +796,66 @@ get_watch_token_of_any_root() {
     if [[ "$(as_watch_token_status_rank "$WATCH_TOKEN_STATUS")" -gt "$(as_watch_token_status_rank "$status")" ]]; then
       status="$WATCH_TOKEN_STATUS"
       fault="$WATCH_TOKEN_FAULT"
+      misses="$WATCH_TOKEN_MISS"
       from="$root"
     fi
+    [[ "$WATCH_TOKEN_STATUS" == "refused" || "$WATCH_TOKEN_FAULT" == *"github could not be asked"* ]] && break
   done < <(get_all_watch_repo_roots)
-  WATCH_TOKEN=""
-  WATCH_TOKEN_SOURCE=""
-  WATCH_TOKEN_STATUS="${status:-fault}"
-  WATCH_TOKEN_FAULT="$fault"
-  [[ -n "$status" ]] || WATCH_TOKEN_FAULT="no watched repo root stands"
   WATCH_TOKEN_ROOT="$from"
 
-  # no root grants the seaturtle token (absent, locked, or blocked): the grove's
-  # machine token serves; where it too is not granted, the seaturtle status stands
-  # .note = a keyrack fault is no token state, so it skips the grove read
-  case "$WATCH_TOKEN_STATUS" in
-    absent | locked | blocked)
-      status="$WATCH_TOKEN_STATUS"
-      get_watch_token_ambient "$from" || WATCH_TOKEN_STATUS="$status"
-      set_watch_heartbeat
-      ;;
-  esac
-  [[ "$WATCH_TOKEN_STATUS" == "granted" ]] && return 0
+  # no watched repo root stands: no spot can be read
+  if [[ -z "$from" ]]; then
+    set_watch_token_none fault "no watched repo root stands" ""
+    return 0
+  fi
 
-  # keyrack grants no token: the watch only reads github, so the box's own gh login
-  # serves (S7); where gh holds none, the keyrack status stands, so the pause or the
-  # fault names the keyrack fix
-  get_watch_token_login || true
+  # github could not be asked: the robot login spot would meet the same wall
+  if [[ "$status" == "fault" && "$fault" == *"github could not be asked"* ]]; then
+    set_watch_token_none fault "$fault" "$misses"
+    return 0
+  fi
+
+  # keyrack paid naught: the box's robot gh login serves, else the keyrack status stands
+  get_watch_token "$from" as-ehmpath-via-ambient
+  set_watch_heartbeat
+  [[ "$WATCH_TOKEN_STATUS" == "granted" ]] && return 0
+  set_watch_token_none "${status:-fault}" "$fault" "${misses:+$misses$'\n'}$WATCH_TOKEN_MISS"
   return 0
 }
 
-# .what = log the key the token came from, once per change
-# .why  = a daemon on the grove token reads as a different identity than the
-#         seaturtle; the log names which, so a 401 or a quota is traced to its key
+# .what = set the token state of a walk that paid naught, and log its miss lines once
+# usage: set_watch_token_none <status> <fault> <miss lines>
+set_watch_token_none() {
+  local line
+  WATCH_TOKEN=""
+  WATCH_TOKEN_SOURCE=""
+  WATCH_TOKEN_STATUS="$1"
+  WATCH_TOKEN_FAULT="$2"
+  WATCH_TOKEN_MISS="$3"
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && log_watch "token walk: $line"
+  done <<<"$3"
+  return 0
+}
+
+# .what = log the spot the token came from, once per change
+# .why  = a daemon on the robot gh login reads as a different identity than the keyrack
+#         token; the log names which, so a 401 or a quota is traced to its spot
 WATCH_TOKEN_SOURCE_LOGGED=""
 set_watch_token_source_logged() {
   [[ "$WATCH_TOKEN_SOURCE" == "$WATCH_TOKEN_SOURCE_LOGGED" ]] && return 0
   WATCH_TOKEN_SOURCE_LOGGED="$WATCH_TOKEN_SOURCE"
   [[ "$WATCH_TOKEN_SOURCE" == "ambient" ]] \
-    && log_watch "token: $WATCH_TOKEN_SLUG_AMBIENT, the grove token (the seaturtle token is not granted), held until github refuses it" \
+    && log_watch "token: the box's ehmpath robot gh login (keyrack paid naught), held until github refuses it" \
     && return 0
-  [[ "$WATCH_TOKEN_SOURCE" == "login" ]] \
-    && log_watch "token: the box's gh login (keyrack grants no token), held until github refuses it" \
-    && return 0
-  log_watch "token: $WATCH_TOKEN_SLUG (held until github refuses it)"
+  log_watch "token: keyrack $WATCH_TOKEN_SLUG (held until github refuses it)"
 }
 
 # .what = how well one token status tells a human what to do; higher wins
+# .note = a refusal names the one fix that helps (a fresh token), so it wins over all
 as_watch_token_status_rank() {
   case "$1" in
+    refused) echo 5 ;;
     locked) echo 4 ;;
     blocked) echo 3 ;;
     absent) echo 2 ;;
@@ -889,8 +936,8 @@ set_watch_idle_ended() {
 # .why  = a gone pr (or one this token cannot see) never primes and never idles, so it
 #         would read every tick for the life of the box; its watch ends, and the drain
 #         deletes it once the note is out, so the daemon can reach zero
-# .note = the note names the token that got the 404: under the grove token, the likely
-#         cause is that token's reach, and the fix is the seaturtle unlock
+# .note = the note names the token that got the 404: under the robot gh login, the likely
+#         cause is that login's reach, and the fix is the keyrack unlock
 set_watch_gone_ended() {
   local repo="$1" pr="$2"
   log_watch "$repo#$pr answers 404 to the $(as_watch_token_source_label) token; its watches end"
@@ -917,6 +964,12 @@ gen_watch_token_held() {
     del_watch_outage tokenfault "token read answers again"
     set_watch_all_prs_due
   fi
+  # a token github refused, with no robot login to fall to, is the expired pause
+  if [[ "$WATCH_TOKEN_STATUS" == "refused" ]]; then
+    WATCH_TOKEN=""
+    set_watch_paused "expired"
+    return 1
+  fi
   if [[ "$WATCH_TOKEN_STATUS" != "granted" ]]; then
     WATCH_TOKEN=""
     set_watch_paused "$WATCH_TOKEN_STATUS"
@@ -926,14 +979,15 @@ gen_watch_token_held() {
   return 0
 }
 
-# .what = does this read's answer owe one fresh keyrack read and one retry?
-# .why  = a 401 means the held token died at its hour, or was revoked. a 404 to the held
-#         grove token may be that token's reach, while keyrack may now grant the seaturtle
-#         token, which sees more; so a rewatch after an unlock is served, not ended again
+# .what = does this read's answer owe one fresh walk and one retry?
+# .why  = a 401 means the held token died at its hour, or was revoked; the fresh walk
+#         asks github of the keyrack token, and falls to the robot login where it is
+#         refused. a 404 to the held robot login may be that login's reach, while keyrack
+#         may now grant its token; so a rewatch after an unlock is served, not ended again
 # usage: is_watch_token_retry_owed <rc>
 is_watch_token_retry_owed() {
   [[ "$1" -eq 3 ]] && return 0
-  [[ "$1" -eq 6 && "$WATCH_TOKEN_SOURCE" != "seaturtle" ]]
+  [[ "$1" -eq 6 && "$WATCH_TOKEN_SOURCE" != "keyrack" ]]
 }
 
 # .what = the http status a token retry answers to (401 or 404), for the log
@@ -942,11 +996,10 @@ as_watch_token_retry_status() {
   echo 404
 }
 
-# .what = the held token's name as the notes say it: grove, gh login, or seaturtle
+# .what = the held token's name as the notes say it: robot gh login, or keyrack
 as_watch_token_source_label() {
-  [[ "$WATCH_TOKEN_SOURCE" == "ambient" ]] && { echo grove; return 0; }
-  [[ "$WATCH_TOKEN_SOURCE" == "login" ]] && { echo "gh login"; return 0; }
-  echo seaturtle
+  [[ "$WATCH_TOKEN_SOURCE" == "ambient" ]] && { echo "robot gh login"; return 0; }
+  echo keyrack
 }
 
 # .what = read one pr's state; its fault lines reach the log, and its last one is kept as the cause
@@ -1181,11 +1234,12 @@ run_watch_tick() {
     rc=0
     get_watch_pr_state_logged "$repo" "$pr" "$state_file" || rc=$?
 
-    # the held token may be stale: one fresh keyrack read, which prefers the seaturtle token,
-    # and one retry. a token read fresh this tick earns no second read, and a fresh read
-    # that hands back the same token earns no retry: github would answer it the same
+    # the held token may be stale: one fresh walk, which prefers the keyrack token and falls
+    # to the robot gh login where github refuses it, and one retry. a token read fresh this
+    # tick earns no second walk, and a walk that hands back the same token earns no retry:
+    # github would answer it the same
     if [[ "$token_fresh" == false ]] && is_watch_token_retry_owed "$rc"; then
-      log_watch "github answered $(as_watch_token_retry_status "$rc") to the held $(as_watch_token_source_label) token; one fresh keyrack read, one retry"
+      log_watch "github answered $(as_watch_token_retry_status "$rc") to the held $(as_watch_token_source_label) token; one fresh walk, one retry"
       token_prior="$WATCH_TOKEN"
       WATCH_TOKEN=""
       token_fresh=true

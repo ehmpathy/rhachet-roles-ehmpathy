@@ -139,7 +139,8 @@ as_watch_fault_text() {
 #         whether to pause, back off, hold, or read on
 # returns: 0 = body printed · 3 = auth refused (401) · 4 = rate limited (the
 #          lift epoch in $cache_dir/ratelimit.until) · 5 = github unreachable ·
-#          6 = not found (404) · 1 = any other fault (stderr names it)
+#          6 = not found (404) · 7 = refused (403, no rate limit) · 1 = any other
+#          fault (stderr names it)
 # .note = a list endpoint with a next page is read whole via --paginate, so a
 #         long pr never hides its newest comments past page one
 get_watch_github_resource() {
@@ -210,6 +211,12 @@ get_watch_github_resource() {
     return 6
   fi
 
+  # forbidden, and no rate limit: the token lacks the grant for this resource
+  if [[ "$status" == "403" ]]; then
+    as_watch_fault_text "github read refused" "$endpoint" "$status" "$err" >&2
+    return 7
+  fi
+
   # any other fault: name it, hold the cursors
   if [[ $rc -ne 0 || "$status" != "200" ]]; then
     as_watch_fault_text "github read failed" "$endpoint" "$status" "$err" >&2
@@ -261,10 +268,35 @@ get_watch_pr_resource_file() {
 
 # .what = read the pull of one pr into the pr cache; print the path of its body file
 # .why  = the one read whose 404 (rc 6) means the pr is gone, or hidden from this token
+# .note = a 403 here is a plain fault (rc 1): only the checks read has a path for it
 get_watch_pr_pull_file() {
   local cache="$1" endpoint="$2" rc=0
   get_watch_github_resource "$cache" "$endpoint" "$WATCH_TOKEN" >/dev/null || rc=$?
+  [[ $rc -eq 7 ]] && return 1
   [[ $rc -eq 0 ]] || return $rc
+  echo "$cache/$(as_watch_cache_stem "$endpoint").json"
+}
+
+# .what = read the check-runs of a pr head into the pr cache; print the path of its body file
+# .why  = a token whose grant lacks `checks: read` is refused this one read (#1947); the
+#         checks then go unwatched, and every other read of the pr goes on. the cause of the
+#         refusal lands in $cache/checks.unwatched, which the daemon tells the clone once
+# .note = a 404 (a head force-pushed away) is a plain fault, as for any list read
+get_watch_pr_checks_file() {
+  local cache="$1" endpoint="$2" rc=0 err_file line
+  err_file="$cache/checks.err"
+  get_watch_github_resource "$cache" "$endpoint" "$WATCH_TOKEN" >/dev/null 2>"$err_file" || rc=$?
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && echo "$line" >&2
+  done <"$err_file"
+  if [[ $rc -eq 7 ]]; then
+    as_watch_last_text_line <"$err_file" | set_watch_file_atomic "$cache/checks.unwatched"
+    echo "$cache/checks.none.json"
+    return 0
+  fi
+  [[ $rc -eq 6 ]] && return 1
+  [[ $rc -eq 0 ]] || return $rc
+  rm -f "$cache/checks.unwatched"
   echo "$cache/$(as_watch_cache_stem "$endpoint").json"
 }
 
@@ -293,8 +325,10 @@ get_watch_pr_state() {
   checks="$cache/checks.none.json"
   echo '{"check_runs":[]}' >"$checks"
   if [[ -n "$head" ]]; then
-    checks="$(get_watch_pr_resource_file "$cache" "$base/commits/$head/check-runs?per_page=100")" || return $?
+    checks="$(get_watch_pr_checks_file "$cache" "$base/commits/$head/check-runs?per_page=100")" || return $?
   fi
+  local checks_unwatched=""
+  [[ -f "$cache/checks.unwatched" ]] && checks_unwatched="$(<"$cache/checks.unwatched")"
   issues="$(get_watch_pr_resource_file "$cache" "$base/issues/$pr/comments?per_page=100")" || return $?
   reviews_c="$(get_watch_pr_resource_file "$cache" "$base/pulls/$pr/comments?per_page=100")" || return $?
   reviews="$(get_watch_pr_resource_file "$cache" "$base/pulls/$pr/reviews?per_page=100")" || return $?
@@ -307,5 +341,6 @@ get_watch_pr_state() {
 
   jq -n --slurpfile pull "$pull" --slurpfile checks "$checks" --slurpfile issues "$issues" \
     --slurpfile reviewComments "$reviews_c" --slurpfile reviews "$reviews" --arg closedBy "$closed_by" \
-    '{ pull: $pull[0], checks: $checks[0], issueComments: $issues[0], reviewComments: $reviewComments[0], reviews: $reviews[0], closedBy: $closedBy }' >"$out"
+    --arg checksUnwatched "$checks_unwatched" \
+    '{ pull: $pull[0], checks: $checks[0], issueComments: $issues[0], reviewComments: $reviewComments[0], reviews: $reviews[0], closedBy: $closedBy, checksUnwatched: $checksUnwatched }' >"$out"
 }

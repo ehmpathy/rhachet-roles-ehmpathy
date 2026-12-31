@@ -19,5 +19,10 @@
 | F15 | port the takeover into stock, not the whole mod daemon | clean | best-guessed: port what #1563 names; keep F11, S1, the 404 end | 88% |
 | F16 | a watch under a key with no live daemon is taken by the box's daemon | clean | best-guessed: take it, per the mod's key order | 85% |
 | F17 | the held note counts tries, not ticks | clean | best-guessed: tries, named in the pr body | 90% |
-| F19 | the box's gh login is the third token source, read after both keyrack keys | clean | best-guessed: one bounded `gh auth token`, held; source word `login` | 85% |
+| F19 | the box's gh login is the third token source, read after both keyrack keys | clean | superseded by S8 (F20) | — |
 | F18 | the mechanic boot drops tests and snaps beside a skill, not a budget raise | clean | best-guessed: exclude via `not:` globs | 92% |
+| F20 | the daemon walks the keyrack spot per root, then the login spot once | clean | best-guessed: via-keyrack per root, via-ambient once from the first root | 85% |
+| F21 | the grove token `@all.prep.GITHUB_TOKEN` is no longer read | clean | best-guessed: drop it; the walk has no grove spot | 82% |
+| F22 | a walk that github could not be asked ends the walk as a fault, no login read | clean | best-guessed: fault; the login would meet the same outage | 85% |
+| F23 | the checks-unwatched note names reviews and comments, not conflicts | clean | best-guessed: name only what the daemon watches | 90% |
+| F24 | the births clamp is recast onto the walk at a root, not kept on the old read | clean | best-guessed: recast as `token.root`; the hold-once clamp stays in `token` | 85% |

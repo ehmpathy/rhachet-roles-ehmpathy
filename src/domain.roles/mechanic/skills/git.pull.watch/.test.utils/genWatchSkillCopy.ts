@@ -39,5 +39,13 @@ export const genWatchSkillCopy = (input: {
           : source;
       fs.writeFileSync(path.join(skillDir, file), content);
     });
+  // the daemon takes its token from the #1663 walk, which an install ships in its
+  // peer skill dir; the copy lays it out the same way
+  const walkDir = path.join(pkgDir, 'dist', 'skills', 'git.commit');
+  fs.mkdirSync(walkDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(skillDirSource, '..', 'git.commit', 'keyrack.operations.sh'),
+    path.join(walkDir, 'keyrack.operations.sh'),
+  );
   return { pkgDir, skillDir };
 };

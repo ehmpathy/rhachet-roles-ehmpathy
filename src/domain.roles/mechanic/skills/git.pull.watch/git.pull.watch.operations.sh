@@ -11,7 +11,8 @@
 #   source "$SKILL_DIR/git.pull.watch.operations.sh"
 #
 # guarantee:
-#   - sources naught; the daemon's own copy (v=$key/bin/) needs only its peers
+#   - sources naught; the daemon's own copy (v=$key/bin/) holds its peers and the
+#     token walk (git.commit/keyrack.operations.sh), so it needs no other file
 #   - every record write lands via a temp file + mv, so a reader never sees half
 #   - every probe of a pid checks its command line, so a stranger is never killed
 ######################################################################
@@ -167,23 +168,23 @@ print_watch_paused_coconut() {
 as_watch_paused_cure_lines() {
   local status="$1"
   local key="--owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
-  local grove="rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN"
+  local login="or, on the box: a human logs gh in with an ehmpath robot token: gh auth login --with-token"
   if [[ "$status" == "absent" ]]; then
     echo "a paused daemon reads naught; the github token is not filled"
     echo "1. a human runs: rhx keyrack fill $key"
     echo "2. rhx keyrack unlock $key"
-    echo "or, for the whole grove: $grove"
+    echo "$login"
     return 0
   fi
   if [[ "$status" == "expired" ]]; then
     echo "a paused daemon reads naught; github refused the token"
     echo "a human runs: rhx keyrack fill $key --refresh"
-    echo "or, where the grove token served: $grove"
+    echo "$login"
     return 0
   fi
   echo "a paused daemon reads naught; the github token is $status"
   echo "rhx keyrack unlock $key"
-  echo "or, for the whole grove: $grove"
+  echo "$login"
 }
 
 # .what = print several cures under one coconut header: each label a branch, its moves below
@@ -377,14 +378,25 @@ as_watch_sha256() {
   shasum -a 256 | cut -d' ' -f1
 }
 
-# .what = the first 8 hex of sha256 over this skill's *.sh, sorted by name
+# .what = every file the daemon runs: this skill's *.sh, and the token walk it shares
+#         with the git skills (git.commit/keyrack.operations.sh), one path per line
+# .note = in the daemon's own bin the walk is a peer *.sh already, so the set reads the
+#         same files by name from a source dir and from a bin
+get_all_watch_daemon_files() {
+  printf '%s\n' "$WATCH_SKILL_DIR"/*.sh
+  [[ -f "$WATCH_SKILL_DIR/keyrack.operations.sh" ]] && return 0
+  printf '%s\n' "$WATCH_SKILL_DIR/../git.commit/keyrack.operations.sh"
+}
+
+# .what = the first 8 hex of sha256 over every file the daemon runs, sorted by name
 # .why  = a dev worktree keeps one version across builds; the hash splits a
 #         daemon only where the daemon code itself differs (Q8)
 get_watch_code_hash() {
   local file
-  for file in $(cd "$WATCH_SKILL_DIR" && printf '%s\n' *.sh | LC_ALL=C sort); do
-    cat "$WATCH_SKILL_DIR/$file"
-  done | as_watch_sha256 | cut -c1-8
+  while IFS= read -r file; do
+    cat "$file"
+  done < <(get_all_watch_daemon_files | awk -F/ '{ print $NF "\t" $0 }' | LC_ALL=C sort | cut -f2-) \
+    | as_watch_sha256 | cut -c1-8
 }
 
 # .what = the daemon key: $version+$hash
@@ -803,14 +815,15 @@ WATCH_DAEMON_PRIOR=""
 #         from under a daemon that still sources them at boot
 # returns: 0 on a complete bin · 1 with the cause appended to daemon.log
 set_watch_daemon_bin() {
-  local key_dir="$1" bin tmp file complete=true err
+  local key_dir="$1" bin tmp file complete=true err files=()
   bin="$key_dir/bin"
-  for file in "$WATCH_SKILL_DIR"/*.sh; do
+  while IFS= read -r file; do
+    files+=("$file")
     [[ -f "$bin/$(basename "$file")" ]] || complete=false
-  done
+  done < <(get_all_watch_daemon_files)
   [[ "$complete" == true ]] && return 0
   tmp="$key_dir/bin.tmp.$$"
-  err="$( { rm -rf "$tmp" && mkdir -p "$tmp" && cp "$WATCH_SKILL_DIR"/*.sh "$tmp/" && rm -rf "$bin" && mv "$tmp" "$bin"; } 2>&1 )" && return 0
+  err="$( { rm -rf "$tmp" && mkdir -p "$tmp" && cp "${files[@]}" "$tmp/" && rm -rf "$bin" && mv "$tmp" "$bin"; } 2>&1 )" && return 0
   echo "$(get_watch_iso_now) boot: copy of the daemon files to $bin failed: ${err:-no cause given}" >>"$key_dir/daemon.log"
   return 1
 }

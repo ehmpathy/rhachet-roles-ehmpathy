@@ -845,14 +845,15 @@ describe('git.pull.watch delivery', () => {
   });
 
   given(
-    '[case8g] a grove with no seaturtle token, but the grove token filled',
+    '[case8g] a box with no keyrack token, its gh logged in as the ehmpath robot',
     () => {
       const scene = genWatchTestScene({
         slug: 'watch-case8g',
         repos: ['surf-demo'],
-        store: { keyrack: 'absent', keyrackAmbient: 'granted' },
+        store: { keyrack: 'absent' },
       });
       scene.setStore((store) => {
+        store.github.tokenLogin = 'gho_fake_robot_login';
         store.clones[scene.roots['surf-demo']!] = [
           { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
         ];
@@ -883,7 +884,7 @@ describe('git.pull.watch delivery', () => {
             ];
           });
           const says = await waitForWatch({
-            label: 'comment alert via the grove token',
+            label: 'comment alert via the robot gh login',
             check: () => (scene.getSays().length > 0 ? scene.getSays() : null),
             scene,
           });
@@ -902,68 +903,73 @@ describe('git.pull.watch delivery', () => {
           expect(result.says[0]!.text).toContain('max it to 30min on idles');
           expect(result.says[0]!.text).not.toContain('paused');
         });
-        then('every github read carries the grove token', () => {
+        then('every github read carries the robot gh login', () => {
           expect(result.ghCalls.length).toBeGreaterThan(0);
           result.ghCalls.forEach((call) =>
-            expect(call.token).toEqual('ghs_fake_grove_token'),
+            expect(call.token).toEqual('gho_fake_robot_login'),
           );
         });
-        then('the daemon log names the grove token as its source', () => {
+        then('the daemon log names the robot gh login as its spot', () => {
           expect(result.log).toContain(
-            'token: @all.prep.GITHUB_TOKEN, the grove token (the seaturtle token is not granted)',
+            "token: the box's ehmpath robot gh login (keyrack paid naught)",
           );
         });
       });
     },
   );
 
-  given('[case8h] a grove with both the seaturtle and grove tokens', () => {
-    const scene = genWatchTestScene({
-      slug: 'watch-case8h',
-      repos: ['surf-demo'],
-      store: { keyrack: 'granted', keyrackAmbient: 'granted' },
-    });
-    scene.setStore((store) => {
-      store.clones[scene.roots['surf-demo']!] = [
-        { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
-      ];
-    });
-    setPrOpen({ scene, repo: 'ehmpathy/surf-demo', pr: '1220' });
-    afterAll(() => scene.stopAllDaemons());
-
-    when('[t0] the daemon reads the watched pr', () => {
-      const result = useThen('the pr is read', async () => {
-        scene.runSkill({
-          verb: 'set',
-          args: ['--which', '1220', '--mode', 'apply'],
-          root: scene.roots['surf-demo']!,
-          serial: SERIAL_A,
-        });
-        await scene.waitForPrimed();
-        return { ghCalls: scene.getGhCalls() };
+  given(
+    '[case8h] a box with both the keyrack token and the robot gh login',
+    () => {
+      const scene = genWatchTestScene({
+        slug: 'watch-case8h',
+        repos: ['surf-demo'],
+        store: { keyrack: 'granted' },
       });
-      then(
-        'every github read carries the seaturtle token, never the grove one',
-        () => {
-          expect(result.ghCalls.length).toBeGreaterThan(0);
-          result.ghCalls.forEach((call) =>
-            expect(call.token).toEqual('ghs_fake_ehmpath_token'),
-          );
-        },
-      );
-    });
-  });
+      scene.setStore((store) => {
+        store.github.tokenLogin = 'gho_fake_robot_login';
+        store.clones[scene.roots['surf-demo']!] = [
+          { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
+        ];
+      });
+      setPrOpen({ scene, repo: 'ehmpathy/surf-demo', pr: '1220' });
+      afterAll(() => scene.stopAllDaemons());
+
+      when('[t0] the daemon reads the watched pr', () => {
+        const result = useThen('the pr is read', async () => {
+          scene.runSkill({
+            verb: 'set',
+            args: ['--which', '1220', '--mode', 'apply'],
+            root: scene.roots['surf-demo']!,
+            serial: SERIAL_A,
+          });
+          await scene.waitForPrimed();
+          return { ghCalls: scene.getGhCalls() };
+        });
+        then(
+          'every github read carries the keyrack token, never the robot login',
+          () => {
+            expect(result.ghCalls.length).toBeGreaterThan(0);
+            result.ghCalls.forEach((call) =>
+              expect(call.token).toEqual('ghs_fake_ehmpath_token'),
+            );
+          },
+        );
+      });
+    },
+  );
 
   (['locked', 'blocked'] as const).forEach((seaturtle) =>
     given(
-      `[case8i.${seaturtle}] a seaturtle token ${seaturtle}, and the grove token filled`,
+      `[case8i.${seaturtle}] a keyrack token ${seaturtle}, and the box gh logged in as the ehmpath robot`,
       () => {
         const scene = genWatchTestScene({
           slug: `watch-case8i-${seaturtle}`,
           repos: ['surf-demo'],
-          store: { keyrack: seaturtle, keyrackAmbient: 'granted' },
+          store: { keyrack: seaturtle },
         });
         scene.setStore((store) => {
+          store.github.tokenLogin = 'gho_fake_robot_login';
           store.clones[scene.roots['surf-demo']!] = [
             { serial: SERIAL_A, slug: 'mechanic', reachState: 'LIVE' },
           ];
@@ -982,7 +988,7 @@ describe('git.pull.watch delivery', () => {
             await scene.waitForPrimed();
             setCheckFailed({ scene, pr: '1220', id: 811, name: 'test-unit' });
             const says = await waitForWatch({
-              label: `ci alert via the grove token, seaturtle ${seaturtle}`,
+              label: `ci alert via the robot gh login, keyrack ${seaturtle}`,
               check: () =>
                 scene.getSays().length > 0 ? scene.getSays() : null,
               scene,
@@ -994,10 +1000,10 @@ describe('git.pull.watch delivery', () => {
             expect(result.says[0]!.text).toContain('test-unit');
             expect(result.says[0]!.text).not.toContain('paused');
           });
-          then('every github read carries the grove token', () => {
+          then('every github read carries the robot gh login', () => {
             expect(result.ghCalls.length).toBeGreaterThan(0);
             result.ghCalls.forEach((call) =>
-              expect(call.token).toEqual('ghs_fake_grove_token'),
+              expect(call.token).toEqual('gho_fake_robot_login'),
             );
           });
         });

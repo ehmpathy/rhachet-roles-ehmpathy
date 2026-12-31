@@ -30,4 +30,4 @@ clean: one function in `token.sh`, one tail in `get_watch_token_of_any_root`, a 
 
 ## .verdict
 
-open
+superseded by S8: the watch's own login read is gone; the #1663 walk reads the box's login, with its four robot bars (F20)

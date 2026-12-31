@@ -2,151 +2,146 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { given, then, useThen, when } from 'test-fns';
 
-import { genWatchTestScene } from './__test_utils__/genWatchTestScene';
-import { waitForWatch } from './__test_utils__/waitForWatch';
+import { genWatchTestScene } from './.test.utils/genWatchTestScene';
+import { waitForWatch } from './.test.utils/waitForWatch';
 
 /**
- * .what = the daemon reads its github token once and holds it: keyrack is asked
- *         only at a due read with no token held, and again only when github says
- *         the one held is stale: a 401, or a 404 to the held grove token
- * .why  = a keyrack read births a node process; at one read per tick, an idle
- *         daemon births ~1,440 a day for a token that rarely changes (S1)
+ * .what = the daemon takes its github token from the `--auth as-ehmpath` walk
+ *         (keyrack, then the box's ehmpath robot gh login), once, and holds it: it
+ *         walks only at a due read with no token held, and again only when github
+ *         says the one held is stale: a 401, or a 404 to the held robot login
+ * .why  = each walk births node and gh processes; at one per tick, an idle daemon
+ *         births ~1,440 a day for a token that rarely changes (S1). a keyrack token
+ *         github refuses falls to the robot login, so the watch does not pause (S8)
  */
 /**
- * .mock = github (`gh api`), the clone registry and keyrack (`rhachet`) from
- *         genWatchTestScene stub bins on PATH; the skill, the daemon, and the
- *         filesystem run for real
+ * .mock = github (`gh api`, `gh auth token`), the clone registry and keyrack
+ *         (`rhachet`) from genWatchTestScene stub bins on PATH; the skill, the daemon,
+ *         the #1663 walk, and the filesystem run for real
  * .why  = a token rotation mid-life and a locked keyrack at boot cannot be forced
  *         on the real keyrack on demand, and each keyrack call must be counted
- * .real = git.pull.watch.rhachet.real.integration.test.ts (the real keyrack read)
+ * .real = git.pull.watch.rhachet.real.integration.test.ts (the real keyrack read),
+ *         keyrack.operations.walk.real.integration.test.ts (the real walk)
  */
 jest.setTimeout(300_000);
 
 const SERIAL = 'a1a1a1a1-0000-4000-8000-00000000000a';
 const REPO = 'ehmpathy/surf-demo';
-const SLUG_SEATURTLE = 'ehmpathy.prep.EHMPATHY_SEATURTLE_GITHUB_TOKEN';
+const LOGIN_TOKEN = 'gho_fake_robot_login';
 
 describe('git.pull.watch token', () => {
-  given(
-    '[case1] a daemon with one watch; keyrack grants the seaturtle token',
-    () => {
-      const scene = genWatchTestScene({
-        slug: 'watch-token-held',
-        repos: ['surf-demo'],
-        store: { keyrackAmbient: 'granted' },
+  given('[case1] a daemon with one watch; keyrack grants its token', () => {
+    const scene = genWatchTestScene({
+      slug: 'watch-token-held',
+      repos: ['surf-demo'],
+      store: {},
+    });
+    scene.setStore((store) => {
+      store.github.tokenLogin = LOGIN_TOKEN;
+      store.clones[scene.roots['surf-demo']!] = [
+        { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
+      ];
+      store.github.prs[`${REPO}#1220`] = {
+        state: 'open',
+        merged: false,
+        headSha: 'sha-1220',
+        closedBy: null,
+      };
+    });
+    afterAll(() => scene.stopAllDaemons());
+    const setWatch = () =>
+      scene.runSkill({
+        verb: 'set',
+        args: ['--which', '1220', '--mode', 'apply'],
+        root: scene.roots['surf-demo']!,
+        serial: SERIAL,
       });
-      scene.setStore((store) => {
-        store.clones[scene.roots['surf-demo']!] = [
-          { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
-        ];
-        store.github.prs[`${REPO}#1220`] = {
-          state: 'open',
-          merged: false,
-          headSha: 'sha-1220',
-          closedBy: null,
+    // one walk opens with one bare keyrack get; an unlock and an --owner get follow a miss
+    const getWalks = () =>
+      scene
+        .getKeyrackCalls()
+        .filter(
+          (call) => call.argv[1] === 'get' && !call.argv.includes('--owner'),
+        ).length;
+
+    when('[t0] the watch primes, then many ticks pass', () => {
+      const result = useThen('the ticks pass', async () => {
+        setWatch();
+        await scene.waitForPrimed();
+        const walksAtPrime = getWalks();
+        const ghAtPrime = scene.getGhCalls().length;
+        await scene.waitForDaemonTicks({ ticks: 8 });
+        return {
+          walksAtPrime,
+          walksAfter: getWalks(),
+          ghNew: scene.getGhCalls().length - ghAtPrime,
         };
       });
-      afterAll(() => scene.stopAllDaemons());
-      const setWatch = () =>
-        scene.runSkill({
-          verb: 'set',
-          args: ['--which', '1220', '--mode', 'apply'],
-          root: scene.roots['surf-demo']!,
-          serial: SERIAL,
-        });
+      then('the token was walked once, for the first due read', () => {
+        expect(result.walksAtPrime).toEqual(1);
+      });
+      then('no walk again while github accepts the token', () => {
+        expect(result.walksAfter).toEqual(result.walksAtPrime);
+      });
+      then('github reads go on with the held token', () => {
+        expect(result.ghNew).toBeGreaterThan(0);
+      });
+    });
 
-      when('[t0] the watch primes, then many ticks pass', () => {
-        const result = useThen('the ticks pass', async () => {
+    when(
+      '[t1] github refuses the keyrack token, which keyrack still grants',
+      () => {
+        const result = useThen('the next read', async () => {
+          const walksBefore = getWalks();
+          scene.setStore((store) => {
+            store.github.tokensRefused = ['ghs_fake_ehmpath_token'];
+          });
+          // a push: the pr is due at the next tick
           setWatch();
-          await scene.waitForPrimed();
-          const keyrackAtPrime = scene.getKeyrackCalls().length;
-          const ghAtPrime = scene.getGhCalls().length;
-          await scene.waitForDaemonTicks({ ticks: 8 });
+          await waitForWatch({
+            label: 'a read with the robot gh login',
+            check: () =>
+              scene
+                .getGhCalls()
+                .some(
+                  (call) =>
+                    call.token === LOGIN_TOKEN &&
+                    (call.status === 200 || call.status === 304),
+                ),
+            scene,
+          });
+          const walksAtSwap = getWalks();
+          await scene.waitForDaemonTicks({ ticks: 6 });
           return {
-            keyrackAtPrime,
-            keyrackAfter: scene.getKeyrackCalls().length,
-            ghNew: scene.getGhCalls().length - ghAtPrime,
+            walks: walksAtSwap - walksBefore,
+            walksAfterSwap: getWalks() - walksAtSwap,
+            refused: scene
+              .getGhCalls()
+              .filter(
+                (call) =>
+                  call.token === 'ghs_fake_ehmpath_token' &&
+                  call.status === 401,
+              ).length,
+            paused: scene
+              .getSays()
+              .filter((say) => say.text.includes('paused')),
           };
         });
-        then('keyrack was read once, for the first due read', () => {
-          expect(result.keyrackAtPrime).toEqual(1);
+        then('github refused the held token once', () => {
+          expect(result.refused).toEqual(1);
         });
-        then('keyrack is not read again while github accepts the token', () => {
-          expect(result.keyrackAfter).toEqual(result.keyrackAtPrime);
+        then('one fresh walk falls to the robot gh login', () => {
+          expect(result.walks).toEqual(1);
         });
-        then('github reads go on with the held token', () => {
-          expect(result.ghNew).toBeGreaterThan(0);
+        then('no pause and no paused note', () => {
+          expect(result.paused).toHaveLength(0);
         });
-      });
-
-      when(
-        '[t1] the seaturtle token dies at its hour; keyrack now grants only the grove token',
-        () => {
-          const result = useThen('the next read', async () => {
-            const keyrackBefore = scene.getKeyrackCalls().length;
-            scene.setStore((store) => {
-              store.github.token = 'ghs_fake_ehmpath_token_next_hour';
-              store.keyrack = 'locked';
-            });
-            // a push: the pr is due at the next tick
-            setWatch();
-            await waitForWatch({
-              label: 'a read with the grove token',
-              check: () =>
-                scene
-                  .getGhCalls()
-                  .some(
-                    (call) =>
-                      call.token === 'ghs_fake_grove_token' &&
-                      (call.status === 200 || call.status === 304),
-                  ),
-              scene,
-            });
-            const keyrackAtSwap = scene.getKeyrackCalls().length;
-            await scene.waitForDaemonTicks({ ticks: 6 });
-            return {
-              keyrackSwap: scene
-                .getKeyrackCalls()
-                .slice(keyrackBefore, keyrackAtSwap)
-                .map((call) => call.argv[call.argv.indexOf('--key') + 1]),
-              keyrackAfterSwap: scene.getKeyrackCalls().length - keyrackAtSwap,
-              refused: scene
-                .getGhCalls()
-                .filter(
-                  (call) =>
-                    call.token === 'ghs_fake_ehmpath_token' &&
-                    call.status === 401,
-                ).length,
-              paused: scene
-                .getSays()
-                .filter((say) => say.text.includes('paused')),
-            };
-          });
-          then('github refused the held token once', () => {
-            expect(result.refused).toEqual(1);
-          });
-          then(
-            'one fresh read swaps to the grove token: the seaturtle key, then the grove key',
-            () => {
-              expect(result.keyrackSwap).toEqual([
-                SLUG_SEATURTLE,
-                '@all.prep.GITHUB_TOKEN',
-              ]);
-            },
-          );
-          then('no pause and no paused note', () => {
-            expect(result.paused).toHaveLength(0);
-          });
-          then(
-            'keyrack is not read again while github accepts the grove token',
-            () => {
-              expect(result.keyrackAfterSwap).toEqual(0);
-            },
-          );
-        },
-      );
-    },
-  );
+        then('no walk again while github accepts the robot login', () => {
+          expect(result.walksAfterSwap).toEqual(0);
+        });
+      },
+    );
+  });
 
   given('[case2] a daemon born while keyrack is locked', () => {
     const scene = genWatchTestScene({
@@ -175,10 +170,12 @@ describe('git.pull.watch token', () => {
         root: scene.roots['surf-demo']!,
         serial: SERIAL,
       });
-    const getSeaturtleReads = () =>
+    const getWalks = () =>
       scene
         .getKeyrackCalls()
-        .filter((call) => call.argv.includes(SLUG_SEATURTLE)).length;
+        .filter(
+          (call) => call.argv[1] === 'get' && !call.argv.includes('--owner'),
+        ).length;
 
     when('[t0] the watch is set, and ten ticks pass in the pause', () => {
       const result = useThen('the ticks pass', async () => {
@@ -193,19 +190,26 @@ describe('git.pull.watch token', () => {
         });
         await scene.waitForDaemonTicks({ ticks: 10 });
         return {
-          reads: getSeaturtleReads(),
+          walks: getWalks(),
+          unlocks: scene
+            .getKeyrackCalls()
+            .filter((call) => call.argv[1] === 'unlock').length,
           paused: scene.getSays().filter((say) => say.text.includes('paused')),
           gh: scene.getGhCalls().length,
         };
       });
-      then('one paused note names the unlock', () => {
+      then('one paused note names the unlock and the robot login', () => {
         expect(result.paused).toHaveLength(1);
         expect(result.paused[0]!.text).toContain('fix: rhx keyrack unlock');
+        expect(result.paused[0]!.text).toContain('gh auth login --with-token');
+      });
+      then('the walk tries an unlock before it pauses (#1528)', () => {
+        expect(result.unlocks).toBeGreaterThan(0);
       });
       then(
-        'keyrack is re-read on a doubled gap, not each tick: well under ten reads',
+        'the token is walked on a doubled gap, not each tick: well under ten walks',
         () => {
-          expect(result.reads).toBeLessThanOrEqual(6);
+          expect(result.walks).toBeLessThanOrEqual(6);
         },
       );
       then('no github read is made with no token', () => {
@@ -220,7 +224,7 @@ describe('git.pull.watch token', () => {
         });
         setWatch();
         await waitForWatch({
-          label: 'a read with the seaturtle token',
+          label: 'a read with the keyrack token',
           check: () =>
             scene
               .getGhCalls()
@@ -249,6 +253,100 @@ describe('git.pull.watch token', () => {
       });
     });
   });
+
+  given(
+    '[case2c] a paused note the clone has not yet heard, when the pause lifts (#1528)',
+    () => {
+      const scene = genWatchTestScene({
+        slug: 'watch-token-pause-retract',
+        repos: ['surf-demo'],
+        store: { keyrack: 'locked' },
+      });
+      scene.setStore((store) => {
+        store.clones[scene.roots['surf-demo']!] = [
+          // the clone is deaf for now: each note waits in the outbox
+          {
+            serial: SERIAL,
+            slug: 'mechanic',
+            reachState: 'LIVE',
+            say: 'withheld',
+          },
+        ];
+        store.github.prs[`${REPO}#1220`] = {
+          state: 'open',
+          merged: false,
+          headSha: 'sha-1220',
+          closedBy: null,
+        };
+      });
+      afterAll(() => scene.stopAllDaemons());
+      const getHeldTexts = (): string[] =>
+        fs
+          .readdirSync(scene.getStateRoot())
+          .map((dir) => path.join(scene.getStateRoot(), dir, 'outbox'))
+          .filter((dir) => fs.existsSync(dir))
+          .flatMap((dir) =>
+            fs
+              .readdirSync(dir)
+              // only whole entries: the daemon stages each at `<entry>.json.tmp.*`
+              .filter((name) => name.endsWith('.json'))
+              .map(
+                (name) =>
+                  JSON.parse(fs.readFileSync(path.join(dir, name), 'utf-8'))
+                    .text as string,
+              ),
+          );
+      const setWatch = () =>
+        scene.runSkill({
+          verb: 'set',
+          args: ['--which', '1220', '--mode', 'apply'],
+          root: scene.roots['surf-demo']!,
+          serial: SERIAL,
+        });
+
+      when('[t0] the watch is set while keyrack is locked', () => {
+        const result = useThen('the paused note waits', async () => {
+          setWatch();
+          await waitForWatch({
+            label: 'a held paused note',
+            check: () =>
+              getHeldTexts().some((text) =>
+                text.includes('github token locked'),
+              ),
+            scene,
+          });
+          return { held: getHeldTexts() };
+        });
+        then('the paused note waits in the outbox', () => {
+          expect(
+            result.held.filter((text) => text.includes('github token locked')),
+          ).toHaveLength(1);
+        });
+      });
+
+      when('[t1] keyrack unlocks, and the pause lifts', () => {
+        const result = useThen('the read primes', async () => {
+          scene.setStore((store) => {
+            store.keyrack = 'granted';
+          });
+          setWatch();
+          await scene.waitForPrimed();
+          await scene.waitForDaemonTicks({ ticks: 2 });
+          return { held: getHeldTexts() };
+        });
+        then(
+          'the stale paused note is dropped, never told as a live fault',
+          () => {
+            expect(
+              result.held.filter((text) =>
+                text.includes('github token locked'),
+              ),
+            ).toHaveLength(0);
+          },
+        );
+      });
+    },
+  );
 
   given(
     '[case2b] a daemon paused long at the production poll cap; keyrack unlocks',
@@ -284,23 +382,39 @@ describe('git.pull.watch token', () => {
           root: scene.roots['surf-demo']!,
           serial: SERIAL,
         });
-      const getSeaturtleReads = () =>
+      const getWalksDone = () =>
         scene
           .getKeyrackCalls()
-          .filter((call) => call.argv.includes(SLUG_SEATURTLE)).length;
-      const getSeaturtleGhReads = () =>
+          .filter(
+            (call) => call.argv[1] === 'get' && call.argv.includes('--owner'),
+          ).length;
+      const getKeyrackGhReads = () =>
         scene
           .getGhCalls()
           .filter((call) => call.token === 'ghs_fake_ehmpath_token').length;
+      const getTicks = () =>
+        Number(
+          fs.readFileSync(
+            path.join(
+              scene.getAllWatchRecords()[0]!.path,
+              '..',
+              '..',
+              'daemon.ticks',
+            ),
+            'utf-8',
+          ),
+        );
 
       when(
         '[t0] the pause lasts until its gap has doubled four times, then keyrack unlocks',
         () => {
           const result = useThen('ticks pass after the unlock', async () => {
             setWatch();
+            // a locked walk ends with its unlock retry, the `--owner` get; a grant before
+            // that get lands would be read by the walk in flight, not the next one
             await waitForWatch({
-              label: 'five paused keyrack reads, so the gap has grown',
-              check: () => getSeaturtleReads() >= 5,
+              label: 'five paused walks done, so the gap has grown',
+              check: () => getWalksDone() >= 5,
               timeoutMs: 120_000,
               scene,
             });
@@ -308,7 +422,7 @@ describe('git.pull.watch token', () => {
               store.keyrack = 'granted';
             });
             await scene.waitForDaemonTicks({ ticks: 3 });
-            return { ghReads: getSeaturtleGhReads() };
+            return { ghReads: getKeyrackGhReads() };
           });
           then(
             'the grown gap holds: three ticks pass with no read, as the note bounds it by the cap',
@@ -321,35 +435,14 @@ describe('git.pull.watch token', () => {
 
       when('[t1] the human runs the set the paused note names', () => {
         const result = useThen('the set runs', async () => {
-          const ticksBefore = Number(
-            fs.readFileSync(
-              path.join(
-                scene.getAllWatchRecords()[0]!.path,
-                '..',
-                '..',
-                'daemon.ticks',
-              ),
-              'utf-8',
-            ),
-          );
+          const ticksBefore = getTicks();
           setWatch();
           await waitForWatch({
-            label: 'a read with the seaturtle token',
-            check: () => getSeaturtleGhReads() > 0,
+            label: 'a read with the keyrack token',
+            check: () => getKeyrackGhReads() > 0,
             scene,
           });
-          const ticksAfter = Number(
-            fs.readFileSync(
-              path.join(
-                scene.getAllWatchRecords()[0]!.path,
-                '..',
-                '..',
-                'daemon.ticks',
-              ),
-              'utf-8',
-            ),
-          );
-          return { ticks: ticksAfter - ticksBefore };
+          return { ticks: getTicks() - ticksBefore };
         });
         then('the read lands within two ticks, not at the 30 min cap', () => {
           expect(result.ticks).toBeLessThanOrEqual(2);
@@ -359,14 +452,15 @@ describe('git.pull.watch token', () => {
   );
 
   given(
-    '[case3] a private pr the grove token cannot see; the seaturtle token lapses, then is unlocked again',
+    '[case3] a private pr the robot gh login cannot see; the keyrack token lapses, then is unlocked again',
     () => {
       const scene = genWatchTestScene({
-        slug: 'watch-token-grove-404',
+        slug: 'watch-token-login-404',
         repos: ['surf-demo'],
-        store: { keyrackAmbient: 'granted' },
+        store: {},
       });
       scene.setStore((store) => {
+        store.github.tokenLogin = LOGIN_TOKEN;
         store.clones[scene.roots['surf-demo']!] = [
           { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
         ];
@@ -376,7 +470,7 @@ describe('git.pull.watch token', () => {
           headSha: 'sha-1230',
           closedBy: null,
         };
-        store.github.prsHiddenFromAmbient = [`${REPO}#1230`];
+        store.github.prsHiddenFromLogin = [`${REPO}#1230`];
       });
       afterAll(() => scene.stopAllDaemons());
       const setWatch = () =>
@@ -390,7 +484,7 @@ describe('git.pull.watch token', () => {
         scene.getSays().filter((say) => say.text.includes('#1230 answers 404'));
 
       when(
-        '[t0] the seaturtle token lapses mid-life, and the grove token takes over',
+        '[t0] the keyrack token lapses mid-life, and the robot login takes over',
         () => {
           const result = useThen('the watch ends', async () => {
             setWatch();
@@ -409,11 +503,11 @@ describe('git.pull.watch token', () => {
             return { gone: getSaysGone() };
           });
           then(
-            'one note names the grove token and puts the seaturtle unlock before the rewatch',
+            'one note names the robot gh login and puts the keyrack unlock before the rewatch',
             () => {
               expect(result.gone).toHaveLength(1);
               expect(result.gone[0]!.text).toContain(
-                'answers 404 to the grove token',
+                "answers 404 to the box's robot gh login",
               );
               expect(result.gone[0]!.text).toContain(
                 '1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN',
@@ -428,16 +522,21 @@ describe('git.pull.watch token', () => {
       );
 
       when(
-        '[t1] the seaturtle token is unlocked, and the clone rewatches as the note says',
+        '[t1] the keyrack token is unlocked, and the clone rewatches as the note says',
         () => {
           const result = useThen('the rewatch is served', async () => {
-            const keyrackBefore = scene.getKeyrackCalls().length;
+            const walksBefore = scene
+              .getKeyrackCalls()
+              .filter(
+                (call) =>
+                  call.argv[1] === 'get' && !call.argv.includes('--owner'),
+              ).length;
             scene.setStore((store) => {
               store.keyrack = 'granted';
             });
             setWatch();
             await waitForWatch({
-              label: 'a seaturtle read of #1230',
+              label: 'a keyrack read of #1230',
               check: () =>
                 scene
                   .getGhCalls()
@@ -453,11 +552,17 @@ describe('git.pull.watch token', () => {
             return {
               records: scene.getAllWatchRecords(),
               gone: getSaysGone(),
-              keyrack: scene.getKeyrackCalls().length - keyrackBefore,
+              walks:
+                scene
+                  .getKeyrackCalls()
+                  .filter(
+                    (call) =>
+                      call.argv[1] === 'get' && !call.argv.includes('--owner'),
+                  ).length - walksBefore,
             };
           });
           then(
-            'the watch stands and primes: the held grove token was dropped for the seaturtle token',
+            'the watch stands and primes: the held robot login was dropped for the keyrack token',
             () => {
               expect(result.records).toHaveLength(1);
               expect(result.records[0]!.record.ended ?? null).toEqual(null);
@@ -466,8 +571,8 @@ describe('git.pull.watch token', () => {
           then('no second 404 note', () => {
             expect(result.gone).toHaveLength(1);
           });
-          then('one fresh keyrack read did it, and no read after', () => {
-            expect(result.keyrack).toEqual(1);
+          then('one fresh walk did it, and no walk after', () => {
+            expect(result.walks).toEqual(1);
           });
         },
       );
@@ -543,27 +648,15 @@ describe('git.pull.watch token', () => {
   );
 
   given(
-    '[case6] keyrack grants no token; the box holds a gh login (S7)',
+    '[case6] keyrack pays no token; the box gh is logged in as the ehmpath robot',
     () => {
       const scene = genWatchTestScene({
         slug: 'watch-token-login',
         repos: ['surf-demo'],
-        store: {
-          keyrack: 'locked',
-          keyrackAmbient: 'absent',
-          github: {
-            token: 'ghs_fake_ehmpath_token',
-            tokenLogin: 'gho_fake_box_login',
-            auth: 'ok',
-            prs: {},
-            checks: {},
-            issueComments: {},
-            reviewComments: {},
-            reviews: {},
-          },
-        },
+        store: { keyrack: 'locked' },
       });
       scene.setStore((store) => {
+        store.github.tokenLogin = LOGIN_TOKEN;
         store.clones[scene.roots['surf-demo']!] = [
           { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
         ];
@@ -575,8 +668,9 @@ describe('git.pull.watch token', () => {
         };
       });
       afterAll(() => scene.stopAllDaemons());
-      const getAuthCalls = () =>
-        scene.getGhAuthCalls().map((call) => ({ granted: call.granted }));
+      // the `gh auth token` reads alone, apart from the walk's graphql viewer asks
+      const getLoginReads = () =>
+        scene.getGhAuthCalls().filter((call) => call.argv[0] === 'auth');
       const getDaemonLog = (): string =>
         fs
           .readdirSync(scene.getStateRoot())
@@ -598,7 +692,7 @@ describe('git.pull.watch token', () => {
           await scene.waitForDaemonTicks({ ticks: 4 });
           return {
             reads: scene.getGhCalls(),
-            auths: getAuthCalls(),
+            logins: getLoginReads(),
             paused: scene
               .getSays()
               .filter((say) => say.text.includes('paused')),
@@ -606,11 +700,11 @@ describe('git.pull.watch token', () => {
           };
         });
         then(
-          'github is read with the box gh login, and the watch primes',
+          'github is read with the robot gh login, and the watch primes',
           () => {
             expect(result.reads.length).toBeGreaterThan(0);
             expect(
-              result.reads.every((call) => call.token === 'gho_fake_box_login'),
+              result.reads.every((call) => call.token === LOGIN_TOKEN),
             ).toBe(true);
             expect(
               result.reads.some(
@@ -620,14 +714,14 @@ describe('git.pull.watch token', () => {
           },
         );
         then('the login is read once and held, not once per tick', () => {
-          expect(result.auths).toEqual([{ granted: true }]);
+          expect(result.logins).toHaveLength(1);
         });
         then('no pause and no paused note', () => {
           expect(result.paused).toHaveLength(0);
         });
-        then('the log names the source', () => {
+        then('the log names the spot', () => {
           expect(result.log).toContain(
-            "token: the box's gh login (keyrack grants no token)",
+            "token: the box's ehmpath robot gh login (keyrack paid naught)",
           );
         });
       });
@@ -654,23 +748,28 @@ describe('git.pull.watch token', () => {
               .find((say) => say.text.includes('#1221 answers 404'))!.text,
           };
         });
-        then('the note names the gh login, the unlock, and the rewatch', () => {
-          expect(result.note).toContain("answers 404 to the box's gh login");
-          expect(result.note).toContain('rhx keyrack unlock');
-          expect(result.note).toContain(
-            'rhx git.pull.watch set --which 1221 --mode apply',
-          );
-          expect(scene.asMasked(result.note)).toMatchSnapshot();
-        });
+        then(
+          'the note names the robot gh login, the unlock, and the rewatch',
+          () => {
+            expect(result.note).toContain(
+              "answers 404 to the box's robot gh login",
+            );
+            expect(result.note).toContain('rhx keyrack unlock');
+            expect(result.note).toContain(
+              'rhx git.pull.watch set --which 1221 --mode apply',
+            );
+            expect(scene.asMasked(result.note)).toMatchSnapshot();
+          },
+        );
       });
 
-      when('[t1] keyrack grants the seaturtle token to a fresh daemon', () => {
+      when('[t1] keyrack grants its token to a fresh daemon', () => {
         const result = useThen('the next daemon reads', async () => {
           scene.stopAllDaemons();
           scene.setStore((store) => {
             store.keyrack = 'granted';
           });
-          const authsBefore = getAuthCalls().length;
+          const loginsBefore = getLoginReads().length;
           const readsBefore = scene.getGhCalls().length;
           scene.runSkill({
             verb: 'set',
@@ -679,7 +778,7 @@ describe('git.pull.watch token', () => {
             serial: SERIAL,
           });
           await waitForWatch({
-            label: 'a read with the seaturtle token',
+            label: 'a read with the keyrack token',
             check: () =>
               scene
                 .getGhCalls()
@@ -690,7 +789,7 @@ describe('git.pull.watch token', () => {
           await scene.waitForDaemonTicks({ ticks: 2 });
           return {
             reads: scene.getGhCalls().slice(readsBefore),
-            authsNew: getAuthCalls().length - authsBefore,
+            loginsNew: getLoginReads().length - loginsBefore,
           };
         });
         then('the keyrack token wins: every read uses it', () => {
@@ -701,7 +800,59 @@ describe('git.pull.watch token', () => {
           ).toBe(true);
         });
         then('the gh login is not read at all', () => {
-          expect(result.authsNew).toEqual(0);
+          expect(result.loginsNew).toEqual(0);
+        });
+      });
+    },
+  );
+
+  given(
+    '[case7] keyrack pays no token; the box gh is logged in as a person, not the robot',
+    () => {
+      const scene = genWatchTestScene({
+        slug: 'watch-token-person',
+        repos: ['surf-demo'],
+        store: { keyrack: 'locked' },
+      });
+      scene.setStore((store) => {
+        store.github.tokenLogin = 'gho_fake_person_login';
+        store.github.loginOfTokenLogin = 'kai-surfer';
+        store.clones[scene.roots['surf-demo']!] = [
+          { serial: SERIAL, slug: 'mechanic', reachState: 'LIVE' },
+        ];
+        store.github.prs[`${REPO}#1220`] = {
+          state: 'open',
+          merged: false,
+          headSha: 'sha-1220',
+          closedBy: null,
+        };
+      });
+      afterAll(() => scene.stopAllDaemons());
+
+      when('[t0] the watch is set', () => {
+        const result = useThen('the daemon pauses', async () => {
+          scene.runSkill({
+            verb: 'set',
+            args: ['--which', '1220', '--mode', 'apply'],
+            root: scene.roots['surf-demo']!,
+            serial: SERIAL,
+          });
+          await waitForWatch({
+            label: 'paused note',
+            check: () =>
+              scene
+                .getSays()
+                .some((say) => say.text.includes('github token locked')),
+            scene,
+          });
+          return { reads: scene.getGhCalls() };
+        });
+        then("no github read ever carries the person's login", () => {
+          expect(
+            result.reads.filter(
+              (call) => call.token === 'gho_fake_person_login',
+            ),
+          ).toEqual([]);
         });
       });
     },

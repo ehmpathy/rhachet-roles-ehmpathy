@@ -74,7 +74,7 @@ as_watch_event_leaves() {
       "url: \(.url)"
     elif .kind == "review.approved" then
       "by: @\(.author)\(if .who == "human" then "" else " (\(.who))" end)",
-      "ci: \({ passed: "passed", failed: "failed", unfinished: "in progress", none: "no checks" }[.ci // "none"])",
+      "ci: \({ passed: "passed", failed: "failed", unfinished: "in progress", none: "no checks", unwatched: "not watched (github refused the checks read)" }[.ci // "none"])",
       "url: \(.url)"
     else empty end'
 }
@@ -214,27 +214,33 @@ as_watch_idle_label() {
 
 # .what = the note of a watch whose pull answered 404: gone, or hidden from the token
 # .why  = a 404 has two readings, and the fix differs by the token that got it: under
-#         the grove token, the likely cause is that token's reach, so the note puts
-#         the seaturtle unlock before the rewatch; a bare rewatch would only 404 again
-# usage: as_watch_gone_text <pr> <seaturtle|ambient|login>
+#         the robot gh login, the likely cause is that login's reach, so the note puts
+#         the keyrack unlock before the rewatch; a bare rewatch would only 404 again
+# usage: as_watch_gone_text <pr> <keyrack|ambient>
 as_watch_gone_text() {
   local pr="$1" source="$2"
-  if [[ "$source" == "login" ]]; then
-    print_watch_alert_header "bummer dude..." "#$pr answers 404 to the box's gh login; watch ended"
-    echo "   ├─ the pr may be gone, or out of that login's reach; keyrack granted no token"
-    echo "   ├─ 1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
-    echo "   └─ 2. rewatch: rhx git.pull.watch set --which $pr --mode apply"
-    return 0
-  fi
   if [[ "$source" == "ambient" ]]; then
-    print_watch_alert_header "bummer dude..." "#$pr answers 404 to the grove token (${WATCH_TOKEN_SLUG_AMBIENT:-@all.prep.GITHUB_TOKEN}); watch ended"
-    echo "   ├─ the pr may be gone, or out of the grove token's reach; the seaturtle token was not granted"
+    print_watch_alert_header "bummer dude..." "#$pr answers 404 to the box's robot gh login; watch ended"
+    echo "   ├─ the pr may be gone, or out of that login's reach; keyrack paid no token"
     echo "   ├─ 1. unlock: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
     echo "   └─ 2. rewatch: rhx git.pull.watch set --which $pr --mode apply"
     return 0
   fi
-  print_watch_alert_header "bummer dude..." "#$pr answers 404 to the seaturtle token (gone, or out of its reach); watch ended"
+  print_watch_alert_header "bummer dude..." "#$pr answers 404 to the keyrack token (gone, or out of its reach); watch ended"
   echo "   └─ rewatch: rhx git.pull.watch set --which $pr --mode apply"
+}
+
+# .what = the note of a watch whose checks github refused to show: what is not watched, and why
+# .why  = a token whose grant lacks `checks: read` is refused the check-runs read alone
+#         (#1947); the watch goes on for reviews and comments, and the clone must know that a
+#         red ci will not reach it, or it waits on an alert that never comes
+# usage: as_watch_checks_unwatched_text <pr> <cause>
+as_watch_checks_unwatched_text() {
+  local pr="$1" cause="$2"
+  print_watch_alert_header "heads up dude..." "#$pr checks not watched; reviews and comments still are"
+  echo "   ├─ cause: $cause"
+  echo "   ├─ a red ci on #$pr will not reach you; read it yourself: gh pr checks $pr"
+  echo "   └─ fix: the token's grant needs \`checks: read\` (provision/github.apps/resources.app.ehm-a-seaturtle.ts)"
 }
 
 # .what = the closure note of a watch that ended: the one switch over every end reason
@@ -305,21 +311,22 @@ as_watch_paused_resume_line() {
 as_watch_paused_text() {
   local status="$1" prs="$2"
   print_watch_alert_header "bummer dude..." "paused"
+  local login="or, on the box: a human logs gh in with an ehmpath robot token: \`gh auth login --with-token\`"
   if [[ "$status" == "absent" ]]; then
     echo "   ├─ ✋ ConstraintError: github token not filled"
     echo "   ├─ watches paused: $prs"
     echo "   ├─ fix: a human runs \`rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN\`, then"
     echo "   │  ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
-    echo "   │  └─ or, for the whole grove: \`rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN\`"
+    echo "   │  └─ $login"
     as_watch_paused_resume_line "$prs"
     return 0
   fi
-  # github refused the token: an unlock cannot clear it; a human sets one github accepts
+  # github refused the token, and no robot login served: an unlock cannot clear it
   if [[ "$status" == "expired" ]]; then
     echo "   ├─ ✋ ConstraintError: github token expired"
     echo "   ├─ watches paused: $prs"
     echo "   ├─ fix: a human runs \`rhx keyrack fill --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --refresh\`"
-    echo "   │  └─ or, where the grove token served: \`rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN\`"
+    echo "   │  └─ $login"
     as_watch_paused_resume_line "$prs"
     return 0
   fi
@@ -328,7 +335,7 @@ as_watch_paused_text() {
   echo "   ├─ ✋ ConstraintError: $cause"
   echo "   ├─ watches paused: $prs"
   echo "   ├─ fix: rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
-  echo "   │  └─ or, for the whole grove: \`rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN\`"
+  echo "   │  └─ $login"
   as_watch_paused_resume_line "$prs"
 }
 
