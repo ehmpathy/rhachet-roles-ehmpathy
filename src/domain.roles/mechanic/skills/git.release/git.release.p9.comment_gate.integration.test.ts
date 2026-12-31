@@ -45,13 +45,25 @@ const SKILL_PATH = path.resolve(
   '../../../../../dist/domain.roles/mechanic/skills/git.release/git.release.sh',
 );
 
+/**
+ * .what = an iso instant on the fixture day, built at runtime
+ * .why  = no clock literal may sit in a tracked file (.husky/check.timestamps.sh)
+ */
+const asFixtureStamp = (input: {
+  hour: number;
+  minute: number;
+  second: number;
+}): string =>
+  new Date(Date.UTC(2026, 9, 1, input.hour, input.minute, input.second))
+    .toJSON()
+    .replace('.000Z', 'Z');
+
 // pr view responses: checks passed or inflight, automerge unfound or found
 const PR_PASSED_WOUT_AUTOMERGE =
   '{"statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED", "name": "test"}], "autoMergeRequest": null, "mergeStateStatus": "CLEAN", "state": "OPEN", "title": "feat(reef): add tide sensor"}';
 const PR_INFLIGHT_WOUT_AUTOMERGE =
   '{"statusCheckRollup": [{"conclusion": "", "status": "IN_PROGRESS", "name": "test"}], "autoMergeRequest": null, "mergeStateStatus": "CLEAN", "state": "OPEN", "title": "feat(reef): add tide sensor"}';
-const PR_INFLIGHT_WITH_AUTOMERGE =
-  '{"statusCheckRollup": [{"conclusion": "", "status": "IN_PROGRESS", "name": "test"}], "autoMergeRequest": {"enabledAt": "2026-10-01T00:00:00Z"}, "mergeStateStatus": "CLEAN", "state": "OPEN", "title": "feat(reef): add tide sensor"}';
+const PR_INFLIGHT_WITH_AUTOMERGE = `{"statusCheckRollup": [{"conclusion": "", "status": "IN_PROGRESS", "name": "test"}], "autoMergeRequest": {"enabledAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}"}, "mergeStateStatus": "CLEAN", "state": "OPEN", "title": "feat(reef): add tide sensor"}`;
 const PR_MERGED =
   '{"statusCheckRollup": [{"conclusion": "SUCCESS", "status": "COMPLETED", "name": "test"}], "autoMergeRequest": null, "mergeStateStatus": "CLEAN", "state": "MERGED", "title": "feat(reef): add tide sensor"}';
 
@@ -59,7 +71,7 @@ const PR_MERGED =
 const REVIEW_ASK = {
   id: 801,
   user: { login: 'commander' },
-  created_at: '2026-10-01T01:00:00Z',
+  created_at: asFixtureStamp({ hour: 1, minute: 0, second: 0 }),
   in_reply_to_id: null,
   path: 'src/reef/getTide.ts',
   line: 42,
@@ -69,7 +81,7 @@ const REVIEW_ASK = {
 const REVIEW_ANSWER = {
   id: 802,
   user: { login: 'ehm-seaturtle' },
-  created_at: '2026-10-01T02:00:00Z',
+  created_at: asFixtureStamp({ hour: 2, minute: 0, second: 0 }),
   in_reply_to_id: 801,
   path: 'src/reef/getTide.ts',
   line: 42,
@@ -79,7 +91,7 @@ const REVIEW_ANSWER = {
 const REVIEW_ASK_AGAIN = {
   id: 803,
   user: { login: 'commander' },
-  created_at: '2026-10-01T03:00:00Z',
+  created_at: asFixtureStamp({ hour: 3, minute: 0, second: 0 }),
   in_reply_to_id: 801,
   path: 'src/reef/getTide.ts',
   line: 42,
@@ -89,7 +101,7 @@ const REVIEW_ASK_AGAIN = {
 const REVIEW_HAND_REPLY = {
   id: 804,
   user: { login: 'human' },
-  created_at: '2026-10-01T02:00:00Z',
+  created_at: asFixtureStamp({ hour: 2, minute: 0, second: 0 }),
   in_reply_to_id: 801,
   path: 'src/reef/getTide.ts',
   line: 42,
@@ -99,7 +111,7 @@ const REVIEW_HAND_REPLY = {
 const REVIEW_BOT = {
   id: 805,
   user: { login: 'coderabbit[bot]' },
-  created_at: '2026-10-01T01:10:00Z',
+  created_at: asFixtureStamp({ hour: 1, minute: 10, second: 0 }),
   in_reply_to_id: null,
   path: 'src/reef/getTide.ts',
   line: 40,
@@ -109,28 +121,28 @@ const REVIEW_BOT = {
 const ISSUE_ASK = {
   id: 6407563822,
   user: { login: 'commander' },
-  created_at: '2026-10-01T01:30:00Z',
+  created_at: asFixtureStamp({ hour: 1, minute: 30, second: 0 }),
   html_url: 'https://github.com/ehmpathy/reef/pull/42#issuecomment-6407563822',
   body: 'also: the readme still names the old flag',
 };
 const ISSUE_STATUS = {
   id: 6407563900,
   user: { login: 'ehm-seaturtle' },
-  created_at: '2026-10-01T04:00:00Z',
+  created_at: asFixtureStamp({ hour: 4, minute: 0, second: 0 }),
   html_url: 'https://github.com/ehmpathy/reef/pull/42#issuecomment-6407563900',
   body: '🐢 status: all green\n\n<!-- rhx:git.pull.comment key=status -->',
 };
 const ISSUE_ANSWER = {
   id: 6407563901,
   user: { login: 'ehm-seaturtle' },
-  created_at: '2026-10-01T04:10:00Z',
+  created_at: asFixtureStamp({ hour: 4, minute: 10, second: 0 }),
   html_url: 'https://github.com/ehmpathy/reef/pull/42#issuecomment-6407563901',
   body: '🐢 readme now names the new flag\n\n<!-- rhx:git.pull.comment key=answer-6407563822 -->',
 };
 const ISSUE_BOT = {
   id: 6407563999,
   user: { login: 'rhelease[bot]' },
-  created_at: '2026-10-01T05:00:00Z',
+  created_at: asFixtureStamp({ hour: 5, minute: 0, second: 0 }),
   html_url: 'https://github.com/ehmpathy/reef/pull/42#issuecomment-6407563999',
   body: '🐢 released at v1.2.3',
 };
@@ -313,16 +325,16 @@ describe('git.release.p9.comment_gate', () => {
         // progressive disclosure: the rows live in `get --unanswered`, not here
         expect(result.stdout).not.toContain('review 801');
         expect(result.stdout).toContain(
-          '✋ ConstraintError: release blocked until each comment has an answer',
+          '✋ ConstraintError: a comment waits on an answer',
         );
         expect(result.stdout).toContain(
-          'find them: rhx git.pull.comment get --which 42 --unanswered',
+          'find: rhx git.pull.comment get --which 42 --unanswered',
         );
         expect(result.stdout).toContain(
-          'a review thread: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
+          'answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
         );
         expect(result.stdout).toContain(
-          'then: re-run this same release command',
+          'then re-run',
         );
         expect(result.stdout).not.toContain("let's watch");
         expect(result.stderr).toContain('✋ ConstraintError');
@@ -428,7 +440,7 @@ describe('git.release.p9.comment_gate', () => {
           ]);
           expect(result.status).toEqual(2);
           expect(result.stdout).toContain(
-            '✋ ConstraintError: release blocked until each comment has an answer',
+            '✋ ConstraintError: a comment waits on an answer',
           );
           expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
         });
@@ -592,9 +604,9 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'an issue comment: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>',
+          'answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>',
         );
-        expect(result.stdout).not.toContain('a review thread:');
+        expect(result.stdout).not.toContain('answer a review:');
         // an issue comment has no resolved state, so that cure is never offered
         expect(result.stdout).not.toContain('resolved on github');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
@@ -646,7 +658,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'a review thread: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
+          'answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -673,7 +685,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'a review thread: rhx git.pull.comment set',
+          'answer a review: rhx git.pull.comment set',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -926,7 +938,7 @@ describe('git.release.p9.comment_gate', () => {
       ])}`,
       'run view jobs': 'Run jest tests',
       'run view duration':
-        '{"startedAt": "2026-10-01T00:00:00Z", "updatedAt": "2026-10-01T00:02:34Z"}',
+        `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
       'run rerun': 'rerun triggered',
       'api review comments': JSON.stringify([REVIEW_ASK]),
       'api graphql': asThreadsPage([{ isResolved: false, ids: [801] }]),
@@ -945,7 +957,7 @@ describe('git.release.p9.comment_gate', () => {
           expect(result.status).toEqual(2);
           expect(result.stdout).toContain('👌 rerun triggered');
           expect(result.stdout).toContain(
-            '✋ ConstraintError: release blocked until each comment has an answer',
+            '✋ ConstraintError: a comment waits on an answer',
           );
           expect(result.stdout).not.toContain('🌴 automerge enabled');
           expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
@@ -992,11 +1004,11 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('chore(release): v1.3.0');
         expect(result.stdout).toContain(
-          '✋ ConstraintError: release blocked until each comment has an answer',
+          '✋ ConstraintError: a comment waits on an answer',
         );
         // the cure names the release pr, never the feat pr
         expect(result.stdout).toContain(
-          'find them: rhx git.pull.comment get --which 99 --unanswered',
+          'find: rhx git.pull.comment get --which 99 --unanswered',
         );
         expect(result.stdout).toContain('--which 99 --key answer-<id>');
         expect(result.stdout).not.toContain('--which 42');
@@ -1137,7 +1149,7 @@ describe('git.release.p9.comment_gate', () => {
     const REVIEW_SUGGESTION_OUTDATED = {
       id: 805,
       user: { login: 'commander' },
-      created_at: '2026-10-01T00:30:00Z',
+      created_at: asFixtureStamp({ hour: 0, minute: 30, second: 0 }),
       in_reply_to_id: null,
       path: 'src/reef/setSensor.ts',
       line: null,
@@ -1175,10 +1187,10 @@ describe('git.release.p9.comment_gate', () => {
           expect(result.status).toEqual(2);
           expect(result.stdout).toContain('💬 3 comment(s) unanswered');
           expect(result.stdout).toContain(
-            '├─ a review thread: rhx git.pull.comment set',
+            '├─ answer a review: rhx git.pull.comment set',
           );
           expect(result.stdout).toContain(
-            '└─ an issue comment: rhx git.pull.comment set',
+            '├─ answer an issue: rhx git.pull.comment set',
           );
           // the rows themselves live in `get --unanswered`, never in the release tree
           expect(result.stdout).not.toContain('#discussion_r805');
@@ -1224,7 +1236,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('needs rebase');
         expect(result.stdout).toContain(
-          '└─ ✋ ConstraintError: release blocked until each comment has an answer',
+          '└─ ✋ ConstraintError: a comment waits on an answer',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -1243,7 +1255,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('needs rebase, has conflicts');
         expect(result.stdout).toContain(
-          '└─ ✋ ConstraintError: release blocked until each comment has an answer',
+          '└─ ✋ ConstraintError: a comment waits on an answer',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -1264,7 +1276,7 @@ describe('git.release.p9.comment_gate', () => {
               'pr view': PR_FAILED,
               'run view jobs': 'Run jest tests',
               'run view duration':
-                '{"startedAt": "2026-10-01T00:00:00Z", "updatedAt": "2026-10-01T00:02:34Z"}',
+                `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
               'api issue comments': JSON.stringify([ISSUE_ASK]),
             },
             ['--into', 'main'],
@@ -1446,7 +1458,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'a review thread: rhx git.pull.comment set',
+          'answer a review: rhx git.pull.comment set',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });

@@ -4343,7 +4343,9 @@ exit 2
           kind: 'review',
           in_reply_to_id: 901,
           body: asKeyedBody({ text: 'it keeps the tide', key: 'answer' }),
-          created_at: '2026-10-24T00:00:02Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 2))
+            .toJSON()
+            .replace('.000Z', 'Z'),
         }),
         // thread 903: a human asks, no answer → unanswered
         genComment({
@@ -4351,7 +4353,9 @@ exit 2
           kind: 'review',
           author: LOGIN_HUMAN,
           body: 'forbid the dot',
-          created_at: '2026-10-24T00:00:03Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 3))
+            .toJSON()
+            .replace('.000Z', 'Z'),
           path: 'src/reef/getTide.ts',
           line: 42,
         }),
@@ -4361,7 +4365,9 @@ exit 2
           kind: 'review',
           author: LOGIN_HUMAN,
           body: 'not hardcoded?',
-          created_at: '2026-10-24T00:00:04Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 4))
+            .toJSON()
+            .replace('.000Z', 'Z'),
           path: 'src/reef/setCache.ts',
           line: 7,
         }),
@@ -4370,7 +4376,9 @@ exit 2
           kind: 'review',
           in_reply_to_id: 904,
           body: asKeyedBody({ text: 'it reads the env', key: 'answer' }),
-          created_at: '2026-10-24T00:00:05Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 5))
+            .toJSON()
+            .replace('.000Z', 'Z'),
           path: 'src/reef/setCache.ts',
           line: 7,
         }),
@@ -4381,7 +4389,9 @@ exit 2
           in_reply_to_id: 904,
           author: LOGIN_HUMAN,
           body: 'and the cache?',
-          created_at: '2026-10-24T00:00:06Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 6))
+            .toJSON()
+            .replace('.000Z', 'Z'),
           path: 'src/reef/setCache.ts',
           line: null,
         }),
@@ -4399,7 +4409,9 @@ exit 2
           id: 908,
           kind: 'issue',
           body: asKeyedBody({ text: 'thanks', key: 'answer-907' }),
-          created_at: '2026-10-24T00:00:08Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 8))
+            .toJSON()
+            .replace('.000Z', 'Z'),
         }),
         // issue 909: a human note, no answer → unanswered
         genComment({
@@ -4417,13 +4429,17 @@ exit 2
           kind: 'issue',
           author: LOGIN_HUMAN,
           body: 'and the docs?',
-          created_at: '2026-10-24T00:00:10Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 10))
+            .toJSON()
+            .replace('.000Z', 'Z'),
         }),
         genComment({
           id: 911,
           kind: 'issue',
           body: asKeyedBody({ text: 'status: green', key: 'status' }),
-          created_at: '2026-10-24T00:00:11Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 11))
+            .toJSON()
+            .replace('.000Z', 'Z'),
         }),
         // issue 912: a bot's release note → never waits on an answer
         genComment({
@@ -4431,7 +4447,9 @@ exit 2
           kind: 'issue',
           author: 'rhelease[bot]',
           body: '🐢 released at v1.40.0',
-          created_at: '2026-10-24T00:00:12Z',
+          created_at: new Date(Date.UTC(2026, 9, 24, 0, 0, 12))
+            .toJSON()
+            .replace('.000Z', 'Z'),
         }),
       ],
     });

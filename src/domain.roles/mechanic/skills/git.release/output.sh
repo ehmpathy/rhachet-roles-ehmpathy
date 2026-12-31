@@ -158,34 +158,24 @@ emit_gate_block() {
 
 ######################################################################
 # .what = print the refusal while a comment waits on an answer
-# .why  = how to find the comments that wait, how to answer each kind, then
-#         rerun; there is no flag to skip it, so the cure is the only path
+# .why  = find, answer, re-run: one line per move. no flag skips it, so the
+#         cure is the only path
 #
 # usage: print_comment_refusal indent pr_number answer_kinds
-#   answer_kinds = words from as_answer_kinds_of_rows; only those cures show
+#   answer_kinds = review and/or issue; only those cures show
 ######################################################################
 print_comment_refusal() {
   local indent="$1"
   local pr_number="$2"
   local kinds="$3"
-  local cures=() lines="" i last
+  local lines=""
 
-  [[ " $kinds " == *" review "* ]] && cures+=("a review thread: rhx git.pull.comment set --which $pr_number --reply-to <id> --key answer-<id> --from <file>")
-  [[ " $kinds " == *" issue "* ]] && cures+=("an issue comment: rhx git.pull.comment set --which $pr_number --key answer-<id> --from <file>")
+  [[ " $kinds " == *" review "* ]] && lines+="@I@   ├─ answer a review: rhx git.pull.comment set --which $pr_number --reply-to <id> --key answer-<id> --from <file>"$'\n'
+  [[ " $kinds " == *" issue "* ]] && lines+="@I@   ├─ answer an issue: rhx git.pull.comment set --which $pr_number --key answer-<id> --from <file>"$'\n'
 
-  last=$(( ${#cures[@]} - 1 ))
-  for i in "${!cures[@]}"; do
-    if [[ "$i" == "$last" ]]; then
-      lines+="@I@   │  └─ ${cures[$i]}"$'\n'
-    else
-      lines+="@I@   │  ├─ ${cures[$i]}"$'\n'
-    fi
-  done
-
-  emit_gate_block "$indent" "$pr_number" "@I@└─ ✋ ConstraintError: release blocked until each comment has an answer
-@I@   ├─ find them: rhx git.pull.comment get --which $pr_number --unanswered
-@I@   ├─ answer each
-${lines}@I@   └─ then: re-run this same release command"
+  emit_gate_block "$indent" "$pr_number" "@I@└─ ✋ ConstraintError: a comment waits on an answer
+@I@   ├─ find: rhx git.pull.comment get --which $pr_number --unanswered
+${lines}@I@   └─ then re-run"
 }
 
 ######################################################################
