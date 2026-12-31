@@ -596,7 +596,8 @@ exports[`git.commit.push.sh given: [case27] a non-auth gh failure does NOT fire 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -608,7 +609,8 @@ exports[`git.commit.push.sh given: [case27] a non-auth gh failure does NOT fire 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request; required status checks are expected (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1107,7 +1109,8 @@ exports[`git.commit.push.sh given: [case44] gh exits 0 on pr list, but its value
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a pr number went here, once
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed
+   │  └─ gh printed: a pr number went here, once
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1119,7 +1122,8 @@ exports[`git.commit.push.sh given: [case44] gh exits 0 on pr list, but its value
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a pr number went here, once
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed
+   │  └─ gh printed: a pr number went here, once
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1131,7 +1135,8 @@ exports[`git.commit.push.sh given: [case45] gh prints a long, two-line value on 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed
+   │  └─ gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1143,7 +1148,8 @@ exports[`git.commit.push.sh given: [case45] gh prints a long, two-line value on 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
+   ├─ pr: 💥 MalfunctionError: could not read the pr number gh printed
+   │  └─ gh printed: a banner line that runs on past the eighty char cut, so the excerpt ends in a ma…
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1155,7 +1161,8 @@ exports[`git.commit.push.sh given: [case46] gh pr list fails for a cause that is
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch
+   │  └─ HTTP 502: Bad Gateway (https://api.github.com/graphql)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1167,7 +1174,8 @@ exports[`git.commit.push.sh given: [case46] gh pr list fails for a cause that is
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch
+   │  └─ HTTP 502: Bad Gateway (https://api.github.com/graphql)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1184,7 +1192,8 @@ exports[`git.commit.push.sh given: [case47] gh pr list prints its hint, then fai
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch
+   │  └─ HTTP 502: Bad Gateway (https://api.github.com/graphql)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1196,7 +1205,8 @@ exports[`git.commit.push.sh given: [case47] gh pr list prints its hint, then fai
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch: HTTP 502: Bad Gateway (https://api.github.com/graphql)
+   ├─ pr: 💥 MalfunctionError: could not list the prs for this branch
+   │  └─ HTTP 502: Bad Gateway (https://api.github.com/graphql)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1208,7 +1218,8 @@ exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1220,7 +1231,8 @@ exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1232,7 +1244,8 @@ exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)
@@ -1244,7 +1257,8 @@ exports[`git.commit.push.sh given: [case48] gh pr create fails for a cause that 
 
 🐚 git.commit.push
    ├─ push: origin/turtle/feature ✓
-   ├─ pr: pr creation failed: GraphQL: Changes must be made through a pull request (createPullRequest)
+   ├─ pr: pr creation failed
+   │  └─ GraphQL: Changes must be made through a pull request (createPullRequest)
    ├─ opened: as-human (gh cli login, fallback)
    └─ meter
       └─ push: held → held (a push spends no use, revokes naught)

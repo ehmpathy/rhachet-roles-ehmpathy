@@ -88,9 +88,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case7] gh ex
       └─ gh printed: a pr status went here, once
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -104,9 +105,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case7] gh ex
       └─ gh printed: a pr status went here, once
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -120,9 +122,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case8] gh ex
       └─ gh printed: whitespace only, no value
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -136,9 +139,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case8] gh ex
       └─ gh printed: whitespace only, no value
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -152,9 +156,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case9] gh ex
       └─ gh printed: {"statusCheckRollup":[],"state":"OPEN","title":"t"} {"statusCheckRollup":[]}
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -168,9 +173,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case9] gh ex
       └─ gh printed: {"statusCheckRollup":[],"state":"OPEN","title":"t"} {"statusCheckRollup":[]}
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -181,12 +187,14 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case10] gh p
    └─ 💥 MalfunctionError: could not read the status of pr #42
       ├─ this is not a green read: no check was counted
       ├─ gh exit: 1
-      └─ gh stdout: empty; gh's reason is on stderr
+      └─ gh stdout: empty
+         └─ gh's reason is on stderr
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -198,12 +206,14 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case10] gh p
    └─ 💥 MalfunctionError: could not read the status of pr #42
       ├─ this is not a green read: no check was counted
       ├─ gh exit: 1
-      └─ gh stdout: empty; gh's reason is on stderr
+      └─ gh stdout: empty
+         └─ gh's reason is on stderr
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -214,12 +224,14 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case11] tag 
    └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
       ├─ this is not a green read: no check was counted
       ├─ gh exit: 1
-      └─ gh stdout: empty; gh's reason is on stderr
+      └─ gh stdout: empty
+         └─ gh's reason is on stderr
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -231,12 +243,14 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case11] tag 
    └─ 💥 MalfunctionError: could not read the status of tag v1.2.3
       ├─ this is not a green read: no check was counted
       ├─ gh exit: 1
-      └─ gh stdout: empty; gh's reason is on stderr
+      └─ gh stdout: empty
+         └─ gh's reason is on stderr
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -250,9 +264,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case12] tag 
       └─ gh printed: a run list went here, once
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -266,9 +281,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case12] tag 
       └─ gh printed: a run list went here, once
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -278,7 +294,8 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh p
 
 🐚 git.release
    └─ 💥 MalfunctionError: could not query github for open release prs
-      └─ this is not 'no release pr found'; gh's reason is on stderr
+      ├─ this is not 'no release pr found'
+      └─ gh's reason is on stderr
 "
 `;
 
@@ -287,7 +304,8 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh p
 
 🐚 git.release
    └─ 💥 MalfunctionError: could not query github for open release prs
-      └─ this is not 'no release pr found'; gh's reason is on stderr
+      ├─ this is not 'no release pr found'
+      └─ gh's reason is on stderr
 "
 `;
 
@@ -297,7 +315,8 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh p
 
 🐚 git.release
    └─ 💥 MalfunctionError: could not query github for merged release prs
-      └─ this is not 'no release pr found'; gh's reason is on stderr
+      ├─ this is not 'no release pr found'
+      └─ gh's reason is on stderr
 "
 `;
 
@@ -306,7 +325,8 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case13] gh p
 
 🐚 git.release
    └─ 💥 MalfunctionError: could not query github for merged release prs
-      └─ this is not 'no release pr found'; gh's reason is on stderr
+      ├─ this is not 'no release pr found'
+      └─ gh's reason is on stderr
 "
 `;
 
@@ -385,9 +405,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case19] gh e
       └─ gh printed: {"statusCheckRollup":null,"state":"OPEN","title":"feat: reef","autoMergeRequest"…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -401,9 +422,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case19] gh e
       └─ gh printed: {"statusCheckRollup":null,"state":"OPEN","title":"feat: reef","autoMergeRequest"…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -521,9 +543,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case28] gh e
       └─ gh printed: {"statusCheckRollup":["FAILURE"],"state":"OPEN","title":"feat: reef","autoMergeR…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -537,9 +560,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case28] gh e
       └─ gh printed: {"statusCheckRollup":["FAILURE"],"state":"OPEN","title":"feat: reef","autoMergeR…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -595,9 +619,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case31] gh e
       └─ gh printed: [{"name":"publish","status":"completed","conclusion":"success"},"failure"]
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -611,9 +636,10 @@ exports[`get_one_transport_status, with a gh hint on stderr given: [case31] gh e
       └─ gh printed: [{"name":"publish","status":"completed","conclusion":"success"},"failure"]
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh run list --branch v1.2.3
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh run list --branch v1.2.3
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 

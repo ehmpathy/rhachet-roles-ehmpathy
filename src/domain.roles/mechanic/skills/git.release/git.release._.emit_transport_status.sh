@@ -196,7 +196,7 @@ emit_transport_status() {
         if [[ "${RERUN_LANDED_COUNT:-0}" -gt 0 ]]; then
           print_hint "use --watch to monitor rerun progress"
         else
-          print_hint_branch "no rerun landed; each red check above says why"
+          print_hint_branch "no rerun landed"
           print_errors_hint
         fi
       fi

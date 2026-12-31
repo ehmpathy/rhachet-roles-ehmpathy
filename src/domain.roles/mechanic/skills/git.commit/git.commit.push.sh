@@ -888,6 +888,8 @@ is_pr_number() {
 [[ "$DEBUG" == "true" ]] && echo "[debug] findsert pr for branch $CURRENT_BRANCH..." >&2
 
 PR_STATUS=""
+# the cause behind a failed pr status: a child branch in the tree, joined in json
+PR_CAUSE=""
 PR_LIST_OUTPUT=""
 PR_LIST_EXIT=0
 # .why = stdout is the value, stderr apart: gh writes hints to stderr even on
@@ -926,7 +928,8 @@ fi
 # reads as "no pr" and never leads to a create over a pr that may exist
 if [[ $PR_LIST_EXIT -ne 0 ]]; then
   PR_LIST_CAUSE=$(as_value_excerpt "$(as_gh_stderr_cause "${PR_LIST_ERR:-gh exited $PR_LIST_EXIT with no stderr}")" 200)
-  PR_STATUS="💥 MalfunctionError: could not list the prs for this branch: $PR_LIST_CAUSE"
+  PR_STATUS="💥 MalfunctionError: could not list the prs for this branch"
+  PR_CAUSE="$PR_LIST_CAUSE"
   PR_FIND_UNREAD=true
   PR_OK=false
   PR_FAIL_EXIT=1
@@ -935,7 +938,8 @@ fi
 # unread: a value that is not a bare pr number fails loud, never passed on as a pr.
 # no create follows, since a pr may already exist behind the unread value
 if [[ -n "$PR_FOUND" ]] && ! is_pr_number "$PR_FOUND"; then
-  PR_STATUS="💥 MalfunctionError: could not read the pr number gh printed: $(as_value_excerpt "$PR_FOUND")"
+  PR_STATUS="💥 MalfunctionError: could not read the pr number gh printed"
+  PR_CAUSE="gh printed: $(as_value_excerpt "$PR_FOUND")"
   PR_FIND_UNREAD=true
   PR_FOUND=""
   PR_OK=false
@@ -981,7 +985,8 @@ if [[ -z "$PR_FOUND" && "$PR_FIND_UNREAD" == false ]]; then
     # a non-auth pr-create failure (branch protection, rate limit, no commits)
     # is a caller-must-fix constraint — record it so the output path reports the
     # failure and exits non-zero rather than hide it under the push success
-    PR_STATUS="pr creation failed: $(as_value_excerpt "$(as_gh_stderr_cause "${PR_CREATE_ERR:-gh exited $PR_CREATE_EXIT with no stderr}")" 200)"
+    PR_STATUS="pr creation failed"
+    PR_CAUSE=$(as_value_excerpt "$(as_gh_stderr_cause "${PR_CREATE_ERR:-gh exited $PR_CREATE_EXIT with no stderr}")" 200)
     PR_OK=false
   fi
 fi
@@ -1055,7 +1060,7 @@ is_push_watch_fault() {
 # pr-open is a caller-must-fix constraint (exit 2): the push landed, but the pr
 # did not open, so downstream automation must not read this as full success.
 if [[ "$OUTPUT" == "json" ]]; then
-  PR_STATUS_ESCAPED=$(escape_json_string "$PR_STATUS")
+  PR_STATUS_ESCAPED=$(escape_json_string "${PR_STATUS}${PR_CAUSE:+: $PR_CAUSE}")
   # watch is null when no pr was opened, so no watch was attempted
   WATCH_JSON="null"
   [[ -n "$WATCH_STATUS" ]] && WATCH_JSON="\"$(escape_json_string "$WATCH_STATUS")\""
@@ -1089,6 +1094,7 @@ TREE_OUTPUT=$(
   echo "   ├─ push: $PUSH_STATUS"
   if [[ -n "$PR_STATUS" ]]; then
     echo "   ├─ pr: $PR_STATUS"
+    [[ -n "$PR_CAUSE" ]] && echo "   │  └─ $PR_CAUSE"
     echo "   ├─ opened: $AUTH_WHO"
     # a fall to as-human names each spot's miss, one line each
     [[ -n "$AUTH_FALL_MISSES" ]] && print_auth_fall_misses "$AUTH_FALL_MISSES"

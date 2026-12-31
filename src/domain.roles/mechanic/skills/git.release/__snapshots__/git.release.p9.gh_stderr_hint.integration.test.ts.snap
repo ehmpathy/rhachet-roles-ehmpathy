@@ -70,9 +70,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case4] gh exits 0 but prints no p
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -86,9 +87,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case4] gh exits 0 but prints no p
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -111,9 +113,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case5] the pr is inflight, and a 
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -127,9 +130,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case5] the pr is inflight, and a 
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 42 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -191,15 +195,18 @@ exports[`git.release.p9.gh_stderr_hint given: [case8] 5 red jobs across 2 runs, 
    │  ├─ 🔴 test-unit
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/1
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 test-integration
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/2
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 test-acceptance
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/3
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 deploy-prep
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/4
    │  │     ├─ deploy to prep
@@ -228,25 +235,30 @@ exports[`git.release.p9.gh_stderr_hint given: [case9] 5 red jobs across 2 runs, 
    │  ├─ 🔴 test-unit
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/1
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 test-integration
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/2
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 test-acceptance
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/3
    │  │     ├─ run tests
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  ├─ 🔴 deploy-prep
    │  │     ├─ https://github.com/test/repo/actions/runs/XXX/job/4
    │  │     ├─ deploy to prep
-   │  │     └─ ✋ rerun refused by gh, its reason is on stderr
+   │  │     └─ ✋ rerun refused by gh
+   │  │        └─ gh's reason is on stderr
    │  └─ 🔴 smoke-prep
    │        ├─ https://github.com/test/repo/actions/runs/XXX/job/5
    │        ├─ deploy to prep
-   │        └─ ✋ rerun refused by gh, its reason is on stderr
+   │        └─ ✋ rerun refused by gh
+   │           └─ gh's reason is on stderr
    ├─ 🌴 automerge unfound (use --apply to add)
-   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   ├─ [dim]hint: no rerun landed[/dim]
    └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
 "
 `;
@@ -267,9 +279,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case10] the only red check is a c
    │  └─ 🔴 ci/legacy
    │        ├─ https://ci.test/build/7
    │        ├─ failure
-   │        └─ ✋ no rerun tried: not a github actions run; rerun it where it was posted
+   │        └─ ✋ no rerun tried: not a github actions run
+   │           └─ rerun it where it was posted
    ├─ 🌴 automerge unfound (use --apply to add)
-   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   ├─ [dim]hint: no rerun landed[/dim]
    └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
 "
 `;
@@ -290,8 +303,9 @@ exports[`git.release.p9.gh_stderr_hint given: [case11] the release tag is red, a
    │  └─ 🔴 publish.yml
    │        ├─ https://github.com/test/repo/actions/runs/XXX
    │        ├─ failure
-   │        └─ ✋ rerun refused by gh, its reason is on stderr
-   ├─ [dim]hint: no rerun landed; each red check above says why[/dim]
+   │        └─ ✋ rerun refused by gh
+   │           └─ gh's reason is on stderr
+   ├─ [dim]hint: no rerun landed[/dim]
    └─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
 "
 `;
@@ -311,9 +325,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case12] on main, the release pr v
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 
@@ -327,9 +342,10 @@ exports[`git.release.p9.gh_stderr_hint given: [case12] on main, the release pr v
       └─ gh printed: Welcome to GitHub CLI! To get started, run gh auth status, then try gh pr view a…
 
 🥥 did you know?
-   ├─ rerun first, since a gh blip may pass
-   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version
-   └─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+   ├─ rerun first: a gh blip may pass
+   ├─ read the checks by hand: gh pr view 100 --json statusCheckRollup
+   └─ if it recurs, report your gh build: gh --version
+      └─ gh may have changed what it prints
 "
 `;
 

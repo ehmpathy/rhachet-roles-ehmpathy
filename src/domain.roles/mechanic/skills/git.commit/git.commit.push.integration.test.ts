@@ -3609,9 +3609,12 @@ exec /usr/bin/git "$@"
             });
 
             expect(result.exitCode).toBe(1);
-            const leaf = result.stdout
-              .split('\n')
-              .find((line) => line.includes('MalfunctionError'));
+            // the cause rides the child branch under the refusal header
+            const lines = result.stdout.split('\n');
+            const leaf =
+              lines[
+                lines.findIndex((line) => line.includes('MalfunctionError')) + 1
+              ];
             expect(leaf).toBeDefined();
             expect(leaf).toMatch(/…$/);
             expect(result.stdout).not.toMatch(/pr #\d+/);
@@ -3697,9 +3700,13 @@ exec /usr/bin/git "$@"
             });
 
             expect(result.exitCode).toBe(2);
-            const leaf = result.stdout
-              .split('\n')
-              .find((line) => line.includes('pr creation failed'));
+            // the cause rides the child branch under the pr status
+            const lines = result.stdout.split('\n');
+            const leaf =
+              lines[
+                lines.findIndex((line) => line.includes('pr creation failed')) +
+                  1
+              ];
             expect(leaf).toContain(
               'Changes must be made through a pull request',
             );
@@ -3728,9 +3735,12 @@ exec /usr/bin/git "$@"
             });
 
             expect(result.exitCode).toBe(1);
-            const leaf = result.stdout
-              .split('\n')
-              .find((line) => line.includes('MalfunctionError'));
+            // the cause rides the child branch under the refusal header
+            const lines = result.stdout.split('\n');
+            const leaf =
+              lines[
+                lines.findIndex((line) => line.includes('MalfunctionError')) + 1
+              ];
             expect(leaf).toContain('HTTP 502: Bad Gateway');
             expect(leaf).not.toContain('hint:');
             expect(result.stdout).toMatchSnapshot();

@@ -23,4 +23,4 @@ clean: drop the hunks from this pr and open them alone.
 
 ## .verdict
 
-open; disputed against enroll-verif-test-intent nitpick.2, 5.3 rounds i005 and i006. the restore is confirmed by `git show afe4807f -- jest.integration.env.ts` (#1388), which removes each of these lines.
+retired: main carries the git isolation since #1463, so the jest env files in this pr match main. the `RHACHET_CLONE_SERIAL` drop is not needed here, since the push suite strips that var from each spawn itself. the reseed dream is retired with it; #1463 closed that gap upstream.

@@ -249,7 +249,7 @@ print_failed_check() {
 # .note = rerun_result is triggered (default), refused, or unrunnable. a refused
 #         rerun says so, since gh's reason already went to stderr. an unrunnable
 #         check (a commit status, or a check with no actions run) names why no
-#         rerun was tried, so the --retry hint's "each red check says why" is true
+#         rerun was tried, so each red check says why under --retry
 ######################################################################
 print_failed_check_with_retry() {
   local name="$1"
@@ -259,12 +259,16 @@ print_failed_check_with_retry() {
   local run_id="$5"
   local rerun_result="${6:-triggered}"
 
+  # one fact per branch: the rerun result, then its note as a child
   local rerun_line="👌 rerun triggered"
+  local rerun_note=""
   if [[ "$rerun_result" == "refused" ]]; then
-    rerun_line="✋ rerun refused by gh, its reason is on stderr"
+    rerun_line="✋ rerun refused by gh"
+    rerun_note="gh's reason is on stderr"
   fi
   if [[ "$rerun_result" == "unrunnable" ]]; then
-    rerun_line="✋ no rerun tried: not a github actions run; rerun it where it was posted"
+    rerun_line="✋ no rerun tried: not a github actions run"
+    rerun_note="rerun it where it was posted"
   fi
 
   if [[ "$is_last" == "true" ]]; then
@@ -272,12 +276,15 @@ print_failed_check_with_retry() {
     echo "   │        ├─ $url"
     echo "   │        ├─ $message"
     echo "   │        └─ $rerun_line"
+    [[ -n "$rerun_note" ]] && echo "   │           └─ $rerun_note"
   else
     echo "   │  ├─ 🔴 $name"
     echo "   │  │     ├─ $url"
     echo "   │  │     ├─ $message"
     echo "   │  │     └─ $rerun_line"
+    [[ -n "$rerun_note" ]] && echo "   │  │        └─ $rerun_note"
   fi
+  return 0
 }
 
 ######################################################################

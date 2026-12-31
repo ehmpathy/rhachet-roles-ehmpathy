@@ -240,9 +240,8 @@ describe('get_one_transport_status, with a gh hint on stderr', () => {
           );
           expect(result.stdout).toContain('gh exit: 1');
           // an empty stdout is named as empty, never as a value gh printed
-          expect(result.stdout).toContain(
-            "gh stdout: empty; gh's reason is on stderr",
-          );
+          expect(result.stdout).toContain('└─ gh stdout: empty\n');
+          expect(result.stdout).toContain("└─ gh's reason is on stderr");
           expect(result.stdout).not.toContain('gh printed:');
           expect(result.stderr).toContain('HTTP 502: Bad Gateway');
           expect(result.status).toBe(1);

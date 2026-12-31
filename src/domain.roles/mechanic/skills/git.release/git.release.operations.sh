@@ -158,7 +158,8 @@ emit_release_pr_query_refusal() {
     print_turtle_header "bummer dude..."
     echo "🐚 git.release"
     echo "   └─ 💥 MalfunctionError: could not query github for $which release prs"
-    echo "      └─ this is not 'no release pr found'; gh's reason is on stderr"
+    echo "      ├─ this is not 'no release pr found'"
+    echo "      └─ gh's reason is on stderr"
   )"
 }
 
@@ -287,9 +288,11 @@ emit_status_unreadable_refusal() {
   # the leaf says where to look rather than claim gh printed a value
   local printed_label="gh printed"
   local printed="${excerpt:-(naught)}"
+  local printed_note=""
   if [[ -z "$excerpt" && "$gh_exit" != "0" ]]; then
     printed_label="gh stdout"
-    printed="empty; gh's reason is on stderr"
+    printed="empty"
+    printed_note="gh's reason is on stderr"
   fi
   # whitespace alone would render as an invisible tail; name it instead
   if [[ -n "$excerpt" && -z "${excerpt//[[:space:]]/}" ]]; then
@@ -303,11 +306,13 @@ emit_status_unreadable_refusal() {
     echo "      ├─ this is not a green read: no check was counted"
     echo "      ├─ gh exit: $gh_exit"
     echo "      └─ $printed_label: $printed"
+    [[ -n "$printed_note" ]] && echo "         └─ $printed_note"
     echo ""
     echo "🥥 did you know?"
-    echo "   ├─ rerun first, since a gh blip may pass"
-    echo "   ├─ if it recurs, gh may have changed what it prints; report your build: gh --version"
-    echo "   └─ read the checks by hand: $by_hand"
+    echo "   ├─ rerun first: a gh blip may pass"
+    echo "   ├─ read the checks by hand: $by_hand"
+    echo "   └─ if it recurs, report your gh build: gh --version"
+    echo "      └─ gh may have changed what it prints"
   )"
 }
 
