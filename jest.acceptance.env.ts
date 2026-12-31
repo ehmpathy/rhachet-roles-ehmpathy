@@ -13,6 +13,20 @@ jest.setTimeout(90000); // we're calling downstream apis
 util.inspect.defaultOptions.depth = 5;
 
 /**
+ * .what = isolate every test's git from the machine's own git config
+ * .why = a suite that reads git identity must see only the identity its temp repo declares;
+ *        a clone's machine carries a global identity that would otherwise answer first
+ */
+process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+process.env.GIT_CONFIG_NOSYSTEM = '1';
+
+/**
+ * .what = refuse git's interactive credential prompt
+ * .why = a suite that reaches a remote by mistake must fail fast, never stall on input
+ */
+process.env.GIT_TERMINAL_PROMPT = '0';
+
+/**
  * .what = verify that we're running from a valid project directory; otherwise, fail fast
  * .why = prevent confusion and hard-to-debug errors from running tests in the wrong directory
  */
