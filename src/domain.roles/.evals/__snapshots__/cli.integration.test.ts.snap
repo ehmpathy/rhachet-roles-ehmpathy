@@ -1,0 +1,44 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`eval cli given: [case1] no command when: [t0] help is shown then: it names run and compare, and the rubric option 1`] = `
+"
+usage:
+  npx tsx cli.ts list                                    # list available rubrics
+  npx tsx cli.ts run --rubric <slug>                     # run eval for rubric
+  npx tsx cli.ts compare --rubric <slug> --brains <b1,b2>  # compare brains
+
+options:
+  --rubric    rubric slug (e.g., mech-failhides); its role is inferred from the rubric's skill
+  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,fireworks/deepseek/v4-pro)
+  --output    output directory (default: stdout)
+
+"
+`;
+
+exports[`eval cli given: [case2] run with no rubric when: [t0] the cli refuses then: exit 2 and the error names the fix 1`] = `
+"✋ ConstraintError: --rubric is required
+
+{
+  "fix": "rhx review.eval rubrics, then pass one slug as --rubric"
+}
+"
+`;
+
+exports[`eval cli given: [case3] run with an unknown rubric when: [t0] the cli refuses then: exit 2 and the error names the fix 1`] = `
+"✋ ConstraintError: --rubric names no known rubric
+
+{
+  "rubric": "not-a-rubric",
+  "fix": "rhx review.eval rubrics, then pass one slug as --rubric"
+}
+"
+`;
+
+exports[`eval cli given: [case4] compare with a known rubric and no brains when: [t0] the cli refuses then: exit 2 and the error names both flags 1`] = `
+"✋ ConstraintError: --brains is required
+
+{
+  "fix": "pass a comma list of brain slugs as --brains"
+}
+"
+`;

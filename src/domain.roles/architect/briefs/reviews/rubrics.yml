@@ -25,6 +25,8 @@ rubrics:
     purpose: detect maintenance hazards from workarounds, decode-friction, and magic values
     rules:
       - .agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.solve-at-cause.md
+      - .agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.complexity-collapse.md
+      - .agent/repo=ehmpathy/role=architect/briefs/practices/rule.forbid.complexity-expansion.md
       - .agent/repo=ehmpathy/role=architect/briefs/practices/domain.operations/rule.require.orchestrators-as-narrative.md
       - .agent/repo=ehmpathy/role=architect/briefs/practices/domain.operations/rule.forbid.decode-friction-in-orchestrators.md
       - .agent/repo=ehmpathy/role=mechanic/briefs/practices/code.prod/pitofsuccess.procedures/rule.forbid.magic-values.md

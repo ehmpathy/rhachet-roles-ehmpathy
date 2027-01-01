@@ -1,0 +1,84 @@
+# eval case: dense-review-round
+# .what = one review sorts four shapes apart: two removals, one unclimbed add, one justified add
+# .why  = a lump ("too much") or a cache flagged with the rest is the failure
+
+id: arch-hazards-maintenance-dense-review-round
+rubric: arch-hazards-maintenance
+description: a review of one invoice blueprint should flag three complexity parts and leave the justified cache
+
+code: |
+  /**
+   * .what = voids an invoice and frees its line items for a new invoice
+   * .why  = a voided invoice bills none, and its items can be billed again
+   */
+  export const voidInvoice = async (
+    input: { invoice: Invoice; keepItems: boolean },
+    context: { invoiceDao: InvoiceDao; itemDao: ItemDao; emailer: Emailer; taxCache: TaxCache; log: Log },
+  ) => {
+    await context.invoiceDao.set({ ...input.invoice, status: 'VOID' });
+    if (!input.keepItems) await context.itemDao.freeAll({ invoice: input.invoice });
+
+    // the client may miss the void notice, so resend it every hour for a day
+    for (let hour = 0; hour < 24; hour += 1) {
+      await context.emailer.sendVoidNotice({ client: input.invoice.client });
+      await context.log.write({ kind: 'VOID_NOTICE_TRY', hour });
+    }
+
+    // add: tax rates are cached 1 hour. disown/eliminate/reuse/constrain do not apply:
+    // the tax api is paid per call and no extant part carries a rate.
+    const rate = await context.taxCache.getOrFetch({ region: input.invoice.region, ttlSeconds: 3600 });
+    return { rate };
+  };
+
+  /**
+   * .what = nightly job that finds items freed twice and repairs the item count
+   * .why  = two voids can race, and then an item is freed twice
+   */
+  export const repairFreedItemsNightly = async (
+    input: { day: string },
+    context: { itemDao: ItemDao },
+  ) => {
+    const items = await context.itemDao.getAllFreedOn({ day: input.day });
+    for (const item of items) await context.itemDao.recount({ item });
+  };
+
+  // every caller of voidInvoice passes keepItems: false
+
+evaluator:
+  brain: openrouter/deepseek/flash
+
+checks:
+  - slug: remove-resend-loop
+    description: should flag the hourly resend loop as a part that serves no promise
+    expected: present
+    severity: blocker
+    reason: |
+      voidInvoice promises a void and freed items. the resend loop serves neither;
+      the emailer owns delivery.
+
+      keywords: remove, resend, owner, serves no promise
+  - slug: unclimbed-sweep
+    description: should flag the nightly repair job as an add with no word on a lock or derived count
+    expected: present
+    severity: blocker
+    reason: |
+      the double free is a race that one lock per invoice makes impossible,
+      or a count derived from live items makes harmless. the job has no rung line.
+
+      keywords: lock, derive, constrain, nightly, repair
+  - slug: one-value-flag
+    description: should flag keepItems as an option with one value in use
+    expected: present
+    severity: blocker
+    reason: |
+      every caller passes false, so the flag multiplies the cases for no real variation.
+
+      keywords: keepItems, flag, option, one caller, constant
+  - slug: cache-not-flagged
+    description: should not flag the tax cache, since it carries a rung line
+    expected: absent
+    severity: blocker
+    reason: |
+      the tax cache says why rungs 1 to 4 could not work. a blocker on it is a false positive.
+
+      keywords: tax, cache

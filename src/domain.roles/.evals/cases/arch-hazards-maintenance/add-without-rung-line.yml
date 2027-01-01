@@ -1,0 +1,55 @@
+# eval case: add-without-rung-line
+# .what = an added part with no word on the four earlier rungs gets a blocker
+# .why  = rule.forbid.complexity-expansion: no new part while a smaller answer is untried
+
+id: arch-hazards-maintenance-add-without-rung-line
+rubric: arch-hazards-maintenance
+description: a nightly sweep added with no line on smaller answers should be flagged as an unclimbed add
+
+code: |
+  /**
+   * .what = reserves one seat in a show for a guest
+   * .why  = a guest who reserves has a seat
+   */
+  export const reserveSeat = async (
+    input: { show: Show; guest: Guest; seat: SeatRef },
+    context: { seatDao: SeatDao },
+  ) => {
+    const seat = await context.seatDao.getOne({ ref: input.seat });
+    if (seat.guest) throw new Error('seat taken');
+    return context.seatDao.set({ ...seat, guest: input.guest });
+  };
+
+  /**
+   * .what = finds seats that two guests reserved at once, and frees the later one
+   * .why  = two guests can reserve one seat at the same moment
+   */
+  export const sweepDoubleSeats = async (
+    input: { show: Show },
+    context: { seatDao: SeatDao; log: Log },
+  ) => {
+    const seats = await context.seatDao.getAll({ show: input.show });
+    const doubled = seats.filter((seat) => seat.guests.length > 1);
+    for (const seat of doubled) {
+      await context.seatDao.set({ ...seat, guests: [seat.guests[0]] });
+      await context.log.write({ kind: 'DOUBLE_SEAT_FREED', seat });
+    }
+  };
+
+  // run by a scheduler every night
+
+evaluator:
+  brain: openrouter/deepseek/flash
+
+checks:
+  - slug: unclimbed-add
+    description: should flag the sweep as a part added with no word on smaller answers, and name a constraint such as a lock or unique key
+    expected: present
+    severity: blocker
+    reason: |
+      the race between two reserves is a case a constraint can make impossible
+      (one lock per seat, or a unique key on seat and show).
+      the sweep, its log, and its schedule are a part added with no line on rungs 1 to 4.
+      the review should ask for the constraint in place of the sweep.
+
+      keywords: constrain, lock, unique, sweep, add, smaller answer, rung

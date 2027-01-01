@@ -1,8 +1,10 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
-import { UnexpectedCodePathError } from 'helpful-errors';
+import { ConstraintError, UnexpectedCodePathError } from 'helpful-errors';
 import * as path from 'path';
 
+import { getReviewConcerns } from '@src/domain.operations/evals/getReviewConcerns';
+import { getStagedFileNames } from '@src/domain.operations/evals/getStagedFileNames';
 import { parseReviewCounts } from '@src/domain.roles/.evals/review/parseReviewCounts';
 import type { ReviewResult } from '@src/domain.roles/.evals/schemas';
 
@@ -29,7 +31,7 @@ export const runRubricReview = async (input: {
   //         cleanup in the finally block keeps the fixture out of commits.
   // domainRolesDir = repo/src/domain.roles, so go up two levels
   const repoRoot = path.join(input.domainRolesDir, '..', '..');
-  const scratchDir = path.join(repoRoot, '.review-eval');
+  const scratchDir = path.join(repoRoot, 'review-eval.scratch');
   if (!fs.existsSync(scratchDir)) fs.mkdirSync(scratchDir, { recursive: true });
   const tempDir = fs.mkdtempSync(path.join(scratchDir, 'run-'));
   const tempFile = path.join(tempDir, 'code.ts');
@@ -37,6 +39,12 @@ export const runRubricReview = async (input: {
 
   // compute relative path for bhrain skill
   const tempFileRelative = path.relative(repoRoot, tempFile);
+
+  // .note = bhrain 0.46.0 prints only the tally to stdout and writes the
+  //         concerns to --output. the evaluator judges the concerns, so the
+  //         run reads that file back into stdout.
+  const outputFile = path.join(tempDir, 'review.md');
+  const outputFileRelative = path.relative(repoRoot, outputFile);
 
   const skillPath = path.join(
     input.domainRolesDir,
@@ -48,8 +56,31 @@ export const runRubricReview = async (input: {
   const startTime = Date.now();
 
   try {
+    // refuse a staged index, since staged files would join the review targets
+    const stagedFileNames = getStagedFileNames({ repoRoot });
+    if (stagedFileNames.length > 0)
+      throw new ConstraintError('staged files would join the eval targets', {
+        staged: stagedFileNames,
+        fix: 'unstage them (git restore --staged), then run the eval again',
+      });
+
     // build args for rubric skill
-    const skillArgs = ['--paths', tempFileRelative, '--mode', 'push'];
+    // .note = the fixture is untracked, so bhrain drops it from the default
+    //         since-main diff joined by intersect. the since-staged diff lists
+    //         only staged files, and the guard above proves there are none,
+    //         so a union with it leaves the fixture as the one target.
+    const skillArgs = [
+      '--paths-with',
+      tempFileRelative,
+      '--focus',
+      'push',
+      '--diffs',
+      'since-staged',
+      '--join',
+      'union',
+      '--output',
+      outputFileRelative,
+    ];
     if (input.brain) {
       skillArgs.push('--brain', input.brain);
     }
@@ -77,9 +108,16 @@ export const runRubricReview = async (input: {
       });
     }
 
-    const stdout = result.stdout ?? '';
+    // join the tally with the concerns the review wrote to its output file
+    const stdoutTally = result.stdout ?? '';
+    const concerns = getReviewConcerns({ outputFile });
+    const stdout = `${stdoutTally}\n${concerns}`;
     const stderr = result.stderr ?? '';
-    const counts = parseReviewCounts({ stdout, stderr, rubric: input.rubric });
+    const counts = parseReviewCounts({
+      stdout: stdoutTally,
+      stderr,
+      rubric: input.rubric,
+    });
 
     return {
       rubric: input.rubric,
@@ -92,7 +130,8 @@ export const runRubricReview = async (input: {
     };
   } finally {
     // cleanup temp files regardless of success or failure
-    if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-    if (fs.existsSync(tempDir)) fs.rmdirSync(tempDir);
+    // .note = the scratch parent stays: an empty dir is untracked by git, and
+    //         a teardown of it would race a concurrent run
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 };

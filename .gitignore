@@ -8,7 +8,6 @@
 .cache/
 .claude/scheduled_tasks.lock
 .env
-.review-eval/
 .review/
 .rhachet
 .scratch/

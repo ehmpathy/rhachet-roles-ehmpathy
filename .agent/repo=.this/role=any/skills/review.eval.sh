@@ -10,8 +10,8 @@
 #
 # usage:
 #   rhx review.eval rubrics                                        # show rubrics
-#   rhx review.eval run --rubric mech-failhides --role mechanic    # run eval
-#   rhx review.eval compare --rubric mech-failhides --role mechanic --brains fireworks/deepseek/v4-flash,fireworks/deepseek/v4-pro
+#   rhx review.eval run --rubric mech-failhides                    # run eval
+#   rhx review.eval compare --rubric mech-failhides --brains openrouter/deepseek/flash,xai/grok/code-fast-1
 #
 # guarantee:
 #   - emits results to .agent/.cache/review.eval/

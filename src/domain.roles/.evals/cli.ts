@@ -5,7 +5,10 @@
  * .why = enables shell skill to invoke evals and emit results to cache
  */
 import * as fs from 'fs';
+import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
+
+import { getOneRoleOfRubric } from '@src/domain.operations/evals/getOneRoleOfRubric';
 
 import { getAllEvalCasesForRubric } from './case/getAllEvalCasesForRubric';
 import {
@@ -49,12 +52,11 @@ const formatEvalSummary = (input: { summary: EvalSummary }): string => {
 const usage = `
 usage:
   npx tsx cli.ts list                                    # list available rubrics
-  npx tsx cli.ts run --rubric <slug> --role <role>       # run eval for rubric
-  npx tsx cli.ts compare --rubric <slug> --role <role> --brains <b1,b2>  # compare brains
+  npx tsx cli.ts run --rubric <slug>                     # run eval for rubric
+  npx tsx cli.ts compare --rubric <slug> --brains <b1,b2>  # compare brains
 
 options:
-  --rubric    rubric slug (e.g., mech-failhides)
-  --role      role name (e.g., mechanic, architect, ergonomist)
+  --rubric    rubric slug (e.g., mech-failhides); its role is inferred from the rubric's skill
   --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,fireworks/deepseek/v4-pro)
   --output    output directory (default: stdout)
 `;
@@ -80,14 +82,32 @@ const parseArgs = (
   return { command, options };
 };
 
+/**
+ * .what = the roles whose skills declare review rubrics
+ */
+const ROLES_WITH_RUBRICS = ['mechanic', 'architect', 'ergonomist'];
+
+const FIX_RUBRIC = 'rhx review.eval rubrics, then pass one slug as --rubric';
+
+/**
+ * .what = the role that owns the rubric a flag names, or null when absent or unknown
+ */
+const getRoleOfRubricArg = (input: { rubric: string | undefined }) =>
+  input.rubric
+    ? getOneRoleOfRubric({
+        rubric: input.rubric,
+        roles: ROLES_WITH_RUBRICS,
+        domainRolesDir: path.join(__dirname, '..'),
+      })
+    : null;
+
 const listRubrics = async (): Promise<void> => {
   const evalsDir = __dirname;
   const domainRolesDir = path.join(__dirname, '..');
 
-  const roles = ['mechanic', 'architect', 'ergonomist'];
   const rubrics: Array<{ role: string; rubric: string; cases: number }> = [];
 
-  for (const role of roles) {
+  for (const role of ROLES_WITH_RUBRICS) {
     const skillsDir = path.join(domainRolesDir, role, 'skills', 'review');
     if (!fs.existsSync(skillsDir)) continue;
 
@@ -116,12 +136,18 @@ const listRubrics = async (): Promise<void> => {
 };
 
 const runEval = async (options: Record<string, string>): Promise<void> => {
-  const { rubric, role, output } = options;
+  // find the role that owns the rubric
+  const { rubric, output } = options;
+  const role = getRoleOfRubricArg({ rubric });
 
-  if (!rubric || !role) {
-    console.error('error: --rubric and --role are required');
-    process.exit(2);
-  }
+  // halt when the rubric is absent or unknown
+  if (!rubric)
+    throw new ConstraintError('--rubric is required', { fix: FIX_RUBRIC });
+  if (!role)
+    throw new ConstraintError('--rubric names no known rubric', {
+      rubric,
+      fix: FIX_RUBRIC,
+    });
 
   const evalsDir = __dirname;
   const domainRolesDir = path.join(__dirname, '..');
@@ -148,12 +174,22 @@ const runEval = async (options: Record<string, string>): Promise<void> => {
 };
 
 const runCompare = async (options: Record<string, string>): Promise<void> => {
-  const { rubric, role, brains, output } = options;
+  // find the role that owns the rubric
+  const { rubric, brains, output } = options;
+  const role = getRoleOfRubricArg({ rubric });
 
-  if (!rubric || !role || !brains) {
-    console.error('error: --rubric, --role, and --brains are required');
-    process.exit(2);
-  }
+  // halt when the rubric is unknown or the brains are absent
+  if (!rubric)
+    throw new ConstraintError('--rubric is required', { fix: FIX_RUBRIC });
+  if (!role)
+    throw new ConstraintError('--rubric names no known rubric', {
+      rubric,
+      fix: FIX_RUBRIC,
+    });
+  if (!brains)
+    throw new ConstraintError('--brains is required', {
+      fix: 'pass a comma list of brain slugs as --brains',
+    });
 
   const brainList = brains.split(',');
   const evalsDir = __dirname;
@@ -186,6 +222,12 @@ const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const { command, options } = parseArgs(args);
 
+  // the role is inferred from the rubric, so a flag for it would be silently ignored
+  if (options.role)
+    throw new ConstraintError('--role is gone; the rubric names its role', {
+      fix: 'drop --role, and pass --rubric',
+    });
+
   switch (command) {
     case 'list':
       await listRubrics();
@@ -204,6 +246,16 @@ const main = async (): Promise<void> => {
 };
 
 main().catch((err) => {
-  console.error('error:', err.message);
+  // a constraint is the caller's to fix, so it exits 2 behind its own glyph
+  // helpful-errors already names the class and the metadata in its message
+  if (err instanceof ConstraintError) {
+    console.error(err.message);
+    process.exit(2);
+  }
+  if (err instanceof MalfunctionError) {
+    console.error(err.stack ?? err.message);
+    process.exit(1);
+  }
+  console.error('💥 MalfunctionError:', err.stack ?? err.message);
   process.exit(1);
 });

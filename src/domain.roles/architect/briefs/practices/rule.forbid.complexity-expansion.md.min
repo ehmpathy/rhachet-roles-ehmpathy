@@ -1,0 +1,6 @@
+# rule.forbid.complexity-expansion
+
+never answer a problem with a new part, option, or case while a smaller answer is untried
+smell: a part whose only job is to watch, repair, or explain another · a flag for what the design would not decide · a second copy plus a step to keep the two alike · a fallback for a fallback · a review round that closes with more parts than it opened with
+test: after this fix, does a reader keep fewer cases in mind, or more? more → which rung of `complexity-collapse` was tried, and why did it fail?
+blocker: a part, option, or case added with no line on the smaller answers · a part that only mends the output of another · a boolean with one value in use

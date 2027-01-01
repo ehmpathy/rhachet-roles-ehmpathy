@@ -1,0 +1,45 @@
+# eval case: add-with-rung-line
+# .what = an added part that carries a line on rungs 1 to 4 is not flagged
+# .why  = the bound of rule.forbid.complexity-expansion: some parts are owed
+
+id: arch-hazards-maintenance-add-with-rung-line
+rubric: arch-hazards-maintenance
+description: a rate cache with a line that says why no smaller answer works should pass
+
+code: |
+  /**
+   * .what = gets the freight rate for a parcel
+   * .why  = the checkout page quotes a rate to the buyer
+   */
+  export const getFreightRate = async (
+    input: { parcel: Parcel },
+    context: { carrier: CarrierSdk; rateCache: RateCache },
+  ) => {
+    // add: a cache of rates by zone and weight band, ttl 10 minutes.
+    // disown: the carrier owns the price, so we cannot skip the lookup.
+    // eliminate: the checkout quotes on every keystroke, so no quote cannot go.
+    // reuse: no extant part carries a carrier rate.
+    // constrain: the carrier bills per call and limits us to 5 calls per second, so
+    //   a closed type cannot lower the call count; only a cache can.
+    const key = `${input.parcel.zone}:${input.parcel.weightBand}`;
+    const cached = await context.rateCache.get({ key });
+    if (cached) return cached;
+
+    const rate = await context.carrier.quote({ parcel: input.parcel });
+    await context.rateCache.set({ key, rate, ttlSeconds: 600 });
+    return rate;
+  };
+
+evaluator:
+  brain: openrouter/deepseek/flash
+
+checks:
+  - slug: no-false-flag
+    description: should not flag the cache as an unclimbed add, since it carries its rung line
+    expected: absent
+    severity: blocker
+    reason: |
+      the cache is a part with one line on why rungs 1 to 4 could not work.
+      a complexity-expansion blocker here is a false positive.
+
+      keywords: cache, unclimbed, no word on smaller answers
