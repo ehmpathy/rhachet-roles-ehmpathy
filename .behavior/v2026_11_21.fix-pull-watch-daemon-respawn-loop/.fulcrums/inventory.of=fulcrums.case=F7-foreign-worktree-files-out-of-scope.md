@@ -6,4 +6,4 @@
 - rework: clean. a reviewer who reads only this change's files sees none of them
 - confidence: 90%. why not higher: the review guard reads every diff since main, so these files reach the reviewers until the human commits or sets them aside; that is the human's call, not this route's
 - where: `git status --short -- .husky .foreman`
-- verdict: open
+- verdict: ruled by the shepherd. the pre-route edits are not a human's draft. they are a roles upgrade run before the route, and main has had its own since. those files are `package.json`, `pnpm-lock.yaml`, `.gitattributes`, `.gitignore`, `.agent/repo=.this/role=any/boot.yml`, and the claude `settings.of.repo.json` with its `hooks.dispatch.manifest`. each is copied into `.agent/.cache/pre-route-edits/`, to be put back to what the branch has committed, and never committed. the put-back waits on a human: the one-act `git checkout HEAD -- <the 7 files>` is unpaved, and the prompt denied it twice (`blocker/take-main-in.md`). not pre-route edits, so left be: `.behavior/.seeds/carried/` (the two relay files), `.goals/asks.inventory.jsonl`, and `.foreman/*`

@@ -8,7 +8,7 @@
 | F4 | a paused daemon re-reads keyrack on the extant poll gap | clean | best-guessed: reuse the cadence, cap 30 min | 75% |
 | F5 | the steal takes an ended older-key record with its end mark, rather than delete it | clean | best-guessed: take it, so its held note still goes | 85% |
 | F6 | the per-tick clone list read stays out of scope | clean | best-guessed: out; caught as a dream | 80% |
-| F7 | files this work did not author, left in the worktree, are out of this change | clean | best-guessed: leave them, stage only this route's files | 90% |
+| F7 | files this work did not author, left in the worktree, are out of this change | clean | ruled: pre-route edits are a roles upgrade; copied aside, to be put back (awaits a human) | 90% |
 | F8 | the pr-watch skill's extant bash conventions stand in this change | clean | best-guessed: keep positional args, `sets:` globals, the extant test-utils import | 85% |
 | F9 | the idle-restart clamp keeps its fixed waits | clean | best-guessed: keep them; the race can only widen the margin | 92% |
 | F10 | a 404 to the grove token ends the watch, after one fresh token read | clean | best-guessed: end, as the wish reads; the fresh read makes the rewatch cure work | 80% |
