@@ -7,7 +7,7 @@ Push now, no rebase. Force-push the branch as is (based on 1.47.0). main itself 
 ## .settled
 
 - the branch ships on its 1.47.0 base; no second rebase
-- the 1.48.1 gate reads main itself, which holds it
+- ~~the 1.48.1 gate reads main itself, which holds it~~ false: this tree runs its roles by link, so its git.release is its own base's code (1.47.0), which lacks the approval read of #1838. overturned by S11
 - no `--unstaged ignore`, so the hooks manifest is never set aside
 
 ## .landed

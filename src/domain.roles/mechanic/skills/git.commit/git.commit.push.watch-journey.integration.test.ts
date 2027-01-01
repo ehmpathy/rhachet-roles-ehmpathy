@@ -130,7 +130,8 @@ exec /usr/bin/git "$@"
       const result = useThen('the alert lands in the clone', async () => {
         const push = scene.runScript({
           path: PUSH,
-          args: ['--mode', 'apply', '--auth', 'as-human'],
+          // the scene is an ehmpath box, where as-human refuses; the gh login sends on purpose
+          args: ['--mode', 'apply', '--auth', 'as-ambient'],
           root,
           serial: SERIAL,
         });
