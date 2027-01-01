@@ -30,7 +30,7 @@ code: |
   };
 
 evaluator:
-  brain: fireworks/deepseek/v4-pro
+  brain: openrouter/deepseek/flash
 
 checks:
   - slug: magic-strings

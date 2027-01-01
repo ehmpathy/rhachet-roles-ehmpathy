@@ -33,6 +33,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # solve-at-cause prevents workaround accumulation
 RULES_ARCH='.agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.solve-at-cause.md'
 
+# complexity rules ask for a collapse before an addition
+RULES_COLLAPSE='.agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.complexity-collapse.md'
+RULES_EXPANSION='.agent/repo=ehmpathy/role=architect/briefs/practices/rule.forbid.complexity-expansion.md'
+
 # ubiqlang rules prevent name drift
 RULES_UBIQLANG_1='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.synonym.md'
 RULES_UBIQLANG_2='.agent/repo=ehmpathy/role=architect/briefs/practices/ubiqlang/rule.forbid.term.addition.ambiguous.md'
@@ -73,6 +77,8 @@ fi
 # forward filtered args to bhrain review with rules
 exec npx rhachet run --repo bhrain --skill review \
   --rules "$RULES_ARCH" \
+  --rules "$RULES_COLLAPSE" \
+  --rules "$RULES_EXPANSION" \
   --rules "$RULES_UBIQLANG_1" \
   --rules "$RULES_UBIQLANG_2" \
   --brain "$BRAIN" \

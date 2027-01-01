@@ -1,6 +1,7 @@
 import fg from 'fast-glob';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
+import { given, then, when } from 'test-fns';
 
 import { bootYmlTestKit } from '@src/domain.roles/.test/bootYml.testkit';
 
@@ -73,5 +74,24 @@ describe('boot.yml', () => {
     const unsaid = proseFilesOnDisk.filter((file) => !sayBootPaths.has(file));
 
     expect(unsaid).toEqual([]);
+  });
+
+  given('[case1] the architect boot.yml, for the complexity rules', () => {
+    when('[t0] the always subject is read', () => {
+      then('both complexity rules are force-loaded as say', () => {
+        // the wish boots both rules as say, so a silent demotion to ref would
+        // leave the collapse climb with zero default effect on a design
+        const sayBootPaths = new Set<string>();
+        for (const bootPath of bootYmlTestKit.collectAlwaysSayBriefPaths({
+          bootYml,
+        }))
+          sayBootPaths.add(bootYmlTestKit.asOnDiskBriefPath({ bootPath }));
+        const unsaid = [
+          'practices/rule.require.complexity-collapse.md',
+          'practices/rule.forbid.complexity-expansion.md',
+        ].filter((file) => !sayBootPaths.has(file));
+        expect(unsaid).toEqual([]);
+      });
+    });
   });
 });

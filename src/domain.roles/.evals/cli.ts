@@ -5,7 +5,10 @@
  * .why = enables shell skill to invoke evals and emit results to cache
  */
 import * as fs from 'fs';
+import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import * as path from 'path';
+
+import { getOneRoleOfRubric } from '@src/domain.operations/evals/getOneRoleOfRubric';
 
 import { getAllEvalCasesForRubric } from './case/getAllEvalCasesForRubric';
 import {
@@ -48,15 +51,15 @@ const formatEvalSummary = (input: { summary: EvalSummary }): string => {
 
 const usage = `
 usage:
-  npx tsx cli.ts list                                    # list available rubrics
-  npx tsx cli.ts run --rubric <slug> --role <role>       # run eval for rubric
-  npx tsx cli.ts compare --rubric <slug> --role <role> --brains <b1,b2>  # compare brains
+  rhx review.eval rubrics                                    # list available rubrics
+  rhx review.eval run --rubric <slug>                        # run eval for rubric
+  rhx review.eval compare --rubric <slug> --brains <b1,b2>   # compare brains
+  rhx review.eval help                                       # this screen
 
 options:
-  --rubric    rubric slug (e.g., mech-failhides)
-  --role      role name (e.g., mechanic, architect, ergonomist)
-  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,fireworks/deepseek/v4-pro)
-  --output    output directory (default: stdout)
+  --rubric    rubric slug (e.g., mech-failhides); its role is inferred from the rubric's skill
+  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,xai/grok/code-fast-1)
+  --output    directory for a copy of the table (the table always prints)
 `;
 
 const parseArgs = (
@@ -80,27 +83,58 @@ const parseArgs = (
   return { command, options };
 };
 
+/**
+ * .what = the roles whose skills declare review rubrics
+ * .why = a role absent here is unseen by list, run, and compare
+ */
+const ROLES_WITH_RUBRICS = ['architect', 'ergonomist', 'mechanic'];
+
+const FIX_RUBRIC = 'rhx review.eval rubrics, then pass one slug as --rubric';
+
+/**
+ * .what = the role that owns the rubric a flag names, or null when absent or unknown
+ */
+const getRoleOfRubricArg = (input: { rubric: string | undefined }) =>
+  input.rubric
+    ? getOneRoleOfRubric({
+        rubric: input.rubric,
+        roles: ROLES_WITH_RUBRICS,
+        domainRolesDir: path.join(__dirname, '..'),
+      })
+    : null;
+
 const listRubrics = async (): Promise<void> => {
   const evalsDir = __dirname;
   const domainRolesDir = path.join(__dirname, '..');
 
-  const roles = ['mechanic', 'architect', 'ergonomist'];
-  const rubrics: Array<{ role: string; rubric: string; cases: number }> = [];
+  const rubrics: Array<{
+    role: string;
+    rubric: string;
+    cases: number | string;
+  }> = [];
 
-  for (const role of roles) {
+  for (const role of ROLES_WITH_RUBRICS) {
     const skillsDir = path.join(domainRolesDir, role, 'skills', 'review');
     if (!fs.existsSync(skillsDir)) continue;
 
-    const files = fs.readdirSync(skillsDir);
+    // sorted, since readdir order differs across filesystems and the table is snapped
+    const files = fs.readdirSync(skillsDir).sort();
     for (const file of files) {
       const match = file.match(/^review\.rubric=(.+)\.sh$/);
       if (match) {
         const rubric = match[1]!;
+
+        // a rubric with no case dir has no cases, which is no load to fail
+        if (!fs.existsSync(path.join(evalsDir, 'cases', rubric))) {
+          rubrics.push({ role, rubric, cases: 0 });
+          continue;
+        }
         try {
           const cases = getAllEvalCasesForRubric({ rubric, evalsDir });
           rubrics.push({ role, rubric, cases: cases.length });
         } catch {
-          rubrics.push({ role, rubric, cases: 0 });
+          // a failed load reads apart from a rubric with no cases
+          rubrics.push({ role, rubric, cases: 'load failed' });
         }
       }
     }
@@ -116,12 +150,18 @@ const listRubrics = async (): Promise<void> => {
 };
 
 const runEval = async (options: Record<string, string>): Promise<void> => {
-  const { rubric, role, output } = options;
+  // find the role that owns the rubric
+  const { rubric, output } = options;
+  const role = getRoleOfRubricArg({ rubric });
 
-  if (!rubric || !role) {
-    console.error('error: --rubric and --role are required');
-    process.exit(2);
-  }
+  // halt when the rubric is absent or unknown
+  if (!rubric)
+    throw new ConstraintError('--rubric is required', { fix: FIX_RUBRIC });
+  if (!role)
+    throw new ConstraintError('--rubric names no known rubric', {
+      rubric,
+      fix: FIX_RUBRIC,
+    });
 
   const evalsDir = __dirname;
   const domainRolesDir = path.join(__dirname, '..');
@@ -137,23 +177,33 @@ const runEval = async (options: Record<string, string>): Promise<void> => {
 
   const formatted = formatEvalSummary({ summary });
 
+  // the table is the answer, so it prints whether or not a copy is written
+  console.log(formatted);
   if (output) {
     const outputPath = path.join(output, `eval.${rubric}.${Date.now()}.md`);
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, formatted);
-    console.log(`output: ${outputPath}`);
-  } else {
-    console.log(formatted);
+    console.log(`\noutput: ${outputPath}`);
   }
 };
 
 const runCompare = async (options: Record<string, string>): Promise<void> => {
-  const { rubric, role, brains, output } = options;
+  // find the role that owns the rubric
+  const { rubric, brains, output } = options;
+  const role = getRoleOfRubricArg({ rubric });
 
-  if (!rubric || !role || !brains) {
-    console.error('error: --rubric, --role, and --brains are required');
-    process.exit(2);
-  }
+  // halt when the rubric is unknown or the brains are absent
+  if (!rubric)
+    throw new ConstraintError('--rubric is required', { fix: FIX_RUBRIC });
+  if (!role)
+    throw new ConstraintError('--rubric names no known rubric', {
+      rubric,
+      fix: FIX_RUBRIC,
+    });
+  if (!brains)
+    throw new ConstraintError('--brains is required', {
+      fix: 'pass a comma list of brain slugs as --brains',
+    });
 
   const brainList = brains.split(',');
   const evalsDir = __dirname;
@@ -172,19 +222,27 @@ const runCompare = async (options: Record<string, string>): Promise<void> => {
 
   const formatted = formatBrainComparisonTable({ comparison });
 
+  console.log(formatted);
   if (output) {
     const outputPath = path.join(output, `compare.${rubric}.${Date.now()}.md`);
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, formatted);
-    console.log(`output: ${outputPath}`);
-  } else {
-    console.log(formatted);
+    console.log(`\noutput: ${outputPath}`);
   }
 };
 
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const { command, options } = parseArgs(args);
+
+  // the role is inferred from the rubric, so a flag for it would be silently ignored
+  if (options.role)
+    throw new ConstraintError(
+      '--role is not a flag; the rubric names its role',
+      {
+        fix: 'drop --role',
+      },
+    );
 
   switch (command) {
     case 'list':
@@ -197,13 +255,33 @@ const main = async (): Promise<void> => {
       await runCompare(options);
       break;
     case 'help':
-    default:
       console.log(usage);
       break;
+    default:
+      throw new ConstraintError('unknown command', {
+        command,
+        fix: 'rhx review.eval help, then pass one of rubrics, run, compare',
+      });
   }
 };
 
 main().catch((err) => {
-  console.error('error:', err.message);
+  // a constraint is the caller's to fix, so it exits 2 behind its own glyph
+  // helpful-errors already names the class and the metadata in its message
+  // an error goes to both streams (rule.require.skill-output-streams)
+  if (err instanceof ConstraintError) {
+    console.log(err.message);
+    console.error(err.message);
+    process.exit(2);
+  }
+  if (err instanceof MalfunctionError) {
+    console.log(err.message);
+    console.error(err.stack ?? err.message);
+    process.exit(1);
+  }
+  console.error(
+    '💥 MalfunctionError:',
+    err instanceof Error ? (err.stack ?? err.message) : String(err),
+  );
   process.exit(1);
 });

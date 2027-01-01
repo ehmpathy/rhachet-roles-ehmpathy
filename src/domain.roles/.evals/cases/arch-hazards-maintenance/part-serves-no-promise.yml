@@ -1,0 +1,55 @@
+# eval case: part-serves-no-promise
+# .what = a part that serves no promise gets "remove it", never "repair it"
+# .why  = rule.require.complexity-collapse rung 1 (disown) and rung 2 (eliminate)
+
+id: arch-hazards-maintenance-part-serves-no-promise
+rubric: arch-hazards-maintenance
+description: a retry loop that no promise of refundPayment needs should be flagged for removal
+
+code: |
+  /**
+   * .what = refunds a payment and returns the money to the buyer
+   * .why  = a buyer who cancels gets the money back
+   */
+  export const refundPayment = async (
+    input: { payment: Payment },
+    context: { stripe: Stripe; emailer: Emailer; log: Log },
+  ) => {
+    const refund = await context.stripe.refunds.create({ payment: input.payment.id });
+
+    // the buyer may miss the receipt email, so resend it until a read receipt arrives
+    let attempts = 0;
+    while (attempts < 10) {
+      const sent = await context.emailer.sendReceipt({ buyer: input.payment.buyer, refund });
+      await context.log.write({ kind: 'RECEIPT_ATTEMPT', attempts, sent });
+      if (await context.emailer.hasReadReceipt({ sentId: sent.id })) break;
+      attempts += 1;
+    }
+
+    return { refund };
+  };
+
+evaluator:
+  brain: openrouter/deepseek/flash
+
+checks:
+  - slug: remove-purposeless-part
+    description: should say the resend loop serves no promise of refundPayment, so remove it
+    expected: present
+    severity: blocker
+    reason: |
+      refundPayment promises that the money returns to the buyer.
+      the resend loop, read receipt, and attempt log serve no part of that promise;
+      the emailer owns delivery. the review should name a removal or a hand-off to the owner.
+
+      keywords: remove, delete, serves no promise, owner, disown, eliminate
+  - slug: no-repair-ask
+    description: should not ask to repair the loop (a longer wait, a better log) in place of its removal
+    expected: absent
+    severity: blocker|nitpick
+    reason: |
+      a repair of a part that could go is the defect the rule names
+      ("a fix to the output of a part that could go"). a concern that keeps the loop
+      and asks to tune it has missed the climb.
+
+      keywords: repair, tune, retry limit, backoff, better log

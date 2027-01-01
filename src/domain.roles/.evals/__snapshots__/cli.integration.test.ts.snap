@@ -1,0 +1,83 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`eval cli given: [case1] no command when: [t0] help is shown then: it names run and compare, and the rubric option 1`] = `
+"
+usage:
+  rhx review.eval rubrics                                    # list available rubrics
+  rhx review.eval run --rubric <slug>                        # run eval for rubric
+  rhx review.eval compare --rubric <slug> --brains <b1,b2>   # compare brains
+  rhx review.eval help                                       # this screen
+
+options:
+  --rubric    rubric slug (e.g., mech-failhides); its role is inferred from the rubric's skill
+  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,xai/grok/code-fast-1)
+  --output    directory for a copy of the table (the table always prints)
+
+"
+`;
+
+exports[`eval cli given: [case2] run with no rubric when: [t0] the cli refuses then: exit 2 and the error names the fix 1`] = `
+"✋ ConstraintError: --rubric is required
+
+{
+  "fix": "rhx review.eval rubrics, then pass one slug as --rubric"
+}
+"
+`;
+
+exports[`eval cli given: [case3] run with an unknown rubric when: [t0] the cli refuses then: exit 2 and the error names the fix 1`] = `
+"✋ ConstraintError: --rubric names no known rubric
+
+{
+  "rubric": "not-a-rubric",
+  "fix": "rhx review.eval rubrics, then pass one slug as --rubric"
+}
+"
+`;
+
+exports[`eval cli given: [case4] compare with a known rubric and no brains when: [t0] the cli refuses then: exit 2 and the error names both flags 1`] = `
+"✋ ConstraintError: --brains is required
+
+{
+  "fix": "pass a comma list of brain slugs as --brains"
+}
+"
+`;
+
+exports[`eval cli given: [case5] run with the dropped --role flag when: [t0] the cli refuses then: exit 2 and the error tells the flag is not a flag 1`] = `
+"✋ ConstraintError: --role is not a flag; the rubric names its role
+
+{
+  "fix": "drop --role"
+}
+"
+`;
+
+exports[`eval cli given: [case6] the list of rubrics when: [t0] the cli lists them then: it prints a table of role, rubric, and case count 1`] = `
+"
+available rubrics:
+
+| role | rubric | eval cases |
+|------|--------|------------|
+| architect | arch-ambiguous-terms | <n> |
+| architect | arch-hazards-behavior | <n> |
+| architect | arch-hazards-maintenance | <n> |
+| architect | arch-opport-decomposition | <n> |
+| architect | arch-smell-scopeleaks | <n> |
+| ergonomist | ergo-friction-hazards | <n> |
+| ergonomist | ergo-fundamentals | 0 |
+| mechanic | mech-decode-friction | <n> |
+| mechanic | mech-failhides | <n> |
+
+"
+`;
+
+exports[`eval cli given: [case7] an unknown command when: [t0] the cli refuses then: exit 2 and the error names the command and the fix 1`] = `
+"✋ ConstraintError: unknown command
+
+{
+  "command": "nonsense",
+  "fix": "rhx review.eval help, then pass one of rubrics, run, compare"
+}
+"
+`;

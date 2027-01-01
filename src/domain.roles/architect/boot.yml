@@ -14,6 +14,8 @@ always:
 
       # architecture
       - briefs/practices/rule.require.solve-at-cause.md
+      - briefs/practices/rule.require.complexity-collapse.md
+      - briefs/practices/rule.forbid.complexity-expansion.md
       - briefs/practices/repo.structure/rule.forbid.misplaced-operations.md
       - briefs/practices/repo.structure/rule.forbid.directory.by-secondary-noun.md
       - briefs/practices/prefer.env_access.prep_over_dev.md

@@ -1,0 +1,11 @@
+# rule.require.complexity-collapse
+
+solve by elimination, then by constraint; add only where neither can work. stop at the first rung:
+1. **disown** — its promise does not break without a fix? name the owner
+2. **eliminate** the step, copy, option, or exception
+3. **reuse** an extant part
+4. **constrain** — make the case impossible
+5. **add**, and say why 1–4 could not work
+each option multiplies the cases; each part brings edge cases that ask for more parts
+test: if this part vanished, which promise breaks? none → eliminate it
+blocker: a part added with no word on rungs 1–4 · a part that serves no promise · a fix to the output of a part that could go · an option or open type no two call sites vary

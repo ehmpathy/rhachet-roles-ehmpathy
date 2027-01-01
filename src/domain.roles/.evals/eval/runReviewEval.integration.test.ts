@@ -131,8 +131,8 @@ describe.skip('runReviewEval', () => {
         expect(summary.rubric).toBe('arch-hazards-maintenance');
       });
 
-      then('all 2 eval cases are loaded', () => {
-        expect(summary.totalCases).toBe(2);
+      then('all 6 eval cases are loaded', () => {
+        expect(summary.totalCases).toBe(6);
       });
     });
   });
