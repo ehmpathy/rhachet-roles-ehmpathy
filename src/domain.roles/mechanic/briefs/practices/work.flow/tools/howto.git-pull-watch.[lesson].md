@@ -6,7 +6,7 @@ the pr watch tells a clone, on its own, when its pr's ci fails, a new comment la
 
 - armed by `rhx git.commit.push --mode apply` (and `git.commit.set --push`), or by hand: `rhx git.pull.watch set --which <n> --mode apply`
 - one daemon per machine per version key serves every clone on the box; a second `set` finds it, never spawns a twin
-- the session-start hook brings a dead daemon back for each watch this clone holds, under any key
+- the session-start hook brings a dead daemon back when this clone holds a watch it can serve: one under this key, or one under an older key whose repo root now runs this key. a record no daemon of this key would serve spawns naught
 
 ## .each alert → its act
 
@@ -19,16 +19,21 @@ the pr watch tells a clone, on its own, when its pr's ci fails, a new comment la
 | `approved #<n>`, ci not done | `rhx git.release --watch` | watch ci to its end |
 | `#<n> merged; watch ended` | — | naught; the watch ends itself |
 | `#<n> closed without merge; watch ended` | — | ask the human why, if unclear |
+| `#<n> answers 404 …; watch ended` | `rhx git.pull.watch set --which <n> --mode apply` | the pr is gone, or the token cannot see it. under the robot gh login, unlock the seaturtle token first, then rewatch |
+| `#<n> checks not watched; reviews and comments still are` | `gh pr checks <n>` | github refused the checks read (403). read ci by hand; the app grant owes `checks: read` |
+| `#<n> quiet for <t>; watch ended` | `rhx git.pull.watch set --which <n> --mode apply` | no change past the idle ttl. rewatch if the pr still matters |
+| `#<n> unreadable for <t>; watch ended` | `last fault: …`, then the rewatch | every read faulted past the idle ttl. fix the named fault, then rewatch |
 
 ## .the token
 
-- the daemon reads github with keyrack `ehmpathy.prep.EHMPATHY_SEATURTLE_GITHUB_TOKEN`
-- where that key is absent, locked, or blocked, it reads the grove token `@all.prep.GITHUB_TOKEN`
-- never the human gh login
-- neither granted → the watch is `paused`; the alert names the fix:
+- the daemon takes its token from the `--auth as-ehmpath` walk (`git.commit/keyrack.operations.sh`), the same one `git.commit.push` uses
+- the walk asks keyrack for `EHMPATHY_SEATURTLE_GITHUB_TOKEN` first; where keyrack grants none, or grants one github refuses, it falls to the box's own gh login, but only an ehmpath robot login
+- never a human gh login
+- the daemon walks once and holds the token until github refuses it (a 401), or until the held login token gets a 404; then one fresh walk, and one retry
+- neither spot yields a token → the watch is `paused`; the alert names the fix:
   - `rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN`
-  - or, for the whole grove: `rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN`
-- cursors hold while paused; alerts resume at the next tick after the unlock
+  - or, on the box: a human logs gh in with an ehmpath robot token: `gh auth login --with-token`
+- cursors hold while paused. the paused daemon re-reads keyrack on the pr's poll gap, which doubles up to its cap, so alerts resume within that cap (30 min) after the fix. `rhx git.pull.watch set --which <n> --mode apply` on any paused pr resumes them all at the next tick: one good read lifts the pause and makes every watched pr due
 
 ## .held and outage
 

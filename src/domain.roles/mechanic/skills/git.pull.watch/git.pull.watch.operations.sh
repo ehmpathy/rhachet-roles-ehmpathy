@@ -11,7 +11,8 @@
 #   source "$SKILL_DIR/git.pull.watch.operations.sh"
 #
 # guarantee:
-#   - sources naught; the daemon's own copy (v=$key/bin/) needs only its peers
+#   - sources naught; the daemon's own copy (v=$key/bin/) holds its peers and the
+#     token walk (git.commit/keyrack.operations.sh), so it needs no other file
 #   - every record write lands via a temp file + mv, so a reader never sees half
 #   - every probe of a pid checks its command line, so a stranger is never killed
 ######################################################################
@@ -167,23 +168,23 @@ print_watch_paused_coconut() {
 as_watch_paused_cure_lines() {
   local status="$1"
   local key="--owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN"
-  local grove="rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN"
+  local login="or, on the box: a human logs gh in with an ehmpath robot token: gh auth login --with-token"
   if [[ "$status" == "absent" ]]; then
     echo "a paused daemon reads naught; the github token is not filled"
     echo "1. a human runs: rhx keyrack fill $key"
     echo "2. rhx keyrack unlock $key"
-    echo "or, for the whole grove: $grove"
+    echo "$login"
     return 0
   fi
   if [[ "$status" == "expired" ]]; then
     echo "a paused daemon reads naught; github refused the token"
     echo "a human runs: rhx keyrack fill $key --refresh"
-    echo "or, where the grove token served: $grove"
+    echo "$login"
     return 0
   fi
   echo "a paused daemon reads naught; the github token is $status"
   echo "rhx keyrack unlock $key"
-  echo "or, for the whole grove: $grove"
+  echo "$login"
 }
 
 # .what = print several cures under one coconut header: each label a branch, its moves below
@@ -377,14 +378,25 @@ as_watch_sha256() {
   shasum -a 256 | cut -d' ' -f1
 }
 
-# .what = the first 8 hex of sha256 over this skill's *.sh, sorted by name
+# .what = every file the daemon runs: this skill's *.sh, and the token walk it shares
+#         with the git skills (git.commit/keyrack.operations.sh), one path per line
+# .note = in the daemon's own bin the walk is a peer *.sh already, so the set reads the
+#         same files by name from a source dir and from a bin
+get_all_watch_daemon_files() {
+  printf '%s\n' "$WATCH_SKILL_DIR"/*.sh
+  [[ -f "$WATCH_SKILL_DIR/keyrack.operations.sh" ]] && return 0
+  printf '%s\n' "$WATCH_SKILL_DIR/../git.commit/keyrack.operations.sh"
+}
+
+# .what = the first 8 hex of sha256 over every file the daemon runs, sorted by name
 # .why  = a dev worktree keeps one version across builds; the hash splits a
 #         daemon only where the daemon code itself differs (Q8)
 get_watch_code_hash() {
   local file
-  for file in $(cd "$WATCH_SKILL_DIR" && printf '%s\n' *.sh | LC_ALL=C sort); do
-    cat "$WATCH_SKILL_DIR/$file"
-  done | as_watch_sha256 | cut -c1-8
+  while IFS= read -r file; do
+    cat "$file"
+  done < <(get_all_watch_daemon_files | awk -F/ '{ print $NF "\t" $0 }' | LC_ALL=C sort | cut -f2-) \
+    | as_watch_sha256 | cut -c1-8
 }
 
 # .what = the daemon key: $version+$hash
@@ -536,6 +548,74 @@ get_watch_record_counts_of_clone() {
     [[ "$found" == "$serial" ]] && count=$((count + 1))
   done < <(get_all_watch_records "$key_dir" 2>/dev/null)
   echo "$count $unreadable"
+}
+
+# .what = print some fields of a watch record on one line, joined by the unit separator
+# .why  = a tab is IFS whitespace, so `@tsv` under IFS=$'\t' collapses an empty field and
+#         shifts each one after it (a record with no repoRoot would hand its serial to
+#         $root); the unit separator is no whitespace, so an empty field holds its place
+# usage: IFS=$'\x1f' read -r a b < <(get_watch_record_fields <record> <jq path> [<jq path>...])
+# .note = an absent field prints empty; a record that will not parse prints naught
+get_watch_record_fields() {
+  local record="$1" one paths=()
+  shift
+  for one in "$@"; do paths+=("(($one) // \"\" | @text)"); done
+  jq -r "[$(IFS=,; echo "${paths[*]}")] | join(\"\\u001f\")" "$record" 2>/dev/null
+}
+
+# .what = would a daemon of this key serve this record?
+# .why  = the SessionStart hook spawns a daemon only for records it would serve, and
+#         the daemon's steal acts on the same rule, so the two cannot drift apart:
+#         a record no daemon of this key would take must never spawn one (the
+#         respawn loop: spawn, steal naught, exit, at every session start)
+# usage: is_watch_record_servable_by_key <record> <key>
+# returns: 0 servable · 1 not this key's to serve
+# .note = a record under this key is always served, ended or live: an ended one
+#         holds its closure note, which a daemon must still deliver. a record under
+#         another key is served only where its repo root stands and runs this key
+is_watch_record_servable_by_key() {
+  local record="$1" key="$2" root
+  [[ "$(as_watch_key_of_record "$record")" == "$key" ]] && return 0
+  root="$(jq -r '.repoRoot // empty' "$record" 2>/dev/null)" || return 1
+  [[ -n "$root" && -d "$root" ]] || return 1
+  is_watch_root_on_key "$root" "$key"
+}
+
+# .what = does this repo root's mechanic install map to this key? asked once per root per pass
+# .why  = the key of a root rehashes the skill's files (~15 process births); a clone's
+#         records share one root, so one pass pays it per root, never per record
+# .note = the memo lives in WATCH_ROOT_KEY_MEMO (one `root<tab>key` row each); a caller
+#         that starts a fresh pass clears it, so an upgrade mid-life is seen at the next
+#         pass. never call this through $( ): the subshell would drop the row it writes
+# usage: is_watch_root_on_key <root> <key>
+WATCH_ROOT_KEY_MEMO=""
+is_watch_root_on_key() {
+  local root="$1" key="$2" row found="" hit=false
+  while IFS= read -r row; do
+    [[ -n "$row" && "${row%%$'\t'*}" == "$root" ]] || continue
+    found="${row#*$'\t'}"
+    hit=true
+    break
+  done <<<"$WATCH_ROOT_KEY_MEMO"
+  if [[ "$hit" == false ]]; then
+    found="$(get_watch_key_of_root "$root")"
+    WATCH_ROOT_KEY_MEMO+="$root"$'\t'"$found"$'\n'
+  fi
+  [[ "$found" == "$key" ]]
+}
+
+# .what = how many records of one clone, in one key dir, a daemon of this key would serve
+# .why  = the SessionStart hook spawns a daemon only for a count above zero, so the count
+#         must read the same rule the steal acts on (is_watch_record_servable_by_key)
+# usage: get_watch_record_count_servable_of_clone <key_dir> <serial> <key>
+get_watch_record_count_servable_of_clone() {
+  local key_dir="$1" serial="$2" key="$3" record count=0
+  while IFS= read -r record; do
+    [[ -n "$record" ]] || continue
+    [[ "$(jq -r '.cloneSerial' "$record" 2>/dev/null)" == "$serial" ]] || continue
+    is_watch_record_servable_by_key "$record" "$key" && count=$((count + 1))
+  done < <(get_all_watch_records "$key_dir" 2>/dev/null)
+  echo "$count"
 }
 
 # .what = write a file whole: temp file, then mv
@@ -735,14 +815,15 @@ WATCH_DAEMON_PRIOR=""
 #         from under a daemon that still sources them at boot
 # returns: 0 on a complete bin · 1 with the cause appended to daemon.log
 set_watch_daemon_bin() {
-  local key_dir="$1" bin tmp file complete=true err
+  local key_dir="$1" bin tmp file complete=true err files=()
   bin="$key_dir/bin"
-  for file in "$WATCH_SKILL_DIR"/*.sh; do
+  while IFS= read -r file; do
+    files+=("$file")
     [[ -f "$bin/$(basename "$file")" ]] || complete=false
-  done
+  done < <(get_all_watch_daemon_files)
   [[ "$complete" == true ]] && return 0
   tmp="$key_dir/bin.tmp.$$"
-  err="$( { rm -rf "$tmp" && mkdir -p "$tmp" && cp "$WATCH_SKILL_DIR"/*.sh "$tmp/" && rm -rf "$bin" && mv "$tmp" "$bin"; } 2>&1 )" && return 0
+  err="$( { rm -rf "$tmp" && mkdir -p "$tmp" && cp "${files[@]}" "$tmp/" && rm -rf "$bin" && mv "$tmp" "$bin"; } 2>&1 )" && return 0
   echo "$(get_watch_iso_now) boot: copy of the daemon files to $bin failed: ${err:-no cause given}" >>"$key_dir/daemon.log"
   return 1
 }
@@ -987,6 +1068,16 @@ as_watch_record_moved() {
     '$template * . | .schema = $template.schema | .repoRoot = $root | .cloneSlug = $slug | .watchId = $id | del(.ended)' "$record"
 }
 
+# .what = a watch record carried to a new key by the steal: as a move, with its end mark kept
+# .why  = a `set` move asks for a live watch, so it drops the mark (as_watch_record_moved);
+#         a steal carries an ended record whose closure note may still be held, so the
+#         new key's daemon must see it ended, deliver the note, and delete it, as its own
+as_watch_record_stolen() {
+  local record="$1" root="$2" slug="$3"
+  as_watch_record_moved "$record" "$root" "$slug" \
+    | jq --arg ended "$(jq -r '.ended // empty' "$record")" 'if $ended != "" then .ended = $ended else . end'
+}
+
 ######################################################################
 # poll cadence: a quiet pr is read less often; a pr idle past the ttl ends
 ######################################################################
@@ -1048,16 +1139,68 @@ set_watch_pr_cadence() {
   now="$(get_watch_epoch_now)"
   print="$(as_watch_pr_state_print "$4")" || return 0
   prior="$(cat "$dir/poll.print" 2>/dev/null || echo "")"
-  quiet="$(cat "$dir/poll.quiet" 2>/dev/null || echo 0)"
-  [[ "$quiet" =~ ^[0-9]+$ ]] || quiet=0
-  quiet=$((quiet + 1))
+  quiet="$(get_watch_pr_quiet_next "$dir")"
   [[ "$print" != "$prior" ]] && quiet=0
   # the idle clock starts at the first read, and restarts on each change
   [[ "$print" != "$prior" || ! -f "$dir/poll.changed" ]] && printf '%s' "$now" | set_watch_file_atomic "$dir/poll.changed"
   printf '%s' "$print" | set_watch_file_atomic "$dir/poll.print"
+  set_watch_pr_poll_next "$dir" "$quiet"
+}
+
+# .what = the quiet count of a pr after one more quiet read: its prior count, plus one
+# .why  = a quiet read and a held tick both grow the gap from this one count, so they
+#         can never disagree on how long a pr waits
+get_watch_pr_quiet_next() {
+  local dir="$1" quiet
+  quiet="$(cat "$dir/poll.quiet" 2>/dev/null || echo 0)"
+  [[ "$quiet" =~ ^[0-9]+$ ]] || quiet=0
+  echo $((quiet + 1))
+}
+
+# .what = write a pr's quiet count and its next read, one gap out from now
+# .why  = the gap math (doubled per quiet count, capped) lives once, for every caller
+#         that moves a pr's next read
+# usage: set_watch_pr_poll_next <cadence_dir> <quiet>
+set_watch_pr_poll_next() {
+  local dir="$1" quiet="$2"
   printf '%s' "$quiet" | set_watch_file_atomic "$dir/poll.quiet"
-  printf '%s' "$((now + $(as_watch_poll_gap_seconds "$quiet" "$WATCH_TICK_SECONDS" "$WATCH_POLL_MAX_SECONDS")))" \
+  printf '%s' "$(( $(get_watch_epoch_now) + $(as_watch_poll_gap_seconds "$quiet" "$WATCH_TICK_SECONDS" "$WATCH_POLL_MAX_SECONDS") ))" \
     | set_watch_file_atomic "$dir/poll.next"
+}
+
+# .what = a tick that could not read a due pr: its gap doubles, as on a quiet read
+# .why  = a paused daemon or a pr whose reads fault would else ask keyrack and
+#         github each tick; the gap bounds that cost. naught changed, so the
+#         fingerprint and the idle clock stay as they were
+# usage: set_watch_pr_cadence_held <key_dir> <repo> <pr>
+set_watch_pr_cadence_held() {
+  local dir
+  dir="$(as_watch_pr_cadence_dir "$1" "$2" "$3")"
+  mkdir -p "$dir"
+  set_watch_pr_poll_next "$dir" "$(get_watch_pr_quiet_next "$dir")"
+}
+
+# .what = a read of a pr that faulted: hold its gap, and start its idle clock if absent
+# .why  = a pr that never reads ok would else never reach the idle ttl, and read
+#         every tick forever; its clock starts at its first failed read, which a
+#         `set` restarts (del_watch_pr_cadence), so a fresh watch is never ended by
+#         an older watcher's age
+# usage: set_watch_pr_cadence_faulted <key_dir> <repo> <pr>
+set_watch_pr_cadence_faulted() {
+  local dir
+  dir="$(as_watch_pr_cadence_dir "$1" "$2" "$3")"
+  set_watch_pr_cadence_held "$1" "$2" "$3"
+  [[ -f "$dir/poll.changed" ]] || get_watch_epoch_now | set_watch_file_atomic "$dir/poll.changed"
+}
+
+# .what = make a pr due at the next tick; its idle clock stays as it was
+# .why  = a gap that grew while the daemon could not read (a pause) says naught of
+#         the pr's own quiet, so once reads resume the pr reads at once
+# usage: set_watch_pr_due <key_dir> <repo> <pr>
+set_watch_pr_due() {
+  local dir
+  dir="$(as_watch_pr_cadence_dir "$1" "$2" "$3")"
+  rm -f "$dir/poll.next" "$dir/poll.quiet"
 }
 
 # .what = make a pr due at the next tick, its idle clock restarted

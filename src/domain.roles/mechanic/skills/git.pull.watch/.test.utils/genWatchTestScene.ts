@@ -5,6 +5,7 @@ import * as path from 'path';
 import { genTempDir } from 'test-fns';
 
 import { getAllWatchDaemonPids } from './getAllWatchDaemonPids';
+import { isPidAlive } from './isPidAlive';
 import { waitForWatch } from './waitForWatch';
 
 /**
@@ -59,17 +60,31 @@ export interface WatchStoreClone {
 
 export interface WatchStore {
   github: {
+    /** the keyrack token, EHMPATHY_SEATURTLE_GITHUB_TOKEN; its login is the app bot */
     token: string;
-    /** the grove's ambient machine token, which github also accepts */
-    tokenAmbient?: string;
+    /** the box's own gh login, as `gh auth token` prints it; absent = gh holds no login */
+    tokenLogin?: string;
+    /** the login github names for tokenLogin (default: the ehmpath robot, ehm-seaturtle) */
+    loginOfTokenLogin?: string;
+    /** tokens github refuses with a 401 alone, as a stale or revoked one */
+    tokensRefused?: string[];
     auth: 'ok' | '401';
     /**
      * a fault every read meets: a primary rate limit (403, lifts at rateLimitReset),
      * a secondary one (403, lifts retryAfter seconds out), no reply, or a 502
      */
     fault?: 'ratelimit' | 'secondary' | 'down' | 'badgateway' | null;
-    /** a fault only the reads of one pr meet, keyed `owner/name#pr`: no reply, or a 404 */
-    faultByPr?: Record<string, 'down' | 'notfound'>;
+    /**
+     * a fault only the reads of one pr meet, keyed `owner/name#pr`: no reply, a 404,
+     * or a 403 that is no rate limit (a fault the daemon has no path for: dark)
+     */
+    faultByPr?: Record<string, 'down' | 'notfound' | 'forbidden'>;
+    /** head shas whose check-runs read answers 404, as a head force-pushed away does */
+    headsNotFound?: string[];
+    /** head shas whose check-runs read answers 403, as a token whose grant lacks `checks: read` does */
+    headsForbidden?: string[];
+    /** prs, keyed `owner/name#pr`, that answer 404 to the robot gh login alone, as a private repo out of its reach does */
+    prsHiddenFromLogin?: string[];
     rateLimitReset?: number;
     retryAfter?: number;
     prs: Record<
@@ -99,8 +114,6 @@ export interface WatchStore {
     string,
     'granted' | 'locked' | 'absent' | 'blocked' | 'fault'
   >;
-  /** the keyrack answer for the grove token, @all.prep.GITHUB_TOKEN (default: absent) */
-  keyrackAmbient?: 'granted' | 'locked' | 'absent' | 'blocked' | 'fault';
 }
 
 /**
@@ -114,6 +127,23 @@ const crypto = require('crypto');
 const state = JSON.parse(fs.readFileSync(process.env.FAKE_WATCH_STATE, 'utf-8'));
 const argv = process.argv.slice(2);
 const log = (status) => fs.appendFileSync(process.env.FAKE_WATCH_GH_LOG, JSON.stringify({ argv, token: process.env.GH_TOKEN ?? null, status }) + '\n');
+if (argv[0] === 'auth' && argv[1] === 'token') {
+  fs.appendFileSync(process.env.FAKE_WATCH_GH_AUTH_LOG, JSON.stringify({ argv, granted: !!state.github.tokenLogin }) + '\n');
+  if (!state.github.tokenLogin) { process.stderr.write('no oauth token found for github.com\n'); process.exit(1); }
+  process.stdout.write(state.github.tokenLogin + '\n'); process.exit(0);
+}
+// the token walk asks github who a token is (graphql viewer): logged apart, so the read counts stay the watch's own
+const isTokenAccepted = (token) => state.github.auth !== '401' && [state.github.token, state.github.tokenLogin].filter(Boolean).includes(token) && !(state.github.tokensRefused || []).includes(token);
+if (argv[0] === 'api' && argv[1] === 'graphql') {
+  const vlog = (status) => fs.appendFileSync(process.env.FAKE_WATCH_GH_AUTH_LOG, JSON.stringify({ argv, token: process.env.GH_TOKEN ?? null, granted: status === 200, status }) + '\n');
+  if (state.github.fault === 'down') { vlog('down'); process.stderr.write('dial tcp: lookup api.github.com: no such host\n'); process.exit(1); }
+  if (state.github.fault === 'badgateway') { vlog(502); process.stderr.write('gh: Server Error (HTTP 502)\n'); process.exit(1); }
+  if (state.github.fault === 'ratelimit' || state.github.fault === 'secondary') { vlog(403); process.stderr.write('gh: API rate limit exceeded (HTTP 403)\n'); process.exit(1); }
+  if (!isTokenAccepted(process.env.GH_TOKEN)) { vlog(401); process.stderr.write('gh: Bad credentials (HTTP 401)\n'); process.exit(1); }
+  vlog(200);
+  const login = process.env.GH_TOKEN === state.github.tokenLogin ? (state.github.loginOfTokenLogin || 'ehm-seaturtle') : 'ehm-a-seaturtle[bot]';
+  process.stdout.write(login + '\n'); process.exit(0);
+}
 if (argv[0] !== 'api') { log('refused'); process.stderr.write('stub gh: only api\n'); process.exit(1); }
 const rest = argv.slice(1);
 const withHeaders = rest.includes('-i');
@@ -125,6 +155,7 @@ const prOfRead = (endpoint.match(/^repos\/([^/]+\/[^/]+)\/(?:pulls|issues)\/(\d+
 const faultOfPr = (state.github.faultByPr || {})[prOfRead] || null;
 if (faultOfPr === 'down') { log('down'); process.stderr.write('dial tcp: lookup api.github.com: no such host\n'); process.exit(1); }
 if (faultOfPr === 'notfound') notFound();
+if (faultOfPr === 'forbidden') { log(403); if (withHeaders) process.stdout.write('HTTP/2.0 403 Forbidden\n\n{"message":"Resource not accessible by integration"}'); process.stderr.write('gh: Resource not accessible by integration (HTTP 403)\n'); process.exit(1); }
 if (state.github.fault === 'down') { log('down'); process.stderr.write('dial tcp: lookup api.github.com: no such host\n'); process.exit(1); }
 if (state.github.fault === 'ratelimit') {
   log(403);
@@ -144,13 +175,13 @@ if (state.github.fault === 'badgateway') {
   process.stderr.write('gh: Server Error (HTTP 502)\n');
   process.exit(1);
 }
-const tokensAccepted = [state.github.token, state.github.tokenAmbient].filter(Boolean);
-if (state.github.auth === '401' || !tokensAccepted.includes(process.env.GH_TOKEN)) {
+if (!isTokenAccepted(process.env.GH_TOKEN)) {
   log(401);
   if (withHeaders) process.stdout.write('HTTP/2.0 401 Unauthorized\nContent-Type: application/json\n\n{"message":"Bad credentials"}');
   process.stderr.write('gh: Bad credentials (HTTP 401)\n');
   process.exit(1);
 }
+if ((state.github.prsHiddenFromLogin || []).includes(prOfRead) && process.env.GH_TOKEN === state.github.tokenLogin) notFound();
 const [route] = endpoint.split('?');
 const m = route.match(/^repos\/([^/]+\/[^/]+)\/(.*)$/);
 if (!m) notFound();
@@ -160,7 +191,7 @@ const key = (n) => repo + '#' + n;
 const prOf = (n) => { const pr = state.github.prs[key(n)]; if (!pr) notFound(); return pr; };
 let body;
 if (parts[0] === 'pulls' && parts.length === 2) { const pr = prOf(parts[1]); body = { number: Number(parts[1]), state: pr.state, merged: pr.merged, head: { sha: pr.headSha } }; }
-else if (parts[0] === 'commits' && parts[2] === 'check-runs') { const runs = state.github.checks[parts[1]] || []; body = { total_count: runs.length, check_runs: runs }; }
+else if (parts[0] === 'commits' && parts[2] === 'check-runs') { if ((state.github.headsNotFound || []).includes(parts[1])) notFound(); if ((state.github.headsForbidden || []).includes(parts[1])) { log(403); if (withHeaders) process.stdout.write('HTTP/2.0 403 Forbidden\n\n{"message":"Resource not accessible by integration"}'); process.stderr.write('gh: Resource not accessible by integration (HTTP 403)\n'); process.exit(1); } const runs = state.github.checks[parts[1]] || []; body = { total_count: runs.length, check_runs: runs }; }
 else if (parts[0] === 'issues' && parts[2] === 'comments') { prOf(parts[1]); body = state.github.issueComments[key(parts[1])] || []; }
 else if (parts[0] === 'pulls' && parts[2] === 'comments') { prOf(parts[1]); body = state.github.reviewComments[key(parts[1])] || []; }
 else if (parts[0] === 'pulls' && parts[2] === 'reviews') { prOf(parts[1]); body = state.github.reviews[key(parts[1])] || []; }
@@ -198,33 +229,38 @@ const state = JSON.parse(fs.readFileSync(process.env.FAKE_WATCH_STATE, 'utf-8'))
 const argv = process.argv.slice(2);
 const cwd = fs.realpathSync(process.cwd());
 const clones = state.clones[cwd] || [];
-const out = (v, code) => { process.stdout.write(JSON.stringify(v, null, 2) + '\n'); process.exit(code); };
-const err = (v, code) => { process.stderr.write(JSON.stringify(v, null, 2) + '\n'); process.exit(code); };
+// .note = exit from the write's callback, and return at each call site: a bare exit after a
+//         large write to a pipe can cut the body at the pipe buffer (8 KiB), and the return
+//         keeps the next branch from a second answer while the write drains
+const out = (v, code) => process.stdout.write(JSON.stringify(v, null, 2) + '\n', () => process.exit(code));
+const err = (v, code) => process.stderr.write(JSON.stringify(v, null, 2) + '\n', () => process.exit(code));
 if (argv[0] === 'clone' && argv[1] === 'list' && state.cloneListDelayMs) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, state.cloneListDelayMs);
 if (argv[0] === 'clone' && argv[1] === 'list' && (state.registryFaults || []).includes(cwd)) { process.stderr.write('stub rhachet: registry unreadable\n'); process.exit(1); }
-if (argv[0] === 'clone' && argv[1] === 'list' && (state.registryShapeOdd || []).includes(cwd)) out({}, 0);
-if (argv[0] === 'clone' && argv[1] === 'list') out({ actors: [{ exid: 'repo=ambient', clones: clones.map((c) => ({ serial: c.serial, slug: c.slug, reachState: c.reachState })) }] }, 0);
+if (argv[0] === 'clone' && argv[1] === 'list' && (state.registryShapeOdd || []).includes(cwd)) return out({}, 0);
+if (argv[0] === 'clone' && argv[1] === 'list') return out({ actors: [{ exid: 'repo=ambient', clones: clones.map((c) => ({ serial: c.serial, slug: c.slug, reachState: c.reachState })) }] }, 0);
 if (argv[0] === 'clone' && argv[1] === 'say') {
   const serial = argv[2].replace(/^@:/, '');
   const text = fs.readFileSync(0, 'utf-8');
   const clone = clones.find((c) => c.serial === serial);
   const verdict = !clone ? 'unknown' : clone.reachState === 'DEAD' ? 'dead' : (clone.say || 'released');
   fs.appendFileSync(process.env.FAKE_WATCH_SAY_LOG, JSON.stringify({ serial, cwd, text, verdict, force: argv.includes('--force') }) + '\n');
-  if (verdict === 'released' || verdict === 'enqueued') out({ delivered: true, verdict, reason: null, probe: 'full', serial, slug: clone.slug }, 0);
-  if (verdict === 'dead') err({ class: 'ConstraintError', message: 'the clone is dead', hint: 'enroll a fresh clone', reachState: 'DEAD', reachCause: 'DEAD-same-host', metadata: {} }, 2);
-  if (verdict === 'unknown') err({ class: 'ConstraintError', message: 'no clone at @:' + serial, hint: null, reachState: null, reachCause: null, metadata: {} }, 2);
+  if (verdict === 'released' || verdict === 'enqueued') return out({ delivered: true, verdict, reason: null, probe: 'full', serial, slug: clone.slug }, 0);
+  if (verdict === 'dead') return err({ class: 'ConstraintError', message: 'the clone is dead', hint: 'enroll a fresh clone', reachState: 'DEAD', reachCause: 'DEAD-same-host', metadata: {} }, 2);
+  if (verdict === 'unknown') return err({ class: 'ConstraintError', message: 'no clone at @:' + serial, hint: null, reachState: null, reachCause: null, metadata: {} }, 2);
   const klass = verdict === 'withheld' ? 'ConstraintError' : 'MalfunctionError';
-  err({ class: klass, message: 'the say was ' + verdict, hint: null, reachState: null, reachCause: null, metadata: { delivered: false, verdict, reason: verdict === 'withheld' ? 'modal-holds-focus' : 'feed-faulted' } }, verdict === 'withheld' ? 2 : 1);
+  return err({ class: klass, message: 'the say was ' + verdict, hint: null, reachState: null, reachCause: null, metadata: { delivered: false, verdict, reason: verdict === 'withheld' ? 'modal-holds-focus' : 'feed-faulted' } }, verdict === 'withheld' ? 2 : 1);
+}
+if (argv[0] === 'keyrack' && argv[1] === 'unlock') {
+  fs.appendFileSync(process.env.FAKE_WATCH_KEYRACK_LOG, JSON.stringify({ argv, cwd }) + '\n');
+  process.exit(0);
 }
 if (argv[0] === 'keyrack' && argv[1] === 'get') {
   fs.appendFileSync(process.env.FAKE_WATCH_KEYRACK_LOG, JSON.stringify({ argv, cwd }) + '\n');
   const slug = argv[argv.indexOf('--key') + 1];
-  const ambient = slug === '@all.prep.GITHUB_TOKEN';
-  const keyrack = ambient ? (state.keyrackAmbient || 'absent') : ((state.keyrackByRoot || {})[cwd] || state.keyrack);
-  const secret = ambient ? state.github.tokenAmbient : state.github.token;
+  const keyrack = (state.keyrackByRoot || {})[cwd] || state.keyrack;
   if (keyrack === 'fault') { process.stderr.write('stub keyrack: daemon socket refused\n'); process.exit(1); }
-  if (keyrack === 'granted') out({ status: 'granted', grant: { slug, key: { secret } } }, 0);
-  out({ status: keyrack, slug }, 2);
+  if (keyrack === 'granted') return out({ status: 'granted', grant: { slug, key: { secret: state.github.token } } }, 0);
+  return out({ status: keyrack, slug }, 2);
 }
 process.stderr.write('stub rhachet: unknown command ' + argv.join(' ') + '\n');
 process.exit(1);
@@ -249,6 +285,8 @@ export interface WatchRecordFound {
     repoRoot: string;
     primed: boolean;
     ended?: string;
+    /** the clone was told github refuses this pr's checks; clears once they read again */
+    checksUnwatchedTold?: boolean;
     cursors: Record<string, unknown>;
   };
 }
@@ -267,6 +305,13 @@ export interface WatchScene {
     status: number | string;
   }[];
   getKeyrackCalls: () => { argv: string[]; cwd: string }[];
+  /** each `gh auth token` call and each graphql viewer ask of the token walk, and whether it answered */
+  getGhAuthCalls: () => {
+    argv: string[];
+    granted: boolean;
+    token?: string | null;
+    status?: number | string;
+  }[];
   getStateRoot: () => string;
   getAllWatchRecords: () => WatchRecordFound[];
   getDiagnostics: () => string;
@@ -341,11 +386,11 @@ export const genWatchTestScene = (input: {
   const statePath = path.join(storeDir, 'state.json');
   const sayLog = path.join(storeDir, 'says.jsonl');
   const ghLog = path.join(storeDir, 'gh.jsonl');
+  const ghAuthLog = path.join(storeDir, 'gh.auth.jsonl');
   const keyrackLog = path.join(storeDir, 'keyrack.jsonl');
   const store: WatchStore = {
     github: {
       token: 'ghs_fake_ehmpath_token',
-      tokenAmbient: 'ghs_fake_grove_token',
       auth: 'ok',
       prs: {},
       checks: {},
@@ -356,10 +401,11 @@ export const genWatchTestScene = (input: {
     },
     clones: input.store.clones ?? {},
     keyrack: input.store.keyrack ?? 'granted',
-    keyrackAmbient: input.store.keyrackAmbient ?? 'absent',
   };
   fs.writeFileSync(statePath, JSON.stringify(store, null, 2));
-  [sayLog, ghLog, keyrackLog].forEach((file) => fs.writeFileSync(file, ''));
+  [sayLog, ghLog, ghAuthLog, keyrackLog].forEach((file) =>
+    fs.writeFileSync(file, ''),
+  );
 
   const readLines = <T>(file: string): T[] =>
     fs
@@ -413,10 +459,17 @@ export const genWatchTestScene = (input: {
       GIT_PULL_WATCH_UNREACHABLE_NOTE_SECONDS: '4',
       // every tick reads every pr, unless a case asks for the quiet-pr gap
       GIT_PULL_WATCH_POLL_MAX_SECONDS: '1',
+      // the token walk reads the robot gh login only on an ehmpath box, and only from a
+      // declared stub gh under NODE_ENV=test; a case sets another email to be a person's box
+      EHMPATH_GH_STUB: '1',
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'user.email',
+      GIT_CONFIG_VALUE_0: 'seaturtle@ehmpath.com',
       ...input.env,
       FAKE_WATCH_STATE: statePath,
       FAKE_WATCH_SAY_LOG: sayLog,
       FAKE_WATCH_GH_LOG: ghLog,
+      FAKE_WATCH_GH_AUTH_LOG: ghAuthLog,
       FAKE_WATCH_KEYRACK_LOG: keyrackLog,
       ...(serial ? { RHACHET_CLONE_SERIAL: serial } : {}),
     };
@@ -522,9 +575,21 @@ export const genWatchTestScene = (input: {
         fs.existsSync(log) ? fs.readFileSync(log, 'utf-8') : '(absent)',
       ].join('\n');
     });
+    // .note = a record that will not parse is shown as raw text, so the dump never hides the cause it should show
+    const records = keys.flatMap((name) => {
+      const dir = path.join(root, name, 'watches');
+      if (!fs.existsSync(dir)) return [];
+      return fs
+        .readdirSync(dir)
+        .filter((file) => file.endsWith('.json'))
+        .map(
+          (file) =>
+            `${name}/${file}: ${fs.readFileSync(path.join(dir, file), 'utf-8')}`,
+        );
+    });
     return [
       ...perKey,
-      `== records\n${JSON.stringify(getAllWatchRecords(), null, 2)}`,
+      `== records\n${records.join('\n')}`,
       `== says\n${fs.readFileSync(sayLog, 'utf-8')}`,
       `== gh (last 10)\n${fs.readFileSync(ghLog, 'utf-8').split('\n').slice(-11).join('\n')}`,
       `== daemons\n${getAllWatchDaemonPids({ home }).join(', ')}`,
@@ -549,24 +614,58 @@ export const genWatchTestScene = (input: {
     );
   };
 
-  // a key whose daemon lives (its pid record is present)
-  const isKeyLive = (name: string): boolean =>
-    fs.existsSync(path.join(getStateRoot(), name, 'daemon.pid'));
+  // the pids this scene's stopAllDaemons killed on purpose
+  const pidsStopped = new Set<number>();
+
+  // the pid a key's record names; null where no record stands
+  // .note = the daemon writes this record whole (temp file, then mv), so a pid that
+  //         will not parse reads as null, as no record
+  const getPidOfKey = (name: string): number | null => {
+    const file = path.join(getStateRoot(), name, 'daemon.pid');
+    if (!fs.existsSync(file)) return null;
+    const pid = Number(
+      (fs.readFileSync(file, 'utf-8').match(/"pid":\s*(\d+)/) ?? [])[1],
+    );
+    return Number.isInteger(pid) && pid > 0 ? pid : null;
+  };
+
+  // a key whose daemon died, not by this scene's hand: its record names a dead pid
+  // .why = a crash must fail the wait, never let an absence claim pass with no tick seen
+  const failIfKeyCrashed = (name: string): void => {
+    const pid = getPidOfKey(name);
+    if (pid === null || pidsStopped.has(pid) || isPidAlive(pid)) return;
+    throw new MalfunctionError(
+      'a watch daemon died mid-test; no tick can pass',
+      {
+        key: name,
+        pid,
+        diagnostics: getDiagnostics(),
+      },
+    );
+  };
 
   // wait until each live daemon has done n more whole ticks
   // .why = a claim of absence ("no second alert") needs ticks to pass first
+  // .note = a key whose record left (a clean exit) is done; a key this scene stopped
+  //         is skipped; a key whose daemon crashed fails the wait
   const waitForDaemonTicks = async (call: { ticks: number }): Promise<void> => {
     const before = getTicksByKey();
-    const keys = Object.keys(before).filter(isKeyLive);
+    const keys = Object.keys(before).filter((key) => {
+      failIfKeyCrashed(key);
+      const pid = getPidOfKey(key);
+      return pid !== null && !pidsStopped.has(pid);
+    });
     await waitForWatch({
       label: `${call.ticks} daemon ticks`,
       check: () => {
         const now = getTicksByKey();
-        return keys.every(
-          (key) =>
-            !isKeyLive(key) ||
-            (now[key] ?? 0) >= (before[key] ?? 0) + call.ticks,
-        );
+        return keys.every((key) => {
+          failIfKeyCrashed(key);
+          return (
+            getPidOfKey(key) === null ||
+            (now[key] ?? 0) >= (before[key] ?? 0) + call.ticks
+          );
+        });
       },
       timeoutMs: 60_000 + call.ticks * 20_000,
       scene: self,
@@ -586,13 +685,25 @@ export const genWatchTestScene = (input: {
   };
 
   // stop every daemon this scene spawned, by its pid record
+  // .note = the daemon leads a session of its own (setsid), so its group is killed
+  //         whole: a child it forked mid-tick would else outlive it and still write
+  //         its heartbeat. where no group of that id stands (no setsid), the pid alone
   const stopAllDaemons = (): void => {
     getAllWatchDaemonPids({ home }).forEach((pid) => {
+      pidsStopped.add(pid);
+      const isGone = (error: unknown) =>
+        (error as NodeJS.ErrnoException).code === 'ESRCH';
+      try {
+        process.kill(-pid, 'SIGKILL');
+        return;
+      } catch (error) {
+        if (!isGone(error)) throw error;
+      }
       try {
         process.kill(pid, 'SIGKILL');
       } catch (error) {
         // a daemon that already left needs no stop
-        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
+        if (!isGone(error)) throw error;
       }
     });
   };
@@ -606,6 +717,7 @@ export const genWatchTestScene = (input: {
     setStore,
     getSays: () => readLines(sayLog),
     getGhCalls: () => readLines(ghLog),
+    getGhAuthCalls: () => readLines(ghAuthLog),
     getKeyrackCalls: () => readLines(keyrackLog),
     getStateRoot,
     getAllWatchRecords,

@@ -1,0 +1,10 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`git.pull.watch checks refused given: [case1] a pr whose check-runs read github refuses with a 403 when: [t0] the watch is set, and ticks pass then: one note, told once, names what is not watched and why 1`] = `
+"🐢 heads up dude...
+
+🐚 git.pull.watch — #1950 checks not watched; reviews and comments still are
+   ├─ cause: github read refused: repos/ehmpathy/surf-demo/commits/sha-1950/check-runs (status: 403) Resource not accessible by integration
+   ├─ a red ci on #1950 will not reach you; read it yourself: gh pr checks 1950
+   └─ fix: the token's grant needs \`checks: read\` (provision/github.apps/resources.app.ehm-a-seaturtle.ts)"
+`;

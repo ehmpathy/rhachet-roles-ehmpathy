@@ -77,6 +77,6 @@ exports[`git.pull.watch faults given: [case5] a set while the daemon is paused w
 🥥 did you know?
    └─ a paused daemon reads naught; the github token is locked
       ├─ rhx keyrack unlock --owner ehmpath --env prep --key EHMPATHY_SEATURTLE_GITHUB_TOKEN
-      └─ or, for the whole grove: rhx keyrack set --owner ehmpath --org @all --env prep --key GITHUB_TOKEN
+      └─ or, on the box: a human logs gh in with an ehmpath robot token: gh auth login --with-token
 "
 `;

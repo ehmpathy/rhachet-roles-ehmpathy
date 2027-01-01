@@ -40,6 +40,9 @@ export const getResourcesOfAppEhmASeaturtle = async (): Promise<
         // git.repo.get — read file contents across repos
         contents: 'read',
 
+        // git.pull.watch — read the checks of a pr, on private repos too
+        checks: 'read',
+
         metadata: 'read', // always required
       },
       organization: {},

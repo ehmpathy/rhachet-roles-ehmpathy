@@ -15,10 +15,12 @@
 #   - `gh api` exits 1 on a 304; that reads as unchanged, never as a fault
 #   - a 401 returns 3, so the caller pauses rather than retries blind
 #   - a rate limit returns 4 and an outage 5, so the caller backs off
+#   - a 404 returns 6; of a pr's reads, only the pull's own 404 passes as 6
 #   - a reply whose quota left sits below the yield floor (10% of the limit)
 #     returns 4 too, so the poll never spends the clones' last calls
 #   - the cached etag is stored verbatim, a weak `W/` prefix included
-#   - gh runs with GH_TOKEN set to the ehmpath token; the human login is never read
+#   - gh runs with GH_TOKEN set to the token the daemon holds (keyrack's, else the
+#     box's gh login), so every read names its token explicitly
 #   - each gh call is bounded; a stall reads as unreachable (5), never a hung tick
 ######################################################################
 
@@ -110,12 +112,6 @@ set_watch_read_ledger() {
     "$endpoint" >>"$GIT_PULL_WATCH_READS_LOG"
 }
 
-# .what = read one endpoint with an etag; print its body (the cached one on a 304)
-# .why  = a quiet pr then costs no rate limit; the return code tells the tick
-#         whether to pause, back off, hold, or read on
-# returns: 0 = body printed · 3 = auth refused (401) · 4 = rate limited (the
-#          lift epoch in $cache_dir/ratelimit.until) · 5 = github unreachable ·
-#          1 = any other fault (stderr names it)
 # .what = may this cached list span pages? a bare array or a check_runs list of
 #         a full page (100) or more
 # .why  = page one's etag never sees a change on a later page, so such a list
@@ -126,6 +122,25 @@ is_watch_list_multipage() {
   [[ "$count" =~ ^[0-9]+$ && "$count" -ge 100 ]]
 }
 
+# .what = one fault line of a github read: the kind, the path, one status, gh's own words
+# .why  = the line reaches a human in `get` and in the dark note; a query knob
+#         (`?per_page=100`) and gh's echo of the status (`gh: … (HTTP 403)`) are noise there
+# usage: as_watch_fault_text <kind> <endpoint> <status> <gh stderr>
+as_watch_fault_text() {
+  local kind="$1" endpoint="$2" status="$3" err="$4" said
+  said="$(printf '%s\n' "$err" | head -n 1)"
+  said="${said#gh: }"
+  said="${said% (HTTP [0-9][0-9][0-9])}"
+  echo "$kind: ${endpoint%%\?*} (status: ${status:-none})${said:+ $said}"
+}
+
+# .what = read one endpoint with an etag; print its body (the cached one on a 304)
+# .why  = a quiet pr then costs no rate limit; the return code tells the tick
+#         whether to pause, back off, hold, or read on
+# returns: 0 = body printed · 3 = auth refused (401) · 4 = rate limited (the
+#          lift epoch in $cache_dir/ratelimit.until) · 5 = github unreachable ·
+#          6 = not found (404) · 7 = refused (403, no rate limit) · 1 = any other
+#          fault (stderr names it)
 # .note = a list endpoint with a next page is read whole via --paginate, so a
 #         long pr never hides its newest comments past page one
 get_watch_github_resource() {
@@ -180,19 +195,31 @@ get_watch_github_resource() {
   # every read until then (A29)
   if is_watch_http_rate_limited "$status" "$raw" "$err"; then
     as_watch_rate_limit_until "$raw" >"$cache_dir/ratelimit.until"
-    echo "github rate limited: $endpoint (status: $status)" >&2
+    as_watch_fault_text "github rate limited" "$endpoint" "$status" "" >&2
     return 4
   fi
 
   # unreachable: no reply at all, or github itself faulted (A30)
   if [[ $rc -ne 0 && ( -z "$status" || "$status" == 5* ) ]]; then
-    echo "github unreachable: $endpoint (status: ${status:-none}) ${err}" >&2
+    as_watch_fault_text "github unreachable" "$endpoint" "$status" "$err" >&2
     return 5
+  fi
+
+  # not found: the resource is gone, or this token cannot see it
+  if [[ "$status" == "404" ]]; then
+    as_watch_fault_text "github read not found" "$endpoint" "$status" "" >&2
+    return 6
+  fi
+
+  # forbidden, and no rate limit: the token lacks the grant for this resource
+  if [[ "$status" == "403" ]]; then
+    as_watch_fault_text "github read refused" "$endpoint" "$status" "$err" >&2
+    return 7
   fi
 
   # any other fault: name it, hold the cursors
   if [[ $rc -ne 0 || "$status" != "200" ]]; then
-    echo "github read failed: $endpoint (status: ${status:-none}) ${err}" >&2
+    as_watch_fault_text "github read failed" "$endpoint" "$status" "$err" >&2
     return 1
   fi
 
@@ -228,10 +255,48 @@ get_watch_github_resource() {
 
 # .what = read one endpoint into the pr cache; print the path of its body file
 # .why  = bodies can outgrow one argv slot (128k), so jq reads them as files
+# .note = a 404 here is a plain fault (rc 1): only the pull itself answers "is this pr
+#         gone?" (get_watch_pr_pull_file); a list that 404s (check-runs of a head sha
+#         force-pushed away) never ends a watch, and a new sub-read is safe by default
 get_watch_pr_resource_file() {
+  local file rc=0
+  file="$(get_watch_pr_pull_file "$@")" || rc=$?
+  [[ $rc -eq 6 ]] && return 1
+  [[ $rc -eq 0 ]] || return $rc
+  echo "$file"
+}
+
+# .what = read the pull of one pr into the pr cache; print the path of its body file
+# .why  = the one read whose 404 (rc 6) means the pr is gone, or hidden from this token
+# .note = a 403 here is a plain fault (rc 1): only the checks read has a path for it
+get_watch_pr_pull_file() {
   local cache="$1" endpoint="$2" rc=0
   get_watch_github_resource "$cache" "$endpoint" "$WATCH_TOKEN" >/dev/null || rc=$?
+  [[ $rc -eq 7 ]] && return 1
   [[ $rc -eq 0 ]] || return $rc
+  echo "$cache/$(as_watch_cache_stem "$endpoint").json"
+}
+
+# .what = read the check-runs of a pr head into the pr cache; print the path of its body file
+# .why  = a token whose grant lacks `checks: read` is refused this one read (#1947); the
+#         checks then go unwatched, and every other read of the pr goes on. the cause of the
+#         refusal lands in $cache/checks.unwatched, which the daemon tells the clone once
+# .note = a 404 (a head force-pushed away) is a plain fault, as for any list read
+get_watch_pr_checks_file() {
+  local cache="$1" endpoint="$2" rc=0 err_file line
+  err_file="$cache/checks.err"
+  get_watch_github_resource "$cache" "$endpoint" "$WATCH_TOKEN" >/dev/null 2>"$err_file" || rc=$?
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && echo "$line" >&2
+  done <"$err_file"
+  if [[ $rc -eq 7 ]]; then
+    as_watch_last_text_line <"$err_file" | set_watch_file_atomic "$cache/checks.unwatched"
+    echo "$cache/checks.none.json"
+    return 0
+  fi
+  [[ $rc -eq 6 ]] && return 1
+  [[ $rc -eq 0 ]] || return $rc
+  rm -f "$cache/checks.unwatched"
   echo "$cache/$(as_watch_cache_stem "$endpoint").json"
 }
 
@@ -249,18 +314,21 @@ is_watch_pr_closed_unmerged() {
 
 # .what = read the github state of one pr into a json file
 # .why  = one read per pr per tick, shared by every watch on it
-# returns: 0 ok · 3 auth refused · 4 rate limited · 5 unreachable · 1 other fault
+# returns: 0 ok · 3 auth refused · 4 rate limited · 5 unreachable · 6 the pull is
+#          not found (gone, or hidden from this token) · 1 other fault
 get_watch_pr_state() {
   local repo="$1" pr="$2" out="$3" cache base pull head checks issues reviews_c reviews closed_by="" issue
   cache="$(get_watch_pr_cache_dir "$repo" "$pr")"
   base="repos/$repo"
-  pull="$(get_watch_pr_resource_file "$cache" "$base/pulls/$pr")" || return $?
+  pull="$(get_watch_pr_pull_file "$cache" "$base/pulls/$pr")" || return $?
   head="$(jq -r '.head.sha // empty' "$pull")"
   checks="$cache/checks.none.json"
   echo '{"check_runs":[]}' >"$checks"
   if [[ -n "$head" ]]; then
-    checks="$(get_watch_pr_resource_file "$cache" "$base/commits/$head/check-runs?per_page=100")" || return $?
+    checks="$(get_watch_pr_checks_file "$cache" "$base/commits/$head/check-runs?per_page=100")" || return $?
   fi
+  local checks_unwatched=""
+  [[ -f "$cache/checks.unwatched" ]] && checks_unwatched="$(<"$cache/checks.unwatched")"
   issues="$(get_watch_pr_resource_file "$cache" "$base/issues/$pr/comments?per_page=100")" || return $?
   reviews_c="$(get_watch_pr_resource_file "$cache" "$base/pulls/$pr/comments?per_page=100")" || return $?
   reviews="$(get_watch_pr_resource_file "$cache" "$base/pulls/$pr/reviews?per_page=100")" || return $?
@@ -273,5 +341,6 @@ get_watch_pr_state() {
 
   jq -n --slurpfile pull "$pull" --slurpfile checks "$checks" --slurpfile issues "$issues" \
     --slurpfile reviewComments "$reviews_c" --slurpfile reviews "$reviews" --arg closedBy "$closed_by" \
-    '{ pull: $pull[0], checks: $checks[0], issueComments: $issues[0], reviewComments: $reviewComments[0], reviews: $reviews[0], closedBy: $closedBy }' >"$out"
+    --arg checksUnwatched "$checks_unwatched" \
+    '{ pull: $pull[0], checks: $checks[0], issueComments: $issues[0], reviewComments: $reviewComments[0], reviews: $reviews[0], closedBy: $closedBy, checksUnwatched: $checksUnwatched }' >"$out"
 }

@@ -12,7 +12,10 @@ export const getAllWatchDaemonPids = (input: {
   key?: string;
 }): number[] => {
   // a ps that fails would read as zero daemons, which a test could mistake for a pass
-  const result = spawnSync('ps', ['-eo', 'pid=,ppid=,args=']);
+  // the process table of a busy box outgrows the 1 MB default buffer (ENOBUFS)
+  const result = spawnSync('ps', ['-eo', 'pid=,ppid=,args='], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (result.status !== 0)
     throw new MalfunctionError('ps failed; the daemon count is unknown', {
       status: result.status,
