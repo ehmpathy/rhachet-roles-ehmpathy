@@ -20,4 +20,4 @@ from director rhachet-ktlo, on the shepherd review of 197d1eb5: it passes, and i
 |---|---|
 | blocker/5.3.verification.md | dropped |
 | pr #1456 | head 61912f8d green; both keyed threads carry the sha |
-| rebase onto 7d0d140a | not yet: the box-local files await a settle |
+| main taken in | in at 7fd2c3b9; merged to main as 7fea4a69 |
