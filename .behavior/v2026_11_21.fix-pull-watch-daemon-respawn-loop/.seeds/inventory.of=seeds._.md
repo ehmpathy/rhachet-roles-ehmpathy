@@ -10,4 +10,5 @@
 | S7 | the watch is a read: fall back to the box's ambient gh auth | where keyrack grants no token, the gh login serves; a keyrack token wins (F19) |
 | S6 | the source is pushed: port the takeover with its test, bind #1563 | takeover and held-alert backoff ported, red then green; pr 1456 fixes #1563; commit held for the commander's switch |
 | S8 | repair #1456 on the #1663 walk and ship it | the walk serves the token; both halves of #1947; a stale pause note drops (#1528); F19 superseded by F20 |
-| S9 | release once each comment is met, threads answered with the sha, green | rebase onto main at 1.48.1 before the push; release after the sha is reported |
+| S9 | release once each comment is met, threads answered with the sha, green | main holds 1.48.1; release after the sha is reported |
+| S10 | push now, no rebase onto 1.48.1 | the branch ships on its 1.47.0 base; the hooks manifest is never set aside |
