@@ -63,29 +63,6 @@ describe('getOneRoleOfRubric', () => {
       });
     });
 
-    when('[t4] two roles declare the same rubric', () => {
-      then('it refuses, since the role order would pick the owner', () => {
-        const dir = genTempDir({ slug: 'getOneRoleOfRubric-twin', git: false });
-        for (const role of ['architect', 'mechanic']) {
-          const skillsDir = path.join(dir, role, 'skills', 'review');
-          fs.mkdirSync(skillsDir, { recursive: true });
-          fs.writeFileSync(
-            path.join(skillsDir, 'review.rubric=twin.sh'),
-            '#!/usr/bin/env bash\n',
-          );
-        }
-        const error = getError(() =>
-          getOneRoleOfRubric({
-            rubric: 'twin',
-            roles: ['architect', 'mechanic'],
-            domainRolesDir: dir,
-          }),
-        );
-        expect(error).toBeInstanceOf(ConstraintError);
-        expect(error.message).toContain('more than one role');
-      });
-    });
-
     when('[t3] a role in the list has no skills dir at all', () => {
       then('it skips that role and still finds the rubric', () => {
         const role = getOneRoleOfRubric({
@@ -95,6 +72,38 @@ describe('getOneRoleOfRubric', () => {
         });
         expect(role).toEqual('mechanic');
       });
+    });
+  });
+
+  given('[case2] a roles dir where two roles declare the same rubric', () => {
+    const scene = useBeforeAll(async () => {
+      const dir = genTempDir({ slug: 'getOneRoleOfRubric-twin', git: false });
+      for (const role of ['architect', 'mechanic']) {
+        const skillsDir = path.join(dir, role, 'skills', 'review');
+        fs.mkdirSync(skillsDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(skillsDir, 'review.rubric=twin.sh'),
+          '#!/usr/bin/env bash\n',
+        );
+      }
+      return { dir };
+    });
+
+    when('[t0] the owner of the twin rubric is asked for', () => {
+      then(
+        'it refuses, since the role order would pick the owner',
+        async () => {
+          const error = await getError(() =>
+            getOneRoleOfRubric({
+              rubric: 'twin',
+              roles: ['architect', 'mechanic'],
+              domainRolesDir: scene.dir,
+            }),
+          );
+          expect(error).toBeInstanceOf(ConstraintError);
+          expect(error.message).toContain('more than one role');
+        },
+      );
     });
   });
 });

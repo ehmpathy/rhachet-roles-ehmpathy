@@ -24,7 +24,7 @@ const asBlockerCountOfMin = (input: { file: string }): number => {
 };
 
 describe('complexity rules', () => {
-  given('[case2] the rubric skill names each rule by a booted path', () => {
+  given('[case1] the rubric skill names each rule by a booted path', () => {
     when('[t0] the paths of the rubric skill are read', () => {
       then('each rule file exists on disk', () => {
         const skill = fs.readFileSync(
@@ -48,12 +48,40 @@ describe('complexity rules', () => {
     });
   });
 
-  given('[case1] each rule has an `.md` and a booted `.min` twin', () => {
-    for (const rule of [
+  given('[case1b] the rubric names both complexity rules', () => {
+    const RULE_PATHS = [
+      '.agent/repo=ehmpathy/role=architect/briefs/practices/rule.require.complexity-collapse.md',
+      '.agent/repo=ehmpathy/role=architect/briefs/practices/rule.forbid.complexity-expansion.md',
+    ];
+
+    when('[t0] the rubric skill and the rubrics catalog are read', () => {
+      then('the skill names both rules', () => {
+        const skill = fs.readFileSync(
+          path.join(
+            __dirname,
+            'skills/review/review.rubric=arch-hazards-maintenance.sh',
+          ),
+          'utf-8',
+        );
+        for (const rulePath of RULE_PATHS) expect(skill).toContain(rulePath);
+      });
+
+      then('the catalog entry names both rules', () => {
+        const catalog = fs.readFileSync(
+          path.join(__dirname, 'briefs/reviews/rubrics.yml'),
+          'utf-8',
+        );
+        for (const rulePath of RULE_PATHS) expect(catalog).toContain(rulePath);
+      });
+    });
+  });
+
+  given('[case2] each rule has an `.md` and a booted `.min` twin', () => {
+    for (const [index, rule] of [
       'rule.require.complexity-collapse',
       'rule.forbid.complexity-expansion',
-    ]) {
-      when(`[t0] ${rule} names its blockers`, () => {
+    ].entries()) {
+      when(`[t${index}] ${rule} names its blockers`, () => {
         then('the `.min` names as many blockers as the `.md`', () => {
           expect(asBlockerCountOfMin({ file: `${rule}.md.min` })).toEqual(
             asBlockerCountOfMd({ file: `${rule}.md` }),
@@ -61,5 +89,22 @@ describe('complexity rules', () => {
         });
       });
     }
+  });
+
+  given('[case3] the booted `.min` of the collapse rule', () => {
+    when('[t0] its rungs are read', () => {
+      then('they climb in order, and the add rung asks for a reason', () => {
+        const min = fs.readFileSync(
+          path.join(PRACTICES_DIR, 'rule.require.complexity-collapse.md.min'),
+          'utf-8',
+        );
+        const rungs = ['disown', 'eliminate', 'reuse', 'constrain', 'add'];
+        const at: number[] = [];
+        for (const rung of rungs) at.push(min.indexOf(`**${rung}**`));
+        expect(at.every((index) => index >= 0)).toEqual(true);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+        expect(min).toContain('say why 1–4 could not work');
+      });
+    });
   });
 });

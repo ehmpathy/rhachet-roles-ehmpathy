@@ -51,14 +51,15 @@ const formatEvalSummary = (input: { summary: EvalSummary }): string => {
 
 const usage = `
 usage:
-  npx tsx cli.ts list                                    # list available rubrics
-  npx tsx cli.ts run --rubric <slug>                     # run eval for rubric
-  npx tsx cli.ts compare --rubric <slug> --brains <b1,b2>  # compare brains
+  rhx review.eval rubrics                                    # list available rubrics
+  rhx review.eval run --rubric <slug>                        # run eval for rubric
+  rhx review.eval compare --rubric <slug> --brains <b1,b2>   # compare brains
+  rhx review.eval help                                       # this screen
 
 options:
   --rubric    rubric slug (e.g., mech-failhides); its role is inferred from the rubric's skill
-  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,fireworks/deepseek/v4-pro)
-  --output    output directory (default: stdout)
+  --brains    comma-separated brain list (e.g., openrouter/deepseek/flash,xai/grok/code-fast-1)
+  --output    directory for a copy of the table (the table always prints)
 `;
 
 const parseArgs = (
@@ -84,8 +85,9 @@ const parseArgs = (
 
 /**
  * .what = the roles whose skills declare review rubrics
+ * .why = a role absent here is unseen by list, run, and compare
  */
-const ROLES_WITH_RUBRICS = ['mechanic', 'architect', 'ergonomist'];
+const ROLES_WITH_RUBRICS = ['architect', 'ergonomist', 'mechanic'];
 
 const FIX_RUBRIC = 'rhx review.eval rubrics, then pass one slug as --rubric';
 
@@ -105,22 +107,34 @@ const listRubrics = async (): Promise<void> => {
   const evalsDir = __dirname;
   const domainRolesDir = path.join(__dirname, '..');
 
-  const rubrics: Array<{ role: string; rubric: string; cases: number }> = [];
+  const rubrics: Array<{
+    role: string;
+    rubric: string;
+    cases: number | string;
+  }> = [];
 
   for (const role of ROLES_WITH_RUBRICS) {
     const skillsDir = path.join(domainRolesDir, role, 'skills', 'review');
     if (!fs.existsSync(skillsDir)) continue;
 
-    const files = fs.readdirSync(skillsDir);
+    // sorted, since readdir order differs across filesystems and the table is snapped
+    const files = fs.readdirSync(skillsDir).sort();
     for (const file of files) {
       const match = file.match(/^review\.rubric=(.+)\.sh$/);
       if (match) {
         const rubric = match[1]!;
+
+        // a rubric with no case dir has no cases, which is no load to fail
+        if (!fs.existsSync(path.join(evalsDir, 'cases', rubric))) {
+          rubrics.push({ role, rubric, cases: 0 });
+          continue;
+        }
         try {
           const cases = getAllEvalCasesForRubric({ rubric, evalsDir });
           rubrics.push({ role, rubric, cases: cases.length });
         } catch {
-          rubrics.push({ role, rubric, cases: 0 });
+          // a failed load reads apart from a rubric with no cases
+          rubrics.push({ role, rubric, cases: 'load failed' });
         }
       }
     }
@@ -163,13 +177,13 @@ const runEval = async (options: Record<string, string>): Promise<void> => {
 
   const formatted = formatEvalSummary({ summary });
 
+  // the table is the answer, so it prints whether or not a copy is written
+  console.log(formatted);
   if (output) {
     const outputPath = path.join(output, `eval.${rubric}.${Date.now()}.md`);
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, formatted);
-    console.log(`output: ${outputPath}`);
-  } else {
-    console.log(formatted);
+    console.log(`\noutput: ${outputPath}`);
   }
 };
 
@@ -208,13 +222,12 @@ const runCompare = async (options: Record<string, string>): Promise<void> => {
 
   const formatted = formatBrainComparisonTable({ comparison });
 
+  console.log(formatted);
   if (output) {
     const outputPath = path.join(output, `compare.${rubric}.${Date.now()}.md`);
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, formatted);
-    console.log(`output: ${outputPath}`);
-  } else {
-    console.log(formatted);
+    console.log(`\noutput: ${outputPath}`);
   }
 };
 
@@ -224,9 +237,12 @@ const main = async (): Promise<void> => {
 
   // the role is inferred from the rubric, so a flag for it would be silently ignored
   if (options.role)
-    throw new ConstraintError('--role is gone; the rubric names its role', {
-      fix: 'drop --role, and pass --rubric',
-    });
+    throw new ConstraintError(
+      '--role is not a flag; the rubric names its role',
+      {
+        fix: 'drop --role',
+      },
+    );
 
   switch (command) {
     case 'list':
@@ -239,23 +255,33 @@ const main = async (): Promise<void> => {
       await runCompare(options);
       break;
     case 'help':
-    default:
       console.log(usage);
       break;
+    default:
+      throw new ConstraintError('unknown command', {
+        command,
+        fix: 'rhx review.eval help, then pass one of rubrics, run, compare',
+      });
   }
 };
 
 main().catch((err) => {
   // a constraint is the caller's to fix, so it exits 2 behind its own glyph
   // helpful-errors already names the class and the metadata in its message
+  // an error goes to both streams (rule.require.skill-output-streams)
   if (err instanceof ConstraintError) {
+    console.log(err.message);
     console.error(err.message);
     process.exit(2);
   }
   if (err instanceof MalfunctionError) {
+    console.log(err.message);
     console.error(err.stack ?? err.message);
     process.exit(1);
   }
-  console.error('💥 MalfunctionError:', err.stack ?? err.message);
+  console.error(
+    '💥 MalfunctionError:',
+    err instanceof Error ? (err.stack ?? err.message) : String(err),
+  );
   process.exit(1);
 });

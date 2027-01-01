@@ -67,8 +67,10 @@ case "$COMMAND" in
     npx tsx "$CLI_PATH" help
     ;;
   *)
-    echo "error: unknown command '$COMMAND'"
-    echo "usage: rhx review.eval [rubrics|run|compare|help]"
+    {
+      echo "✋ ConstraintError: unknown command '$COMMAND'"
+      echo "   └─ fix: rhx review.eval [rubrics|run|compare|help]"
+    } | tee /dev/stderr
     exit 2
     ;;
 esac

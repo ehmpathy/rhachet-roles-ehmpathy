@@ -1,0 +1,12 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`runRubricReview given: [case1] a repo whose index has a staged file when: [t0] a rubric review is run against it then: it refuses, and names the staged file and the fix 1`] = `
+"✋ ConstraintError: staged files would join the eval targets
+
+{
+  "staged": [
+    "staged.txt"
+  ],
+  "fix": "ask your sponsor to unstage them, then run the eval again"
+}"
+`;

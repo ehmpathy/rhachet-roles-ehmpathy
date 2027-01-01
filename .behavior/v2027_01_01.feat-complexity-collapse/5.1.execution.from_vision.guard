@@ -169,7 +169,7 @@ reviews:
 
     - slug: mech-failhides
       run: $rhx review --repo bhrain --mode hard --rules '.agent/repo=ehmpathy/role=mechanic/briefs/practices/code.{prod,test}/pitofsuccess.errors/rule.*.md' --diffs since-main --paths-with '**/*.{ts,sh,md,snap}' --paths-without '**/.archive/**' --join intersect --conversation $conversation --output "$output"
-      budget: 3
+      budget: 5
       level: 1
 
     - slug: mech-decode-friction

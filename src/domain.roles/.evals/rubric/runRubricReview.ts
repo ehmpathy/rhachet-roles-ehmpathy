@@ -40,9 +40,7 @@ export const runRubricReview = async (input: {
   // compute relative path for bhrain skill
   const tempFileRelative = path.relative(repoRoot, tempFile);
 
-  // .note = bhrain 0.46.0 prints only the tally to stdout and writes the
-  //         concerns to --output. the evaluator judges the concerns, so the
-  //         run reads that file back into stdout.
+  // capture the concerns bhrain writes to --output, since it prints only the tally
   const outputFile = path.join(tempDir, 'review.md');
   const outputFileRelative = path.relative(repoRoot, outputFile);
 
@@ -61,14 +59,11 @@ export const runRubricReview = async (input: {
     if (stagedFileNames.length > 0)
       throw new ConstraintError('staged files would join the eval targets', {
         staged: stagedFileNames,
-        fix: 'unstage them (git restore --staged), then run the eval again',
+        fix: 'ask your sponsor to unstage them, then run the eval again',
       });
 
     // build args for rubric skill
-    // .note = the fixture is untracked, so bhrain drops it from the default
-    //         since-main diff joined by intersect. the since-staged diff lists
-    //         only staged files, and the guard above proves there are none,
-    //         so a union with it leaves the fixture as the one target.
+    // union with the staged diff, which the guard proved empty, so the untracked fixture is the one target
     const skillArgs = [
       '--paths-with',
       tempFileRelative,
