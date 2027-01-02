@@ -1,20 +1,22 @@
-# F2 — `💬` line shown on every pr transport, also at 0
+# F2 — the `💬` line at 0
 
 ## the fork
-- A: always show (`💬 all review threads answered` at 0)
-- B: show only when ≥1 unanswered
+- A: always show (`💬 all comments answered` at 0)
+- B: show only while ≥1 comment waits
 
-## taken: A, and why at the time
-wish: "the count rides in the plan output beside the ci tally". a line that vanishes at 0 leaves the driver unsure the gate ran.
+## taken: B
+progressive disclosure: a pr with naught to answer reads like any release before the gate. the line appears only when it asks the driver to act.
+
+## why silence at 0 is safe
+a failed read is a loud malfunction (case=6, case=13), never a silent 0. so no line means the read ran and found naught; it cannot mean the gate never ran.
 
 ## rework: clean
-one conditional in the emitter; snapshots re-run.
+one condition in the emitter; snapshots re-run.
 
-## confidence: 80%, why low
-A churns every pr-transport snapshot (p1–p8); B is quieter.
+## confidence: ruled
 
 ## where
-1.vision.yield.md § the contract, case=2
+`git.release._.emit_comment_gate.sh` · 1.vision.yield.md § the contract · case=3, case=16 · p9 case2
 
 ## verdict
-(awaits council)
+ruled by the commander: B. no line at 0.

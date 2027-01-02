@@ -3,7 +3,7 @@
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
 | F1 | scope = review threads + issue comments; review bodies excluded | clean | best-guessed | 80% |
-| F2 | `💬` line shown on every pr transport, also at 0 | clean | best-guessed | 80% |
+| F2 | the `💬` line at 0 → none; it shows only while a comment waits | clean | ruled | ruled |
 | F3 | gate runs on the pr this call would merge; no look-back at merged feat prs | clean | best-guessed | 75% |
 | F4 | bot-authored rows are never unanswered | clean | best-guessed | 85% |
 | F5 | apply disables an extant automerge when the gate fires | clean | best-guessed | 85% |
@@ -28,6 +28,6 @@
 | F24 | the gate's live journeys (refusal, ship, get→set→clear) stay at integration + hand-run real-api; acceptance holds `--help` and the bypass refusal, since a live pr needs a mock (forbidden), a write-scoped ci token, or a read token under the env the auth reads | dirty | best-guessed | 70% |
 | F25 | `get --unanswered`'s tree reports the full read: target drops the login, `counts:` tallies all read, `unanswered: N` added, an empty list says each has an answer | clean | best-guessed | 80% |
 | F26 | every `git.release` argument error shares one `✋ ConstraintError` tree (r006 asked; r012 calls it out of scope) | clean | best-guessed | 70% |
-| F27 | plan and watch show `automerge unfound — held …` while a comment waits, not `(use --apply to add)` (r006 asked; r011 asks for plain `unfound`) | clean | best-guessed | 70% |
+| F27 | the automerge line while a comment waits → plain `automerge unfound` | clean | ruled | ruled |
 | F28 | the row kind labels stay `review` / `issue`, `git.pull.comment`'s extant `--kind` vocabulary | dirty | best-guessed | 75% |
 | F29 | main's extant git.release render outside the gate (apply cheer, `heres`, check indent, dim hints, `🥥 let's watch`, help realign) stays as main ships it; a dream restyles it | dirty | best-guessed | 75% |
