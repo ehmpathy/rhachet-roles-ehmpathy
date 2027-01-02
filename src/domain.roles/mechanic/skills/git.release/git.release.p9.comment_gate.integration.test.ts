@@ -318,32 +318,35 @@ describe('git.release.p9.comment_gate', () => {
     };
 
     when('[t0] apply', () => {
-      then('refuses, exit 2, and names what stops it and the nearest act', () => {
-        const result = runCase(mockResponses, ['--into', 'main', '--apply']);
-        expect(result.status).toEqual(2);
-        expect(result.stdout).toContain('💬 1 comment(s) unanswered');
-        // progressive disclosure: each comment lives in `get --unanswered`, not here
-        expect(result.stdout).not.toContain('review 801');
-        expect(result.stdout).toContain(
-          '└─ ✋ ConstraintError: a comment waits on an answer',
-        );
-        expect(result.stdout).toContain(
-          '└─ see them: rhx git.pull.comment get --which 42 --unanswered',
-        );
-        // the nearest act, and no more: the answer verb is not named here
-        expect(result.stdout).not.toContain('git.pull.comment set');
-        // no line of the refusal runs past an 80-column terminal
-        const refusal = result.stdout.slice(
-          result.stdout.indexOf('✋ ConstraintError'),
-        );
-        for (const line of refusal.split('\n'))
-          expect([...line].length).toBeLessThanOrEqual(80);
-        expect(result.stdout).not.toContain("let's watch");
-        expect(result.stderr).toContain('✋ ConstraintError');
-        expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
-        // the refusal rides stderr too: snap it, so its shape is reviewed
-        expect(asSnapshotReadyWithAnsi(result.stderr)).toMatchSnapshot();
-      });
+      then(
+        'refuses, exit 2, and names what stops it and the nearest act',
+        () => {
+          const result = runCase(mockResponses, ['--into', 'main', '--apply']);
+          expect(result.status).toEqual(2);
+          expect(result.stdout).toContain('💬 1 comment(s) unanswered');
+          // progressive disclosure: each comment lives in `get --unanswered`, not here
+          expect(result.stdout).not.toContain('review 801');
+          expect(result.stdout).toContain(
+            '└─ ✋ ConstraintError: a comment waits on an answer',
+          );
+          expect(result.stdout).toContain(
+            '└─ see them: rhx git.pull.comment get --which 42 --unanswered',
+          );
+          // the nearest act, and no more: the answer verb is not named here
+          expect(result.stdout).not.toContain('git.pull.comment set');
+          // no line of the refusal runs past an 80-column terminal
+          const refusal = result.stdout.slice(
+            result.stdout.indexOf('✋ ConstraintError'),
+          );
+          for (const line of refusal.split('\n'))
+            expect([...line].length).toBeLessThanOrEqual(80);
+          expect(result.stdout).not.toContain("let's watch");
+          expect(result.stderr).toContain('✋ ConstraintError');
+          expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
+          // the refusal rides stderr too: snap it, so its shape is reviewed
+          expect(asSnapshotReadyWithAnsi(result.stderr)).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t1] apply with --retry', () => {
@@ -938,8 +941,7 @@ describe('git.release.p9.comment_gate', () => {
         PR_PASSED_WOUT_AUTOMERGE,
       ])}`,
       'run view jobs': 'Run jest tests',
-      'run view duration':
-        `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
+      'run view duration': `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
       'run rerun': 'rerun triggered',
       'api review comments': JSON.stringify([REVIEW_ASK]),
       'api graphql': asThreadsPage([{ isResolved: false, ids: [801] }]),
@@ -1272,8 +1274,7 @@ describe('git.release.p9.comment_gate', () => {
               'pr list': '42',
               'pr view': PR_FAILED,
               'run view jobs': 'Run jest tests',
-              'run view duration':
-                `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
+              'run view duration': `{"startedAt": "${asFixtureStamp({ hour: 0, minute: 0, second: 0 })}", "updatedAt": "${asFixtureStamp({ hour: 0, minute: 2, second: 34 })}"}`,
               'api issue comments': JSON.stringify([ISSUE_ASK]),
             },
             ['--into', 'main'],
