@@ -318,24 +318,26 @@ describe('git.release.p9.comment_gate', () => {
     };
 
     when('[t0] apply', () => {
-      then('refuses, exit 2, and names how to find and answer each', () => {
+      then('refuses, exit 2, and names what stops it and the nearest act', () => {
         const result = runCase(mockResponses, ['--into', 'main', '--apply']);
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
-        // progressive disclosure: the rows live in `get --unanswered`, not here
+        // progressive disclosure: each comment lives in `get --unanswered`, not here
         expect(result.stdout).not.toContain('review 801');
         expect(result.stdout).toContain(
-          '✋ ConstraintError: a comment waits on an answer',
+          '└─ ✋ ConstraintError: a comment waits on an answer',
         );
         expect(result.stdout).toContain(
-          'find: rhx git.pull.comment get --which 42 --unanswered',
+          '└─ see them: rhx git.pull.comment get --which 42 --unanswered',
         );
-        expect(result.stdout).toContain(
-          'answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
+        // the nearest act, and no more: the answer verb is not named here
+        expect(result.stdout).not.toContain('git.pull.comment set');
+        // no line of the refusal runs past an 80-column terminal
+        const refusal = result.stdout.slice(
+          result.stdout.indexOf('✋ ConstraintError'),
         );
-        expect(result.stdout).toContain(
-          'then re-run',
-        );
+        for (const line of refusal.split('\n'))
+          expect([...line].length).toBeLessThanOrEqual(80);
         expect(result.stdout).not.toContain("let's watch");
         expect(result.stderr).toContain('✋ ConstraintError');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
@@ -592,7 +594,7 @@ describe('git.release.p9.comment_gate', () => {
 
   given('[case5] a top-level issue comment', () => {
     when('[t0] only an unrelated keyed robot comment follows it', () => {
-      then('refuses, and names the issue answer form alone', () => {
+      then('refuses: the issue comment waits', () => {
         const result = runCase(
           {
             'pr list': '42',
@@ -604,9 +606,8 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>',
+          '✋ ConstraintError: a comment waits on an answer',
         );
-        expect(result.stdout).not.toContain('answer a review:');
         // an issue comment has no resolved state, so that cure is never offered
         expect(result.stdout).not.toContain('resolved on github');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
@@ -658,7 +659,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>',
+          '✋ ConstraintError: a comment waits on an answer',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -685,7 +686,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'answer a review: rhx git.pull.comment set',
+          '✋ ConstraintError: a comment waits on an answer',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -1008,9 +1009,8 @@ describe('git.release.p9.comment_gate', () => {
         );
         // the cure names the release pr, never the feat pr
         expect(result.stdout).toContain(
-          'find: rhx git.pull.comment get --which 99 --unanswered',
+          'see them: rhx git.pull.comment get --which 99 --unanswered',
         );
-        expect(result.stdout).toContain('--which 99 --key answer-<id>');
         expect(result.stdout).not.toContain('--which 42');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });
@@ -1187,10 +1187,7 @@ describe('git.release.p9.comment_gate', () => {
           expect(result.status).toEqual(2);
           expect(result.stdout).toContain('💬 3 comment(s) unanswered');
           expect(result.stdout).toContain(
-            '├─ answer a review: rhx git.pull.comment set',
-          );
-          expect(result.stdout).toContain(
-            '├─ answer an issue: rhx git.pull.comment set',
+            '└─ see them: rhx git.pull.comment get --which 42 --unanswered',
           );
           // the rows themselves live in `get --unanswered`, never in the release tree
           expect(result.stdout).not.toContain('#discussion_r805');
@@ -1458,7 +1455,7 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.status).toEqual(2);
         expect(result.stdout).toContain('💬 1 comment(s) unanswered');
         expect(result.stdout).toContain(
-          'answer a review: rhx git.pull.comment set',
+          '✋ ConstraintError: a comment waits on an answer',
         );
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
       });

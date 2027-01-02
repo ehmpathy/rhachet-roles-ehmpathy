@@ -130,16 +130,6 @@ print_comment_status() {
 }
 
 ######################################################################
-# .what = the answer kinds a row list holds, as words: review issue
-# .why  = the refusal names only the cures that apply to what waits
-######################################################################
-as_answer_kinds_of_rows() {
-  printf '%s' "$1" | jq -r '
-    [ (if any(.[]; .kind == "review") then "review" else empty end),
-      (if any(.[]; .kind == "issue") then "issue" else empty end) ] | join(" ")'
-}
-
-######################################################################
 # .what = print one gate error block to stdout at its tree depth, and to
 #         stderr as a whole tree under its own root
 # .why  = the block hangs off the release tree on stdout; stderr holds no
@@ -158,24 +148,16 @@ emit_gate_block() {
 
 ######################################################################
 # .what = print the refusal while a comment waits on an answer
-# .why  = find, answer, re-run: one line per move. no flag skips it, so the
-#         cure is the only path
+# .why  = what stops the release, and the nearest act: the list it points to
+#         names each comment; each line fits a terminal
 #
-# usage: print_comment_refusal indent pr_number answer_kinds
-#   answer_kinds = review and/or issue; only those cures show
+# usage: print_comment_refusal indent pr_number
 ######################################################################
 print_comment_refusal() {
   local indent="$1"
   local pr_number="$2"
-  local kinds="$3"
-  local lines=""
-
-  [[ " $kinds " == *" review "* ]] && lines+="@I@   ├─ answer a review: rhx git.pull.comment set --which $pr_number --reply-to <id> --key answer-<id> --from <file>"$'\n'
-  [[ " $kinds " == *" issue "* ]] && lines+="@I@   ├─ answer an issue: rhx git.pull.comment set --which $pr_number --key answer-<id> --from <file>"$'\n'
-
   emit_gate_block "$indent" "$pr_number" "@I@└─ ✋ ConstraintError: a comment waits on an answer
-@I@   ├─ find: rhx git.pull.comment get --which $pr_number --unanswered
-${lines}@I@   └─ then re-run"
+@I@   └─ see them: rhx git.pull.comment get --which $pr_number --unanswered"
 }
 
 ######################################################################

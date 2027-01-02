@@ -312,7 +312,7 @@ _emit_automerge_line() {
 ######################################################################
 _exit_on_comment_refusal() {
   local pr_number="$1"
-  print_comment_refusal "   " "$pr_number" "$COMMENT_GATE_ANSWER_KINDS"
+  print_comment_refusal "   " "$pr_number"
   exit 2
 }
 

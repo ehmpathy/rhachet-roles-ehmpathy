@@ -266,9 +266,7 @@ rhx git.release --apply
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 ```
 
 ## exit codes

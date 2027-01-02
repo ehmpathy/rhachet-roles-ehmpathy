@@ -47,7 +47,9 @@ if cicd fails at any step:
 if `--apply` refuses with `✋ ConstraintError: a comment waits on an answer` (exit 2):
 1. find them: `rhx git.pull.comment get --which <pr> --unanswered`
 2. address each comment: fix what it asks, or explain why not
-3. answer each with the `rhx git.pull.comment set` line the refusal names for its kind
+3. answer each, by its kind:
+   - a review thread: `rhx git.pull.comment set --which <pr> --reply-to <id> --key answer-<id> --from <file>`
+   - an issue comment: `rhx git.pull.comment set --which <pr> --key answer-<id> --from <file>`
 4. re-run the same release command
 
 ## .default: `--into prod`

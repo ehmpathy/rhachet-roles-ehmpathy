@@ -32,7 +32,6 @@
 #
 # sets:
 #   COMMENT_GATE_UNANSWERED   = how many comments wait on an answer
-#   COMMENT_GATE_ANSWER_KINDS = words: review issue (the cures that apply)
 #   COMMENT_GATE_AUTOMERGE    = on | off | removed (removed = this gate turned it off)
 #
 # returns:
@@ -48,7 +47,6 @@ emit_comment_gate() {
   local rows judged count err detail rc=0
 
   COMMENT_GATE_UNANSWERED=""
-  COMMENT_GATE_ANSWER_KINDS=""
   COMMENT_GATE_AUTOMERGE="off"
   if [[ "$automerge_on" == "true" ]]; then
     COMMENT_GATE_AUTOMERGE="on"
@@ -68,9 +66,6 @@ emit_comment_gate() {
   judged=$(as_rows_unanswered "$rows") || { _emit_comment_gate_blind "$pr_number" "$indent" "$may_mutate" "the unanswered rule could not judge the rows"; return 1; }
   count=$(as_count_of_rows "$judged") || { _emit_comment_gate_blind "$pr_number" "$indent" "$may_mutate" "the unanswered rows could not be counted"; return 1; }
   COMMENT_GATE_UNANSWERED="$count"
-
-  # the refusal names only the cures that apply to what waits
-  COMMENT_GATE_ANSWER_KINDS=$(as_answer_kinds_of_rows "$judged") || { _emit_comment_gate_blind "$pr_number" "$indent" "$may_mutate" "the unanswered rows could not be sorted by kind"; return 1; }
 
   # naught waits: the tree stays quiet (progressive disclosure)
   if [[ "$count" == "0" ]]; then

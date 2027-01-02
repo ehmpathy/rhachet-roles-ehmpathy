@@ -4601,7 +4601,7 @@ exit 2
             type RunResult = Awaited<ReturnType<typeof scene.run>>;
             const setsNone = async (): Promise<RunResult[]> => [];
 
-            // answer each row in turn, the way the refusal's printed command does
+            // answer each comment in turn, the way the release briefs teach
             const sets = await rowsWaited.reduce(
               async (prior, row) => [
                 ...(await prior),

@@ -82,7 +82,9 @@ this is not a license to release unprompted. it is a mandate to act decisively o
 
 - find them: `rhx git.pull.comment get --which <pr> --unanswered`
 - address each comment first: fix what it asks, or explain why not
-- answer each with the `rhx git.pull.comment set` line the refusal names — say what you did, never a bare ack
+- answer each — say what you did, never a bare ack:
+  - a review thread: `rhx git.pull.comment set --which <pr> --reply-to <id> --key answer-<id> --from <file>`
+  - an issue comment: `rhx git.pull.comment set --which <pr> --key answer-<id> --from <file>`
 - re-run the same release command
 
 a signed answer clears a comment; the thread need not be resolved. a comment that asks for a call only a human can make (scope, a product choice) is surfaced to the human, not answered around.
