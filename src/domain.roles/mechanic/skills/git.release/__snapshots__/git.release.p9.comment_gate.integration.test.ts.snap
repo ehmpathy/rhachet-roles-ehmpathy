@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered review thread when: [t0] apply then: refuses, exit 2, and names how to find and answer each 1`] = `
+exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered review thread when: [t0] apply then: refuses, exit 2, and names what stops it and the nearest act 1`] = `
 "🐢 cowabunga!
 
 🐚 git.release --into main --mode apply --watch
@@ -10,20 +10,14 @@ exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered rev
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
-exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered review thread when: [t0] apply then: refuses, exit 2, and names how to find and answer each 2`] = `
+exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered review thread when: [t0] apply then: refuses, exit 2, and names what stops it and the nearest act 2`] = `
 "🐚 git.release · pr #42
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -37,10 +31,7 @@ exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered rev
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -54,10 +45,7 @@ exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered rev
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -114,10 +102,7 @@ exports[`git.release.p9.comment_gate given: [case1] a pr with one unanswered rev
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -130,7 +115,8 @@ exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread hold
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -143,7 +129,8 @@ exports[`git.release.p9.comment_gate given: [case2] a pr whose every thread hold
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -156,11 +143,12 @@ exports[`git.release.p9.comment_gate given: [case4] a pr whose only comment is a
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
-exports[`git.release.p9.comment_gate given: [case5] a top-level issue comment when: [t0] only an unrelated keyed robot comment follows it then: refuses, and names the issue answer form alone 1`] = `
+exports[`git.release.p9.comment_gate given: [case5] a top-level issue comment when: [t0] only an unrelated keyed robot comment follows it then: refuses: the issue comment waits 1`] = `
 "🐢 cowabunga!
 
 🐚 git.release --into main --mode apply --watch
@@ -170,10 +158,7 @@ exports[`git.release.p9.comment_gate given: [case5] a top-level issue comment wh
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -187,10 +172,7 @@ exports[`git.release.p9.comment_gate given: [case6] a re-asked thread, after one
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -204,10 +186,7 @@ exports[`git.release.p9.comment_gate given: [case7] a thread answered by hand, u
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -221,10 +200,7 @@ exports[`git.release.p9.comment_gate given: [case8] automerge already on, and a 
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge disabled [removed] — 1 comment(s) unanswered
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -238,10 +214,7 @@ exports[`git.release.p9.comment_gate given: [case8] automerge already on, and a 
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge disabled [removed] — 1 comment(s) unanswered
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -282,10 +255,7 @@ exports[`git.release.p9.comment_gate given: [case8] automerge already on, and a 
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge disabled [removed] — 1 comment(s) unanswered
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -301,10 +271,7 @@ exports[`git.release.p9.comment_gate given: [case9] a reviewer comments mid-watc
       ├─ 💬 1 comment(s) unanswered
       ├─ 🌴 automerge disabled [removed] — 1 comment(s) unanswered
       └─ ✋ ConstraintError: a comment waits on an answer
-         ├─ find: rhx git.pull.comment get --which 42 --unanswered
-         ├─ answer each
-         │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-         └─ then re-run
+         └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -403,10 +370,7 @@ exports[`git.release.p9.comment_gate given: [case11] checks failed, and a commen
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -425,10 +389,7 @@ exports[`git.release.p9.comment_gate given: [case11] checks failed, and a commen
    ├─ [dim]hint: use --retry to rerun failed workflows[/dim]
    ├─ [dim]hint: use rhx show.gh.test.errors to see test output[/dim]
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -442,10 +403,7 @@ exports[`git.release.p9.comment_gate given: [case12] on main, the release pr hol
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 99 --unanswered
-      ├─ answer each
-      │  └─ answer an issue: rhx git.pull.comment set --which 99 --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 99 --unanswered
 "
 `;
 
@@ -535,11 +493,7 @@ exports[`git.release.p9.comment_gate given: [case14] several comments wait, of e
    ├─ 💬 3 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  ├─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      │  └─ answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -552,7 +506,8 @@ exports[`git.release.p9.comment_gate given: [case15] the pr already merged, with
    ├─ 👌 all checks passed
    └─ 🌴 already merged
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -568,10 +523,7 @@ exports[`git.release.p9.comment_gate given: [case16] the pr needs a rebase, and 
    │  └─ [dim]hint: rhx git.branch.rebase begin[/dim]
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -587,10 +539,7 @@ exports[`git.release.p9.comment_gate given: [case16] the pr needs a rebase, and 
    │  └─ [dim]hint: rhx git.branch.rebase begin[/dim]
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer an issue: rhx git.pull.comment set --which 42 --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -659,10 +608,7 @@ exports[`git.release.p9.comment_gate given: [case19] the unanswered comment sits
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;
 
@@ -675,7 +621,8 @@ exports[`git.release.p9.comment_gate given: [case19] the unanswered comment sits
    ├─ 👌 all checks passed
    └─ 🌴 automerge enabled [added] -> and merged already
 
-[dim]🐚 continue?: rhx git.release --into prod --mode apply[/dim]
+🥥 did you know?
+   ├─ into prod next? rhx git.release --into prod --mode apply
 "
 `;
 
@@ -730,9 +677,6 @@ exports[`git.release.p9.comment_gate given: [case21] gh prints an advisory to st
    ├─ 💬 1 comment(s) unanswered
    ├─ 🌴 automerge unfound — held until each comment has an answer
    └─ ✋ ConstraintError: a comment waits on an answer
-      ├─ find: rhx git.pull.comment get --which 42 --unanswered
-      ├─ answer each
-      │  └─ answer a review: rhx git.pull.comment set --which 42 --reply-to <id> --key answer-<id> --from <file>
-      └─ then re-run
+      └─ see them: rhx git.pull.comment get --which 42 --unanswered
 "
 `;

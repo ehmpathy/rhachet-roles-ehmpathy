@@ -21,6 +21,8 @@ exports[`git.release, via rhachet given: [case1] a repo with the mechanic role l
   apply needs a sponsor's stamp — git.release.uses set --quant 1 — and spends
   one use at the arm of the merge; --into prod arms both prs on that one use.
   a commit grant never ships. see the stamp: rhx git.release.uses get
+  an approval of the pr that counts grants the release too, until it is
+  dismissed: no stamp is spent. a global or org block still binds.
 
   the comment gate: --apply refuses (exit 2) while a pr comment waits on an
   answer; no flag skips it. find them: rhx git.pull.comment get --unanswered
