@@ -4503,6 +4503,23 @@ exit 2
         expect(result.stdout).toContain('#7, unanswered');
         expect(result.stdout).toMatchSnapshot();
       });
+      then(
+        'each comment that waits names the exact command that answers it',
+        () => {
+          // a review ask: reply in its thread (the root id), keyed to the ask
+          expect(result.stdout).toMatch(
+            /answer: rhx git\.pull\.comment set --which 7 --in ehmpathy\/surf-demo.* --reply-to 903 --key answer-903 --from <file>/,
+          );
+          // a re-ask in thread 904: the reply goes to the thread root
+          expect(result.stdout).toContain(
+            '--reply-to 904 --key answer-906 --from <file>',
+          );
+          // an issue comment: no thread, keyed answer-<its id>
+          expect(result.stdout).toMatch(
+            /answer: rhx git\.pull\.comment set --which 7 --in ehmpathy\/surf-demo(?:(?!--reply-to).)* --key answer-909 --from <file>/,
+          );
+        },
+      );
     });
     when('[t2] get --unanswered with --key', () => {
       const result = useThen('it runs', async () =>

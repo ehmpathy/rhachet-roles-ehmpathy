@@ -154,7 +154,8 @@ as_counts_line() {
 # .what = the rows as tree leaves: one branch per row, its url, size, hash, and body
 # .why  = each row reads as a tree, with the body indented under it
 print_rows_tree() {
-  printf '%s' "$1" | jq -r '
+  # an entry that waits (it carries answer_key) names the exact command that answers it
+  printf '%s' "$1" | jq -r --arg target "$(as_comment_cmd_target "$PR")" '
     def indent(p): gsub("\r"; "") | sub("\n+$"; "") | split("\n") | map(p + . | sub(" +$"; "")) | join("\n");
     length as $n
     | if $n == 0 then "   └─ (no comments)" else
@@ -166,6 +167,9 @@ print_rows_tree() {
           + (if $c.in_reply_to then "  reply-to=\($c.in_reply_to)" else "" end)
           + (if $c.thread then "  thread=\($c.thread)" else "" end)
           + (if $c.key then "  key=\($c.key)" else "" end)
+          + (if $c.answer_key then "\n" + $pad + "├─ answer: rhx git.pull.comment set \($target)"
+              + (if $c.kind == "review" then " --reply-to \($c.in_reply_to // $c.id)" else "" end)
+              + " --key \($c.answer_key) --from <file>" else "" end)
           + "\n" + $pad + "├─ url: \($c.url // "?")"
           + "\n" + $pad + "├─ bytes: \($c.bytes)"
           + "\n" + $pad + "├─ sha256: \($c.sha256)"
