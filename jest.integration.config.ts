@@ -71,6 +71,9 @@ const config: Config = {
     // carry; they run only by hand, after `rhx keyrack unlock --owner ehmpath --env test`:
     //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/git.release/git.release.real.integration.test.ts'
     '!**/src/domain.roles/mechanic/skills/git.release/git.release.real.integration.test.ts',
+    // the git.release comment-gate real-api case aims a --disable-auto at a live pr; same bound:
+    //   npx jest -c jest.integration.config.ts --testMatch '<rootDir>/src/domain.roles/mechanic/skills/git.release/git.release.p9.comment_gate.real.integration.test.ts'
+    '!**/src/domain.roles/mechanic/skills/git.release/git.release.p9.comment_gate.real.integration.test.ts',
   ],
   // skip all of `.agent/`: rhachet roles, host-local clones, and the rmsafe trash live there. a test
   // there would run as ours, and a snapshot there would read as obsolete (the haste map scans it)
