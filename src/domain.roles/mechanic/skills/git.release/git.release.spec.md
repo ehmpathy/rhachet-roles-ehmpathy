@@ -227,9 +227,9 @@ rhx git.release
 a pr transport shows a `💬` count beside the ci tally only while a comment
 waits; naught waits, no line (progressive disclosure). a comment waits when
 `rhx git.pull.comment get --unanswered` lists it: an open review thread whose
-latest comment is no signed answer, an open review thread whose signed answer
-its reviewer has not yet read (marked resolved), or a human issue comment with
-no signed answer keyed `answer-<its id>`. bots never count.
+latest comment is no signed answer, or a human issue comment with no signed
+answer keyed `answer-<its id>`. a signed answer suffices; the thread need not
+be marked resolved after it. bots never count.
 
 | mode | a comment waits |
 |------|-----------------|
@@ -237,10 +237,10 @@ no signed answer keyed `answer-<its id>`. bots never count.
 | watch | `💬` count; if automerge is found, disables it and exits 2 |
 | apply | refuses, exit 2; disables an extant automerge; each watch poll re-reads |
 
-no flag skips the gate, `--retry` included. the refusal names how to find the
-rows (`get --unanswered`), the answer form for each kind that waits, then the
-rerun. the key `answer-<id>` is unique per ask, so a re-asked thread gets a
-fresh answer, never an edit of the old one.
+no flag skips the gate, `--retry` included. the refusal is two lines: the
+cause, and the list to see (`get --unanswered`). the list prints an `answer:`
+line per comment, the exact `set` command. its key `answer-<id>` is unique per
+ask, so a re-asked thread gets a fresh answer, never an edit of the old one.
 
 the comment read fails closed: when it fails with automerge on, apply and
 watch turn automerge off before exit 1; plan names the command that would.
@@ -264,7 +264,7 @@ rhx git.release --apply
 🌊 release: feat(reef): add tide sensor
    ├─ 👌 all checks passed
    ├─ 💬 1 comment(s) unanswered
-   ├─ 🌴 automerge unfound — held until each comment has an answer
+   ├─ 🌴 automerge unfound
    └─ ✋ ConstraintError: a comment waits on an answer
       └─ see them: rhx git.pull.comment get --which 42 --unanswered
 ```

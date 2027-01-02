@@ -96,7 +96,7 @@ print_automerge_status() {
       echo "   $prefix 🌴 automerge unfound (use --apply to add)"
       ;;
     held)
-      echo "   $prefix 🌴 automerge unfound — held until each comment has an answer"
+      echo "   $prefix 🌴 automerge unfound"
       ;;
     disabled)
       # extra = the unanswered count; one phrase with the 💬 line

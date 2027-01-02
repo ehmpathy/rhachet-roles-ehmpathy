@@ -381,10 +381,9 @@ describe('git.release.p9.comment_gate', () => {
         expect(result.stdout).toContain(
           '--apply will refuse until each comment has an answer',
         );
-        // the automerge line never invites the --apply the hint says will refuse
-        expect(result.stdout).toContain(
-          'automerge unfound — held until each comment has an answer',
-        );
+        // the automerge line never invites the --apply the hint says will refuse,
+        // and says no cause: the count and the hint already name it
+        expect(result.stdout).toMatch(/🌴 automerge unfound\n/);
         expect(result.stdout).not.toContain('use --apply to add');
         expect(result.stdout).not.toContain('ConstraintError');
         expect(asSnapshotReadyWithAnsi(result.stdout)).toMatchSnapshot();
